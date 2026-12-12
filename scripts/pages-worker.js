@@ -5,6 +5,7 @@
  */
 
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/umerhammaz/m3x-ui/main';
+const CACHE_VERSION = 'v2';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -183,7 +184,7 @@ export default {
       });
     }
 
-    const cacheKey = new Request(url.origin + url.pathname, { method: 'GET' });
+    const cacheKey = new Request(`${url.origin}${url.pathname}?__m3x_v=${CACHE_VERSION}`, { method: 'GET' });
     const cache = caches.default;
     const cached = await cache.match(cacheKey);
     if (cached) {
@@ -193,7 +194,7 @@ export default {
       return cached;
     }
 
-    const upstreamUrl = `${GITHUB_RAW_BASE}/${route.repoPath}`;
+    const upstreamUrl = `${GITHUB_RAW_BASE}/${route.repoPath}?v=${CACHE_VERSION}`;
     const upstreamRes = await fetch(upstreamUrl, {
       method: 'GET',
       headers: { 'User-Agent': 'm3x-ui-pages-edge/1.0' },

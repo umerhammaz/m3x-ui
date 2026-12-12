@@ -516,6 +516,28 @@ async function main() {
     const root = el('div');
 
     // Mini interactive showcase inside the Hero
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const heroLoaderSvg = document.createElementNS(svgNs, 'svg');
+    heroLoaderSvg.setAttribute('class', 'm3-loading__svg');
+    heroLoaderSvg.setAttribute('viewBox', '0 0 48 48');
+    heroLoaderSvg.setAttribute('aria-hidden', 'true');
+    const heroLoaderPath = document.createElementNS(svgNs, 'path');
+    heroLoaderPath.setAttribute('class', 'm3-loading__shape');
+    heroLoaderPath.setAttribute(
+      'd',
+      'M 42.5 24.0 C 42.5 25.3 36.7 26.1 36.1 27.9 C 35.5 29.7 39.7 33.8 39.0 34.9 C 38.2 35.9 33.0 33.2 31.5 34.3 C 29.9 35.4 31.0 41.2 29.7 41.6 C 28.5 42.0 25.9 36.7 24.0 36.7 C 22.1 36.7 19.5 42.0 18.3 41.6 C 17.0 41.2 18.1 35.4 16.5 34.3 C 15.0 33.2 9.8 35.9 9.0 34.9 C 8.3 33.8 12.5 29.7 11.9 27.9 C 11.3 26.1 5.5 25.3 5.5 24.0 C 5.5 22.7 11.3 21.9 11.9 20.1 C 12.5 18.3 8.3 14.2 9.0 13.1 C 9.8 12.1 15.0 14.8 16.5 13.7 C 18.1 12.6 17.0 6.8 18.3 6.4 C 19.5 6.0 22.1 11.3 24.0 11.3 C 25.9 11.3 28.5 6.0 29.7 6.4 C 31.0 6.8 29.9 12.6 31.5 13.7 C 33.0 14.8 38.2 12.1 39.0 13.1 C 39.7 14.2 35.5 18.3 36.1 20.1 C 36.7 21.9 42.5 22.7 42.5 24.0 Z',
+    );
+    heroLoaderSvg.appendChild(heroLoaderPath);
+
+    const heroWaveSvg = document.createElementNS(svgNs, 'svg');
+    heroWaveSvg.setAttribute('class', 'm3-progress__wave-svg');
+    heroWaveSvg.setAttribute('viewBox', '0 0 1600 12');
+    heroWaveSvg.setAttribute('width', '1600');
+    heroWaveSvg.setAttribute('height', '12');
+    const heroWavePath = document.createElementNS(svgNs, 'path');
+    heroWavePath.setAttribute('class', 'm3-progress__wave-path');
+    heroWaveSvg.appendChild(heroWavePath);
+
     const showcase = el('div', { class: 'docs-hero__showcase' }, [
       el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:12px;' }, [
         el('div', { style: 'display:flex;align-items:center;gap:10px;' }, [
@@ -526,7 +548,7 @@ async function main() {
           ]),
         ]),
         el('div', { class: 'm3-loading m3-loading--contained', role: 'progressbar', 'aria-label': 'Sample expressive loading indicator' }, [
-          el('span', { class: 'm3-loading__container' }),
+          heroLoaderSvg,
         ]),
       ]),
       el('div', { class: 'm3-button-group', role: 'radiogroup', 'aria-label': 'Preview density', 'data-selection': 'single' }, [
@@ -536,16 +558,22 @@ async function main() {
       ]),
       el('div', { class: 'm3-progress m3-progress--wavy', role: 'progressbar', 'aria-label': 'Spec fidelity', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '78' }, [
         el('div', { class: 'm3-progress__linear', 'aria-hidden': 'true' }, [
-          el('div', { class: 'm3-progress__active' }),
-          el('div', { class: 'm3-progress__track' }),
+          el('div', { class: 'm3-progress__active' }, [heroWaveSvg]),
+          el('div', { class: 'm3-progress__active-secondary' }),
+          el('div', { class: 'm3-progress__track' }, [el('span', { class: 'm3-progress__stop' })]),
         ]),
       ]),
       el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:12px;' }, [
         el('span', { class: 'm3-body-medium' }, ['Copy-paste ownership · Zero npm lock-in']),
         el('div', { class: 'm3-switch', 'data-m3-switch': '' }, [
           el('span', { class: 'm3-switch__control' }, [
-            el('input', { class: 'm3-switch__input', type: 'checkbox', role: 'switch', id: 'hero-demo-switch', checked: '', 'aria-checked': 'true', 'aria-label': 'Enable expressive mode' }),
-            el('span', { class: 'm3-switch__track' }, [el('span', { class: 'm3-switch__thumb' })]),
+            el('input', { class: 'm3-switch__input', type: 'checkbox', role: 'switch', id: 'hero-demo-switch', checked: true, 'aria-checked': 'true', 'aria-label': 'Enable expressive mode' }),
+            el('span', { class: 'm3-switch__track', 'aria-hidden': 'true' }, [
+              el('span', { class: 'm3-switch__thumb-anchor' }, [
+                el('span', { class: 'm3-switch__halo' }),
+                el('span', { class: 'm3-switch__thumb' }),
+              ]),
+            ]),
           ]),
         ]),
       ]),

@@ -186,7 +186,7 @@ export function createProgressIndicator(el, options = {}) {
       (el.classList.contains('m3-progress--indeterminate') || !el.hasAttribute('aria-valuenow')),
   );
   let isWavy = Boolean(options.wavy ?? el.classList.contains('m3-progress--wavy'));
-  let isSyncingAttrs = false;
+  let mo = null;
 
   if (el.getAttribute('role') !== 'progressbar') {
     el.setAttribute('role', 'progressbar');
@@ -237,27 +237,37 @@ export function createProgressIndicator(el, options = {}) {
     }
   }
 
+  function toggleClassIfNeeded(cls, force) {
+    if (el.classList.contains(cls) !== force) {
+      el.classList.toggle(cls, force);
+    }
+  }
+
   function render() {
-    el.classList.toggle('m3-progress--indeterminate', isIndeterminate);
-    el.classList.toggle('m3-progress--wavy', isWavy);
-    el.classList.toggle('m3-progress--zero', !isIndeterminate && currentValue <= 0);
-    el.classList.toggle('m3-progress--complete', !isIndeterminate && currentValue >= 100);
+    toggleClassIfNeeded('m3-progress--indeterminate', isIndeterminate);
+    toggleClassIfNeeded('m3-progress--wavy', isWavy);
+    toggleClassIfNeeded('m3-progress--zero', !isIndeterminate && currentValue <= 0);
+    toggleClassIfNeeded('m3-progress--complete', !isIndeterminate && currentValue >= 100);
     el.style.setProperty('--_m3-progress-pct', String(currentValue));
 
     if (linearWavePath && isWavy && !linearWavePath.getAttribute('d')) {
       linearWavePath.setAttribute('d', DEFAULT_LINEAR_WAVE_PATH);
     }
 
-    isSyncingAttrs = true;
-    try {
-      if (isIndeterminate) {
+    if (isIndeterminate) {
+      if (el.hasAttribute('aria-valuenow')) {
         el.removeAttribute('aria-valuenow');
-      } else {
-        const numericVal = Math.round((currentValue / 100) * currentMax);
-        el.setAttribute('aria-valuenow', String(numericVal));
       }
-    } finally {
-      isSyncingAttrs = false;
+    } else {
+      const nextValStr = String(Math.round((currentValue / 100) * currentMax));
+      if (el.getAttribute('aria-valuenow') !== nextValStr) {
+        el.setAttribute('aria-valuenow', nextValStr);
+      }
+    }
+
+    // Drain any self-triggered attribute mutations before the microtask checkpoint
+    if (mo && typeof mo.takeRecords === 'function') {
+      mo.takeRecords();
     }
 
     const ratio = currentValue / 100;
@@ -317,22 +327,27 @@ export function createProgressIndicator(el, options = {}) {
 
   // Observe declarative updates to aria-valuenow / aria-valuemax / class modifiers
   if (typeof MutationObserver === 'function') {
-    const mo = new MutationObserver((mutations) => {
-      if (isSyncingAttrs) return;
+    mo = new MutationObserver((mutations) => {
       let shouldRender = false;
       for (const m of mutations) {
         if (m.attributeName === 'aria-valuemax') {
-          currentMax = Number(el.getAttribute('aria-valuemax')) || 100;
-          shouldRender = true;
+          const nextMax = Number(el.getAttribute('aria-valuemax')) || 100;
+          if (nextMax !== currentMax) {
+            currentMax = nextMax;
+            shouldRender = true;
+          }
         } else if (m.attributeName === 'aria-valuenow') {
           if (el.hasAttribute('aria-valuenow')) {
             const raw = Number(el.getAttribute('aria-valuenow'));
             if (Number.isFinite(raw)) {
-              isIndeterminate = false;
-              currentValue = clampPercent((raw / currentMax) * 100);
-              shouldRender = true;
+              const nextPct = clampPercent((raw / currentMax) * 100);
+              if (isIndeterminate || Math.abs(nextPct - currentValue) > 1e-6) {
+                isIndeterminate = false;
+                currentValue = nextPct;
+                shouldRender = true;
+              }
             }
-          } else {
+          } else if (!isIndeterminate) {
             isIndeterminate = true;
             shouldRender = true;
           }

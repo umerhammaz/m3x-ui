@@ -2,7 +2,7 @@
   "$schema": "./registry.schema.json",
   "name": "m3x-ui",
   "version": "1.0.0",
-  "generatedAt": "2026-12-12T20:12:16.050Z",
+  "generatedAt": "2026-12-12T20:45:12.984Z",
   "categories": [
     "Actions",
     "Forms and Inputs",
@@ -981,7 +981,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "302d26b55138b5fc2cc8f3121961c5d8bb5d0c3e7bb18f2d1e8891af3b715dd2",
+      "sha256": "ae24eae7153f5212c2ba41a34911e564f6bad39ef68cd4e075ae50c2afa8e84a",
       "files": [
         {
           "path": "src/components/progress-indicator/progress-indicator.html",
@@ -999,7 +999,7 @@
           "path": "src/components/progress-indicator/progress-indicator.js",
           "target": "components/progress-indicator/progress-indicator.js",
           "type": "registry:component",
-          "sha256": "8bf884de4962a285b13c2efc914a13c904247df788a4b1cadb0ea632c537c092"
+          "sha256": "2aa8412c0950fafb1de5e97f3b31b80ef4f0868dc9293a60baebb800a7fe71e0"
         }
       ]
     },

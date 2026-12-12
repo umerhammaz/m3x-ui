@@ -1255,4 +1255,111 @@ describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
       await new Promise((resolveClose) => server.close(resolveClose));
     }
   });
+
+  test('progress-indicator MutationObserver does not enter an infinite microtask loop on init or setValue', async () => {
+    const { createProgressIndicator } = await import('../src/components/progress-indicator/progress-indicator.js');
+    const prevMO = globalThis.MutationObserver;
+    let observerCallbacks = 0;
+    let setAttrCalls = 0;
+
+    class MockMutationObserver {
+      constructor(cb) {
+        this.cb = cb;
+        this.records = [];
+        this.active = false;
+        this.scheduled = false;
+      }
+      observe(target) {
+        this.active = true;
+        target._mo = this;
+      }
+      disconnect() {
+        this.active = false;
+        this.records = [];
+      }
+      takeRecords() {
+        const out = this.records.slice();
+        this.records.length = 0;
+        return out;
+      }
+      _push(attributeName) {
+        if (!this.active) return;
+        this.records.push({ type: 'attributes', attributeName });
+        if (!this.scheduled) {
+          this.scheduled = true;
+          queueMicrotask(() => {
+            this.scheduled = false;
+            if (!this.active || this.records.length === 0) return;
+            observerCallbacks += 1;
+            if (observerCallbacks > 20) {
+              this.disconnect();
+              return;
+            }
+            const batch = this.takeRecords();
+            this.cb(batch);
+          });
+        }
+      }
+    }
+
+    globalThis.MutationObserver = MockMutationObserver;
+    try {
+      const attrs = new Map([
+        ['role', 'progressbar'],
+        ['aria-valuemin', '0'],
+        ['aria-valuemax', '100'],
+        ['aria-valuenow', '78'],
+      ]);
+      const classes = new Set(['m3-progress', 'm3-progress--wavy']);
+      const mockEl = {
+        nodeType: 1,
+        isConnected: true,
+        _mo: null,
+        style: { setProperty() {} },
+        classList: {
+          contains: (c) => classes.has(c),
+          toggle: (c, force) => {
+            const want = force === undefined ? !classes.has(c) : Boolean(force);
+            if (want) classes.add(c);
+            else classes.delete(c);
+            mockEl._mo?._push('class');
+            return want;
+          },
+        },
+        hasAttribute: (k) => attrs.has(k),
+        getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),
+        setAttribute: (k, v) => {
+          setAttrCalls += 1;
+          attrs.set(k, String(v));
+          mockEl._mo?._push(k);
+        },
+        removeAttribute: (k) => {
+          attrs.delete(k);
+          mockEl._mo?._push(k);
+        },
+        querySelector: () => null,
+      };
+
+      const inst = createProgressIndicator(mockEl);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(observerCallbacks).toBe(0);
+      expect(inst.getValue()).toBe(78);
+
+      inst.setValue(42);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(observerCallbacks).toBe(0);
+      expect(inst.getValue()).toBe(42);
+      expect(setAttrCalls).toBeLessThan(5);
+
+      // External declarative update should still sync exactly once without looping
+      mockEl.setAttribute('aria-valuenow', '91');
+      await new Promise((r) => setTimeout(r, 20));
+      expect(observerCallbacks).toBe(1);
+      expect(inst.getValue()).toBe(91);
+
+      inst.destroy();
+    } finally {
+      globalThis.MutationObserver = prevMO;
+    }
+  });
 });
