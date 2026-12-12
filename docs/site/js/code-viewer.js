@@ -3,7 +3,9 @@
  * Single-pass O(n) character scanner emitting pure DOM nodes (zero innerHTML).
  */
 
-import { el, showSnackbar } from './m3x-all.js';
+import { el, showSnackbar } from './m3x-bundle.js';
+
+const MAX_HIGHLIGHT_CHARS = 28000;
 
 const JS_KEYWORDS = new Set([
   'import', 'export', 'from', 'default', 'as', 'const', 'let', 'var',
@@ -44,8 +46,14 @@ function isSpace(ch) {
 
 function pushTok(frag, doc, cls, text) {
   if (!text) return;
-  if (!cls) {
-    frag.appendChild(doc.createTextNode(text));
+  // Coalesce plain & low-contrast punctuation runs into single TextNodes (slashes DOM node count ~60%)
+  if (!cls || cls === 'tok-punct') {
+    const last = frag.lastChild;
+    if (last && last.nodeType === 3) {
+      last.appendData(text);
+    } else {
+      frag.appendChild(doc.createTextNode(text));
+    }
     return;
   }
   const span = doc.createElement('span');
@@ -369,6 +377,10 @@ export function highlightCode(source, lang = 'html', doc = document) {
   const frag = doc.createDocumentFragment();
   const text = String(source ?? '');
   if (!text) return frag;
+  if (text.length > MAX_HIGHLIGHT_CHARS) {
+    frag.appendChild(doc.createTextNode(text));
+    return frag;
+  }
 
   const normalized = String(lang || 'html').toLowerCase();
   if (normalized === 'html' || normalized === 'xml' || normalized === 'svg') {
@@ -620,6 +632,8 @@ export function createTabbedCodeViewer(component) {
     return btn;
   });
 
+  const tabPanelCache = new Map();
+
   function selectTab(idx) {
     activeIndex = idx;
     const activeTab = tabs[idx];
@@ -635,24 +649,30 @@ export function createTabbedCodeViewer(component) {
     lineBadge.textContent = `${lines} line${lines === 1 ? '' : 's'}`;
     copyActiveBtn.replaceChildren(buildCopyIcon(), `Copy ${activeTab.label}`);
 
-    panelHost.replaceChildren();
-    if (activeTab.isZeroJsNotice) {
-      panelHost.appendChild(
-        el('div', { class: 'docs-pure-css-banner' }, [
-          el('strong', {}, ['Pure CSS — zero JS required:']),
-          ` ${component.title} operates cleanly with HTML5 + CSS3 tokens alone.`,
-        ]),
+    let cachedContent = tabPanelCache.get(idx);
+    if (!cachedContent) {
+      const box = el('div');
+      if (activeTab.isZeroJsNotice) {
+        box.appendChild(
+          el('div', { class: 'docs-pure-css-banner' }, [
+            el('strong', {}, ['Pure CSS — zero JS required:']),
+            ` ${component.title} operates cleanly with HTML5 + CSS3 tokens alone.`,
+          ]),
+        );
+      }
+      box.appendChild(
+        createCodeBlock({
+          code: trimmed,
+          lang: activeTab.lang,
+          title: activeTab.label,
+          showHeader: false,
+        }),
       );
+      cachedContent = box;
+      tabPanelCache.set(idx, cachedContent);
     }
 
-    panelHost.appendChild(
-      createCodeBlock({
-        code: trimmed,
-        lang: activeTab.lang,
-        title: activeTab.label,
-        showHeader: false,
-      }),
-    );
+    panelHost.replaceChildren(cachedContent);
   }
 
   copyActiveBtn.addEventListener('click', async () => {

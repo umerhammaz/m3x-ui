@@ -21,6 +21,7 @@
     color: var(--m3-loading-color);
     flex: 0 0 auto;
     user-select: none;
+    contain: layout style paint;
     transition:
       background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
       color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
@@ -46,7 +47,6 @@
     block-size: 100%;
     overflow: visible;
     transform-origin: center center;
-    will-change: transform;
   }
 
   .m3-loading__shape {

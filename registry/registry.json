@@ -2,7 +2,7 @@
   "$schema": "./registry.schema.json",
   "name": "m3x-ui",
   "version": "1.0.0",
-  "generatedAt": "2026-12-12T20:45:12.984Z",
+  "generatedAt": "2026-12-12T21:13:31.302Z",
   "categories": [
     "Actions",
     "Forms and Inputs",
@@ -21,7 +21,7 @@
       "title": "M3X Design Tokens",
       "description": "Material 3 Expressive design tokens (colors, typography, shapes, analytical spring motion, elevation, state layers, spacing, and base layer).",
       "registryDependencies": [],
-      "sha256": "b6e57b890ee80cb311fc6c9272c98fedc735a54a1974ab5875e183210b0a4492",
+      "sha256": "a4d387210527cc7402af3f16d4e45a9d5b18afc1e4254ed95987d5d7ffd63812",
       "files": [
         {
           "path": "src/tokens/colors.css",
@@ -69,7 +69,7 @@
           "path": "src/tokens/index.css",
           "target": "tokens/index.css",
           "type": "registry:style",
-          "sha256": "23ccb46ee85e274abdbad99de804eb4549878f1ca1386f0cfc7bc76265093da1"
+          "sha256": "b2868d229c22b5bde35818ea0afb2eb5d6337691908c26a92441addfa15e4c39"
         }
       ]
     },
@@ -377,7 +377,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "10d797ef11a01ac6773e3a115ccabc4c84d32876e9d2fff33f988c2bb8b20be8",
+      "sha256": "d38701c8bf5d04fe221589f883c0947b0deffab57ace02208b9f706194543015",
       "files": [
         {
           "path": "src/components/carousel/carousel.html",
@@ -389,7 +389,7 @@
           "path": "src/components/carousel/carousel.css",
           "target": "components/carousel/carousel.css",
           "type": "registry:component",
-          "sha256": "57f4a41f53c2ebc8dc38616255de04a28f956d7c17133b19198361e4a7b233f7"
+          "sha256": "ea87e599424b3e06daacc895de0c695cec4a6bfba1bb60ad01ab1dc522f06096"
         },
         {
           "path": "src/components/carousel/carousel.js",
@@ -783,7 +783,7 @@
         "m3x.js",
         "spring.js"
       ],
-      "sha256": "87fbfdfb6416c97b66fcb2af212ab92461c56a468d554dc49780697021cd0dcd",
+      "sha256": "a73af897f81ff9f31fdf2778aeb569f56bed00a9934269d4cb80ddba52cf1cea",
       "files": [
         {
           "path": "src/components/loading-indicator/loading-indicator.html",
@@ -795,13 +795,13 @@
           "path": "src/components/loading-indicator/loading-indicator.css",
           "target": "components/loading-indicator/loading-indicator.css",
           "type": "registry:component",
-          "sha256": "d9cf458032f229698026ad22aaa63f2eb243c9c72609aa444d14added5b2d667"
+          "sha256": "a13a5170a8ba50b1e8dd64cac44bd88c2e2643ccccd9c25eacbf920eb70e4daf"
         },
         {
           "path": "src/components/loading-indicator/loading-indicator.js",
           "target": "components/loading-indicator/loading-indicator.js",
           "type": "registry:component",
-          "sha256": "0fcf0fe62d925a1a37357c47786ead2311a8a4626e30259b30c0b00b08cffdc1"
+          "sha256": "8820a34ec7f87847effeb16b2ba5e47ea78ce0ed818093499a60056de7c2f676"
         }
       ]
     },
@@ -981,7 +981,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "ae24eae7153f5212c2ba41a34911e564f6bad39ef68cd4e075ae50c2afa8e84a",
+      "sha256": "057a91825abfa54882c3321d894b67685019c46131fb7f49ae09fb750efa94bf",
       "files": [
         {
           "path": "src/components/progress-indicator/progress-indicator.html",
@@ -993,13 +993,13 @@
           "path": "src/components/progress-indicator/progress-indicator.css",
           "target": "components/progress-indicator/progress-indicator.css",
           "type": "registry:component",
-          "sha256": "ff5f148524ff523efe5173a74d43923e075715fe412018dcc89c45d9733034a2"
+          "sha256": "6ab1fd2da12c085bcb97d478f1e2aa5b3365c758fc066438d76a3ecfdcb514f3"
         },
         {
           "path": "src/components/progress-indicator/progress-indicator.js",
           "target": "components/progress-indicator/progress-indicator.js",
           "type": "registry:component",
-          "sha256": "2aa8412c0950fafb1de5e97f3b31b80ef4f0868dc9293a60baebb800a7fe71e0"
+          "sha256": "cbac93291c9894a34e711e93729c382666ea13d5365d5dabc5748024d25cb23b"
         }
       ]
     },

@@ -20,7 +20,7 @@ import {
   showSnackbar,
   solveSpringDisplacement,
   wcagLevel,
-} from './m3x-all.js';
+} from './m3x-bundle.js';
 import { copyTextToClipboard, createCodeBlock } from './code-viewer.js';
 
 const PRESET_SEEDS = [

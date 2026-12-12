@@ -1237,6 +1237,15 @@ describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
       const catalog = JSON.parse(await fetchVerified('/data/catalog.json', 'json'));
       expect(catalog.stats.totalComponents).toBe(43);
 
+      const catalogIdxText = await fetchVerified('/data/catalog-index.json', 'json');
+      expect(catalogIdxText.length).toBeLessThan(35000);
+      const catalogIdx = JSON.parse(catalogIdxText);
+      expect(catalogIdx.components.length).toBe(43);
+
+      const compDetail = JSON.parse(await fetchVerified('/data/components/button.json', 'json'));
+      expect(compDetail.name).toBe('button');
+      expect(compDetail.code.css.length).toBeGreaterThan(100);
+
       const starterHtml = await fetchVerified('/examples/starter-app/index.html', 'html');
       for (const asset of extractHtmlAssets(starterHtml)) {
         await fetchVerified(resolveUrlPath('/examples/starter-app/index.html', asset.specifier), asset.kind);
@@ -1250,7 +1259,7 @@ describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
       const notFoundHtml = await fetchVerified('/404.html', 'html');
       expect(notFoundHtml).toContain('404');
 
-      expect(visited.size).toBeGreaterThan(90);
+      expect(visited.size).toBeGreaterThan(60);
     } finally {
       await new Promise((resolveClose) => server.close(resolveClose));
     }

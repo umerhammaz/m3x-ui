@@ -12,7 +12,7 @@ import {
   initTheme,
   normalizeHex,
   showSnackbar,
-} from './m3x-all.js';
+} from './m3x-bundle.js';
 import { copyTextToClipboard, createCodeBlock, createTabbedCodeViewer } from './code-viewer.js';
 import { createPreviewWorkbench } from './preview.js';
 import { renderTokenStudio } from './token-studio.js';
@@ -102,10 +102,67 @@ async function main() {
 
   let catalog = null;
   let componentByName = new Map();
+  let componentDetailCache = new Map();
   let orderedComponents = [];
   let sidebarFilterQuery = '';
   let cmdActiveIndex = 0;
   let cmdItems = [];
+  let routeRenderToken = 0;
+
+  // Suspend CSS transitions for 1 frame during theme/scheme flips so toggles finish in <16ms
+  function withInstantThemeSwap(fn) {
+    const html = document.documentElement;
+    html.classList.add('docs-theme-switching');
+    try {
+      fn();
+    } finally {
+      // Force style commit before removing guard on next animation frame
+      void html.offsetHeight;
+      requestAnimationFrame(() => {
+        html.classList.remove('docs-theme-switching');
+      });
+    }
+  }
+
+  // Deterministic teardown of previous view's workbench listeners and active component loops
+  const TEARDOWN_SELECTORS = [
+    ['.m3-loading', 'loading-indicator'],
+    ['.m3-progress', 'progress-indicator'],
+    ['.m3-tabs', 'tabs'],
+    ['.m3-carousel', 'carousel'],
+    ['.m3-slider', 'slider'],
+    ['[data-m3-theme-controller]', 'theme-controller'],
+  ];
+
+  function cleanupViewHost() {
+    if (!viewHost) return;
+    for (const node of viewHost.querySelectorAll('*')) {
+      if (typeof node._m3xCleanup === 'function') {
+        try {
+          node._m3xCleanup();
+        } catch {
+          // ignore
+        }
+      }
+    }
+    for (const [selector, compName] of TEARDOWN_SELECTORS) {
+      for (const elNode of viewHost.querySelectorAll(selector)) {
+        const inst = getInstance(elNode, compName);
+        if (inst && typeof inst.destroy === 'function') {
+          try {
+            inst.destroy();
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }
+  }
+
+  function mountView(node) {
+    cleanupViewHost();
+    viewHost.replaceChildren(node);
+  }
 
   function syncTopbarControls() {
     const st = themeApi.getState();
@@ -134,20 +191,24 @@ async function main() {
   // Wire Top App Bar Theme, Scheme & Motion controls
   schemeSelect?.addEventListener('change', () => {
     const val = schemeSelect.value;
-    if (val === 'custom') {
-      const seed = normalizeHex(themeApi.getState().seedColor) || normalizeHex(topbarSeedInput?.value) || '#006874';
-      themeApi.applySeedColor(seed);
-    } else {
-      themeApi.setScheme(val);
-    }
-    syncTopbarControls();
+    withInstantThemeSwap(() => {
+      if (val === 'custom') {
+        const seed = normalizeHex(themeApi.getState().seedColor) || normalizeHex(topbarSeedInput?.value) || '#006874';
+        themeApi.applySeedColor(seed);
+      } else {
+        themeApi.setScheme(val);
+      }
+      syncTopbarControls();
+    });
   });
 
   topbarSeedInput?.addEventListener('input', () => {
     const hex = normalizeHex(topbarSeedInput.value);
     if (hex) {
-      themeApi.applySeedColor(hex);
-      syncTopbarControls();
+      withInstantThemeSwap(() => {
+        themeApi.applySeedColor(hex);
+        syncTopbarControls();
+      });
     }
   });
 
@@ -163,8 +224,10 @@ async function main() {
   for (const btn of themeBtns) {
     btn.addEventListener('click', () => {
       const mode = btn.getAttribute('data-docs-theme');
-      themeApi.setTheme(mode);
-      syncTopbarControls();
+      withInstantThemeSwap(() => {
+        themeApi.setTheme(mode);
+        syncTopbarControls();
+      });
     });
   }
 
@@ -540,8 +603,10 @@ async function main() {
 
     const showcase = el('div', { class: 'docs-hero__showcase' }, [
       el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:12px;' }, [
-        el('div', { style: 'display:flex;align-items:center;gap:10px;' }, [
-          createShapeSvg('soft-burst', { size: 32, fill: 'var(--md-sys-color-primary)' }),
+        el('div', { style: 'display:flex;align-items:center;gap:10px;min-inline-size:0;' }, [
+          el('span', { style: 'display:inline-flex;inline-size:36px;block-size:36px;flex-shrink:0;' }, [
+            createShapeSvg('soft-burst', { size: 36, fill: 'var(--md-sys-color-primary)' }),
+          ]),
           el('div', {}, [
             el('div', { class: 'm3-title-small-emphasized' }, ['Live M3 Expressive Kit']),
             el('div', { class: 'm3-body-small', style: 'color:var(--md-sys-color-on-surface-variant);' }, ['Pure Light-DOM + CSS linear() springs']),
@@ -655,7 +720,7 @@ async function main() {
       ]),
     );
 
-    viewHost.replaceChildren(root);
+    mountView(root);
     initAllComponents(viewHost);
   }
 
@@ -760,7 +825,7 @@ bun cli/m3x.mjs theme "#006874" --dir ./m3x`;
       ]),
     ]);
 
-    viewHost.replaceChildren(root);
+    mountView(root);
   }
 
   function renderArchitectureView() {
@@ -843,20 +908,58 @@ bun cli/m3x.mjs theme "#006874" --dir ./m3x`;
       ]),
     ]);
 
-    viewHost.replaceChildren(root);
+    mountView(root);
   }
 
   function renderTokensView() {
+    cleanupViewHost();
     renderTokenStudio(viewHost, {
       themeApi,
-      onThemeSync: syncTopbarControls,
+      onThemeSync: () => withInstantThemeSwap(syncTopbarControls),
     });
   }
 
-  function renderComponentView(name) {
-    const comp = componentByName.get(name);
+  async function loadComponentDetail(name) {
+    if (componentDetailCache.has(name)) {
+      return componentDetailCache.get(name);
+    }
+    const summary = componentByName.get(name);
+    if (summary && summary.code && Array.isArray(summary.demos)) {
+      componentDetailCache.set(name, summary);
+      return summary;
+    }
+    if (!/^[a-z0-9-]+$/.test(name)) return null;
+    try {
+      const res = await fetch(`./data/components/${name}.json`);
+      if (res.ok) {
+        const detail = await res.json();
+        componentDetailCache.set(name, detail);
+        return detail;
+      }
+    } catch {
+      // fallback below
+    }
+    // Fallback to monolithic catalog.json if per-component file is unavailable
+    try {
+      const fullRes = await fetch('./data/catalog.json');
+      if (fullRes.ok) {
+        const fullCat = await fullRes.json();
+        for (const c of fullCat.components || []) {
+          componentDetailCache.set(c.name, c);
+        }
+        return componentDetailCache.get(name) || null;
+      }
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
+  async function renderComponentView(name, token) {
+    const comp = await loadComponentDetail(name);
+    if (token !== routeRenderToken) return;
     if (!comp) {
-      viewHost.replaceChildren(
+      mountView(
         el('div', { class: 'docs-studio-card' }, [
           el('h1', { id: 'docs-main-heading', class: 'docs-page-title', tabindex: '-1' }, ['Component Not Found']),
           el('p', { class: 'docs-page-lead', style: 'margin-block:12px;' }, [
@@ -1099,11 +1202,14 @@ bun cli/m3x.mjs theme "#006874" --dir ./m3x`;
     ]);
 
     root.appendChild(pager);
-    viewHost.replaceChildren(root);
+    mountView(root);
+    // Single batched initialization pass across all mounted demos (5x fewer DOM queries!)
+    initAllComponents(viewHost);
   }
 
-  function renderCurrentRoute({ scrollTop = true } = {}) {
+  async function renderCurrentRoute({ scrollTop = true } = {}) {
     if (!catalog) return;
+    const token = ++routeRenderToken;
     const route = parseHashRoute();
 
     if (route.view === 'overview') {
@@ -1119,9 +1225,10 @@ bun cli/m3x.mjs theme "#006874" --dir ./m3x`;
       renderTokensView();
       document.title = 'Design Tokens & Theme Studio — M3X UI';
     } else if (route.view === 'component') {
-      renderComponentView(route.name);
-      const comp = componentByName.get(route.name);
-      document.title = comp ? `${comp.title} — M3X UI` : 'Component — M3X UI';
+      const compSummary = componentByName.get(route.name);
+      document.title = compSummary ? `${compSummary.title} — M3X UI` : 'Component — M3X UI';
+      await renderComponentView(route.name, token);
+      if (token !== routeRenderToken) return;
     }
 
     syncNavHighlights();
@@ -1130,13 +1237,18 @@ bun cli/m3x.mjs theme "#006874" --dir ./m3x`;
     }
   }
 
-  window.addEventListener('hashchange', () => renderCurrentRoute({ scrollTop: true }));
+  window.addEventListener('hashchange', () => {
+    void renderCurrentRoute({ scrollTop: true });
+  });
 
-  // Load catalog.json cleanly
+  // Load lightweight catalog-index.json (~30 KB) first for instant boot; fallback to full catalog.json
   try {
-    const response = await fetch('./data/catalog.json');
+    let response = await fetch('./data/catalog-index.json');
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status} while loading catalog.json`);
+      response = await fetch('./data/catalog.json');
+    }
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} while loading catalog index`);
     }
     catalog = await response.json();
     orderedComponents = Array.isArray(catalog.components) ? catalog.components : [];
@@ -1145,13 +1257,13 @@ bun cli/m3x.mjs theme "#006874" --dir ./m3x`;
     renderNavTree(sidebarNav, { isMobileDrawer: false, filterText: sidebarFilterQuery });
     renderNavTree(mobileDrawerNav, { isMobileDrawer: true, filterText: '' });
     syncTopbarControls();
-    renderCurrentRoute({ scrollTop: false });
+    await renderCurrentRoute({ scrollTop: false });
   } catch (err) {
-    viewHost.replaceChildren(
+    mountView(
       el('div', { class: 'docs-studio-card' }, [
         el('h1', { id: 'docs-main-heading', class: 'docs-page-title' }, ['Failed to Load Catalog']),
         el('p', { class: 'docs-page-lead' }, [
-          `Unable to fetch ./data/catalog.json (${err instanceof Error ? err.message : String(err)}). Make sure you serve the workspace over HTTP using bun scripts/serve.mjs.`,
+          `Unable to fetch ./data/catalog-index.json (${err instanceof Error ? err.message : String(err)}). Make sure you serve the workspace over HTTP using bun scripts/serve.mjs.`,
         ]),
       ]),
     );

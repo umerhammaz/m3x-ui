@@ -19,6 +19,7 @@
     min-block-size: var(--m3-progress-wave-height);
     color: var(--m3-progress-color);
     user-select: none;
+    contain: layout style paint;
   }
 
   /* ------------------------------------------------------------------------
@@ -101,7 +102,7 @@
 
   .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg {
     display: block;
-    inline-size: 1600px;
+    inline-size: calc(100% + 40px);
     max-inline-size: none;
     block-size: var(--m3-progress-wave-height);
     fill: none;
@@ -109,12 +110,19 @@
     stroke-width: 4;
     stroke-linecap: round;
     stroke-linejoin: round;
-    will-change: transform;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg {
       animation: m3-progress-wave-flow 1.15s linear infinite;
+    }
+
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__wave-svg,
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__active,
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__active-secondary,
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__circular,
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__circle-active {
+      animation-play-state: paused;
     }
   }
 

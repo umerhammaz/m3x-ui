@@ -1040,12 +1040,46 @@ export function buildRegistry() {
 
   writeJsonSafe(DOCS_SITE_DIR, resolve(DOCS_SITE_DIR, 'data', 'catalog.json'), catalog);
 
+  // Split lightweight catalog index (~15 KB) + per-component JSONs for fast instant boot
+  const catalogIndex = {
+    name: catalog.name,
+    version: catalog.version,
+    generatedAt: catalog.generatedAt,
+    hash: catalog.hash,
+    categories: catalog.categories,
+    categorySummary: catalog.categorySummary,
+    stats: catalog.stats,
+    components: catalog.components.map(({ name, title, category, description, interactive }) => ({
+      name,
+      title,
+      category,
+      description,
+      interactive,
+    })),
+  };
+  writeTextSafe(
+    DOCS_SITE_DIR,
+    resolve(DOCS_SITE_DIR, 'data', 'catalog-index.json'),
+    JSON.stringify(catalogIndex),
+  );
+
+  const compDataDir = resolve(DOCS_SITE_DIR, 'data', 'components');
+  mkdirSync(compDataDir, { recursive: true });
+  for (const compEntry of catalog.components) {
+    writeTextSafe(
+      DOCS_SITE_DIR,
+      resolve(compDataDir, `${compEntry.name}.json`),
+      JSON.stringify(compEntry),
+    );
+  }
+
   // CSS & JS bundles
   const bundledCss = buildBundledCss(tokenFiles, components);
   writeTextSafe(DOCS_SITE_DIR, resolve(DOCS_SITE_DIR, 'css', 'm3x-all.css'), bundledCss);
 
+  const m3xAllPath = resolve(DOCS_SITE_DIR, 'js', 'm3x-all.js');
   const bundledJs = buildBundledJs(coreFiles, components);
-  writeTextSafe(DOCS_SITE_DIR, resolve(DOCS_SITE_DIR, 'js', 'm3x-all.js'), bundledJs);
+  writeTextSafe(DOCS_SITE_DIR, m3xAllPath, bundledJs);
 
   return {
     version,
@@ -1057,7 +1091,34 @@ export function buildRegistry() {
     tokenFilesCount: tokenFiles.length,
     coreFilesCount: coreFiles.length,
     catalogHash,
+    m3xAllPath,
   };
+}
+
+/**
+ * Emits single-request zero-waterfall vanilla ES6+ bundle `docs/site/js/m3x-bundle.js`
+ * when running under Bun (falls back cleanly to `m3x-all.js` re-export under Node).
+ */
+export async function buildSingleEsmBundle(m3xAllPath = resolve(DOCS_SITE_DIR, 'js', 'm3x-all.js')) {
+  const outPath = resolve(DOCS_SITE_DIR, 'js', 'm3x-bundle.js');
+  if (typeof globalThis.Bun !== 'undefined' && typeof globalThis.Bun.build === 'function') {
+    const result = await globalThis.Bun.build({
+      entrypoints: [m3xAllPath],
+      format: 'esm',
+      target: 'browser',
+      minify: true,
+    });
+    if (!result.success || !result.outputs?.length) {
+      const msgs = (result.logs || []).map((l) => l.message || String(l)).join('; ');
+      throw new Error(`[m3x build-registry] Failed to build m3x-bundle.js: ${msgs}`);
+    }
+    const text = await result.outputs[0].text();
+    writeTextSafe(DOCS_SITE_DIR, outPath, `/* M3X UI Single-File Vanilla ES6+ Bundle (AUTO-GENERATED) */\n${text}`);
+    return { outPath, bytes: Buffer.byteLength(text, 'utf8'), bundled: true };
+  }
+  // Fallback when invoked from plain Node without Bun
+  writeTextSafe(DOCS_SITE_DIR, outPath, `export * from './m3x-all.js';\n`);
+  return { outPath, bytes: 0, bundled: false };
 }
 
 const isDirectRun =
@@ -1066,14 +1127,16 @@ const isDirectRun =
 if (isDirectRun) {
   try {
     const summary = buildRegistry();
+    const bundleInfo = await buildSingleEsmBundle(summary.m3xAllPath);
     console.log(
       `[m3x build-registry] Built ${summary.componentsCount} components ` +
         `(${summary.interactiveCount} interactive, ${summary.pureCssCount} pure CSS), ` +
         `${summary.totalDemos} demos across ${summary.categoriesCount} categories.`,
     );
     console.log(
-      `[m3x build-registry] Generated registry/ (${summary.componentsCount + 2} items + 2 schemas + index) ` +
-        `and docs/site/{data/catalog.json,css/m3x-all.css,js/m3x-all.js} [${summary.catalogHash.slice(0, 12)}].`,
+      `[m3x build-registry] Generated registry/ (${summary.componentsCount + 2} items + 2 schemas + index), ` +
+        `split docs/site/data/{catalog-index.json,components/*.json}, and ` +
+        `docs/site/js/m3x-bundle.js (${(bundleInfo.bytes / 1024).toFixed(1)} KiB) [${summary.catalogHash.slice(0, 12)}].`,
     );
   } catch (err) {
     console.error(`[m3x build-registry] ERROR: ${err instanceof Error ? err.message : String(err)}`);

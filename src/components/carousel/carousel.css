@@ -37,13 +37,12 @@
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
     border-radius: var(--md-sys-shape-corner-full);
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-high) 92%, transparent);
+    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-high) 96%, transparent);
     color: var(--md-sys-color-on-surface);
     box-shadow: var(--md-sys-elevation-level1);
     cursor: pointer;
     pointer-events: auto;
     touch-action: manipulation;
-    backdrop-filter: blur(8px);
     --m3-state-color: var(--md-sys-color-on-surface);
     transition:
       opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),

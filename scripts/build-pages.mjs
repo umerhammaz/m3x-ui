@@ -167,9 +167,17 @@ export function buildPages(opts = {}) {
   cpSync(join(docsSiteDir, 'css', 'm3x-all.css'), join(outDir, 'css', 'm3x-all.css'));
   cpSync(join(docsSiteDir, 'css', 'docs.css'), join(outDir, 'css', 'docs.css'));
 
-  // Minify catalog.json for faster edge delivery
+  // Minify catalog.json & copy split catalog-index.json + per-component JSONs
   const rawCatalog = JSON.parse(readFileSync(join(docsSiteDir, 'data', 'catalog.json'), 'utf8'));
   writeFileSync(join(outDir, 'data', 'catalog.json'), JSON.stringify(rawCatalog), 'utf8');
+  const catalogIndexPath = join(docsSiteDir, 'data', 'catalog-index.json');
+  if (existsSync(catalogIndexPath)) {
+    cpSync(catalogIndexPath, join(outDir, 'data', 'catalog-index.json'));
+  }
+  const compDataDir = join(docsSiteDir, 'data', 'components');
+  if (existsSync(compDataDir)) {
+    cpSync(compDataDir, join(outDir, 'data', 'components'), { recursive: true });
+  }
 
   // Rewrite JS relative paths cleanly for root hosting
   const appJs = readFileSync(join(docsSiteDir, 'js', 'app.js'), 'utf8').replaceAll(
@@ -178,8 +186,11 @@ export function buildPages(opts = {}) {
   );
   writeFileSync(join(outDir, 'js', 'app.js'), appJs, 'utf8');
 
-  for (const jsFile of ['code-viewer.js', 'preview.js', 'token-studio.js']) {
-    cpSync(join(docsSiteDir, 'js', jsFile), join(outDir, 'js', jsFile));
+  for (const jsFile of ['code-viewer.js', 'preview.js', 'token-studio.js', 'm3x-bundle.js']) {
+    const srcJs = join(docsSiteDir, 'js', jsFile);
+    if (existsSync(srcJs)) {
+      cpSync(srcJs, join(outDir, 'js', jsFile));
+    }
   }
 
   const m3xAllJs = readFileSync(join(docsSiteDir, 'js', 'm3x-all.js'), 'utf8').replaceAll(

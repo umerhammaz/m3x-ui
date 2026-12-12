@@ -1323,9 +1323,19 @@
 
 
 @layer m3.base {
-  :where([class^="m3-"], [class*=" m3-"]),
-  :where([class^="m3-"], [class*=" m3-"])::before,
-  :where([class^="m3-"], [class*=" m3-"])::after {
+  /* O(1) tag-indexed box-sizing & focus rules (avoids universal [class*=" m3-"] scans) */
+  :where(
+    div, section, article, aside, nav, header, footer, main, dialog, details, summary,
+    button, a, input, select, textarea, label, fieldset, ul, ol, li, table, thead, tbody, tr, th, td, span, p
+  ),
+  :where(
+    div, section, article, aside, nav, header, footer, main, dialog, details, summary,
+    button, a, input, select, textarea, label, ul, ol, li, span
+  )::before,
+  :where(
+    div, section, article, aside, nav, header, footer, main, dialog, details, summary,
+    button, a, input, select, textarea, label, ul, ol, li, span
+  )::after {
     box-sizing: border-box;
   }
 
@@ -1338,13 +1348,13 @@
     letter-spacing: var(--md-sys-typescale-body-large-tracking);
   }
 
-  :where([class^="m3-"], [class*=" m3-"]):focus-visible {
+  :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
     outline-offset: var(--md-sys-focus-ring-offset);
   }
 
   @media (forced-colors: active) {
-    :where([class^="m3-"], [class*=" m3-"]):focus-visible {
+    :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
       outline: var(--md-sys-focus-ring-width) solid Highlight;
     }
   }
@@ -3516,13 +3526,12 @@
     padding: 0;
     border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
     border-radius: var(--md-sys-shape-corner-full);
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-high) 92%, transparent);
+    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-high) 96%, transparent);
     color: var(--md-sys-color-on-surface);
     box-shadow: var(--md-sys-elevation-level1);
     cursor: pointer;
     pointer-events: auto;
     touch-action: manipulation;
-    backdrop-filter: blur(8px);
     --m3-state-color: var(--md-sys-color-on-surface);
     transition:
       opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
@@ -6759,6 +6768,7 @@
     color: var(--m3-loading-color);
     flex: 0 0 auto;
     user-select: none;
+    contain: layout style paint;
     transition:
       background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
       color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
@@ -6784,7 +6794,6 @@
     block-size: 100%;
     overflow: visible;
     transform-origin: center center;
-    will-change: transform;
   }
 
   .m3-loading__shape {
@@ -8452,6 +8461,7 @@
     min-block-size: var(--m3-progress-wave-height);
     color: var(--m3-progress-color);
     user-select: none;
+    contain: layout style paint;
   }
 
   /* ------------------------------------------------------------------------
@@ -8534,7 +8544,7 @@
 
   .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg {
     display: block;
-    inline-size: 1600px;
+    inline-size: calc(100% + 40px);
     max-inline-size: none;
     block-size: var(--m3-progress-wave-height);
     fill: none;
@@ -8542,12 +8552,19 @@
     stroke-width: 4;
     stroke-linecap: round;
     stroke-linejoin: round;
-    will-change: transform;
   }
 
   @media (prefers-reduced-motion: no-preference) {
     .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg {
       animation: m3-progress-wave-flow 1.15s linear infinite;
+    }
+
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__wave-svg,
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__active,
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__active-secondary,
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__circular,
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__circle-active {
+      animation-play-state: paused;
     }
   }
 

@@ -64,8 +64,13 @@ function resolveRoute(pathname) {
   }
   if (pathname.startsWith('/data/')) {
     const rest = pathname.slice(6);
-    if (rest && !rest.includes('/') && rest.endsWith('.json')) {
-      return { kind: 'repo', repoPath: `docs/site/data/${rest}`, cors: true };
+    if (rest && rest.endsWith('.json')) {
+      if (!rest.includes('/')) {
+        return { kind: 'repo', repoPath: `docs/site/data/${rest}`, cors: true };
+      }
+      if (rest.startsWith('components/') && !rest.slice('components/'.length).includes('/')) {
+        return { kind: 'repo', repoPath: `docs/site/data/${rest}`, cors: true };
+      }
     }
     return null;
   }

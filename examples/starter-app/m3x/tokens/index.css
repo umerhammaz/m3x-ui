@@ -13,9 +13,19 @@
 @import './spacing.css';
 
 @layer m3.base {
-  :where([class^="m3-"], [class*=" m3-"]),
-  :where([class^="m3-"], [class*=" m3-"])::before,
-  :where([class^="m3-"], [class*=" m3-"])::after {
+  /* O(1) tag-indexed box-sizing & focus rules (avoids universal [class*=" m3-"] scans) */
+  :where(
+    div, section, article, aside, nav, header, footer, main, dialog, details, summary,
+    button, a, input, select, textarea, label, fieldset, ul, ol, li, table, thead, tbody, tr, th, td, span, p
+  ),
+  :where(
+    div, section, article, aside, nav, header, footer, main, dialog, details, summary,
+    button, a, input, select, textarea, label, ul, ol, li, span
+  )::before,
+  :where(
+    div, section, article, aside, nav, header, footer, main, dialog, details, summary,
+    button, a, input, select, textarea, label, ul, ol, li, span
+  )::after {
     box-sizing: border-box;
   }
 
@@ -28,13 +38,13 @@
     letter-spacing: var(--md-sys-typescale-body-large-tracking);
   }
 
-  :where([class^="m3-"], [class*=" m3-"]):focus-visible {
+  :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
     outline-offset: var(--md-sys-focus-ring-offset);
   }
 
   @media (forced-colors: active) {
-    :where([class^="m3-"], [class*=" m3-"]):focus-visible {
+    :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
       outline: var(--md-sys-focus-ring-width) solid Highlight;
     }
   }

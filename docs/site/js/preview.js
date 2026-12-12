@@ -5,7 +5,7 @@
  * Light/Dark theme + Full/Tablet/Mobile viewport inspection.
  */
 
-import { el, initAllComponents, showSnackbar } from './m3x-all.js';
+import { el, initAllComponents, showSnackbar } from './m3x-bundle.js';
 
 const FORBIDDEN_TAGS = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META']);
 const BLOCKED_ATTRS = new Set(['srcdoc']);
@@ -48,13 +48,15 @@ function sanitizeSubtree(root) {
  * @param {HTMLElement} stageEl
  * @param {string} demoHtml
  */
-export function mountTrustedDemoHtml(stageEl, demoHtml) {
+export function mountTrustedDemoHtml(stageEl, demoHtml, { init = true } = {}) {
   const tpl = document.createElement('template');
   // Trusted local catalog.json demo markup parsed in an inert <template> and stripped defensively
   tpl.innerHTML = String(demoHtml ?? '');
   sanitizeSubtree(tpl.content);
   stageEl.replaceChildren(tpl.content.cloneNode(true));
-  initAllComponents(stageEl);
+  if (init) {
+    initAllComponents(stageEl);
+  }
 }
 
 function createResetIcon() {
@@ -168,7 +170,8 @@ export function createPreviewWorkbench(component) {
       class: 'docs-preview-stage',
       'data-viewport': previewViewport,
     });
-    mountTrustedDemoHtml(stage, demo.html);
+    // Defer component init so caller initializes the entire page in a single pass
+    mountTrustedDemoHtml(stage, demo.html, { init: false });
     stageEntries.push({ demo, stage });
 
     const card = el('section', { class: 'docs-demo-card', 'aria-label': demo.title || component.title }, [
@@ -214,16 +217,10 @@ export function createPreviewWorkbench(component) {
   const onThemeUpdated = () => syncAllStagesTheme();
   document.addEventListener('m3x:docs-theme-updated', onThemeUpdated);
 
-  // Clean up listener automatically once workbench is removed from DOM on route change
-  const observer = new MutationObserver(() => {
-    if (!root.isConnected) {
-      document.removeEventListener('m3x:docs-theme-updated', onThemeUpdated);
-      observer.disconnect();
-    }
-  });
-  if (document.body) {
-    observer.observe(document.body, { childList: true, subtree: true });
-  }
+  // Explicit teardown hook invoked by router before replacing view (zero body MutationObserver!)
+  root._m3xCleanup = () => {
+    document.removeEventListener('m3x:docs-theme-updated', onThemeUpdated);
+  };
 
   syncAllStagesTheme();
   root.append(toolbar, demosStack);
