@@ -11,8 +11,10 @@ const VALID_MODES = new Set(['light', 'dark', 'system']);
 const VALID_SCHEMES = new Set(['baseline', 'berry', 'ocean', 'forest', 'custom']);
 const VALID_MOTIONS = new Set(['expressive', 'standard']);
 const CUSTOM_STYLE_ID = 'm3x-custom-seed-style';
+const MAX_SEED_CACHE = 16;
 
 const stateStore = new WeakMap();
+const seedThemeCache = new Map();
 
 /**
  * Complete ordered list of Material 3 color token keys (49 roles).
@@ -222,17 +224,18 @@ function oklchToHex(L, C, h) {
   if (targetC > 0 && !inGamut(rgb[0], rgb[1], rgb[2])) {
     let lo = 0;
     let hi = targetC;
-    for (let i = 0; i < 18; i++) {
+    let bestRgb = null;
+    for (let i = 0; i < 14; i++) {
       const mid = (lo + hi) * 0.5;
       const test = oklchToLinearRgb(clampedL, mid, h);
       if (inGamut(test[0], test[1], test[2])) {
         lo = mid;
-        rgb = test;
+        bestRgb = test;
       } else {
         hi = mid;
       }
     }
-    rgb = oklchToLinearRgb(clampedL, lo, h);
+    rgb = bestRgb ?? oklchToLinearRgb(clampedL, 0, h);
   }
 
   return rgbToHex(
@@ -267,7 +270,7 @@ function ensureFgContrast(fgOklch, bgHexList, minRatio = 4.5, preferDarkFg = tru
   let hi = preferDarkFg ? fgOklch.L : 1;
   let bestHex = null;
 
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 15; i++) {
     const mid = (lo + hi) * 0.5;
     const candidate = oklchToHex(mid, fgOklch.C, fgOklch.h);
     const passes = minContrastAgainst(candidate, bgHexList) >= minRatio;
@@ -314,7 +317,7 @@ function solveAccentFill({ L, C, h }, isLightMode, minRatio = 4.5) {
     let lo = 0;
     let hi = L;
     let bestBg = initialBg;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 15; i++) {
       const mid = (lo + hi) * 0.5;
       const candidate = oklchToHex(mid, C, h);
       if (contrastRatio('#FFFFFF', candidate) >= minRatio) {
@@ -342,7 +345,7 @@ function solveAccentFill({ L, C, h }, isLightMode, minRatio = 4.5) {
   }
   let lo = L;
   let hi = 0.96;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < 15; i++) {
     const mid = (lo + hi) * 0.5;
     const candidate = oklchToHex(mid, C, h);
     if (contrastRatio('#000000', candidate) >= minRatio) {
@@ -356,8 +359,11 @@ function solveAccentFill({ L, C, h }, isLightMode, minRatio = 4.5) {
   return { bg, fg };
 }
 
-function formatCssBlock(selector, tokens, indent = '  ') {
+function formatCssBlock(selector, tokens, indent = '  ', colorScheme = null) {
   const lines = [`${indent}${selector} {`];
+  if (colorScheme) {
+    lines.push(`${indent}  color-scheme: ${colorScheme};`);
+  }
   for (const role of M3_COLOR_ROLES) {
     lines.push(`${indent}  --md-sys-color-${role}: ${tokens[role]};`);
   }
@@ -369,12 +375,12 @@ function buildExportCssText(seedHex, light, dark) {
   return [
     `/* M3X UI Custom Color Theme — Seed: ${seedHex} */`,
     `@layer m3.tokens {`,
-    formatCssBlock(':root,\n  [data-m3-theme="light"]', light, '  '),
+    formatCssBlock(':root,\n  [data-m3-theme="light"]', light, '  ', 'light'),
     '',
-    formatCssBlock('[data-m3-theme="dark"]', dark, '  '),
+    formatCssBlock('[data-m3-theme="dark"]', dark, '  ', 'dark'),
     '',
     '  @media (prefers-color-scheme: dark) {',
-    formatCssBlock(':root:not([data-m3-theme="light"])', dark, '    '),
+    formatCssBlock(':root:not([data-m3-theme="light"])', dark, '    ', 'dark'),
     '  }',
     '}',
     '',
@@ -384,10 +390,10 @@ function buildExportCssText(seedHex, light, dark) {
 function buildLiveCustomSeedCss(seedHex, light, dark) {
   return [
     `/* M3X Live Custom Seed: ${seedHex} */`,
-    formatCssBlock(':root[data-m3-scheme="custom"],\n[data-m3-scheme="custom"][data-m3-theme="light"]', light, ''),
-    formatCssBlock('[data-m3-scheme="custom"][data-m3-theme="dark"]', dark, ''),
+    formatCssBlock(':root[data-m3-scheme="custom"],\n[data-m3-scheme="custom"][data-m3-theme="light"]', light, '', 'light'),
+    formatCssBlock('[data-m3-scheme="custom"][data-m3-theme="dark"]', dark, '', 'dark'),
     '@media (prefers-color-scheme: dark) {',
-    formatCssBlock(':root[data-m3-scheme="custom"]:not([data-m3-theme="light"])', dark, '  '),
+    formatCssBlock(':root[data-m3-scheme="custom"]:not([data-m3-theme="light"])', dark, '  ', 'dark'),
     '}',
   ].join('\n');
 }
@@ -408,6 +414,14 @@ function buildLiveCustomSeedCss(seedHex, light, dark) {
 export function generateThemeFromSeed(hex) {
   const seed = normalizeHex(hex);
   if (!seed) return null;
+
+  const cached = seedThemeCache.get(seed);
+  if (cached) {
+    // Refresh recency for bounded LRU eviction.
+    seedThemeCache.delete(seed);
+    seedThemeCache.set(seed, cached);
+    return cached;
+  }
 
   const ok = hexToOklch(seed);
   if (!ok) return null;
@@ -651,12 +665,20 @@ export function generateThemeFromSeed(hex) {
     'on-tertiary-fixed-variant': onTertiaryFixedVariant,
   };
 
-  return {
+  const result = Object.freeze({
     seed,
-    light,
-    dark,
+    light: Object.freeze(light),
+    dark: Object.freeze(dark),
     cssText: buildExportCssText(seed, light, dark),
-  };
+  });
+
+  if (seedThemeCache.size >= MAX_SEED_CACHE) {
+    const oldestKey = seedThemeCache.keys().next().value;
+    if (oldestKey !== undefined) seedThemeCache.delete(oldestKey);
+  }
+  seedThemeCache.set(seed, result);
+
+  return result;
 }
 
 function getSystemPrefersDark() {
@@ -682,11 +704,18 @@ function getOrCreateState(target) {
       motion: 'expressive',
       seedColor: null,
       seedTheme: null,
+      hasInlineTokens: false,
       scope: null,
     };
     stateStore.set(target, state);
   }
   return state;
+}
+
+function setAttrIfChanged(target, name, value) {
+  if (target.getAttribute?.(name) !== value) {
+    target.setAttribute(name, value);
+  }
 }
 
 function readStoredPrefs(storageKey) {
@@ -716,18 +745,40 @@ function saveStoredPrefs(state) {
   }
 }
 
-function applyInlineTokens(target, tokenMap) {
+function applyInlineTokens(target, tokenMap, state) {
   if (!target?.style) return;
   for (const role of M3_COLOR_ROLES) {
     target.style.setProperty(`--md-sys-color-${role}`, tokenMap[role]);
   }
+  if (state) state.hasInlineTokens = true;
 }
 
-function removeInlineTokens(target) {
+function removeInlineTokens(target, state) {
   if (!target?.style) return;
+  if (state && !state.hasInlineTokens) return;
   for (const role of M3_COLOR_ROLES) {
     target.style.removeProperty(`--md-sys-color-${role}`);
   }
+  if (state) state.hasInlineTokens = false;
+}
+
+function syncCustomSeedStyleElement(theme, doc) {
+  if (!theme || !doc || typeof doc.getElementById !== 'function') return null;
+
+  let styleEl = doc.getElementById(CUSTOM_STYLE_ID);
+  if (!styleEl) {
+    styleEl = doc.createElement('style');
+    styleEl.setAttribute('id', CUSTOM_STYLE_ID);
+    const mount = doc.head || doc.documentElement;
+    if (!mount) return null;
+    mount.appendChild(styleEl);
+  }
+
+  const nextCss = buildLiveCustomSeedCss(theme.seed, theme.light, theme.dark);
+  if (styleEl.textContent !== nextCss) {
+    styleEl.textContent = nextCss;
+  }
+  return styleEl;
 }
 
 /**
@@ -740,19 +791,28 @@ function removeInlineTokens(target) {
  */
 export function updateCustomSeedStyle(hex, doc = typeof document !== 'undefined' ? document : null) {
   const theme = generateThemeFromSeed(hex);
-  if (!theme || !doc) return null;
+  return syncCustomSeedStyleElement(theme, doc);
+}
 
-  let styleEl = doc.getElementById(CUSTOM_STYLE_ID);
-  if (!styleEl) {
-    styleEl = doc.createElement('style');
-    styleEl.setAttribute('id', CUSTOM_STYLE_ID);
-    const mount = doc.head || doc.documentElement;
-    if (!mount) return null;
-    mount.appendChild(styleEl);
+function applyThemeInternal(mode, target, persist) {
+  if (!target || !VALID_MODES.has(mode)) return null;
+
+  const resolved = resolveMode(mode);
+  const state = getOrCreateState(target);
+  state.mode = mode;
+
+  setAttrIfChanged(target, 'data-m3-theme', resolved);
+  setAttrIfChanged(target, 'data-m3-theme-mode', mode);
+  if (target.style && target.style.colorScheme !== resolved) {
+    target.style.colorScheme = resolved;
   }
 
-  styleEl.textContent = buildLiveCustomSeedCss(theme.seed, theme.light, theme.dark);
-  return styleEl;
+  if (state.scheme === 'custom' && state.seedTheme && state.hasInlineTokens) {
+    applyInlineTokens(target, state.seedTheme[resolved], state);
+  }
+
+  if (persist) saveStoredPrefs(state);
+  return resolved;
 }
 
 /**
@@ -764,24 +824,41 @@ export function updateCustomSeedStyle(hex, doc = typeof document !== 'undefined'
  * @returns {'light' | 'dark' | null}
  */
 export function setTheme(mode, target = typeof document !== 'undefined' ? document.documentElement : null) {
-  if (!target || !VALID_MODES.has(mode)) return null;
+  return applyThemeInternal(mode, target, true);
+}
 
-  const resolved = resolveMode(mode);
+function applySchemeInternal(scheme, target, persist) {
+  if (!target || !VALID_SCHEMES.has(scheme)) return null;
+
   const state = getOrCreateState(target);
-  state.mode = mode;
+  state.scheme = scheme;
+  setAttrIfChanged(target, 'data-m3-scheme', scheme);
 
-  target.setAttribute('data-m3-theme', resolved);
-  target.setAttribute('data-m3-theme-mode', mode);
-  if (target.style) {
-    target.style.colorScheme = resolved;
+  if (scheme !== 'custom') {
+    removeInlineTokens(target, state);
+  } else {
+    if (!state.seedTheme) {
+      const seed = state.seedColor || normalizeHex(target.getAttribute?.('data-m3-seed-color'));
+      if (seed) {
+        state.seedColor = seed;
+        state.seedTheme = generateThemeFromSeed(seed);
+      }
+    }
+    if (state.seedTheme) {
+      const doc = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
+      const isRootTarget = Boolean(doc && target === doc.documentElement);
+      const styleEl = isRootTarget ? syncCustomSeedStyleElement(state.seedTheme, doc) : null;
+      if (styleEl) {
+        removeInlineTokens(target, state);
+      } else {
+        const resolved = resolveMode(state.mode);
+        applyInlineTokens(target, state.seedTheme[resolved], state);
+      }
+    }
   }
 
-  if (state.scheme === 'custom' && state.seedTheme) {
-    applyInlineTokens(target, state.seedTheme[resolved]);
-  }
-
-  saveStoredPrefs(state);
-  return resolved;
+  if (persist) saveStoredPrefs(state);
+  return scheme;
 }
 
 /**
@@ -793,21 +870,17 @@ export function setTheme(mode, target = typeof document !== 'undefined' ? docume
  * @returns {string | null}
  */
 export function setScheme(scheme, target = typeof document !== 'undefined' ? document.documentElement : null) {
-  if (!target || !VALID_SCHEMES.has(scheme)) return null;
+  return applySchemeInternal(scheme, target, true);
+}
+
+function applyMotionInternal(motion, target, persist) {
+  if (!target || !VALID_MOTIONS.has(motion)) return null;
 
   const state = getOrCreateState(target);
-  state.scheme = scheme;
-  target.setAttribute('data-m3-scheme', scheme);
-
-  if (scheme !== 'custom') {
-    removeInlineTokens(target);
-  } else if (state.seedTheme) {
-    const resolved = resolveMode(state.mode);
-    applyInlineTokens(target, state.seedTheme[resolved]);
-  }
-
-  saveStoredPrefs(state);
-  return scheme;
+  state.motion = motion;
+  setAttrIfChanged(target, 'data-m3-motion', motion);
+  if (persist) saveStoredPrefs(state);
+  return motion;
 }
 
 /**
@@ -818,25 +891,10 @@ export function setScheme(scheme, target = typeof document !== 'undefined' ? doc
  * @returns {string | null}
  */
 export function setMotion(motion, target = typeof document !== 'undefined' ? document.documentElement : null) {
-  if (!target || !VALID_MOTIONS.has(motion)) return null;
-
-  const state = getOrCreateState(target);
-  state.motion = motion;
-  target.setAttribute('data-m3-motion', motion);
-  saveStoredPrefs(state);
-  return motion;
+  return applyMotionInternal(motion, target, true);
 }
 
-/**
- * Generates an accessible M3 color theme from `hex` and applies `--md-sys-color-*`
- * properties cleanly for the active mode, while syncing `<style id="m3x-custom-seed-style">`
- * for both light and dark modes.
- *
- * @param {string} hex
- * @param {HTMLElement} [target=document.documentElement]
- * @returns {ReturnType<typeof generateThemeFromSeed>}
- */
-export function applySeedColor(hex, target = typeof document !== 'undefined' ? document.documentElement : null) {
+function applySeedColorInternal(hex, target, persist) {
   const theme = generateThemeFromSeed(hex);
   if (!theme || !target) return null;
 
@@ -845,24 +903,46 @@ export function applySeedColor(hex, target = typeof document !== 'undefined' ? d
   state.seedTheme = theme;
   state.scheme = 'custom';
 
-  target.setAttribute('data-m3-scheme', 'custom');
-  target.setAttribute('data-m3-seed-color', theme.seed);
+  setAttrIfChanged(target, 'data-m3-scheme', 'custom');
+  setAttrIfChanged(target, 'data-m3-seed-color', theme.seed);
 
   const doc = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  updateCustomSeedStyle(theme.seed, doc);
+  const isRootTarget = Boolean(doc && target === doc.documentElement);
+  const styleEl = syncCustomSeedStyleElement(theme, doc);
 
-  const attrTheme = target.getAttribute('data-m3-theme') || target.getAttribute('data-theme');
-  const activeMode = attrTheme === 'dark' || attrTheme === 'light'
-    ? attrTheme
-    : resolveMode(state.mode);
-  applyInlineTokens(target, theme[activeMode]);
+  // On `:root`, the single atomic `<style id="m3x-custom-seed-style">` updates all 49
+  // light/dark roles in one style pass with zero inline style thrash. Scoped non-root
+  // targets (or headless mocks without a document mount) fall back to inline tokens.
+  if (isRootTarget && styleEl) {
+    removeInlineTokens(target, state);
+  } else {
+    const attrTheme = target.getAttribute?.('data-m3-theme') || target.getAttribute?.('data-theme');
+    const activeMode = attrTheme === 'dark' || attrTheme === 'light'
+      ? attrTheme
+      : resolveMode(state.mode);
+    applyInlineTokens(target, theme[activeMode], state);
+  }
 
-  saveStoredPrefs(state);
+  if (persist) saveStoredPrefs(state);
   return theme;
 }
 
 /**
- * Clears custom seed inline `--md-sys-color-*` properties and live custom style tag.
+ * Generates an accessible M3 color theme from `hex` and applies `--md-sys-color-*`
+ * properties cleanly via a single atomic `<style id="m3x-custom-seed-style">` on `:root`
+ * (or inline tokens for scoped non-root containers).
+ *
+ * @param {string} hex
+ * @param {HTMLElement} [target=document.documentElement]
+ * @returns {ReturnType<typeof generateThemeFromSeed>}
+ */
+export function applySeedColor(hex, target = typeof document !== 'undefined' ? document.documentElement : null) {
+  return applySeedColorInternal(hex, target, true);
+}
+
+/**
+ * Clears custom seed inline `--md-sys-color-*` properties and live custom style tag,
+ * cleanly resetting back to the baseline scheme.
  *
  * @param {HTMLElement} [target=document.documentElement]
  */
@@ -873,15 +953,15 @@ export function clearSeedColor(target = typeof document !== 'undefined' ? docume
   state.seedColor = null;
   state.seedTheme = null;
 
-  removeInlineTokens(target);
+  removeInlineTokens(target, state);
   target.removeAttribute('data-m3-seed-color');
 
   const doc = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  doc?.getElementById(CUSTOM_STYLE_ID)?.remove();
+  doc?.getElementById?.(CUSTOM_STYLE_ID)?.remove();
 
-  if (target.getAttribute('data-m3-scheme') === 'custom' || state.scheme === 'custom') {
+  if (target.getAttribute?.('data-m3-scheme') === 'custom' || state.scheme === 'custom') {
     state.scheme = 'baseline';
-    target.setAttribute('data-m3-scheme', 'baseline');
+    setAttrIfChanged(target, 'data-m3-scheme', 'baseline');
   }
 
   saveStoredPrefs(state);
@@ -948,20 +1028,23 @@ export function initTheme({
       : 'expressive';
 
   const initialSeed = normalizeHex(saved?.seedColor) ?? normalizeHex(attrSeed);
+  const resolvedScheme = initialScheme === 'custom' && !initialSeed ? 'baseline' : initialScheme;
 
   state.mode = initialMode;
-  state.scheme = initialScheme;
+  state.scheme = resolvedScheme;
   state.motion = initialMotion;
   state.seedColor = initialSeed;
 
-  setTheme(initialMode, target);
-  setMotion(initialMotion, target);
+  applyThemeInternal(initialMode, target, false);
+  applyMotionInternal(initialMotion, target, false);
 
-  if (initialSeed && initialScheme === 'custom') {
-    applySeedColor(initialSeed, target);
+  if (initialSeed && resolvedScheme === 'custom') {
+    applySeedColorInternal(initialSeed, target, false);
   } else {
-    setScheme(initialScheme, target);
+    applySchemeInternal(resolvedScheme, target, false);
   }
+
+  saveStoredPrefs(state);
 
   const scope = createScope();
   state.scope = scope;

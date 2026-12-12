@@ -2,6 +2,7 @@
  * Material 3 Expressive — Floating Toolbar
  * Orientations: horizontal (64px h) & vertical (64px w)
  * Styles: standard (surface-container) & vibrant (primary-container)
+ * Positioning: inline (default), --contained (absolute in preview/card), --fixed (viewport)
  * Companion FAB layout wrapper + optional scroll hide/show behavior
  * ========================================================================== */
 
@@ -19,12 +20,25 @@
     align-items: center;
   }
 
+  .m3-floating-toolbar-layout--contained {
+    position: absolute;
+    inset-block-end: var(--md-sys-spacing-4, 16px);
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+  }
+
+  .m3-floating-toolbar-layout--contained:dir(rtl) {
+    transform: translateX(50%);
+  }
+
   .m3-floating-toolbar {
     --_ft-bg: var(--md-sys-color-surface-container);
     --_ft-color: var(--md-sys-color-on-surface-variant);
     --_ft-active-bg: var(--md-sys-color-secondary-container);
     --_ft-active-color: var(--md-sys-color-on-secondary-container);
     --_ft-shadow: var(--md-sys-elevation-level3);
+    --_ft-center-x: -50%;
 
     position: relative;
     display: inline-flex;
@@ -33,7 +47,7 @@
     gap: var(--md-sys-spacing-1, 4px);
     min-height: 64px;
     padding: var(--md-sys-spacing-2, 8px);
-    border-radius: var(--md-sys-shape-corner-full, 9999px);
+    border-radius: 32px;
     background-color: var(--_ft-bg);
     color: var(--_ft-color);
     box-shadow: var(--_ft-shadow);
@@ -44,17 +58,38 @@
       background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
+  .m3-floating-toolbar:dir(rtl) {
+    --_ft-center-x: 50%;
+  }
+
   .m3-floating-toolbar--vertical {
     flex-direction: column;
     min-width: 64px;
     min-height: auto;
   }
 
+  /* Contained mode: floats inside a position:relative container or preview stage */
+  .m3-floating-toolbar--contained {
+    position: absolute;
+    inset-block-end: var(--md-sys-spacing-3, 12px);
+    inset-inline-start: 50%;
+    transform: translate3d(var(--_ft-center-x), 0, 0);
+    z-index: 10;
+  }
+
+  .m3-floating-toolbar--contained.m3-floating-toolbar--vertical {
+    inset-block-end: 50%;
+    inset-inline-start: auto;
+    inset-inline-end: var(--md-sys-spacing-3, 12px);
+    transform: translate3d(0, 50%, 0);
+  }
+
+  /* Viewport-fixed mode for full-page application scaffolds */
   .m3-floating-toolbar--fixed {
     position: fixed;
     inset-block-end: var(--md-sys-spacing-4, 16px);
     inset-inline-start: 50%;
-    transform: translateX(-50%);
+    transform: translate3d(var(--_ft-center-x), 0, 0);
     z-index: 45;
   }
 
@@ -62,7 +97,7 @@
     inset-block-end: 50%;
     inset-inline-start: auto;
     inset-inline-end: var(--md-sys-spacing-4, 16px);
-    transform: translateY(50%);
+    transform: translate3d(0, 50%, 0);
   }
 
   /* ------------------------------------------------------------------------
@@ -88,23 +123,34 @@
   .m3-floating-toolbar[data-hidden="true"] {
     opacity: 0;
     pointer-events: none;
-    transform: translateY(calc(100% + 24px)) scale(0.95);
+    transform: translate3d(0, calc(100% + 24px), 0) scale(0.95);
   }
 
-  .m3-floating-toolbar--fixed[data-hidden="true"] {
-    transform: translateX(-50%) translateY(calc(100% + 24px)) scale(0.95);
+  .m3-floating-toolbar--fixed[data-hidden="true"],
+  .m3-floating-toolbar--contained[data-hidden="true"] {
+    transform: translate3d(var(--_ft-center-x), calc(100% + 24px), 0) scale(0.95);
   }
 
   .m3-floating-toolbar--vertical[data-hidden="true"] {
-    transform: translateX(calc(100% + 24px)) scale(0.95);
+    transform: translate3d(calc(100% + 24px), 0, 0) scale(0.95);
   }
 
-  .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"] {
-    transform: translateY(50%) translateX(calc(100% + 24px)) scale(0.95);
+  .m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl) {
+    transform: translate3d(calc(-100% - 24px), 0, 0) scale(0.95);
+  }
+
+  .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"],
+  .m3-floating-toolbar--contained.m3-floating-toolbar--vertical[data-hidden="true"] {
+    transform: translate3d(calc(100% + 24px), 50%, 0) scale(0.95);
+  }
+
+  .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl),
+  .m3-floating-toolbar--contained.m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl) {
+    transform: translate3d(calc(-100% - 24px), 50%, 0) scale(0.95);
   }
 
   /* ------------------------------------------------------------------------
-   * Toolbar Action Buttons (48x48 Touch Target)
+   * Toolbar Action Buttons (48x48 Touch Target, exact 24px pill radius)
    * ------------------------------------------------------------------------ */
   .m3-floating-toolbar__button {
     position: relative;
@@ -118,7 +164,7 @@
     padding: 0;
     margin: 0;
     border: 0;
-    border-radius: var(--md-sys-shape-corner-full, 9999px);
+    border-radius: 24px;
     background-color: transparent;
     color: inherit;
     font-family: var(--md-sys-typescale-label-large-font);
@@ -133,6 +179,7 @@
     -webkit-tap-highlight-color: transparent;
     transition:
       border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
+      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
       background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
       color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
@@ -182,11 +229,19 @@
     );
   }
 
-  .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):active {
+  .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
     border-radius: var(--md-sys-shape-corner-medium, 12px);
+    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
-  .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):active::after {
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
+      transform: scale(0.94);
+    }
+  }
+
+  .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])::after {
     background-color: color-mix(
       in srgb,
       currentColor calc(var(--md-sys-state-pressed-opacity, 0.10) * 100%),
@@ -238,12 +293,14 @@
       transform: none;
     }
 
-    .m3-floating-toolbar--fixed[data-hidden="true"] {
-      transform: translateX(-50%);
+    .m3-floating-toolbar--fixed[data-hidden="true"],
+    .m3-floating-toolbar--contained[data-hidden="true"] {
+      transform: translate3d(var(--_ft-center-x), 0, 0);
     }
 
-    .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"] {
-      transform: translateY(50%);
+    .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"],
+    .m3-floating-toolbar--contained.m3-floating-toolbar--vertical[data-hidden="true"] {
+      transform: translate3d(0, 50%, 0);
     }
   }
 

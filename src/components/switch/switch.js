@@ -32,6 +32,8 @@ export function createSwitch(rootEl, opts = {}) {
   const isCheckbox = input.matches('input[type="checkbox"]');
   const label = rootEl.querySelector('.m3-switch__label, label');
   const scope = createScope();
+  const doc = rootEl.ownerDocument || document;
+  const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
 
   if (input.getAttribute('role') !== 'switch') {
     input.setAttribute('role', 'switch');
@@ -45,7 +47,11 @@ export function createSwitch(rootEl, opts = {}) {
   }
 
   function isDisabled() {
-    return Boolean(input.disabled || input.getAttribute('aria-disabled') === 'true');
+    return Boolean(
+      rootEl.classList.contains('m3-switch--disabled') ||
+        input.disabled ||
+        input.getAttribute('aria-disabled') === 'true',
+    );
   }
 
   function getChecked() {
@@ -69,7 +75,10 @@ export function createSwitch(rootEl, opts = {}) {
     const checked = getChecked();
     input.setAttribute('aria-checked', checked ? 'true' : 'false');
     rootEl.dataset.checked = checked ? 'true' : 'false';
-    rootEl.classList.toggle('m3-switch--disabled', isDisabled());
+    const disabled = Boolean(input.disabled || input.getAttribute('aria-disabled') === 'true');
+    if (disabled) {
+      rootEl.classList.add('m3-switch--disabled');
+    }
   }
 
   if (typeof opts.checked === 'boolean') {
@@ -92,33 +101,24 @@ export function createSwitch(rootEl, opts = {}) {
     });
   }
 
-  // Optional horizontal swipe-to-toggle + pressed state feedback.
+  // Horizontal swipe-to-toggle + leak-proof pressed state feedback.
   let startX = null;
+  let activePointerId = null;
   let swiped = false;
   let suppressNextClick = false;
+  let pressScope = null;
 
-  scope.on(input, 'pointerdown', (event) => {
-    if (isDisabled() || event.button > 0) return;
-    startX = event.clientX;
-    swiped = false;
-    rootEl.dataset.pressed = 'true';
-  });
-
-  scope.on(input, 'pointermove', (event) => {
-    if (startX === null || isDisabled()) return;
-    const dx = event.clientX - startX;
-    if (Math.abs(dx) >= 10) {
-      swiped = true;
-      const isRtl = typeof window !== 'undefined' &&
-        window.getComputedStyle?.(rootEl).direction === 'rtl';
-      const targetChecked = isRtl ? dx < 0 : dx > 0;
-      if (getChecked() !== targetChecked) {
-        setChecked(targetChecked, true);
-      }
+  function clearPressed(event) {
+    if (event?.pointerId != null && activePointerId !== null && event.pointerId !== activePointerId) {
+      return;
     }
-  });
-
-  function clearPressed() {
+    try {
+      if (activePointerId !== null && input.hasPointerCapture?.(activePointerId)) {
+        input.releasePointerCapture(activePointerId);
+      }
+    } catch {
+      // Ignore release errors.
+    }
     if (swiped) {
       suppressNextClick = true;
       queueMicrotask(() => {
@@ -126,12 +126,49 @@ export function createSwitch(rootEl, opts = {}) {
       });
     }
     startX = null;
+    activePointerId = null;
     swiped = false;
     delete rootEl.dataset.pressed;
+    pressScope?.cleanup();
+    pressScope = null;
   }
 
-  scope.on(input, 'pointerup', clearPressed);
-  scope.on(input, 'pointercancel', clearPressed);
+  scope.on(input, 'pointerdown', (event) => {
+    if (isDisabled() || event.button > 0) return;
+    startX = event.clientX;
+    activePointerId = event.pointerId;
+    swiped = false;
+    rootEl.dataset.pressed = 'true';
+
+    try {
+      input.setPointerCapture(event.pointerId);
+    } catch {
+      // Fallback to window listeners below.
+    }
+
+    pressScope?.cleanup();
+    pressScope = createScope();
+    const targetWin = win || doc;
+
+    pressScope.on(targetWin, 'pointermove', (moveEvent) => {
+      if (startX === null || isDisabled()) return;
+      if (activePointerId !== null && moveEvent.pointerId !== activePointerId) return;
+      const dx = moveEvent.clientX - startX;
+      if (Math.abs(dx) >= 10) {
+        swiped = true;
+        const isRtl = Boolean(win?.getComputedStyle?.(rootEl).direction === 'rtl');
+        const targetChecked = isRtl ? dx < 0 : dx > 0;
+        if (getChecked() !== targetChecked) {
+          setChecked(targetChecked, true);
+        }
+      }
+    }, { passive: true });
+
+    pressScope.on(targetWin, 'pointerup', clearPressed);
+    pressScope.on(targetWin, 'pointercancel', clearPressed);
+  });
+
+  scope.on(input, 'blur', () => clearPressed());
   scope.on(input, 'click', (event) => {
     if (suppressNextClick) {
       event.preventDefault();
@@ -139,6 +176,11 @@ export function createSwitch(rootEl, opts = {}) {
       suppressNextClick = false;
     }
   }, true);
+
+  scope.add(() => {
+    pressScope?.cleanup();
+    pressScope = null;
+  });
 
   const instance = {
     element: rootEl,
@@ -158,6 +200,7 @@ export function createSwitch(rootEl, opts = {}) {
     },
     setDisabled(flag) {
       const disabled = Boolean(flag);
+      rootEl.classList.toggle('m3-switch--disabled', disabled);
       if ('disabled' in input) {
         input.disabled = disabled;
       } else {

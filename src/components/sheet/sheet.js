@@ -50,12 +50,30 @@ export function createSheet(el) {
     el.setAttribute('popover', 'manual');
   }
 
-  let isOpen = false;
+  let state = 'closed'; // 'closed' | 'opening' | 'open' | 'closing'
   let activeSpring = null;
   let currentProgress = 1; // 0 = open, 1 = off-screen dismissed
   let focusTrap = null;
   let removeEscape = null;
   let invokerEl = null;
+
+  function setAnimating(flag) {
+    if (flag) {
+      el.setAttribute('data-animating', 'true');
+    } else {
+      el.removeAttribute('data-animating');
+    }
+  }
+
+  function setDragging(flag) {
+    if (flag) {
+      el.setAttribute('data-dragging', 'true');
+      dragArea?.setAttribute('data-state', 'dragged');
+    } else {
+      el.removeAttribute('data-dragging');
+      dragArea?.removeAttribute('data-state');
+    }
+  }
 
   function getPlacement() {
     if (el.classList.contains('m3-sheet--leading')) return 'leading';
@@ -112,11 +130,14 @@ export function createSheet(el) {
       activeSpring.cancel();
       activeSpring = null;
     }
+    setAnimating(false);
   }
 
   function finishClose() {
-    isOpen = false;
+    state = 'closed';
     currentProgress = 1;
+    setAnimating(false);
+    setDragging(false);
     el.classList.remove('m3-sheet--open');
     panel.style.transform = '';
     if (scrim) scrim.style.opacity = '';
@@ -145,61 +166,76 @@ export function createSheet(el) {
   }
 
   function open(invoker = null) {
-    if (isOpen) return;
+    if (state === 'open' || state === 'opening') return;
+    const resumingFromClose = state === 'closing';
     cancelSpring();
-    isOpen = true;
-    invokerEl =
-      invoker ||
-      (typeof document !== 'undefined' && document.activeElement !== document.body
-        ? document.activeElement
-        : null);
+    state = 'opening';
 
-    el.hidden = false;
-    el.classList.add('m3-sheet--open');
+    if (!resumingFromClose) {
+      invokerEl =
+        invoker ||
+        (typeof document !== 'undefined' && document.activeElement !== document.body
+          ? document.activeElement
+          : null);
 
-    if (typeof el.showPopover === 'function' && el.hasAttribute('popover')) {
-      try {
-        if (!el.matches(':popover-open')) {
-          el.showPopover();
+      el.hidden = false;
+      el.classList.add('m3-sheet--open');
+
+      if (typeof el.showPopover === 'function' && el.hasAttribute('popover')) {
+        try {
+          if (!el.matches(':popover-open')) {
+            el.showPopover();
+          }
+        } catch {
+          // Fallback to fixed overlay CSS
         }
-      } catch {
-        // Fallback to fixed overlay CSS
       }
+
+      applyProgress(1);
+      focusTrap = trapFocus(panel, { returnFocusTo: invokerEl, preventScroll: true });
+      focusTrap.activate();
     }
 
-    applyProgress(1);
+    if (!removeEscape) {
+      removeEscape = escapeStack.push((event) => {
+        event?.preventDefault?.();
+        close(0);
+      });
+    }
 
-    focusTrap = trapFocus(panel, { returnFocusTo: invokerEl });
-    focusTrap.activate();
-    removeEscape = escapeStack.push(() => {
-      close();
-    });
-
+    setAnimating(true);
     activeSpring = animateSpring({
-      from: 1,
+      from: currentProgress,
       to: 0,
       velocity: 0,
       preset: 'expressiveDefaultSpatial',
       onUpdate: applyProgress,
       onComplete: () => {
         activeSpring = null;
+        state = 'open';
+        setAnimating(false);
         panel.style.transform = '';
         if (scrim) scrim.style.opacity = '';
       },
     });
 
-    el.dispatchEvent(new CustomEvent('m3x:sheet-open', { bubbles: true }));
+    if (!resumingFromClose) {
+      el.dispatchEvent(new CustomEvent('m3x:sheet-open', { bubbles: true }));
+    }
   }
 
   function close(velocityNorm = 0) {
-    if (!isOpen) return;
+    if (state === 'closed' || state === 'closing') return;
     cancelSpring();
+    state = 'closing';
+    setDragging(false);
 
     if (removeEscape) {
       removeEscape();
       removeEscape = null;
     }
 
+    setAnimating(true);
     activeSpring = animateSpring({
       from: currentProgress,
       to: 1,
@@ -227,9 +263,13 @@ export function createSheet(el) {
     }
   });
 
-  // Velocity-preserving pointer drag-to-dismiss
+  // Velocity-preserving pointer drag-to-dismiss with directional deadzone lock
+  const DRAG_THRESHOLD_PX = 6;
   let dragging = false;
+  let pendingDrag = false;
   let activePointerId = null;
+  let startX = 0;
+  let startY = 0;
   let startCoord = 0;
   let extentPx = 360;
   let samples = [];
@@ -238,41 +278,77 @@ export function createSheet(el) {
     return getPlacement() === 'bottom' ? event.clientY : event.clientX;
   }
 
-  function canInitiateDrag(event) {
-    if (!isOpen || event.button > 0) return false;
-    if (dragArea && dragArea.contains(event.target)) return true;
-    if (header && header.contains(event.target) && !event.target.closest(INTERACTIVE_EXCLUDE)) {
-      return true;
-    }
-    if (
-      panel.contains(event.target) &&
-      !event.target.closest(INTERACTIVE_EXCLUDE) &&
-      getPlacement() === 'bottom' &&
-      (!body || body.scrollTop <= 0)
-    ) {
-      return true;
-    }
-    return false;
+  function isSheetActive() {
+    return state === 'open' || state === 'opening';
   }
 
-  scope.on(panel, 'pointerdown', (event) => {
-    if (!canInitiateDrag(event)) return;
+  function startActiveDrag(event) {
     cancelSpring();
+    pendingDrag = false;
     dragging = true;
-    activePointerId = event.pointerId;
     startCoord = getCoord(event);
     extentPx = getExtentPx();
     samples = [{ coord: startCoord, t: performance.now() }];
-    dragArea?.setAttribute('data-state', 'dragged');
+    setDragging(true);
     try {
       panel.setPointerCapture(event.pointerId);
     } catch {
       // Ignore synthetic events without active pointer
     }
+  }
+
+  scope.on(panel, 'pointerdown', (event) => {
+    if (!isSheetActive() || event.button > 0) return;
+    if (event.target.closest(INTERACTIVE_EXCLUDE)) return;
+
+    const onHandle = Boolean(dragArea && dragArea.contains(event.target));
+    const onHeader = Boolean(header && header.contains(event.target));
+    const onBody = Boolean(panel.contains(event.target));
+    if (!onHandle && !onHeader && !onBody) return;
+
+    activePointerId = event.pointerId;
+    startX = event.clientX;
+    startY = event.clientY;
+
+    if (onHandle) {
+      startActiveDrag(event);
+    } else {
+      pendingDrag = true;
+    }
   });
 
   scope.on(panel, 'pointermove', (event) => {
-    if (!dragging || event.pointerId !== activePointerId) return;
+    if (event.pointerId !== activePointerId) return;
+
+    if (pendingDrag && !dragging) {
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      const placement = getPlacement();
+
+      if (placement === 'bottom') {
+        if (Math.abs(dy) < DRAG_THRESHOLD_PX && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+        const canPullDown = dy > 0 && Math.abs(dy) > Math.abs(dx) && (!body || body.scrollTop <= 0);
+        if (canPullDown) {
+          startActiveDrag(event);
+        } else {
+          pendingDrag = false;
+          activePointerId = null;
+          return;
+        }
+      } else {
+        if (Math.abs(dx) < DRAG_THRESHOLD_PX && Math.abs(dy) < DRAG_THRESHOLD_PX) return;
+        const dismissDelta = dx * getAxisSign();
+        if (dismissDelta > 0 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          startActiveDrag(event);
+        } else {
+          pendingDrag = false;
+          activePointerId = null;
+          return;
+        }
+      }
+    }
+
+    if (!dragging) return;
     const coord = getCoord(event);
     const now = performance.now();
     const delta = (coord - startCoord) * getAxisSign();
@@ -295,10 +371,20 @@ export function createSheet(el) {
   });
 
   function endDrag(event) {
-    if (!dragging || event.pointerId !== activePointerId) return;
-    dragging = false;
+    if (event.pointerId !== activePointerId) return;
+    pendingDrag = false;
     activePointerId = null;
-    dragArea?.removeAttribute('data-state');
+    if (!dragging) return;
+    dragging = false;
+    setDragging(false);
+
+    try {
+      if (panel.hasPointerCapture?.(event.pointerId)) {
+        panel.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Ignore
+    }
 
     let velocityPxPerSec = 0;
     if (samples.length >= 2) {
@@ -319,6 +405,7 @@ export function createSheet(el) {
     if (shouldDismiss) {
       close(Math.max(0, velocityNorm));
     } else {
+      setAnimating(true);
       activeSpring = animateSpring({
         from: currentProgress,
         to: 0,
@@ -327,6 +414,8 @@ export function createSheet(el) {
         onUpdate: applyProgress,
         onComplete: () => {
           activeSpring = null;
+          state = 'open';
+          setAnimating(false);
           panel.style.transform = '';
           if (scrim) scrim.style.opacity = '';
         },
@@ -339,6 +428,7 @@ export function createSheet(el) {
 
   scope.add(() => {
     cancelSpring();
+    setDragging(false);
     focusTrap?.release();
     removeEscape?.();
   });
@@ -347,9 +437,9 @@ export function createSheet(el) {
     el,
     open,
     close: () => close(0),
-    isOpen: () => isOpen,
+    isOpen: () => state === 'open' || state === 'opening',
     destroy: () => {
-      if (isOpen) finishClose();
+      if (state !== 'closed') finishClose();
       scope.cleanup();
       deleteInstance(el, COMPONENT_NAME);
     },

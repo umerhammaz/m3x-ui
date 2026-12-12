@@ -87,14 +87,17 @@
       transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
   }
 
+  /* Critically damped exit prevents negative-scale bounce; expressive spring pop on check */
   .m3-radio__dot {
     inline-size: 10px;
     block-size: 10px;
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--_rd-active-color);
+    opacity: 0;
     transform: scale(0);
     transition:
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      transform var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      opacity 100ms var(--md-sys-motion-easing-fast-effects),
       background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
   }
 
@@ -103,7 +106,12 @@
   }
 
   .m3-radio__input:checked ~ .m3-radio__circle .m3-radio__dot {
+    opacity: 1;
     transform: scale(1);
+    transition:
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      opacity 90ms var(--md-sys-motion-easing-fast-effects),
+      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
   }
 
   .m3-radio:has(.m3-radio__input:checked) {
@@ -137,6 +145,8 @@
 
   .m3-radio__control:has(.m3-radio__input:not(:disabled):active) .m3-radio__circle {
     transform: scale(0.92);
+    transition-duration: var(--md-sys-motion-duration-fast-effects);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
   }
 
   .m3-radio__input:focus-visible ~ .m3-radio__circle {
@@ -179,6 +189,7 @@
     cursor: not-allowed;
   }
 
+  .m3-radio--disabled .m3-radio__circle,
   .m3-radio__input:disabled ~ .m3-radio__circle {
     border-color: color-mix(
       in srgb,
@@ -187,6 +198,7 @@
     );
   }
 
+  .m3-radio--disabled .m3-radio__input:checked ~ .m3-radio__circle .m3-radio__dot,
   .m3-radio__input:disabled:checked ~ .m3-radio__circle .m3-radio__dot {
     background-color: color-mix(
       in srgb,

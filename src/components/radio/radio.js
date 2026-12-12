@@ -35,9 +35,10 @@ export function createRadio(rootEl, opts = {}) {
   const inputs = Array.from(rootEl.querySelectorAll('input[type="radio"]'));
   if (inputs.length === 0) return null;
 
-  let manualError = typeof opts.error === 'boolean'
-    ? opts.error
-    : rootEl.classList.contains('m3-radio--error') || rootEl.classList.contains('m3-radio-group--error');
+  let explicitError = typeof opts.error === 'boolean' ? opts.error : false;
+  let initialMarkupError =
+    typeof opts.error !== 'boolean' &&
+    (rootEl.classList.contains('m3-radio--error') || rootEl.classList.contains('m3-radio-group--error'));
   let hasInteracted = false;
 
   for (const input of inputs) {
@@ -57,7 +58,10 @@ export function createRadio(rootEl, opts = {}) {
         ? input.matches(':user-invalid')
         : hasInteracted && !input.validity.valid,
     );
-    const isInvalid = manualError || nativeInvalid;
+    if (initialMarkupError && hasInteracted && inputs.some((input) => input.checked)) {
+      initialMarkupError = false;
+    }
+    const isInvalid = explicitError || initialMarkupError || nativeInvalid;
 
     if (isGroup) {
       rootEl.classList.toggle('m3-radio-group--error', isInvalid);
@@ -93,7 +97,8 @@ export function createRadio(rootEl, opts = {}) {
   if (form) {
     scope.on(form, 'reset', () => {
       hasInteracted = false;
-      manualError = false;
+      explicitError = false;
+      initialMarkupError = false;
       queueMicrotask(() => syncState());
     });
   }
@@ -113,7 +118,8 @@ export function createRadio(rootEl, opts = {}) {
       syncState();
     },
     setError(flag) {
-      manualError = Boolean(flag);
+      explicitError = Boolean(flag);
+      initialMarkupError = false;
       syncState();
     },
     refresh: syncState,

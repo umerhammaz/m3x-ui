@@ -82,34 +82,47 @@ export function createDialog(el) {
   let pressedOutside = false;
   let lastInvoker = null;
   let isClosing = false;
+  let closeSeq = 0;
 
   async function close(returnValue = '') {
     if (!el.open && !el.hasAttribute('open')) return;
     if (isClosing) return;
+
+    const seq = ++closeSeq;
 
     if (!supportsTopLayerExit() && typeof el.getAnimations === 'function') {
       isClosing = true;
       el.setAttribute('data-closing', '');
       const animations = el.getAnimations({ subtree: true });
       if (animations.length > 0) {
+        let timerId = 0;
         await Promise.race([
           Promise.allSettled(animations.map((a) => a.finished)),
-          new Promise((resolve) => setTimeout(resolve, 600)),
+          new Promise((resolve) => {
+            timerId = setTimeout(resolve, 600);
+          }),
         ]);
+        if (timerId) clearTimeout(timerId);
+      }
+      if (seq !== closeSeq || !el.hasAttribute('data-closing')) {
+        isClosing = false;
+        return;
       }
       isClosing = false;
-      if (!el.hasAttribute('data-closing')) return;
       el.removeAttribute('data-closing');
     }
 
     if (typeof el.close === 'function') {
-      el.close(returnValue);
+      if (el.open) {
+        el.close(returnValue);
+      }
     } else {
       el.removeAttribute('open');
     }
   }
 
   function open(invoker = null) {
+    closeSeq += 1;
     el.removeAttribute('data-closing');
     isClosing = false;
     lastInvoker = invoker || (typeof document !== 'undefined' ? document.activeElement : null);
@@ -125,19 +138,35 @@ export function createDialog(el) {
     el.dispatchEvent(new CustomEvent('m3x:dialog-open', { bubbles: true }));
   }
 
-  // Fallback for browsers without native closedby support
-  scope.on(el, 'pointerdown', (event) => {
-    if (el.getAttribute('closedby') !== 'any') return;
-    pressedOutside = isOutsideDialogBox(event, el);
-  });
+  // Fallback light-dismiss ONLY for browsers without native closedby support (e.g. Safari)
+  const hasNativeClosedBy =
+    typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
 
-  scope.on(el, 'pointerup', (event) => {
-    if (el.getAttribute('closedby') !== 'any') return;
-    if (pressedOutside && isOutsideDialogBox(event, el)) {
-      pressedOutside = false;
-      close('');
-    } else {
-      pressedOutside = false;
+  if (!hasNativeClosedBy) {
+    scope.on(el, 'pointerdown', (event) => {
+      if (el.getAttribute('closedby') !== 'any') return;
+      pressedOutside = isOutsideDialogBox(event, el);
+    });
+
+    scope.on(el, 'pointerup', (event) => {
+      if (el.getAttribute('closedby') !== 'any') return;
+      if (pressedOutside && isOutsideDialogBox(event, el)) {
+        pressedOutside = false;
+        close('');
+      } else {
+        pressedOutside = false;
+      }
+    });
+  }
+
+  // Smooth exit animation for <form method="dialog"> submissions when native top-layer exit is unsupported
+  scope.on(el, 'submit', (event) => {
+    const form = event.target;
+    if (!form || form.getAttribute('method') !== 'dialog') return;
+    if (!supportsTopLayerExit()) {
+      event.preventDefault();
+      const submitterVal = event.submitter?.value ?? '';
+      close(submitterVal);
     }
   });
 
@@ -176,12 +205,18 @@ export function createDialog(el) {
       }),
     );
 
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    const focusLost =
+      !active ||
+      active === document.body ||
+      active === document.documentElement ||
+      el.contains(active);
+
     if (
+      focusLost &&
       lastInvoker &&
       lastInvoker.isConnected &&
-      typeof lastInvoker.focus === 'function' &&
-      typeof document !== 'undefined' &&
-      (document.activeElement === document.body || !document.activeElement)
+      typeof lastInvoker.focus === 'function'
     ) {
       try {
         lastInvoker.focus({ preventScroll: true });

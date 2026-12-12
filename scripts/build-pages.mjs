@@ -16,6 +16,8 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { buildCdn } from './build-cdn.mjs';
+import { buildAiDocs } from './build-ai-docs.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
@@ -127,20 +129,57 @@ function buildHeadersFile() {
 /data/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+
+/cdn/v1.0.0/*
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=31536000, immutable
+
+/cdn/v1/*
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/cdn/latest/*
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+
+/cdn/manifest.json
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+
+/llms.txt
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+
+/llms-full.txt
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+
+/ai/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
 `;
 }
 
 /**
  * Builds the static Cloudflare Pages deployment bundle inside `dist/`.
- * @param {{ rootDir?: string, outDir?: string }} [opts]
+ * Includes the Docs Playground, Starter App, Public JSON Registry,
+ * Full External CDN (`/cdn/*` with SRI manifest), and AI Docs (`/llms.txt`, `/llms-full.txt`, `/ai/*`).
+ * @param {{ rootDir?: string, outDir?: string, baseUrl?: string, cdnBaseUrl?: string }} [opts]
  */
-export function buildPages(opts = {}) {
+export async function buildPages(opts = {}) {
   const rootDir = resolve(opts.rootDir || REPO_ROOT);
   const outDir = resolve(opts.outDir || join(rootDir, 'dist'));
+  const baseUrl = String(opts.baseUrl || 'https://m3x.umer.ai').replace(/\/+$/, '');
+  const cdnBaseUrl = String(opts.cdnBaseUrl || `${baseUrl}/cdn`).replace(/\/+$/, '');
   const docsSiteDir = join(rootDir, 'docs', 'site');
   const srcCoreDir = join(rootDir, 'src', 'core');
   const srcComponentsDir = join(rootDir, 'src', 'components');
   const examplesStarterDir = join(rootDir, 'examples', 'starter-app');
+  const examplesCdnDemoDir = join(rootDir, 'examples', 'cdn-demo');
   const registryDir = join(rootDir, 'registry');
 
   if (!existsSync(docsSiteDir)) {
@@ -213,18 +252,35 @@ export function buildPages(opts = {}) {
     }
   }
 
-  // 3. Copy standalone consumer starter app and public shadcn-compatible JSON registry
+  // 3. Copy standalone consumer starter app, CDN demo, and public shadcn-compatible JSON registry
   if (existsSync(examplesStarterDir)) {
     cpSync(examplesStarterDir, join(outDir, 'examples', 'starter-app'), { recursive: true });
   }
+  if (existsSync(examplesCdnDemoDir)) {
+    cpSync(examplesCdnDemoDir, join(outDir, 'examples', 'cdn-demo'), { recursive: true });
+  }
   cpSync(registryDir, join(outDir, 'registry'), { recursive: true });
 
-  // 4. Write 404.html and Cloudflare Pages _headers
+  // 4. Build full versioned External CDN (`dist/cdn/{v1.0.0, v1, latest, manifest.json}`)
+  const cdnSummary = await buildCdn({
+    rootDir,
+    outDir: join(outDir, 'cdn'),
+    cdnBaseUrl,
+  });
+
+  // 5. Generate AI-Ready Documentation (`dist/llms.txt`, `dist/llms-full.txt`, `dist/ai/*`)
+  const aiSummary = buildAiDocs({
+    rootDir,
+    outDir,
+    baseUrl,
+  });
+
+  // 6. Write 404.html and Cloudflare Pages _headers
   writeFileSync(join(outDir, '404.html'), buildNotFoundHtml(), 'utf8');
   writeFileSync(join(outDir, '_headers'), buildHeadersFile(), 'utf8');
 
   const summary = countTree(outDir);
-  return { outDir, ...summary };
+  return { outDir, cdn: cdnSummary, aiDocs: aiSummary, ...summary };
 }
 
 const isMain =
@@ -234,7 +290,10 @@ const isMain =
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isMain) {
-  const result = buildPages();
+  const result = await buildPages();
   const kb = (result.bytes / 1024).toFixed(1);
-  console.log(`[m3x build-pages] Built ${result.files} files (${kb} KiB) into ${result.outDir}`);
+  console.log(
+    `[m3x build-pages] Built ${result.files} files (${kb} KiB) into ${result.outDir} ` +
+      `(CDN: v${result.cdn.version} [${result.cdn.engine}], AI Docs: ${result.aiDocs.totalFiles} files)`,
+  );
 }

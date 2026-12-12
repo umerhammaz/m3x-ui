@@ -49,6 +49,20 @@ export function createFabMenu(el, opts = {}) {
 
   const scope = createScope();
 
+  // Guard against menu.js auto-binding [aria-haspopup="menu"] on our trigger/items.
+  const foreignTrigger = getInstance(trigger, 'menu-trigger');
+  if (foreignTrigger && foreignTrigger.managedBy !== COMPONENT_NAME) {
+    foreignTrigger.destroy?.();
+    deleteInstance(trigger, 'menu-trigger');
+  }
+  const foreignMenu = getInstance(menu, 'menu');
+  if (foreignMenu) {
+    foreignMenu.destroy?.();
+    menu.removeAttribute('popover');
+    menu.hidden = false;
+  }
+  setInstance(trigger, 'menu-trigger', { managedBy: COMPONENT_NAME, destroy() {} });
+
   if (!trigger.id) trigger.id = uid('m3-fab-menu-trigger');
   if (!menu.id) menu.id = uid('m3-fab-menu-list');
 
@@ -144,6 +158,12 @@ export function createFabMenu(el, opts = {}) {
     openScope.on(menu, 'keydown', (event) => {
       if (event.key === 'Tab') {
         close({ restoreFocus: false });
+      } else if (event.key === ' ' || event.key === 'Enter') {
+        const item = event.target?.closest?.(ITEM_SELECTOR);
+        if (item && item.tagName !== 'BUTTON' && item.tagName !== 'A' && !isDisabled(item)) {
+          event.preventDefault();
+          item.click();
+        }
       }
     });
 
@@ -237,6 +257,9 @@ export function createFabMenu(el, opts = {}) {
 
   scope.add(() => {
     close({ restoreFocus: false });
+    if (getInstance(trigger, 'menu-trigger')?.managedBy === COMPONENT_NAME) {
+      deleteInstance(trigger, 'menu-trigger');
+    }
     deleteInstance(el, COMPONENT_NAME);
   });
 
@@ -259,6 +282,10 @@ export function createFabMenu(el, opts = {}) {
 export function initFabMenu(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
   const instances = [];
+  if (root.nodeType === 1 && root.matches?.('.m3-fab-menu')) {
+    const inst = createFabMenu(root);
+    if (inst) instances.push(inst);
+  }
   for (const el of root.querySelectorAll('.m3-fab-menu')) {
     const inst = createFabMenu(el);
     if (inst) instances.push(inst);

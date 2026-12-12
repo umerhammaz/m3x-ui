@@ -5,9 +5,9 @@
   "description": "Material 3 Expressive segmented rounded list built from native <details> and <summary> disclosures with 20px/4px corner morphing, spring chevron rotation, and optional data-m3-accordion=\"single\" exclusive mode.",
   "expressiveFeatures": [
     "Segmented M3 Expressive geometry: 20px outer corners, 4px inner seams, and dynamic 20px rounding around expanded items",
-    "Fast-spatial spring rotation on the disclosure chevron icon",
-    "Smooth native ::details-content block-size transitions with allow-discrete and reduced-motion respect",
-    "Optional exclusive single-open mode via data-m3-accordion=\"single\" pairing native <details name> with JS fallback"
+    "Fast-spatial spring rotation on the disclosure chevron icon synced immediately with expand and collapse",
+    "Critically-damped cross-browser WAAPI height choreography (zero overshoot, fully interruptible) with ::details-content CSS fallback",
+    "Optional exclusive single-open mode via data-m3-accordion=\"single\" with crisp inset keyboard focus rings"
   ],
   "registryDependencies": [],
   "files": {
@@ -75,8 +75,8 @@
     {
       "id": "accordion-multi",
       "title": "Multi-Expand Accordion",
-      "description": "Default mode allowing several panels to be inspected side-by-side.",
-      "html": "<div class=\"m3-accordion\">\n  <details class=\"m3-accordion__item\" open>\n    <summary class=\"m3-accordion__trigger m3-state-layer\"><span class=\"m3-accordion__trigger-text\"><span class=\"m3-accordion__title\">Shipping Policy</span></span><svg class=\"m3-icon m3-accordion__chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></summary>\n    <div class=\"m3-accordion__content\"><p>Orders ship within 24 hours with tracking included.</p></div>\n  </details>\n  <details class=\"m3-accordion__item\">\n    <summary class=\"m3-accordion__trigger m3-state-layer\"><span class=\"m3-accordion__trigger-text\"><span class=\"m3-accordion__title\">Returns &amp; Exchanges</span></span><svg class=\"m3-icon m3-accordion__chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></summary>\n    <div class=\"m3-accordion__content\"><p>30-day complimentary returns on all eligible items.</p></div>\n  </details>\n</div>"
+      "description": "Default mode allowing several panels to be opened and inspected side-by-side.",
+      "html": "<div class=\"m3-accordion\">\n  <details class=\"m3-accordion__item\" open>\n    <summary class=\"m3-accordion__trigger m3-state-layer\"><span class=\"m3-accordion__trigger-text\"><span class=\"m3-accordion__title\">Shipping Policy</span><span class=\"m3-accordion__subtitle\">Global express dispatch</span></span><svg class=\"m3-icon m3-accordion__chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></summary>\n    <div class=\"m3-accordion__content\"><p>Orders ship within 24 hours with live carrier tracking included on every package.</p></div>\n  </details>\n  <details class=\"m3-accordion__item\">\n    <summary class=\"m3-accordion__trigger m3-state-layer\"><span class=\"m3-accordion__trigger-text\"><span class=\"m3-accordion__title\">Returns &amp; Exchanges</span><span class=\"m3-accordion__subtitle\">Hassle-free 30-day window</span></span><svg class=\"m3-icon m3-accordion__chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></summary>\n    <div class=\"m3-accordion__content\"><p>30-day complimentary returns and instant size exchanges on all eligible items.</p></div>\n  </details>\n  <details class=\"m3-accordion__item\">\n    <summary class=\"m3-accordion__trigger m3-state-layer\"><span class=\"m3-accordion__trigger-text\"><span class=\"m3-accordion__title\">Warranty Coverage</span><span class=\"m3-accordion__subtitle\">2-year hardware protection</span></span><svg class=\"m3-icon m3-accordion__chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></summary>\n    <div class=\"m3-accordion__content\"><p>Comprehensive coverage against manufacturing defects with priority replacement support.</p></div>\n  </details>\n</div>"
     }
   ]
 }

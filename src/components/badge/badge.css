@@ -5,6 +5,8 @@
 
 @layer m3.components {
   .m3-badge-anchor {
+    --m3-badge-ring-color: var(--md-sys-color-surface);
+
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -15,6 +17,7 @@
   .m3-badge {
     --m3-badge-bg: var(--md-sys-color-error);
     --m3-badge-fg: var(--md-sys-color-on-error);
+    --m3-badge-ring-color: var(--md-sys-color-surface);
 
     display: inline-flex;
     align-items: center;
@@ -91,7 +94,7 @@
     position: absolute;
     z-index: 1;
     pointer-events: none;
-    outline: 2px solid var(--m3-badge-ring-color, var(--md-sys-color-surface));
+    outline: 2px solid var(--m3-badge-ring-color);
   }
 
   .m3-badge-anchor > .m3-badge--small {
@@ -164,6 +167,7 @@
   @media (prefers-reduced-motion: reduce) {
     .m3-badge {
       transition: none;
+      animation: none;
     }
   }
 

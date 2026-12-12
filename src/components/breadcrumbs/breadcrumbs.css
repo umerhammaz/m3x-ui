@@ -41,6 +41,7 @@
     letter-spacing: var(--md-sys-typescale-label-large-tracking);
     text-decoration: none;
     cursor: pointer;
+    touch-action: manipulation;
     --m3-state-color: var(--md-sys-color-on-surface);
     transition:
       color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
@@ -48,8 +49,13 @@
   }
 
   .m3-breadcrumbs__link:hover,
-  .m3-breadcrumbs__ellipsis:hover {
+  .m3-breadcrumbs__ellipsis:hover,
+  .m3-breadcrumbs__ellipsis[aria-expanded="true"] {
     color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-breadcrumbs__ellipsis[aria-expanded="true"] {
+    background-color: var(--md-sys-color-surface-container-highest);
   }
 
   .m3-breadcrumbs__link:active,
@@ -108,32 +114,45 @@
     transform: scaleX(-1);
   }
 
-  /* Native Popover Overflow Menu for Collapsed Middle Breadcrumbs */
-  .m3-breadcrumbs__overflow[popover] {
-    margin: var(--md-sys-spacing-1) 0 0;
-    padding: var(--md-sys-spacing-2);
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
+  /* Top-Layer Popover Overflow Menu (positioned directly beneath trigger via positionFloating) */
+  .m3-breadcrumbs__overflow {
+    position: fixed;
+    inset: auto;
+    z-index: 60;
+    margin: 0;
+    padding: var(--md-sys-spacing-1);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 65%, transparent);
     border-radius: var(--md-sys-shape-corner-medium);
     background-color: var(--md-sys-color-surface-container);
     color: var(--md-sys-color-on-surface);
     box-shadow: var(--md-sys-elevation-level2);
     list-style: none;
-    min-inline-size: 180px;
+    min-inline-size: 184px;
+    max-inline-size: min(280px, calc(100dvw - 24px));
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+    transform-origin: top left;
+    transition:
+      opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
+      transform var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out);
   }
 
-  .m3-breadcrumbs__overflow[popover]:is(:popover-open, .\:popover-open) {
+  .m3-breadcrumbs__overflow:not(:popover-open):not(.is-open) {
+    display: none;
+  }
+
+  .m3-breadcrumbs__overflow:is(:popover-open, .\:popover-open, .is-open) {
     display: flex;
     flex-direction: column;
-    gap: var(--md-sys-spacing-1);
+    gap: 2px;
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 
-  @supports (position-area: block-end) {
-    .m3-breadcrumbs__overflow[popover] {
-      position: fixed;
-      inset: auto;
-      position-area: block-end span-inline-end;
-      position-try-fallbacks: flip-block, flip-inline;
-      margin-block-start: var(--md-sys-spacing-1);
+  @starting-style {
+    .m3-breadcrumbs__overflow:is(:popover-open, .\:popover-open, .is-open) {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.96);
     }
   }
 
@@ -141,15 +160,24 @@
     position: relative;
     display: flex;
     align-items: center;
+    inline-size: 100%;
     min-block-size: 40px;
     padding: var(--md-sys-spacing-2) var(--md-sys-spacing-3);
+    border: 0;
     border-radius: var(--md-sys-shape-corner-small);
+    background: transparent;
     color: var(--md-sys-color-on-surface);
     font-family: var(--md-sys-typescale-body-medium-font);
     font-size: var(--md-sys-typescale-body-medium-size);
     line-height: var(--md-sys-typescale-body-medium-line-height);
+    text-align: start;
     text-decoration: none;
+    cursor: pointer;
     --m3-state-color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-breadcrumbs__overflow-link:focus-visible {
+    outline-offset: -3px;
   }
 
   @media (pointer: coarse) {
@@ -161,15 +189,17 @@
   }
 
   @media (forced-colors: active) {
-    .m3-breadcrumbs__overflow[popover] {
+    .m3-breadcrumbs__overflow {
       border: 1px solid CanvasText;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .m3-breadcrumbs__link,
-    .m3-breadcrumbs__ellipsis {
+    .m3-breadcrumbs__ellipsis,
+    .m3-breadcrumbs__overflow {
       transition: none;
+      transform: none;
     }
   }
 }

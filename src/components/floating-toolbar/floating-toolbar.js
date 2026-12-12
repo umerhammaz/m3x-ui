@@ -168,42 +168,76 @@ export function createFloatingToolbar(el, opts = {}) {
     }
   });
 
+  scope.on(el, 'keydown', (event) => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    const btn = event.target?.closest?.(BUTTON_SELECTOR);
+    if (!btn || !el.contains(btn) || isDisabled(btn)) return;
+    btn.dataset.pressing = 'true';
+  });
+
+  scope.on(el, 'keyup', (event) => {
+    if (event.key !== ' ' && event.key !== 'Enter') return;
+    const btn = event.target?.closest?.(BUTTON_SELECTOR);
+    if (btn) delete btn.dataset.pressing;
+  });
+
+  scope.on(el, 'focusout', (event) => {
+    const btn = event.target?.closest?.(BUTTON_SELECTOR);
+    if (btn) delete btn.dataset.pressing;
+  });
+
   // Optional scroll hide/show via [data-m3-scroll-target] or opts.scrollTarget
   const scrollTargetSpec = opts.scrollTarget ?? el.dataset.m3ScrollTarget;
   const scrollTarget = resolveScrollTarget(el, scrollTargetSpec);
   if (scrollTarget) {
     let lastY = getScrollOffset(scrollTarget);
     let accumulated = 0;
+    let rafId = 0;
+
+    const processScroll = () => {
+      rafId = 0;
+      const currentY = getScrollOffset(scrollTarget);
+      const delta = currentY - lastY;
+      lastY = currentY;
+
+      if (currentY <= 8) {
+        accumulated = 0;
+        show();
+        return;
+      }
+
+      if ((delta > 0 && accumulated < 0) || (delta < 0 && accumulated > 0)) {
+        accumulated = 0;
+      }
+      accumulated += delta;
+
+      if (accumulated >= hideThreshold) {
+        accumulated = 0;
+        hide();
+      } else if (accumulated <= -hideThreshold) {
+        accumulated = 0;
+        show();
+      }
+    };
 
     scope.on(
       scrollTarget,
       'scroll',
       () => {
-        const currentY = getScrollOffset(scrollTarget);
-        const delta = currentY - lastY;
-        lastY = currentY;
-
-        if (currentY <= 8) {
-          accumulated = 0;
-          show();
-          return;
-        }
-
-        if ((delta > 0 && accumulated < 0) || (delta < 0 && accumulated > 0)) {
-          accumulated = 0;
-        }
-        accumulated += delta;
-
-        if (accumulated >= hideThreshold) {
-          accumulated = 0;
-          hide();
-        } else if (accumulated <= -hideThreshold) {
-          accumulated = 0;
-          show();
+        if (typeof requestAnimationFrame === 'function') {
+          if (!rafId) rafId = requestAnimationFrame(processScroll);
+        } else {
+          processScroll();
         }
       },
       { passive: true },
     );
+
+    scope.add(() => {
+      if (rafId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rafId);
+      }
+    });
   }
 
   scope.add(() => {
@@ -230,6 +264,10 @@ export function createFloatingToolbar(el, opts = {}) {
 export function initFloatingToolbar(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
   const instances = [];
+  if (root.nodeType === 1 && root.matches?.('.m3-floating-toolbar')) {
+    const inst = createFloatingToolbar(root);
+    if (inst) instances.push(inst);
+  }
   for (const el of root.querySelectorAll('.m3-floating-toolbar')) {
     const inst = createFloatingToolbar(el);
     if (inst) instances.push(inst);

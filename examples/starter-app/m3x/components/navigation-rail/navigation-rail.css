@@ -1,4 +1,15 @@
 @layer m3.components {
+  @keyframes m3-rail-label-fade {
+    from {
+      opacity: 0;
+      transform: translateX(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
   .m3-navigation-rail {
     --m3-rail-width-collapsed: 80px;
     --m3-rail-width-expanded: 220px;
@@ -9,34 +20,30 @@
 
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: var(--md-sys-spacing-3);
     inline-size: var(--m3-rail-width-collapsed);
-    min-block-size: 420px;
-    padding: var(--md-sys-spacing-3) var(--md-sys-spacing-2) var(--md-sys-spacing-4);
+    min-block-size: 400px;
+    /* Constant 12px inline padding keeps every icon fixed at x=28px across collapsed (80px) & expanded (220px) */
+    padding: var(--md-sys-spacing-3) var(--md-sys-spacing-3) var(--md-sys-spacing-4);
     background-color: var(--m3-rail-bg);
     color: var(--m3-rail-fg);
     border-inline-end: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 50%, transparent);
-    transition: inline-size var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out);
+    overflow: hidden;
+    transition: inline-size var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out);
   }
 
   .m3-navigation-rail--expanded,
   .m3-navigation-rail[data-expanded="true"] {
     inline-size: var(--m3-rail-width-expanded);
-    align-items: stretch;
-    padding-inline: var(--md-sys-spacing-3);
   }
 
   .m3-navigation-rail__header {
     display: flex;
     align-items: center;
-    justify-content: center;
-    inline-size: 100%;
-  }
-
-  .m3-navigation-rail--expanded .m3-navigation-rail__header,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__header {
     justify-content: flex-start;
+    inline-size: 100%;
+    padding-inline-start: var(--md-sys-spacing-1);
   }
 
   .m3-navigation-rail__toggle {
@@ -53,10 +60,9 @@
     color: var(--md-sys-color-on-surface-variant);
     cursor: pointer;
     touch-action: manipulation;
+    flex-shrink: 0;
     --m3-state-color: var(--md-sys-color-on-surface-variant);
-    transition:
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
+    transition: color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
   .m3-navigation-rail__toggle:hover {
@@ -75,27 +81,21 @@
     transform: rotate(180deg);
   }
 
-  /* Optional FAB Slot (morphs to extended FAB when rail expands) */
+  /* Optional FAB Slot: smooth grid-column expansion from 56px icon FAB to extended FAB */
   .m3-navigation-rail__fab-wrap {
     display: flex;
-    justify-content: center;
-    inline-size: 100%;
-  }
-
-  .m3-navigation-rail--expanded .m3-navigation-rail__fab-wrap,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__fab-wrap {
     justify-content: flex-start;
+    inline-size: 100%;
   }
 
   .m3-navigation-rail__fab {
     position: relative;
-    display: inline-flex;
+    display: inline-grid;
+    grid-template-columns: 24px 0fr;
     align-items: center;
-    justify-content: center;
-    gap: var(--md-sys-spacing-2);
-    inline-size: 56px;
+    column-gap: 0px;
     block-size: 56px;
-    padding: 0;
+    padding-inline: var(--md-sys-spacing-4);
     border: 0;
     border-radius: var(--md-sys-shape-corner-large);
     background-color: var(--md-sys-color-primary-container);
@@ -111,8 +111,8 @@
     text-decoration: none;
     --m3-state-color: var(--md-sys-color-on-primary-container);
     transition:
-      inline-size var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out),
-      padding var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out),
+      grid-template-columns var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
+      column-gap var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
       box-shadow var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
@@ -128,19 +128,22 @@
   }
 
   .m3-navigation-rail__fab-label {
-    display: none;
+    overflow: hidden;
+    min-inline-size: 0;
+    opacity: 0;
+    transition: opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
   .m3-navigation-rail--expanded .m3-navigation-rail__fab,
   .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__fab {
-    inline-size: auto;
-    min-inline-size: 56px;
-    padding-inline: var(--md-sys-spacing-4) var(--md-sys-spacing-5);
+    grid-template-columns: 24px 1fr;
+    column-gap: var(--md-sys-spacing-3);
+    padding-inline-end: var(--md-sys-spacing-5);
   }
 
   .m3-navigation-rail--expanded .m3-navigation-rail__fab-label,
   .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__fab-label {
-    display: inline;
+    opacity: 1;
   }
 
   /* Navigation Items */
@@ -156,13 +159,14 @@
 
   .m3-navigation-rail__item {
     position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: var(--md-sys-spacing-1);
     inline-size: 100%;
-    min-block-size: var(--md-sys-touch-target, 48px);
+    min-block-size: 56px;
     padding: var(--md-sys-spacing-1) 0;
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
@@ -171,31 +175,41 @@
     text-decoration: none;
     cursor: pointer;
     touch-action: manipulation;
-    transition:
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      padding var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out);
+    transition: color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
   .m3-navigation-rail__item:hover {
     color: var(--md-sys-color-on-surface);
   }
 
+  /* Collapsed 56x32 Active Pill & State Layer */
   .m3-navigation-rail__pill {
     position: relative;
+    isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--md-sys-spacing-3);
     inline-size: 56px;
     block-size: 32px;
     border-radius: var(--md-sys-shape-corner-full);
     color: inherit;
-    isolation: isolate;
-    --m3-state-color: var(--md-sys-color-on-surface);
+    flex-shrink: 0;
+    transition: color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  .m3-navigation-rail__pill::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: inherit;
+    background-color: var(--m3-rail-pill);
+    opacity: 0;
+    transform: scaleX(0.35);
+    transform-origin: center;
     transition:
-      inline-size var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out),
-      block-size var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out),
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
+      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
   }
 
   .m3-navigation-rail__pill::after {
@@ -243,8 +257,8 @@
 
   .m3-navigation-rail__badge {
     position: absolute;
-    inset-block-start: 4px;
-    inset-inline-end: 12px;
+    inset-block-start: 3px;
+    inset-inline-end: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -257,11 +271,12 @@
     font-size: var(--md-sys-typescale-label-small-size);
     font-weight: var(--md-sys-typescale-label-small-emphasized-weight);
     line-height: 1;
+    font-variant-numeric: tabular-nums;
     pointer-events: none;
   }
 
   .m3-navigation-rail__badge:not(:empty) {
-    inset-block-start: 2px;
+    inset-block-start: 1px;
     inset-inline-end: 4px;
     min-inline-size: 16px;
     block-size: 16px;
@@ -271,8 +286,13 @@
   /* Active State (Collapsed) */
   .m3-navigation-rail__item.is-active .m3-navigation-rail__pill,
   .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__pill {
-    background-color: var(--m3-rail-pill);
     color: var(--m3-rail-active-fg);
+  }
+
+  .m3-navigation-rail__item.is-active .m3-navigation-rail__pill::before,
+  .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__pill::before {
+    opacity: 1;
+    transform: scaleX(1);
   }
 
   .m3-navigation-rail__item.is-active .m3-navigation-rail__label,
@@ -281,7 +301,7 @@
     font-weight: var(--md-sys-typescale-label-medium-emphasized-weight);
   }
 
-  /* Expanded Rail Layout (220px): Pill wraps whole horizontal item smoothly */
+  /* Expanded Rail Layout (220px): Full-width horizontal capsule pill with zero icon shift */
   .m3-navigation-rail--expanded .m3-navigation-rail__list,
   .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__list {
     gap: var(--md-sys-spacing-1);
@@ -292,14 +312,35 @@
     flex-direction: row;
     justify-content: flex-start;
     gap: var(--md-sys-spacing-3);
-    min-block-size: 48px;
+    min-block-size: 52px;
     padding: 0 var(--md-sys-spacing-4);
     border-radius: var(--md-sys-shape-corner-full);
-    --m3-state-color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-navigation-rail--expanded .m3-navigation-rail__item:has(.m3-navigation-rail__badge),
+  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item:has(.m3-navigation-rail__badge) {
+    padding-inline-end: var(--md-sys-spacing-12);
+  }
+
+  .m3-navigation-rail--expanded .m3-navigation-rail__item::before,
+  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: inherit;
+    background-color: var(--m3-rail-pill);
+    opacity: 0;
+    transform: scaleX(0.45);
+    transform-origin: left center;
     transition:
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      padding var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out);
+      opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
+      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
+  }
+
+  .m3-navigation-rail--expanded .m3-navigation-rail__item:dir(rtl)::before,
+  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item:dir(rtl)::before {
+    transform-origin: right center;
   }
 
   .m3-navigation-rail--expanded .m3-navigation-rail__item::after,
@@ -319,47 +360,70 @@
     background-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__pill,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__pill {
-    inline-size: 24px;
-    block-size: 24px;
-    background-color: transparent;
+  .m3-navigation-rail--expanded .m3-navigation-rail__item:focus-visible::after,
+  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item:focus-visible::after {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
   }
 
+  .m3-navigation-rail--expanded .m3-navigation-rail__item:active::after,
+  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item:active::after {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-pressed-opacity) * 100%), transparent);
+  }
+
+  /* Release pill positioning in expanded mode so badge anchors cleanly to trailing edge of full item */
+  .m3-navigation-rail--expanded .m3-navigation-rail__pill,
+  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__pill {
+    position: static;
+    isolation: auto;
+    inline-size: 24px;
+    block-size: 24px;
+  }
+
+  .m3-navigation-rail--expanded .m3-navigation-rail__pill::before,
   .m3-navigation-rail--expanded .m3-navigation-rail__pill::after,
+  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__pill::before,
   .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__pill::after {
     display: none;
   }
 
   .m3-navigation-rail--expanded .m3-navigation-rail__badge,
   .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__badge {
-    position: static;
-    margin-inline-start: auto;
+    inset-block-start: 50%;
+    inset-inline-end: var(--md-sys-spacing-4);
+    transform: translateY(-50%);
   }
 
   .m3-navigation-rail--expanded .m3-navigation-rail__label,
   .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__label {
     flex: 1 1 auto;
+    min-inline-size: 0;
     text-align: start;
     font-family: var(--md-sys-typescale-label-large-font);
     font-size: var(--md-sys-typescale-label-large-size);
     line-height: var(--md-sys-typescale-label-large-line-height);
     letter-spacing: var(--md-sys-typescale-label-large-tracking);
+    animation: m3-rail-label-fade var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out) both;
   }
 
   .m3-navigation-rail--expanded .m3-navigation-rail__item.is-active,
   .m3-navigation-rail--expanded .m3-navigation-rail__item[aria-current="page"],
   .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item.is-active,
   .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item[aria-current="page"] {
-    background-color: var(--m3-rail-pill);
     color: var(--m3-rail-active-fg);
+  }
+
+  .m3-navigation-rail--expanded .m3-navigation-rail__item.is-active::before,
+  .m3-navigation-rail--expanded .m3-navigation-rail__item[aria-current="page"]::before,
+  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item.is-active::before,
+  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item[aria-current="page"]::before {
+    opacity: 1;
+    transform: scaleX(1);
   }
 
   .m3-navigation-rail--expanded .m3-navigation-rail__item.is-active .m3-navigation-rail__pill,
   .m3-navigation-rail--expanded .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__pill,
   .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item.is-active .m3-navigation-rail__pill,
   .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__pill {
-    background-color: transparent;
     color: var(--m3-rail-active-fg);
   }
 
@@ -372,11 +436,11 @@
   }
 
   @media (forced-colors: active) {
-    .m3-navigation-rail__item.is-active .m3-navigation-rail__pill,
-    .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__pill,
-    .m3-navigation-rail--expanded .m3-navigation-rail__item.is-active,
-    .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item[aria-current="page"] {
-      outline: 2px solid Highlight;
+    .m3-navigation-rail__item.is-active .m3-navigation-rail__pill::before,
+    .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__pill::before,
+    .m3-navigation-rail--expanded .m3-navigation-rail__item.is-active::before,
+    .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item[aria-current="page"]::before {
+      border: 2px solid Highlight;
     }
   }
 
@@ -385,9 +449,16 @@
     .m3-navigation-rail__toggle,
     .m3-navigation-rail__toggle .m3-icon,
     .m3-navigation-rail__fab,
+    .m3-navigation-rail__fab-label,
     .m3-navigation-rail__item,
-    .m3-navigation-rail__pill {
+    .m3-navigation-rail__item::before,
+    .m3-navigation-rail__item::after,
+    .m3-navigation-rail__pill,
+    .m3-navigation-rail__pill::before,
+    .m3-navigation-rail__pill::after,
+    .m3-navigation-rail__label {
       transition: none;
+      animation: none;
     }
   }
 }

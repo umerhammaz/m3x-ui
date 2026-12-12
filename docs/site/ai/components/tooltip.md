@@ -1,0 +1,78 @@
+# Tooltip (`tooltip`)
+
+> Plain and Rich Material 3 Expressive tooltips supporting hover and keyboard focus triggers, delay timing, WCAG 1.4.13 hoverable/dismissible behavior, and viewport-aware flipping.
+
+- **Category:** Overlays
+- **Runtime:** Interactive (CSS + JS)
+- **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/tooltip.min.css`
+- **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/tooltip.min.js`
+- **CLI Install:** `bun cli/m3x.mjs add tooltip --registry https://m3x.umer.ai/registry`
+- **Core Dependencies:** `m3x.js`
+
+## When to Use
+
+- **Use when:** Short hover/focus labels on icon buttons (`data-m3-tooltip="Duplicate"`) or rich multi-line feature explanations with optional learn-more link (`--rich`, `data-m3-tooltip-target`).
+- **Avoid when:** Interactive controls/forms (`popover`), critical validation messages (`text-field` supporting/error text), or action menus (`menu`).
+- **Alternatives:** `popover`, `menu`, `banner`
+- **Pairs well with:** `icon-button`, `button`, `floating-toolbar`, `badge`
+
+## CSS Classes
+
+- **Root / Containers:** `.m3-tooltip`
+- **Modifiers:** `.m3-tooltip--open`, `.m3-tooltip--rich`
+- **Elements:** `.m3-tooltip__action`, `.m3-tooltip__actions`, `.m3-tooltip__body`, `.m3-tooltip__title`
+
+## Attributes (`data-m3-*` & `data-*`)
+
+- **`data-m3-*`:** `data-m3-keep-open`, `data-m3-measuring`, `data-m3-tooltip`, `data-m3-tooltip-close`, `data-m3-tooltip-delay`, `data-m3-tooltip-placement`, `data-m3-tooltip-target`
+- **Other `data-*`:** `data-entering`, `data-placement`
+
+## JavaScript API & Events
+
+- **Exports:** `createTooltip(tooltipEl, options = {})`, `initTooltip(root = document)`
+- **Instance Lookup:** `M3X.getInstance(el, 'tooltip')`
+- **Controller Methods / Props:** `el`, `show()`, `hide()`, `isOpen()`, `attachTrigger()`, `destroy()`
+- **Custom Events:** `m3x:tooltip-open`; `m3x:tooltip-close`; `m3x:tooltip-action` (`detail: { label: actionEl.textContent?.trim() || '', action: actionEl }`)
+
+## Minimal Working HTML
+
+```html
+<!-- Plain Tooltip Shorthand -->
+<button
+  type="button"
+  class="m3-button m3-button--outlined"
+  data-m3-tooltip="Duplicate current artboard (Ctrl+D)"
+  data-m3-tooltip-placement="top"
+>
+  Duplicate
+</button>
+
+<!-- Rich Tooltip with Title, Body & Action -->
+<button
+  type="button"
+  class="m3-button m3-button--tonal"
+  data-m3-tooltip-target="#example-rich-tooltip"
+  data-m3-tooltip-placement="bottom-start"
+>
+  Rich Tooltip Info
+</button>
+
+<div id="example-rich-tooltip" class="m3-tooltip m3-tooltip--rich" role="tooltip" hidden>
+  <p class="m3-tooltip__title">Autosave version history</p>
+  <p class="m3-tooltip__body">Snapshots are stored every 5 minutes and kept for 30 days so you can restore earlier revisions.</p>
+  <div class="m3-tooltip__actions">
+    <button type="button" class="m3-tooltip__action">Learn more</button>
+  </div>
+</div>
+```
+
+## Accessibility
+
+- **Roles:** tooltip
+- **Keyboard:** Tab / focusin displays the tooltip after a brief delay without shifting focus inside it; Escape dismisses the visible tooltip via escapeStack without moving pointer hover or keyboard focus
+- **ARIA:** role="tooltip" linked via aria-describedby when tooltip text adds supplemental description; Pointer can safely enter Rich tooltip content without premature dismissal (WCAG 1.4.13)
+- **Notes:** Reduced motion: Removes scale animation and applies a 75ms opacity fade.
+
+## Design Tokens Used
+
+`--md-sys-color-inverse-surface`, `--md-sys-color-inverse-on-surface`, `--md-sys-color-surface-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-primary`, `--md-sys-shape-corner-extra-small`, `--md-sys-shape-corner-medium`, `--md-sys-elevation-level2`

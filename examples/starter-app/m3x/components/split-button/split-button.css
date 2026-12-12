@@ -10,12 +10,12 @@
     --_sb-gap: 2px;
     --_sb-action-pad-start: var(--md-sys-spacing-4, 16px);
     --_sb-action-pad-end: var(--md-sys-spacing-3, 12px);
-    --_sb-trigger-width: 36px;
+    --_sb-trigger-width: 38px;
     --_sb-item-gap: var(--md-sys-spacing-2, 8px);
     --_sb-icon-size: 20px;
     --_sb-chevron-size: 20px;
 
-    --_sb-radius-full: var(--md-sys-shape-corner-full, 9999px);
+    --_sb-radius-full: calc(var(--_sb-height) / 2);
     --_sb-radius-inner: var(--md-sys-shape-corner-extra-small, 4px);
     --_sb-radius-pressed: var(--md-sys-shape-corner-small, 8px);
 
@@ -34,7 +34,7 @@
 
     position: relative;
     display: inline-flex;
-    align-items: center;
+    align-items: stretch;
     gap: var(--_sb-gap);
     vertical-align: middle;
   }
@@ -151,7 +151,7 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Shared Segment Base (Leading Action & Trailing Trigger)
+   * Shared Segment Base (Pixel-Matched Heights Across All Sizes & Variants)
    * ------------------------------------------------------------------------ */
   .m3-split-button__action,
   .m3-split-button__trigger {
@@ -160,7 +160,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: var(--_sb-height);
+    block-size: var(--_sb-height);
+    min-block-size: var(--_sb-height);
     margin: 0;
     border: var(--_sb-border-width) solid var(--_sb-border-color);
     background-color: var(--_sb-bg);
@@ -177,6 +178,7 @@
     -webkit-tap-highlight-color: transparent;
     transition:
       border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
+      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
       background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
       color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
       box-shadow var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
@@ -227,7 +229,8 @@
 
   /* Trailing Dropdown Trigger Segment */
   .m3-split-button__trigger {
-    width: var(--_sb-trigger-width);
+    inline-size: var(--_sb-trigger-width);
+    flex: 0 0 auto;
     padding: 0;
     border-start-start-radius: var(--_sb-radius-inner);
     border-end-start-radius: var(--_sb-radius-inner);
@@ -244,7 +247,7 @@
     transition: transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
   }
 
-  /* Expanded Trigger: Morphs to full pill + rotates chevron 180deg */
+  /* Expanded Trigger: Morphs cleanly to full pill + rotates chevron 180deg */
   .m3-split-button__trigger[aria-expanded="true"] {
     border-radius: var(--_sb-radius-full);
   }
@@ -282,10 +285,21 @@
     border-end-start-radius: var(--_sb-radius-pressed);
     border-start-end-radius: var(--_sb-radius-pressed);
     border-end-end-radius: var(--_sb-radius-pressed);
+    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
   .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):active {
     border-radius: var(--_sb-radius-pressed);
+    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-split-button__action:not(:disabled, [aria-disabled="true"]):active,
+    .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):active {
+      transform: scale(0.97);
+    }
   }
 
   .m3-split-button__action:not(:disabled, [aria-disabled="true"]):active::after,
@@ -331,41 +345,101 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Floating Popup Menu (role="menu")
+   * Floating Popup Menu (Top-Layer Popover / Fixed Fallback, Exact Unscaled Measure)
    * ------------------------------------------------------------------------ */
   .m3-split-button__menu {
     position: fixed;
-    z-index: 60;
+    z-index: 1200;
     inset: auto;
     margin: 0;
-    min-width: 184px;
-    max-width: min(280px, calc(100vw - 24px));
-    padding: var(--md-sys-spacing-2, 8px) 0;
-    border-radius: var(--md-sys-shape-corner-medium, 12px);
+    border: 0;
+    min-inline-size: 184px;
+    max-inline-size: min(280px, calc(100vw - 24px));
+    max-block-size: min(320px, calc(100dvh - 24px));
+    padding: var(--md-sys-spacing-1, 4px);
+    border-radius: var(--md-sys-shape-corner-large, 16px);
     background-color: var(--md-sys-color-surface-container);
     color: var(--md-sys-color-on-surface);
     box-shadow: var(--md-sys-elevation-level2);
     display: flex;
     flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     transform-origin: top right;
-    opacity: 0;
-    transform: scale(0.92) translateY(-4px);
-    transition:
-      opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
   }
 
   .m3-split-button__menu[hidden] {
     display: none;
   }
 
-  .m3-split-button__menu[data-open="true"] {
-    opacity: 1;
-    transform: scale(1) translateY(0);
+  .m3-split-button__menu[popover]:not(:popover-open):not([data-open="true"]) {
+    display: none;
+  }
+
+  .m3-split-button__menu[data-placement="bottom-start"] {
+    transform-origin: top left;
+  }
+
+  .m3-split-button__menu[data-placement="bottom"] {
+    transform-origin: top center;
   }
 
   .m3-split-button__menu[data-placement^="top"] {
     transform-origin: bottom right;
+  }
+
+  .m3-split-button__menu[data-placement="top-start"] {
+    transform-origin: bottom left;
+  }
+
+  .m3-split-button__menu[data-placement="top"] {
+    transform-origin: bottom center;
+  }
+
+  @keyframes m3-split-menu-in-down {
+    from {
+      opacity: 0;
+      transform: scale(0.92) translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  @keyframes m3-split-menu-in-up {
+    from {
+      opacity: 0;
+      transform: scale(0.92) translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  @keyframes m3-split-menu-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-split-button__menu[data-open="true"] {
+      animation:
+        m3-split-menu-in-down var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out) both,
+        m3-split-menu-fade var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out) both;
+    }
+
+    .m3-split-button__menu[data-open="true"][data-placement^="top"] {
+      animation:
+        m3-split-menu-in-up var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out) both,
+        m3-split-menu-fade var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out) both;
+    }
   }
 
   .m3-split-button__menuitem {
@@ -374,10 +448,11 @@
     display: flex;
     align-items: center;
     gap: var(--md-sys-spacing-3, 12px);
-    width: 100%;
-    min-height: 48px;
-    padding: 0 var(--md-sys-spacing-4, 16px);
+    inline-size: 100%;
+    min-block-size: 44px;
+    padding: 0 var(--md-sys-spacing-3, 12px);
     border: 0;
+    border-radius: var(--md-sys-shape-corner-medium, 12px);
     background: transparent;
     color: var(--md-sys-color-on-surface);
     font-family: var(--md-sys-typescale-label-large-font);
@@ -394,6 +469,7 @@
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     pointer-events: none;
     background-color: transparent;
     z-index: -1;
@@ -459,6 +535,10 @@
     .m3-split-button__menu,
     .m3-split-button__menuitem::after {
       transition: none;
+    }
+
+    .m3-split-button__menu[data-open="true"] {
+      animation: m3-split-menu-fade 90ms ease-out both;
     }
   }
 

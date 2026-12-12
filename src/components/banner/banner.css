@@ -11,6 +11,7 @@
     --m3-banner-action-fg: var(--md-sys-color-primary);
     --m3-banner-border: var(--md-sys-color-outline-variant);
 
+    box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -25,9 +26,25 @@
     font-size: var(--md-sys-typescale-body-medium-size);
     line-height: var(--md-sys-typescale-body-medium-line-height);
     letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+    opacity: 1;
+    transform: translateY(0);
     transition:
       opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      block-size var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      padding-block var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+  }
+
+  .m3-banner[data-m3-banner-animating="true"] {
+    overflow: hidden;
+  }
+
+  .m3-banner--closing {
+    opacity: 0;
+    transform: translateY(-6px);
+    padding-block: 0;
+    border-block-end-color: transparent;
+    pointer-events: none;
   }
 
   .m3-banner[hidden] {
@@ -39,6 +56,8 @@
     --m3-banner-fg: var(--md-sys-color-on-secondary-container);
     --m3-banner-icon-bg: var(--md-sys-color-secondary);
     --m3-banner-icon-fg: var(--md-sys-color-on-secondary);
+    --m3-banner-action-fg: var(--md-sys-color-on-secondary-container);
+    --m3-banner-border: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 16%, transparent);
   }
 
   .m3-banner--error {
@@ -46,7 +65,8 @@
     --m3-banner-fg: var(--md-sys-color-on-error-container);
     --m3-banner-icon-bg: var(--md-sys-color-error);
     --m3-banner-icon-fg: var(--md-sys-color-on-error);
-    --m3-banner-action-fg: var(--md-sys-color-error);
+    --m3-banner-action-fg: var(--md-sys-color-on-error-container);
+    --m3-banner-border: color-mix(in srgb, var(--md-sys-color-on-error-container) 18%, transparent);
   }
 
   .m3-banner__leading {
@@ -62,6 +82,7 @@
   }
 
   .m3-banner__leading .m3-icon {
+    display: block;
     inline-size: 20px;
     block-size: 20px;
     fill: currentColor;
@@ -136,6 +157,11 @@
 
   .m3-banner__action:hover::after {
     background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
+  }
+
+  .m3-banner__action:focus-visible {
+    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
+    outline-offset: var(--md-sys-focus-ring-offset);
   }
 
   .m3-banner__action:focus-visible::after {

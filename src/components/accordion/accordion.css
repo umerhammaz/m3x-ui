@@ -17,10 +17,10 @@
     background-color: var(--m3-accordion-bg);
     color: var(--m3-accordion-fg);
     border-radius: var(--m3-accordion-inner-radius);
-    overflow: hidden;
+    overflow: clip;
     transition:
-      border-radius var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out),
-      margin var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out),
+      border-radius var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
+      margin-block var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
       background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
@@ -34,27 +34,27 @@
     border-end-end-radius: var(--m3-accordion-outer-radius);
   }
 
-  /* Expressive segmented morphing around expanded items */
-  .m3-accordion__item[open] {
+  /* Expressive segmented morphing around expanded items (reverts immediately when collapsing) */
+  .m3-accordion__item[open]:not([data-m3-closing]) {
     background-color: var(--m3-accordion-open-bg);
     border-radius: var(--m3-accordion-outer-radius);
     margin-block: 6px;
   }
 
-  .m3-accordion__item:first-of-type[open] {
+  .m3-accordion__item:first-of-type[open]:not([data-m3-closing]) {
     margin-block-start: 0;
   }
 
-  .m3-accordion__item:last-of-type[open] {
+  .m3-accordion__item:last-of-type[open]:not([data-m3-closing]) {
     margin-block-end: 0;
   }
 
-  .m3-accordion__item:has(+ .m3-accordion__item[open]) {
+  .m3-accordion__item:has(+ .m3-accordion__item[open]:not([data-m3-closing])) {
     border-end-start-radius: var(--m3-accordion-outer-radius);
     border-end-end-radius: var(--m3-accordion-outer-radius);
   }
 
-  .m3-accordion__item[open] + .m3-accordion__item {
+  .m3-accordion__item[open]:not([data-m3-closing]) + .m3-accordion__item {
     border-start-start-radius: var(--m3-accordion-outer-radius);
     border-start-end-radius: var(--m3-accordion-outer-radius);
   }
@@ -67,6 +67,7 @@
     gap: var(--md-sys-spacing-3);
     min-block-size: 56px;
     padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+    border-radius: inherit;
     list-style: none;
     cursor: pointer;
     user-select: none;
@@ -77,6 +78,12 @@
 
   .m3-accordion__trigger::-webkit-details-marker {
     display: none;
+  }
+
+  /* Crisp inset focus ring so overflow: clip never trims the 3px indicator */
+  .m3-accordion__trigger:focus-visible {
+    outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
+    outline-offset: -3px;
   }
 
   .m3-accordion__trigger-text {
@@ -96,7 +103,7 @@
     color: var(--m3-accordion-fg);
   }
 
-  .m3-accordion__item[open] .m3-accordion__title {
+  .m3-accordion__item[open]:not([data-m3-closing]) .m3-accordion__title {
     font-weight: var(--md-sys-typescale-title-medium-emphasized-weight);
   }
 
@@ -120,7 +127,7 @@
       color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
-  .m3-accordion__item[open] > .m3-accordion__trigger .m3-accordion__chevron {
+  .m3-accordion__item[open]:not([data-m3-closing]) > .m3-accordion__trigger .m3-accordion__chevron {
     transform: rotate(180deg);
     color: var(--md-sys-color-primary);
   }
@@ -142,22 +149,22 @@
     margin-block-end: 0;
   }
 
-  /* Smooth native <details> content collapse/expand */
-  .m3-accordion__item::details-content {
+  /* Progressive CSS-only fallback (critically damped, zero overshoot) when JS WAAPI isn't active */
+  .m3-accordion__item:not([data-m3-animating])::details-content {
     interpolate-size: allow-keywords;
     overflow: clip;
     contain: layout;
   }
 
-  .m3-accordion__item:not([open])::details-content {
+  .m3-accordion__item:not([open]):not([data-m3-animating])::details-content {
     block-size: 0;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .m3-accordion__item::details-content {
-      transition: block-size, content-visibility;
-      transition-duration: var(--md-sys-motion-duration-default-spatial, 434ms);
-      transition-timing-function: var(--md-sys-motion-easing-default-spatial, ease-out);
+    .m3-accordion__item:not([data-m3-animating])::details-content {
+      transition-property: block-size, content-visibility;
+      transition-duration: var(--md-sys-motion-duration-default-effects, 230ms);
+      transition-timing-function: var(--md-sys-motion-easing-default-effects, ease-out);
       transition-behavior: allow-discrete;
     }
   }
@@ -165,6 +172,10 @@
   @media (forced-colors: active) {
     .m3-accordion__item {
       border: 1px solid CanvasText;
+    }
+
+    .m3-accordion__trigger:focus-visible {
+      outline: var(--md-sys-focus-ring-width, 3px) solid Highlight;
     }
   }
 

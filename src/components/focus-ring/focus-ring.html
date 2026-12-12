@@ -1,4 +1,4 @@
-<div class="m3-focus-ring-group" aria-label="Focus ring examples">
+<div class="m3-focus-ring-group" role="group" aria-label="Focus ring examples">
   <button type="button" class="m3-focus-ring-surface m3-focus-ring">
     Outward Secondary Ring
   </button>
@@ -7,11 +7,23 @@
     Outward Primary Ring
   </button>
 
+  <button type="button" class="m3-focus-ring-surface m3-focus-ring m3-focus-ring--tertiary">
+    Outward Tertiary Ring
+  </button>
+
   <button type="button" class="m3-focus-ring-surface m3-focus-ring m3-focus-ring--inward">
     Inward Focus Ring
   </button>
 
-  <a href="#focus-demo" class="m3-focus-ring-surface m3-focus-ring m3-focus-ring--tertiary">
-    Focusable Link Target
-  </a>
+  <div class="m3-focus-ring-inverse-frame">
+    <button type="button" class="m3-focus-ring-surface m3-focus-ring-surface--inverse m3-focus-ring m3-focus-ring--inverse">
+      Inverse Surface Ring
+    </button>
+  </div>
+
+  <div class="m3-focus-ring--within m3-focus-ring--primary">
+    <button type="button" class="m3-focus-ring-surface m3-focus-ring-clipped">
+      Clipped Child Wrapper
+    </button>
+  </div>
 </div>

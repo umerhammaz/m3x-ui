@@ -8,8 +8,11 @@
     --m3-popover-fg: var(--md-sys-color-on-surface);
     --m3-popover-body-fg: var(--md-sys-color-on-surface-variant);
 
+    box-sizing: border-box;
     position: fixed;
     z-index: 1250;
+    inset: auto;
+    margin: 0;
     padding: var(--md-sys-spacing-4);
     border: 0;
     border-radius: var(--md-sys-shape-corner-large-increased);
@@ -21,17 +24,13 @@
     max-block-size: min(460px, calc(100dvh - 24px));
     overflow-y: auto;
     overscroll-behavior: contain;
+    pointer-events: none;
 
     opacity: 0;
     transition-property: opacity, transform, display, overlay;
     transition-duration: var(--md-sys-motion-duration-fast-effects);
     transition-timing-function: var(--md-sys-motion-easing-fast-effects);
     transition-behavior: allow-discrete;
-  }
-
-  .m3-popover[data-m3-positioned="true"] {
-    inset: auto;
-    margin: 0;
   }
 
   .m3-popover[hidden] {
@@ -46,25 +45,78 @@
     display: block;
   }
 
-  .m3-popover:is(:popover-open, .\:popover-open, .m3-popover--open):not([data-closing]) {
+  .m3-popover[data-m3-measuring="true"] {
+    opacity: 0;
+    transform: none;
+    transition: none;
+  }
+
+  .m3-popover[data-entering="true"] {
+    opacity: 0;
+    transition: none;
+  }
+
+  .m3-popover:is(:popover-open, .\:popover-open, .m3-popover--open):not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
     opacity: 1;
+    pointer-events: auto;
     transition-duration: var(--md-sys-motion-duration-default-spatial);
     transition-timing-function: var(--md-sys-motion-easing-default-spatial);
   }
 
+  @starting-style {
+    .m3-popover:is(:popover-open, .\:popover-open, .m3-popover--open):not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
+      opacity: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .m3-popover {
-      transform: scale(0.94) translateY(-4px);
+      --_pop-shift-x: 0px;
+      --_pop-shift-y: -6px;
+      transform-origin: top center;
+      transform: translate3d(var(--_pop-shift-x), var(--_pop-shift-y), 0) scale(0.94);
     }
 
-    .m3-popover:is(:popover-open, .\:popover-open, .m3-popover--open):not([data-closing]) {
-      transform: scale(1) translateY(0);
+    .m3-popover[data-placement="bottom-start"] {
+      transform-origin: top left;
+    }
+
+    .m3-popover[data-placement="bottom-end"] {
+      transform-origin: top right;
+    }
+
+    .m3-popover[data-placement^="top"] {
+      --_pop-shift-y: 6px;
+      transform-origin: bottom center;
+    }
+
+    .m3-popover[data-placement="top-start"] {
+      transform-origin: bottom left;
+    }
+
+    .m3-popover[data-placement="top-end"] {
+      transform-origin: bottom right;
+    }
+
+    .m3-popover[data-placement^="left"] {
+      --_pop-shift-x: 6px;
+      --_pop-shift-y: 0px;
+      transform-origin: right center;
+    }
+
+    .m3-popover[data-placement^="right"] {
+      --_pop-shift-x: -6px;
+      --_pop-shift-y: 0px;
+      transform-origin: left center;
+    }
+
+    .m3-popover:is(:popover-open, .\:popover-open, .m3-popover--open):not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
+      transform: translate3d(0, 0, 0) scale(1);
     }
 
     @starting-style {
-      .m3-popover:is(:popover-open, .\:popover-open, .m3-popover--open):not([data-closing]) {
-        opacity: 0;
-        transform: scale(0.94) translateY(-4px);
+      .m3-popover:is(:popover-open, .\:popover-open, .m3-popover--open):not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
+        transform: translate3d(var(--_pop-shift-x), var(--_pop-shift-y), 0) scale(0.94);
       }
     }
   }
@@ -79,12 +131,6 @@
     .m3-popover__close::after,
     .m3-popover__action::after {
       transition-duration: 0ms;
-    }
-
-    @starting-style {
-      .m3-popover:is(:popover-open, .\:popover-open, .m3-popover--open):not([data-closing]) {
-        opacity: 0;
-      }
     }
   }
 
@@ -155,12 +201,19 @@
     background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
   }
 
+  .m3-popover__close:focus-visible,
+  .m3-popover__action:focus-visible {
+    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
+    outline-offset: var(--md-sys-focus-ring-offset);
+  }
+
   .m3-popover__close:focus-visible::after,
   .m3-popover__action:focus-visible::after {
     background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
   }
 
   .m3-popover__close .m3-icon {
+    display: block;
     inline-size: 20px;
     block-size: 20px;
     fill: currentColor;

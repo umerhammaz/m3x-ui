@@ -4,6 +4,7 @@
     --_sb-fg: var(--md-sys-color-on-surface);
     --_sb-muted: var(--md-sys-color-on-surface-variant);
 
+    box-sizing: border-box;
     position: relative;
     display: block;
     inline-size: 100%;
@@ -121,21 +122,40 @@
   }
 
   .m3-search-bar .m3-icon {
+    display: block;
     inline-size: 24px;
     block-size: 24px;
     fill: currentColor;
   }
 
+  .m3-search-bar__icon-search,
   .m3-search-bar__icon-back {
-    display: none;
+    position: absolute;
+    transition:
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+  }
+
+  .m3-search-bar__icon-search {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  .m3-search-bar__icon-back {
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.8);
+    pointer-events: none;
   }
 
   .m3-search-bar[data-open="true"] .m3-search-bar__icon-search {
-    display: none;
+    opacity: 0;
+    transform: rotate(45deg) scale(0.8);
+    pointer-events: none;
   }
 
   .m3-search-bar[data-open="true"] .m3-search-bar__icon-back {
-    display: block;
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
   }
 
   /* Avatar pill inside trailing slot */
@@ -196,10 +216,30 @@
 
   /* Expandable Search View */
   .m3-search-bar__view {
+    box-sizing: border-box;
     border-block-start: 1px solid var(--md-sys-color-outline-variant);
     padding-block: var(--md-sys-spacing-2);
     max-block-size: 320px;
     overflow-y: auto;
+    overscroll-behavior: contain;
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      block-size var(--md-sys-motion-duration-default-spatial) var(--md-sys-motion-easing-default-spatial),
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      padding-block var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+  }
+
+  .m3-search-bar__view[data-m3-view-animating="true"] {
+    overflow: hidden;
+  }
+
+  .m3-search-bar__view--collapsed {
+    opacity: 0;
+    transform: translateY(-6px);
+    padding-block: 0;
+    border-block-start-color: transparent;
   }
 
   .m3-search-bar__view[hidden] {
@@ -253,7 +293,8 @@
   }
 
   .m3-search-bar__item:focus-visible {
-    outline: none;
+    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
+    outline-offset: -3px;
   }
 
   .m3-search-bar__item:focus-visible::after {
@@ -327,12 +368,21 @@
 
   @media (prefers-reduced-motion: reduce) {
     .m3-search-bar,
+    .m3-search-bar__view,
+    .m3-search-bar__icon-search,
+    .m3-search-bar__icon-back,
     .m3-search-bar__bar::after,
     .m3-search-bar__leading::after,
     .m3-search-bar__clear::after,
     .m3-search-bar__trailing::after,
     .m3-search-bar__item::after {
       transition-duration: 0ms;
+    }
+
+    .m3-search-bar__icon-search,
+    .m3-search-bar__icon-back,
+    .m3-search-bar__view--collapsed {
+      transform: none;
     }
   }
 }

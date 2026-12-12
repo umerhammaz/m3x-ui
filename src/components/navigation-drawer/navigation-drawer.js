@@ -3,12 +3,14 @@ import {
   deleteInstance,
   escapeStack,
   getInstance,
+  prefersReducedMotion,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'navigation-drawer';
 const TRIGGER_SCOPE_NAME = 'navigation-drawer-triggers';
+const EXIT_TIMEOUT_MS = 360;
 
 function isPointOutsideRect(event, rect) {
   return (
@@ -21,8 +23,9 @@ function isPointOutsideRect(event, rect) {
 
 /**
  * Enhances a Material 3 Expressive Navigation Drawer (standard 360px or modal `<dialog>`-backed)
- * with trigger wiring (`data-m3-drawer-open`, `data-m3-drawer-close`), light-dismiss fallback,
- * Escape close, focus restoration, and active destination state.
+ * with trigger wiring (`data-m3-drawer-open`, `data-m3-drawer-close`), silky cross-browser enter
+ * & exit slide animations (including `[data-closing]` top-layer exit choreography for Firefox/Safari),
+ * backdrop click dismissal, Escape interception, focus restoration, and active destination state.
  *
  * @param {HTMLElement} el
  * @param {{
@@ -50,12 +53,12 @@ export function createNavigationDrawer(el, opts = {}) {
   const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
   const scope = createScope();
   const isDialog = el.tagName === 'DIALOG';
-  const supportsClosedBy =
-    typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
 
   let activeTrigger = null;
   let removeEscapeHandler = null;
   let pressedOutside = false;
+  let isClosing = false;
+  let closeTimer = 0;
 
   function syncTriggerExpanded(expanded) {
     if (!el.id || !doc) return;
@@ -68,7 +71,7 @@ export function createNavigationDrawer(el, opts = {}) {
   }
 
   function isOpen() {
-    if (isDialog) return el.open;
+    if (isDialog) return Boolean(el.open) && !isClosing;
     return !el.hidden && el.getAttribute('data-open') !== 'false';
   }
 
@@ -95,6 +98,10 @@ export function createNavigationDrawer(el, opts = {}) {
       activeTrigger = doc.activeElement;
     }
 
+    clearTimeout(closeTimer);
+    isClosing = false;
+    el.removeAttribute('data-closing');
+
     if (isDialog) {
       if (!el.open) {
         if (typeof el.showModal === 'function') {
@@ -115,16 +122,57 @@ export function createNavigationDrawer(el, opts = {}) {
     el.dispatchEvent(new CustomEvent('m3:navigation-drawer-open', { bubbles: true }));
   }
 
+  function finalizeDialogClose() {
+    clearTimeout(closeTimer);
+    if (!isClosing) return;
+    isClosing = false;
+    el.removeAttribute('data-closing');
+
+    if (el.open) {
+      if (typeof el.close === 'function') {
+        el.close();
+      } else {
+        el.removeAttribute('open');
+        handleCloseCleanup();
+      }
+    }
+  }
+
   function close() {
     if (isDialog) {
-      if (el.open) {
+      if (!el.open || isClosing) return;
+
+      const canAnimateExit =
+        !prefersReducedMotion() &&
+        typeof el.getAnimations === 'function' &&
+        typeof el.close === 'function';
+
+      if (!canAnimateExit) {
+        el.removeAttribute('data-closing');
         if (typeof el.close === 'function') {
           el.close();
         } else {
           el.removeAttribute('open');
           handleCloseCleanup();
         }
+        return;
       }
+
+      isClosing = true;
+      el.setAttribute('data-closing', '');
+      // Force transition start while element remains in the top layer (works in Chrome, FF & Safari)
+      void el.offsetWidth;
+
+      const animations = el.getAnimations();
+      if (animations.length === 0) {
+        finalizeDialogClose();
+        return;
+      }
+
+      closeTimer = setTimeout(finalizeDialogClose, EXIT_TIMEOUT_MS);
+      Promise.allSettled(animations.map((anim) => anim.finished)).then(() => {
+        finalizeDialogClose();
+      });
       return;
     }
 
@@ -136,6 +184,9 @@ export function createNavigationDrawer(el, opts = {}) {
   }
 
   function handleCloseCleanup() {
+    clearTimeout(closeTimer);
+    isClosing = false;
+    el.removeAttribute('data-closing');
     if (isDialog && 'returnValue' in el) {
       el.returnValue = '';
     }
@@ -218,15 +269,23 @@ export function createNavigationDrawer(el, opts = {}) {
   if (isDialog) {
     scope.on(el, 'close', handleCloseCleanup);
 
-    // Fallback for browsers without native <dialog closedby="any">
-    if (!supportsClosedBy && el.getAttribute('closedby') !== 'none') {
+    // Intercept Escape and native `closedby="any"` requests so the exit slide animation always plays
+    scope.on(el, 'cancel', (event) => {
+      if (event.cancelable) {
+        event.preventDefault();
+        close();
+      }
+    });
+
+    // Universal backdrop click light-dismiss across Chrome, Firefox, and Safari
+    if (el.getAttribute('closedby') !== 'none') {
       scope.on(el, 'pointerdown', (event) => {
-        if (!el.open) return;
-        pressedOutside = isPointOutsideRect(event, el.getBoundingClientRect());
+        if (!el.open || isClosing) return;
+        pressedOutside = event.target === el && isPointOutsideRect(event, el.getBoundingClientRect());
       });
       scope.on(el, 'pointerup', (event) => {
-        if (!el.open) return;
-        if (pressedOutside && isPointOutsideRect(event, el.getBoundingClientRect())) {
+        if (!el.open || isClosing) return;
+        if (pressedOutside && event.target === el && isPointOutsideRect(event, el.getBoundingClientRect())) {
           close();
         }
         pressedOutside = false;
@@ -235,6 +294,7 @@ export function createNavigationDrawer(el, opts = {}) {
   }
 
   scope.add(() => {
+    clearTimeout(closeTimer);
     removeEscapeHandler?.();
     removeEscapeHandler = null;
   });

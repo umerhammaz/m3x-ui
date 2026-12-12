@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en" data-m3-theme-mode="system" data-m3-scheme="baseline" data-m3-motion="expressive">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>M3X UI — Zero-Build External CDN Demo</title>
+
+  <!--
+    Production Drop-In (https://m3x.umer.ai/cdn/):
+    Major channel (auto-updates within v1):
+      <link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+      <script src="https://m3x.umer.ai/cdn/v1/m3x.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+    Immutable version-pinned with Subresource Integrity (check cdn/manifest.json for hashes):
+      <link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1.0.0/m3x.min.css" integrity="sha384-..." crossorigin="anonymous" referrerpolicy="no-referrer">
+      <script src="https://m3x.umer.ai/cdn/v1.0.0/m3x.min.js" integrity="sha384-..." crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  -->
+  <link rel="stylesheet" href="../../cdn/v1/m3x.min.css">
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+
+    body {
+      margin: 0;
+      min-block-size: 100dvh;
+      background: var(--md-sys-color-surface);
+      color: var(--md-sys-color-on-surface);
+      font-family: var(--md-sys-typescale-body-large-font);
+    }
+
+    .cdn-shell {
+      max-inline-size: 980px;
+      margin-inline: auto;
+      padding: 24px 20px 72px;
+      display: grid;
+      gap: 24px;
+    }
+
+    .cdn-hero {
+      padding: 28px;
+      border-radius: var(--md-sys-shape-corner-extra-large, 28px);
+      background: var(--md-sys-color-surface-container-low);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      display: grid;
+      gap: 14px;
+    }
+
+    .cdn-hero__top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cdn-hero__title {
+      margin: 0;
+      font-family: var(--md-sys-typescale-display-small-font);
+      font-size: var(--md-sys-typescale-headline-large-size);
+      line-height: var(--md-sys-typescale-headline-large-line-height);
+      font-weight: var(--md-sys-typescale-headline-large-emphasized-weight, 700);
+    }
+
+    .cdn-hero__sub {
+      margin: 0;
+      color: var(--md-sys-color-on-surface-variant);
+      max-inline-size: 68ch;
+    }
+
+    .cdn-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .cdn-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+    }
+
+    .cdn-card-stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .cdn-field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 16px;
+      border-radius: var(--md-sys-shape-corner-medium, 12px);
+      background: var(--md-sys-color-surface-container);
+    }
+
+    .cdn-seed-picker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: var(--md-sys-shape-corner-full, 9999px);
+      background: var(--md-sys-color-surface-container-high);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      font-size: var(--md-sys-typescale-label-large-size);
+    }
+
+    .cdn-seed-picker input[type="color"] {
+      inline-size: 28px;
+      block-size: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .cdn-code {
+      margin: 0;
+      padding: 16px;
+      border-radius: var(--md-sys-shape-corner-large, 16px);
+      background: var(--md-sys-color-surface-container-highest);
+      color: var(--md-sys-color-on-surface);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+
+    .cdn-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: var(--md-sys-shape-corner-full, 9999px);
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+      font-size: var(--md-sys-typescale-label-medium-size);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <main class="cdn-shell">
+    <!-- Hero Banner -->
+    <header class="cdn-hero">
+      <div class="cdn-hero__top">
+        <span class="cdn-status-pill" id="cdn-runtime-badge">M3X CDN · Loading…</span>
+        <span class="m3-badge m3-badge--large m3-badge--primary">Zero Build · 1 Link + 1 Script</span>
+      </div>
+      <h1 class="cdn-hero__title">M3X UI External CDN Demo</h1>
+      <p class="cdn-hero__sub">
+        This plain standalone HTML file loads Material 3 Expressive with a single CSS
+        <code>&lt;link&gt;</code> and a single <code>&lt;script&gt;</code> tag — zero bundlers,
+        zero frameworks, zero ES module imports required. All 35 interactive components auto-initialize
+        on load and expose <code>window.M3X</code>.
+      </p>
+
+      <!-- Live M3X.setTheme(...) Controls -->
+      <div class="cdn-row" role="group" aria-label="Theme mode controls">
+        <button type="button" class="m3-button m3-button--tonal m3-button--sm" data-demo-mode="system">
+          <span class="m3-button__label">System</span>
+        </button>
+        <button type="button" class="m3-button m3-button--tonal m3-button--sm" data-demo-mode="light">
+          <span class="m3-button__label">Light</span>
+        </button>
+        <button type="button" class="m3-button m3-button--tonal m3-button--sm" data-demo-mode="dark">
+          <span class="m3-button__label">Dark</span>
+        </button>
+
+        <button type="button" class="m3-button m3-button--outlined m3-button--sm" data-demo-scheme="baseline">
+          <span class="m3-button__label">Baseline</span>
+        </button>
+        <button type="button" class="m3-button m3-button--outlined m3-button--sm" data-demo-scheme="berry">
+          <span class="m3-button__label">Berry</span>
+        </button>
+        <button type="button" class="m3-button m3-button--outlined m3-button--sm" data-demo-scheme="ocean">
+          <span class="m3-button__label">Ocean</span>
+        </button>
+        <button type="button" class="m3-button m3-button--outlined m3-button--sm" data-demo-scheme="forest">
+          <span class="m3-button__label">Forest</span>
+        </button>
+
+        <label class="cdn-seed-picker" for="cdn-seed-input">
+          <span>OKLCH Seed</span>
+          <input id="cdn-seed-input" type="color" value="#6750A4" aria-label="Custom OKLCH seed hex color">
+        </label>
+      </div>
+    </header>
+
+    <!-- Expressive Buttons + Programmatic Triggers -->
+    <section class="m3-card m3-card--elevated m3-card--large" aria-labelledby="buttons-heading">
+      <header class="m3-card__header">
+        <h2 id="buttons-heading" class="m3-card__title">Expressive Buttons &amp; Global APIs</h2>
+        <p class="m3-card__subtitle">
+          Try declarative attributes or programmatic <code>M3X.toast()</code>,
+          <code>M3X.openDialog()</code>, and <code>M3X.openSheet()</code>.
+        </p>
+      </header>
+      <div class="m3-card__body cdn-card-stack">
+        <div class="cdn-row">
+          <button type="button" class="m3-button m3-button--filled" id="btn-toast">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
+            </svg>
+            <span class="m3-button__label">M3X.toast()</span>
+          </button>
+
+          <button type="button" class="m3-button m3-button--tonal" id="btn-open-dialog">
+            <span class="m3-button__label">Open Dialog</span>
+          </button>
+
+          <button type="button" class="m3-button m3-button--elevated" id="btn-open-sheet">
+            <span class="m3-button__label">Open Bottom Sheet</span>
+          </button>
+
+          <button type="button" class="m3-button m3-button--outlined" aria-pressed="false" data-m3-toggle>
+            <span class="m3-button__label">Toggle Button</span>
+          </button>
+
+          <button
+            type="button"
+            class="m3-button m3-button--text"
+            data-m3-snackbar-trigger
+            data-m3-snackbar-message="Triggered with zero custom JavaScript!"
+            data-m3-snackbar-dismissible="true"
+          >
+            <span class="m3-button__label">Declarative Snackbar</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Tabs Showcasing Forms & Drop-In Usage -->
+    <section class="m3-card m3-card--outlined m3-card--large" aria-label="Interactive component showcase">
+      <div class="m3-tabs" id="cdn-demo-tabs">
+        <div class="m3-tabs__tablist" role="tablist" aria-label="CDN demo panels">
+          <button
+            type="button"
+            id="cdn-tab-forms"
+            class="m3-tabs__tab m3-state-layer is-active"
+            role="tab"
+            aria-selected="true"
+            aria-controls="cdn-panel-forms"
+            tabindex="0"
+          >
+            <span class="m3-tabs__content"><span>Form Controls</span></span>
+          </button>
+          <button
+            type="button"
+            id="cdn-tab-snippets"
+            class="m3-tabs__tab m3-state-layer"
+            role="tab"
+            aria-selected="false"
+            aria-controls="cdn-panel-snippets"
+            tabindex="-1"
+          >
+            <span class="m3-tabs__content"><span>CDN Usage</span></span>
+          </button>
+          <span class="m3-tabs__indicator" aria-hidden="true"></span>
+        </div>
+
+        <div class="m3-tabs__panels">
+          <!-- Panel 1: Switch, Slider, Select -->
+          <div id="cdn-panel-forms" class="m3-tabs__panel" role="tabpanel" aria-labelledby="cdn-tab-forms">
+            <div class="cdn-grid">
+              <div class="cdn-card-stack">
+                <div class="cdn-field-row">
+                  <label class="m3-body-medium" for="demo-motion-switch">Expressive spring motion</label>
+                  <div class="m3-switch" data-m3-switch>
+                    <span class="m3-switch__control">
+                      <input
+                        class="m3-switch__input"
+                        type="checkbox"
+                        role="switch"
+                        id="demo-motion-switch"
+                        checked
+                        aria-checked="true"
+                        aria-label="Expressive spring motion"
+                      >
+                      <span class="m3-switch__track" aria-hidden="true">
+                        <span class="m3-switch__thumb-anchor">
+                          <span class="m3-switch__halo"></span>
+                          <span class="m3-switch__thumb"></span>
+                        </span>
+                      </span>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="m3-slider" data-m3-slider data-discrete data-unit="%">
+                  <div class="m3-slider__header">
+                    <label class="m3-slider__label" for="demo-elevation-slider">Accent Intensity</label>
+                    <span class="m3-slider__output" aria-hidden="true">60%</span>
+                  </div>
+                  <div class="m3-slider__control">
+                    <input
+                      class="m3-slider__native"
+                      id="demo-elevation-slider"
+                      type="range"
+                      min="0"
+                      max="100"
+                      step="10"
+                      value="60"
+                    >
+                    <div class="m3-slider__track-wrap" aria-hidden="true">
+                      <div class="m3-slider__track m3-slider__active"></div>
+                      <div class="m3-slider__track m3-slider__inactive--end"></div>
+                      <div class="m3-slider__thumb">
+                        <span class="m3-slider__handle"></span>
+                        <span class="m3-slider__value-label">60%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="cdn-card-stack">
+                <div class="m3-select m3-select--outlined" data-m3-select id="demo-scheme-select">
+                  <input type="hidden" name="scheme" value="baseline">
+                  <div class="m3-select__control">
+                    <button
+                      class="m3-select__trigger"
+                      type="button"
+                      id="cdn-scheme-trigger"
+                      role="combobox"
+                      aria-haspopup="listbox"
+                      aria-expanded="false"
+                      aria-controls="cdn-scheme-listbox"
+                      aria-labelledby="cdn-scheme-label cdn-scheme-value"
+                    >
+                      <span class="m3-select__field">
+                        <span id="cdn-scheme-value" class="m3-select__value">Baseline (Violet)</span>
+                        <label id="cdn-scheme-label" class="m3-select__label" for="cdn-scheme-trigger">Color Scheme</label>
+                      </span>
+                      <span class="m3-select__arrow" aria-hidden="true">
+                        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z" /></svg>
+                      </span>
+                    </button>
+                  </div>
+                  <ul id="cdn-scheme-listbox" class="m3-select__listbox" role="listbox" aria-labelledby="cdn-scheme-label" hidden>
+                    <li class="m3-select__option" role="option" data-value="baseline" aria-selected="true">
+                      <span class="m3-select__option-text">Baseline (Violet)</span>
+                    </li>
+                    <li class="m3-select__option" role="option" data-value="berry" aria-selected="false">
+                      <span class="m3-select__option-text">Berry (Rose-Plum)</span>
+                    </li>
+                    <li class="m3-select__option" role="option" data-value="ocean" aria-selected="false">
+                      <span class="m3-select__option-text">Ocean (Cerulean)</span>
+                    </li>
+                    <li class="m3-select__option" role="option" data-value="forest" aria-selected="false">
+                      <span class="m3-select__option-text">Forest (Emerald)</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <p class="m3-body-medium" style="margin:0;color:var(--md-sys-color-on-surface-variant);">
+                  Selecting a scheme immediately invokes <code>M3X.setTheme({ scheme })</code> and updates all 49 Material 3 color tokens across light and dark modes.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 2: Copy-Paste CDN Snippets -->
+          <div id="cdn-panel-snippets" class="m3-tabs__panel" role="tabpanel" aria-labelledby="cdn-tab-snippets" hidden>
+            <div class="cdn-card-stack">
+              <p class="m3-body-medium" style="margin:0;">
+                Drop M3X UI into any plain HTML page from <code>https://m3x.umer.ai/cdn/</code>:
+              </p>
+              <pre class="cdn-code"><code>&lt;link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css" crossorigin="anonymous" referrerpolicy="no-referrer"&gt;
+&lt;script src="https://m3x.umer.ai/cdn/v1/m3x.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"&gt;&lt;/script&gt;</code></pre>
+              <p class="m3-body-medium" style="margin:0;">
+                Or import a single self-contained ES module component in one HTTP request:
+              </p>
+              <pre class="cdn-code"><code>&lt;script type="module"&gt;
+  import { initDialog } from 'https://m3x.umer.ai/cdn/v1/components/dialog.min.js';
+  initDialog();
+&lt;/script&gt;</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Native Modal Dialog with Light-Dismiss -->
+  <dialog id="cdn-demo-dialog" class="m3-dialog" closedby="any" aria-labelledby="cdn-dialog-title">
+    <div class="m3-dialog__header">
+      <h2 id="cdn-dialog-title" class="m3-dialog__title">Zero-Build CDN Dialog</h2>
+    </div>
+    <div class="m3-dialog__content">
+      <p style="margin:0;">
+        Opened via <code>M3X.openDialog('#cdn-demo-dialog')</code>. Press <strong>Escape</strong>,
+        click the backdrop, or use the action buttons below to dismiss.
+      </p>
+    </div>
+    <div class="m3-dialog__actions">
+      <button type="button" class="m3-dialog__action" data-m3-dialog-close data-m3-dialog-value="cancel">Cancel</button>
+      <button type="button" class="m3-dialog__action m3-dialog__action--filled" id="btn-confirm-dialog">Confirm</button>
+    </div>
+  </dialog>
+
+  <!-- Expressive Spring Modal Bottom Sheet -->
+  <div id="cdn-demo-sheet" class="m3-sheet" role="dialog" aria-modal="true" aria-labelledby="cdn-sheet-title" hidden>
+    <div class="m3-sheet__scrim" aria-hidden="true"></div>
+    <div class="m3-sheet__panel">
+      <div class="m3-sheet__drag-area" aria-hidden="true">
+        <span class="m3-sheet__handle"></span>
+      </div>
+      <div class="m3-sheet__header">
+        <h2 id="cdn-sheet-title" class="m3-sheet__title">Expressive Bottom Sheet</h2>
+        <button type="button" class="m3-sheet__close" aria-label="Close bottom sheet" data-m3-sheet-close>
+          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+          </svg>
+        </button>
+      </div>
+      <div class="m3-sheet__body">
+        <p style="margin-top:0;">
+          Drag down on the handle or header to dismiss with velocity-preserving spring physics,
+          tap the scrim, or press Escape.
+        </p>
+        <div class="cdn-row">
+          <button type="button" class="m3-button m3-button--filled" id="btn-sheet-toast">
+            <span class="m3-button__label">Show Toast &amp; Close</span>
+          </button>
+          <button type="button" class="m3-button m3-button--outlined" data-m3-sheet-close>
+            <span class="m3-button__label">Close</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Single Drop-In CDN Script (auto-initializes all 35 components on DOMContentLoaded) -->
+  <script src="../../cdn/v1/m3x.min.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var M3X = window.M3X;
+      if (!M3X) return;
+
+      var badge = document.getElementById('cdn-runtime-badge');
+      if (badge) {
+        badge.textContent = 'M3X v' + M3X.version + ' · ' + M3X.getRegisteredComponents().length + ' interactive components ready';
+      }
+
+      // Theme mode buttons
+      document.querySelectorAll('[data-demo-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.getAttribute('data-demo-mode');
+          var state = M3X.setTheme({ theme: mode });
+          M3X.toast({ message: 'Theme mode set to ' + state.mode + ' (' + state.theme + ')', duration: 2400 });
+        });
+      });
+
+      // Curated scheme buttons
+      document.querySelectorAll('[data-demo-scheme]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var scheme = btn.getAttribute('data-demo-scheme');
+          M3X.setTheme({ scheme: scheme });
+          M3X.toast({ message: 'Applied ' + scheme + ' color scheme', duration: 2400 });
+        });
+      });
+
+      // Custom OKLCH seed color picker
+      var seedInput = document.getElementById('cdn-seed-input');
+      if (seedInput) {
+        seedInput.addEventListener('input', function () {
+          M3X.setTheme({ seed: seedInput.value });
+        });
+      }
+
+      // Motion switch
+      var motionSwitch = document.getElementById('demo-motion-switch');
+      if (motionSwitch) {
+        motionSwitch.addEventListener('change', function () {
+          var motion = motionSwitch.checked ? 'expressive' : 'standard';
+          M3X.setTheme({ motion: motion });
+          M3X.toast({ message: 'Motion flavor: ' + motion, duration: 2200 });
+        });
+      }
+
+      // Select component -> live scheme change
+      var schemeSelect = document.getElementById('demo-scheme-select');
+      if (schemeSelect) {
+        schemeSelect.addEventListener('m3:change', function (ev) {
+          var val = ev.detail && ev.detail.value;
+          if (val) {
+            M3X.setTheme({ scheme: val });
+          }
+        });
+      }
+
+      // Programmatic M3X.toast()
+      var toastBtn = document.getElementById('btn-toast');
+      if (toastBtn) {
+        toastBtn.addEventListener('click', function () {
+          M3X.toast({
+            message: 'Hello from window.M3X.toast()!',
+            actionLabel: 'Undo',
+            dismissible: true,
+            onAction: function () {
+              M3X.toast({ message: 'Undo action acknowledged.', duration: 2200 });
+            },
+          });
+        });
+      }
+
+      // Programmatic M3X.openDialog() & M3X.closeDialog()
+      var openDialogBtn = document.getElementById('btn-open-dialog');
+      if (openDialogBtn) {
+        openDialogBtn.addEventListener('click', function () {
+          M3X.openDialog('#cdn-demo-dialog', openDialogBtn);
+        });
+      }
+
+      var confirmDialogBtn = document.getElementById('btn-confirm-dialog');
+      if (confirmDialogBtn) {
+        confirmDialogBtn.addEventListener('click', function () {
+          M3X.closeDialog('#cdn-demo-dialog', 'confirmed');
+          M3X.toast({ message: 'Dialog confirmed via M3X.closeDialog()', duration: 2400 });
+        });
+      }
+
+      // Programmatic M3X.openSheet() & M3X.closeSheet()
+      var openSheetBtn = document.getElementById('btn-open-sheet');
+      if (openSheetBtn) {
+        openSheetBtn.addEventListener('click', function () {
+          M3X.openSheet('#cdn-demo-sheet', openSheetBtn);
+        });
+      }
+
+      var sheetToastBtn = document.getElementById('btn-sheet-toast');
+      if (sheetToastBtn) {
+        sheetToastBtn.addEventListener('click', function () {
+          M3X.closeSheet('#cdn-demo-sheet');
+          M3X.toast({ message: 'Bottom sheet closed via M3X.closeSheet()', duration: 2400 });
+        });
+      }
+    });
+  </script>
+</body>
+</html>

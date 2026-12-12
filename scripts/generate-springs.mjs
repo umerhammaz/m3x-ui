@@ -20,7 +20,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = resolve(__dirname, '..');
 const OUTPUT_PATH = resolve(ROOT_DIR, 'src/tokens/motion.css');
 
-const SETTLE_THRESHOLD = 0.001;
+const SETTLE_THRESHOLD = 0.004;
+const VELOCITY_THRESHOLD = 0.012;
+const TAIL_BLEND_START = 0.92;
 const MIN_STOPS = 32;
 const MAX_STOPS = 48;
 const TARGET_STOPS = 38;
@@ -128,39 +130,67 @@ export const M3_SPRINGS = [
 ];
 
 /**
- * Evaluates exact normalized displacement x(t) for x(0)=0, x'(0)=0 -> target 1.
+ * Evaluates exact normalized displacement x(t) and velocity v(t) for x(0)=0, x'(0)=0 -> target 1.
  */
-export function evaluateSpring(stiffness, damping, tSeconds) {
-  if (tSeconds <= 0) return 0;
+export function evaluateSpringState(stiffness, damping, tSeconds) {
+  if (tSeconds <= 0) return { x: 0, v: 0 };
   const w0 = Math.sqrt(stiffness);
 
   if (damping < 1) {
     const root = Math.sqrt(1 - damping * damping);
     const wd = w0 * root;
     const envelope = Math.exp(-damping * w0 * tSeconds);
-    return 1 - envelope * (Math.cos(wd * tSeconds) + (damping / root) * Math.sin(wd * tSeconds));
+    const cosW = Math.cos(wd * tSeconds);
+    const sinW = Math.sin(wd * tSeconds);
+    return {
+      x: 1 - envelope * (cosW + (damping / root) * sinW),
+      v: (w0 / root) * envelope * sinW,
+    };
   }
 
   if (damping === 1) {
     const wt = w0 * tSeconds;
-    return 1 - Math.exp(-wt) * (1 + wt);
+    const envelope = Math.exp(-wt);
+    return {
+      x: 1 - envelope * (1 + wt),
+      v: w0 * wt * envelope,
+    };
   }
 
   const root = Math.sqrt(damping * damping - 1);
   const gamma = w0 * root;
   const envelope = Math.exp(-damping * w0 * tSeconds);
-  return 1 - envelope * (Math.cosh(gamma * tSeconds) + (damping / root) * Math.sinh(gamma * tSeconds));
+  const coshG = Math.cosh(gamma * tSeconds);
+  const sinhG = Math.sinh(gamma * tSeconds);
+  return {
+    x: 1 - envelope * (coshG + (damping / root) * sinhG),
+    v: (w0 / root) * envelope * sinhG,
+  };
 }
 
 /**
- * Computes exact settle duration (seconds) where |x(t) - 1| <= threshold for all t >= T.
+ * Evaluates exact normalized displacement x(t) for x(0)=0, x'(0)=0 -> target 1.
  */
-export function findSettleSeconds(stiffness, damping, threshold = SETTLE_THRESHOLD) {
+export function evaluateSpring(stiffness, damping, tSeconds) {
+  return evaluateSpringState(stiffness, damping, tSeconds).x;
+}
+
+/**
+ * Computes perceptual settle duration (seconds) where |x(t) - 1| <= threshold
+ * and normalized velocity |v(t) / omega_0| <= velThreshold for all t >= T.
+ */
+export function findSettleSeconds(
+  stiffness,
+  damping,
+  threshold = SETTLE_THRESHOLD,
+  velThreshold = VELOCITY_THRESHOLD,
+) {
   const w0 = Math.sqrt(stiffness);
 
-  if (damping === 1) {
+  if (damping === 1 && threshold <= velThreshold) {
+    // For critical damping, |v(t)/w0| = wt*e^(-wt) < (1+wt)*e^(-wt) = |x(t)-1|.
     // Solve e^(-u) * (1 + u) = threshold using Newton-Raphson.
-    let u = 9.0;
+    let u = 8.0;
     for (let i = 0; i < 24; i++) {
       const expNegU = Math.exp(-u);
       const f = expNegU * (1 + u) - threshold;
@@ -171,14 +201,20 @@ export function findSettleSeconds(stiffness, damping, threshold = SETTLE_THRESHO
   }
 
   const envelopeScale = damping < 1 ? 1 / Math.sqrt(1 - damping * damping) : 2;
-  const upperBound = (-Math.log(threshold / envelopeScale) / (damping * w0)) * 1.25;
+  const effectiveMin = Math.min(threshold, velThreshold);
+  const upperBound = (-Math.log(effectiveMin / (envelopeScale * 4)) / (damping * w0)) * 1.4;
   const scanSteps = 12000;
   const dt = upperBound / scanSteps;
+
+  const isOutside = (t) => {
+    const { x, v } = evaluateSpringState(stiffness, damping, t);
+    return Math.abs(x - 1) > threshold || Math.abs(v / w0) > velThreshold;
+  };
 
   let lastOutside = 0;
   for (let i = 1; i <= scanSteps; i++) {
     const t = i * dt;
-    if (Math.abs(evaluateSpring(stiffness, damping, t) - 1) > threshold) {
+    if (isOutside(t)) {
       lastOutside = t;
     }
   }
@@ -187,7 +223,7 @@ export function findSettleSeconds(stiffness, damping, threshold = SETTLE_THRESHO
   let hi = lastOutside + dt;
   for (let i = 0; i < 32; i++) {
     const mid = (lo + hi) * 0.5;
-    if (Math.abs(evaluateSpring(stiffness, damping, mid) - 1) > threshold) {
+    if (isOutside(mid)) {
       lo = mid;
     } else {
       hi = mid;
@@ -197,7 +233,8 @@ export function findSettleSeconds(stiffness, damping, threshold = SETTLE_THRESHO
 }
 
 /**
- * Ramer-Douglas-Peucker polyline simplification on [u, x] points.
+ * Ramer-Douglas-Peucker simplification minimizing exact CSS linear() vertical
+ * interpolation error |y(u) - lerp(y0, y1, (u - u0) / (u1 - u0))|.
  */
 function rdpSegment(points, epsilon) {
   if (points.length <= 2) return points;
@@ -205,20 +242,21 @@ function rdpSegment(points, epsilon) {
   const end = points[points.length - 1];
   const dx = end[0] - start[0];
   const dy = end[1] - start[1];
-  const segLen = Math.hypot(dx, dy) || 1;
 
-  let maxDist = -1;
+  let maxErr = -1;
   let splitIdx = -1;
   for (let i = 1; i < points.length - 1; i++) {
     const [px, py] = points[i];
-    const dist = Math.abs(dy * px - dx * py + end[0] * start[1] - end[1] * start[0]) / segLen;
-    if (dist > maxDist) {
-      maxDist = dist;
+    const frac = dx === 0 ? 0 : (px - start[0]) / dx;
+    const interpY = start[1] + frac * dy;
+    const err = Math.abs(py - interpY);
+    if (err > maxErr) {
+      maxErr = err;
       splitIdx = i;
     }
   }
 
-  if (maxDist > epsilon) {
+  if (maxErr > epsilon) {
     const left = rdpSegment(points.slice(0, splitIdx + 1), epsilon);
     const right = rdpSegment(points.slice(splitIdx), epsilon);
     return left.slice(0, -1).concat(right);
@@ -244,19 +282,32 @@ function simplifyPreservingExtrema(dense, anchorIndices, epsilon) {
   return result;
 }
 
+function sampleValueAtFraction(spring, settleSeconds, u) {
+  const raw = evaluateSpring(spring.stiffness, spring.damping, u * settleSeconds);
+  if (u <= TAIL_BLEND_START) return raw;
+  const k = Math.min(1, (u - TAIL_BLEND_START) / (1 - TAIL_BLEND_START));
+  const smooth = k * k * (3 - 2 * k);
+  return raw + (1 - raw) * smooth;
+}
+
 /**
  * Samples a spring into ~32-48 adaptive CSS linear() stops.
  */
 export function sampleSpringCurve(spring) {
-  const settleSeconds = findSettleSeconds(spring.stiffness, spring.damping, SETTLE_THRESHOLD);
-  const settleMs = Math.floor(settleSeconds * 1000);
+  const settleSeconds = findSettleSeconds(
+    spring.stiffness,
+    spring.damping,
+    SETTLE_THRESHOLD,
+    VELOCITY_THRESHOLD,
+  );
+  const settleMs = Math.round(settleSeconds * 1000);
   const w0 = Math.sqrt(spring.stiffness);
 
   const denseSteps = 1000;
   const dense = [];
   for (let i = 0; i <= denseSteps; i++) {
     const u = i / denseSteps;
-    dense.push([u, evaluateSpring(spring.stiffness, spring.damping, u * settleSeconds), false]);
+    dense.push([u, sampleValueAtFraction(spring, settleSeconds, u), false]);
   }
 
   // Inject exact analytical local extrema (x'(t) = 0 at t_n = n*pi / wd) for underdamped springs.
@@ -264,8 +315,9 @@ export function sampleSpringCurve(spring) {
     const wd = w0 * Math.sqrt(1 - spring.damping * spring.damping);
     for (let n = 1; ; n++) {
       const tn = (n * Math.PI) / wd;
-      if (tn >= settleSeconds * 0.995) break;
-      dense.push([tn / settleSeconds, evaluateSpring(spring.stiffness, spring.damping, tn), true]);
+      const u = tn / settleSeconds;
+      if (u >= TAIL_BLEND_START) break;
+      dense.push([u, evaluateSpring(spring.stiffness, spring.damping, tn), true]);
     }
     dense.sort((a, b) => a[0] - b[0]);
   }
@@ -451,6 +503,21 @@ ${springTokenLines.join('\n')}
     /* Scheme-qualified aliases for shared critically-damped effects (12-token symmetry) */
 ${schemeEffectAliases}
 
+    /* Direct scheme-qualified duration & easing aliases (for components targeting explicit flavors) */
+    --md-sys-motion-easing-expressive-fast-spatial: var(--md-sys-motion-spring-expressive-fast-spatial);
+    --md-sys-motion-duration-expressive-fast-spatial: var(--md-sys-motion-spring-expressive-fast-spatial-duration);
+    --md-sys-motion-easing-expressive-default-spatial: var(--md-sys-motion-spring-expressive-default-spatial);
+    --md-sys-motion-duration-expressive-default-spatial: var(--md-sys-motion-spring-expressive-default-spatial-duration);
+    --md-sys-motion-easing-expressive-slow-spatial: var(--md-sys-motion-spring-expressive-slow-spatial);
+    --md-sys-motion-duration-expressive-slow-spatial: var(--md-sys-motion-spring-expressive-slow-spatial-duration);
+
+    --md-sys-motion-easing-standard-fast-spatial: var(--md-sys-motion-spring-standard-fast-spatial);
+    --md-sys-motion-duration-standard-fast-spatial: var(--md-sys-motion-spring-standard-fast-spatial-duration);
+    --md-sys-motion-easing-standard-default-spatial: var(--md-sys-motion-spring-standard-default-spatial);
+    --md-sys-motion-duration-standard-default-spatial: var(--md-sys-motion-spring-standard-default-spatial-duration);
+    --md-sys-motion-easing-standard-slow-spatial: var(--md-sys-motion-spring-standard-slow-spatial);
+    --md-sys-motion-duration-standard-slow-spatial: var(--md-sys-motion-spring-standard-slow-spatial-duration);
+
     /* ----------------------------------------------------------------------
      * Active Motion Aliases (Default: Material 3 Expressive)
      * ---------------------------------------------------------------------- */
@@ -514,6 +581,12 @@ ${fallbackLines}
       --md-sys-motion-easing-fast-effects: ease-out;
       --md-sys-motion-easing-default-effects: ease-out;
       --md-sys-motion-easing-slow-effects: ease-out;
+      --md-sys-motion-easing-expressive-fast-spatial: ease-out;
+      --md-sys-motion-easing-expressive-default-spatial: ease-out;
+      --md-sys-motion-easing-expressive-slow-spatial: ease-out;
+      --md-sys-motion-easing-standard-fast-spatial: ease-out;
+      --md-sys-motion-easing-standard-default-spatial: ease-out;
+      --md-sys-motion-easing-standard-slow-spatial: ease-out;
 
       --md-sys-motion-duration-fast-spatial: 0ms;
       --md-sys-motion-duration-default-spatial: 0ms;
@@ -521,6 +594,12 @@ ${fallbackLines}
       --md-sys-motion-duration-fast-effects: 0ms;
       --md-sys-motion-duration-default-effects: 0ms;
       --md-sys-motion-duration-slow-effects: 0ms;
+      --md-sys-motion-duration-expressive-fast-spatial: 0ms;
+      --md-sys-motion-duration-expressive-default-spatial: 0ms;
+      --md-sys-motion-duration-expressive-slow-spatial: 0ms;
+      --md-sys-motion-duration-standard-fast-spatial: 0ms;
+      --md-sys-motion-duration-standard-default-spatial: 0ms;
+      --md-sys-motion-duration-standard-slow-spatial: 0ms;
     }
   }
 }
@@ -541,4 +620,11 @@ function main() {
   }
 }
 
-main();
+const isDirectRun =
+  typeof process !== 'undefined' &&
+  typeof process.argv?.[1] === 'string' &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  main();
+}

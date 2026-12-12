@@ -5,6 +5,8 @@
     --m3-app-bar-fg: var(--md-sys-color-on-surface);
     --m3-app-bar-icon-fg: var(--md-sys-color-on-surface-variant);
     --m3-app-bar-height: 64px;
+    --m3-app-bar-collapse-range: 0px;
+    --m3-app-bar-progress: 0;
 
     display: flex;
     flex-direction: column;
@@ -28,7 +30,7 @@
   .m3-app-bar--scrolled,
   .m3-app-bar[data-scrolled="true"] {
     background-color: var(--m3-app-bar-bg-scrolled);
-    box-shadow: 0 1px 0 0 color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+    box-shadow: 0 1px 0 0 color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
   }
 
   .m3-app-bar__row {
@@ -37,6 +39,7 @@
     gap: var(--md-sys-spacing-1);
     min-block-size: 64px;
     inline-size: 100%;
+    background-color: inherit;
   }
 
   .m3-app-bar__leading,
@@ -127,10 +130,12 @@
 
   .m3-app-bar--medium {
     --m3-app-bar-height: 112px;
+    --m3-app-bar-collapse-range: 48px;
   }
 
   .m3-app-bar--large {
     --m3-app-bar-height: 152px;
+    --m3-app-bar-collapse-range: 88px;
   }
 
   .m3-app-bar--medium .m3-app-bar__row,
@@ -177,6 +182,55 @@
     color: var(--md-sys-color-on-surface-variant);
   }
 
+  /* Scroll-linked Collapsing Medium/Large App Bar (zero height mutation -> zero scroll jitter) */
+  .m3-app-bar--collapsible {
+    position: sticky;
+    inset-block-start: calc(-1 * var(--m3-app-bar-collapse-range, 88px));
+    z-index: 20;
+  }
+
+  .m3-app-bar--collapsible .m3-app-bar__row {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
+
+  .m3-app-bar--collapsible .m3-app-bar__title {
+    opacity: clamp(0, calc((var(--m3-app-bar-progress, 0) - 0.45) * 2), 1);
+    transform: translateY(calc((1 - var(--m3-app-bar-progress, 0)) * 6px));
+  }
+
+  .m3-app-bar--collapsible .m3-app-bar__headline-wrap {
+    opacity: clamp(0, calc(1 - var(--m3-app-bar-progress, 0) * 1.45), 1);
+    transform: translateY(calc(var(--m3-app-bar-progress, 0) * -8px));
+    transform-origin: start top;
+  }
+
+  /* Contained Scrollable Preview Frame Helper */
+  .m3-app-bar-viewport {
+    position: relative;
+    block-size: 320px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--md-sys-shape-corner-large);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface);
+  }
+
+  .m3-app-bar-viewport__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--md-sys-spacing-3);
+    padding: var(--md-sys-spacing-4);
+  }
+
+  .m3-app-bar-viewport__item {
+    padding: var(--md-sys-spacing-4);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+  }
+
   @media (forced-colors: active) {
     .m3-app-bar--scrolled,
     .m3-app-bar[data-scrolled="true"] {
@@ -191,7 +245,9 @@
       transition: none;
     }
 
-    .m3-app-bar__action:active {
+    .m3-app-bar__action:active,
+    .m3-app-bar--collapsible .m3-app-bar__title,
+    .m3-app-bar--collapsible .m3-app-bar__headline-wrap {
       transform: none;
     }
   }

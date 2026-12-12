@@ -71,9 +71,8 @@ export function createTextField(rootEl, opts = {}) {
   let outlineDom = null;
   let hasInteracted = false;
   let hasBlurred = false;
-  let manualError = typeof opts.error === 'boolean'
-    ? opts.error
-    : rootEl.classList.contains('m3-text-field--error');
+  let explicitError = typeof opts.error === 'boolean' ? opts.error : false;
+  let initialMarkupError = typeof opts.error !== 'boolean' && rootEl.classList.contains('m3-text-field--error');
 
   // Ensure accessible association if consumer omitted id/for.
   if (label && !input.id) {
@@ -145,7 +144,11 @@ export function createTextField(rootEl, opts = {}) {
   }
 
   function syncValidation() {
-    const isInvalid = manualError || computeNativeInvalid();
+    const nativeInvalid = computeNativeInvalid();
+    if (initialMarkupError && hasInteracted && input.validity.valid) {
+      initialMarkupError = false;
+    }
+    const isInvalid = explicitError || initialMarkupError || nativeInvalid;
     rootEl.dataset.invalid = isInvalid ? 'true' : 'false';
     rootEl.classList.toggle('m3-text-field--error', isInvalid);
     input.setAttribute('aria-invalid', isInvalid ? 'true' : 'false');
@@ -164,7 +167,7 @@ export function createTextField(rootEl, opts = {}) {
   ensureNotchOutline();
 
   if (!input.hasAttribute('aria-invalid')) {
-    input.setAttribute('aria-invalid', manualError ? 'true' : 'false');
+    input.setAttribute('aria-invalid', explicitError || initialMarkupError ? 'true' : 'false');
   }
   syncAll();
 
@@ -212,7 +215,8 @@ export function createTextField(rootEl, opts = {}) {
     scope.on(input.form, 'reset', () => {
       hasInteracted = false;
       hasBlurred = false;
-      manualError = false;
+      explicitError = false;
+      initialMarkupError = false;
       queueMicrotask(() => syncAll());
     });
   }
@@ -235,7 +239,8 @@ export function createTextField(rootEl, opts = {}) {
       input.dispatchEvent(new Event('change', { bubbles: true }));
     },
     setError(flag, message) {
-      manualError = Boolean(flag);
+      explicitError = Boolean(flag);
+      initialMarkupError = false;
       if (errorEl && typeof message === 'string') {
         errorEl.textContent = message;
       }

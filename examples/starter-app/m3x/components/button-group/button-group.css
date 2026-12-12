@@ -10,11 +10,11 @@
     --_bg-height: 40px;
     --_bg-gap: var(--md-sys-spacing-2, 8px);
     --_bg-pad-inline: var(--md-sys-spacing-4, 16px);
-    --_bg-expand-pad: 8px;
+    --_bg-expand-pad: 6px;
     --_bg-item-gap: var(--md-sys-spacing-2, 8px);
     --_bg-icon-size: 20px;
 
-    --_bg-radius-full: var(--md-sys-shape-corner-full, 9999px);
+    --_bg-radius-full: calc(var(--_bg-height) / 2);
     --_bg-radius-square: var(--md-sys-shape-corner-medium, 12px);
     --_bg-radius-inner: var(--md-sys-shape-corner-small, 8px);
     --_bg-radius-pressed: var(--md-sys-shape-corner-small, 8px);
@@ -53,7 +53,7 @@
     --_bg-height: 32px;
     --_bg-gap: var(--md-sys-spacing-2, 8px);
     --_bg-pad-inline: var(--md-sys-spacing-3, 12px);
-    --_bg-expand-pad: 6px;
+    --_bg-expand-pad: 4px;
     --_bg-item-gap: var(--md-sys-spacing-1, 4px);
     --_bg-icon-size: 18px;
     --_bg-radius-square: var(--md-sys-shape-corner-medium, 12px);
@@ -65,7 +65,7 @@
     --_bg-height: 40px;
     --_bg-gap: var(--md-sys-spacing-2, 8px);
     --_bg-pad-inline: var(--md-sys-spacing-4, 16px);
-    --_bg-expand-pad: 8px;
+    --_bg-expand-pad: 6px;
     --_bg-item-gap: var(--md-sys-spacing-2, 8px);
     --_bg-icon-size: 20px;
     --_bg-radius-square: var(--md-sys-shape-corner-medium, 12px);
@@ -77,7 +77,7 @@
     --_bg-height: 56px;
     --_bg-gap: var(--md-sys-spacing-2, 8px);
     --_bg-pad-inline: var(--md-sys-spacing-6, 24px);
-    --_bg-expand-pad: 12px;
+    --_bg-expand-pad: 8px;
     --_bg-item-gap: var(--md-sys-spacing-2, 8px);
     --_bg-icon-size: 24px;
     --_bg-radius-square: var(--md-sys-shape-corner-large, 16px);
@@ -94,7 +94,7 @@
     --_bg-height: 96px;
     --_bg-gap: var(--md-sys-spacing-2, 8px);
     --_bg-pad-inline: var(--md-sys-spacing-8, 32px);
-    --_bg-expand-pad: 16px;
+    --_bg-expand-pad: 12px;
     --_bg-item-gap: var(--md-sys-spacing-3, 12px);
     --_bg-icon-size: 32px;
     --_bg-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
@@ -111,7 +111,7 @@
     --_bg-height: 136px;
     --_bg-gap: var(--md-sys-spacing-2, 8px);
     --_bg-pad-inline: var(--md-sys-spacing-12, 48px);
-    --_bg-expand-pad: 20px;
+    --_bg-expand-pad: 16px;
     --_bg-item-gap: var(--md-sys-spacing-4, 16px);
     --_bg-icon-size: 40px;
     --_bg-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
@@ -173,6 +173,7 @@
     transition:
       border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
       padding-inline var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
+      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
       background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
       color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
       border-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
@@ -222,23 +223,43 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Standard Group: Expressive Spring Expansion + Neighbor Compression on Press
+   * Standard Group: Zero-Shift Balanced Spring Expansion + Neighbor Compression
+   * Middle item expands +expand per side while both neighbors shrink -expand/2;
+   * Edge (:first-child/:last-child) expands +expand while single neighbor shrinks -expand.
+   * Net outer group width change = 0px!
    * ------------------------------------------------------------------------ */
   .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-    .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
+    .m3-button-group__item:not(:only-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
     padding-inline: calc(var(--_bg-pad-inline) + var(--_bg-expand-pad));
     border-radius: var(--_bg-radius-pressed);
+    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
-  /* Compress immediate neighbors slightly to preserve outer group balance */
+  /* Middle item pressed: split compensation evenly across both adjacent neighbors */
   .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-    .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
-    + .m3-button-group__item:not(:disabled, [aria-disabled="true"]),
+    .m3-button-group__item:not(:first-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
+    + .m3-button-group__item,
   .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-    .m3-button-group__item:not(:disabled, [aria-disabled="true"]):has(
-      + .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
+    .m3-button-group__item:has(
+      + .m3-button-group__item:not(:last-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
     ) {
     padding-inline: max(6px, calc(var(--_bg-pad-inline) - var(--_bg-expand-pad) * 0.5));
+    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  /* Edge item pressed (:first-child or :last-child): single neighbor absorbs full delta -> 0px shift */
+  .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
+    .m3-button-group__item:first-child:not(:only-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
+    + .m3-button-group__item,
+  .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
+    .m3-button-group__item:has(
+      + .m3-button-group__item:last-child:not(:only-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
+    ) {
+    padding-inline: max(6px, calc(var(--_bg-pad-inline) - var(--_bg-expand-pad)));
+    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
   /* ------------------------------------------------------------------------
@@ -277,9 +298,11 @@
     border-radius: var(--_bg-radius-full);
   }
 
-  /* Pressed segment in Connected Group morphs corners */
+  /* Pressed segment in Connected Group morphs corners cleanly with crisp press-in */
   .m3-button-group--connected .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
     border-radius: var(--_bg-radius-inner-pressed);
+    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
   .m3-button-group--connected:not([data-orientation="vertical"])
@@ -292,6 +315,24 @@
     .m3-button-group__item:last-child:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
     border-start-end-radius: var(--_bg-radius-pressed);
     border-end-end-radius: var(--_bg-radius-pressed);
+  }
+
+  .m3-button-group--connected[data-orientation="vertical"]
+    .m3-button-group__item:first-child:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
+    border-start-start-radius: var(--_bg-radius-pressed);
+    border-start-end-radius: var(--_bg-radius-pressed);
+  }
+
+  .m3-button-group--connected[data-orientation="vertical"]
+    .m3-button-group__item:last-child:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
+    border-end-start-radius: var(--_bg-radius-pressed);
+    border-end-end-radius: var(--_bg-radius-pressed);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-button-group--connected .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
+      transform: scale(0.975);
+    }
   }
 
   /* ------------------------------------------------------------------------

@@ -9,6 +9,7 @@ import {
 } from '../../core/m3x.js';
 import {
   applySeedColor,
+  clearSeedColor,
   initTheme,
   setMotion,
   setScheme,
@@ -109,6 +110,13 @@ function buildDefaultControls(container) {
     ]),
   ];
 
+  if (!container.hasAttribute('aria-label') && !container.hasAttribute('aria-labelledby')) {
+    if (!container.hasAttribute('role') && container.tagName !== 'SECTION') {
+      container.setAttribute('role', 'group');
+    }
+    container.setAttribute('aria-label', 'Theme and motion settings');
+  }
+
   if (isCompact) {
     container.append(sections[0], sections[1], sections[2]);
   } else {
@@ -154,22 +162,26 @@ export function createThemeController(element, options = {}) {
     return { mode, resolvedMode, scheme, motion, seedColor };
   }
 
+  function setPressedIfChanged(btn, pressed) {
+    const next = String(pressed);
+    if (btn.getAttribute('aria-pressed') !== next) {
+      btn.setAttribute('aria-pressed', next);
+    }
+  }
+
   function syncUI() {
     const state = readState();
 
     for (const btn of element.querySelectorAll('[data-m3-set-theme]')) {
-      const val = btn.dataset.m3SetTheme;
-      btn.setAttribute('aria-pressed', String(val === state.mode));
+      setPressedIfChanged(btn, btn.dataset.m3SetTheme === state.mode);
     }
 
     for (const btn of element.querySelectorAll('[data-m3-set-scheme]')) {
-      const val = btn.dataset.m3SetScheme;
-      btn.setAttribute('aria-pressed', String(val === state.scheme));
+      setPressedIfChanged(btn, btn.dataset.m3SetScheme === state.scheme);
     }
 
     for (const btn of element.querySelectorAll('[data-m3-set-motion]')) {
-      const val = btn.dataset.m3SetMotion;
-      btn.setAttribute('aria-pressed', String(val === state.motion));
+      setPressedIfChanged(btn, btn.dataset.m3SetMotion === state.motion);
     }
 
     const seedInput = element.querySelector('[data-m3-set-seed]');
@@ -221,6 +233,14 @@ export function createThemeController(element, options = {}) {
         announce(`Motion preset set to ${motion}`);
         emitChange('motion', motion);
       }
+      return;
+    }
+
+    const clearSeedBtn = event.target?.closest?.('[data-m3-clear-seed]');
+    if (clearSeedBtn && element.contains(clearSeedBtn)) {
+      clearSeedColor(target);
+      announce('Custom seed color cleared');
+      emitChange('seed', null);
     }
   });
 
@@ -250,11 +270,14 @@ export function createThemeController(element, options = {}) {
     scope.add(() => observer.disconnect());
   }
 
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+  if (!themeApi && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
     const mql = window.matchMedia('(prefers-color-scheme: dark)');
-    scope.on(mql, 'change', () => {
+    scope.on(mql, 'change', (event) => {
       if (readState().mode === 'system') {
-        setTheme('system', target);
+        const expected = event.matches ? 'dark' : 'light';
+        if (target?.getAttribute('data-m3-theme') !== expected) {
+          setTheme('system', target);
+        }
         syncUI();
       }
     });
@@ -285,6 +308,10 @@ export function createThemeController(element, options = {}) {
       const res = applySeedColor(hex, target);
       syncUI();
       return res;
+    },
+    clearSeedColor: () => {
+      clearSeedColor(target);
+      syncUI();
     },
     sync: syncUI,
     destroy() {

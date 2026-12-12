@@ -31,7 +31,7 @@
     align-self: stretch;
     inline-size: var(--m3-divider-thickness);
     block-size: auto;
-    min-block-size: 16px;
+    min-block-size: 20px;
     margin-block: 0;
     margin-inline: var(--md-sys-spacing-2);
   }

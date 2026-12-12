@@ -200,8 +200,6 @@ function unregisterCircularWaveLoop(updater) {
   }
 }
 
-const DEFAULT_LINEAR_WAVE_PATH = buildLinearWavePath();
-
 /**
  * Enhances a `.m3-progress` element with determinate/indeterminate state control,
  * expressive wavy SVG path updates, and declarative `aria-valuenow` observation.
@@ -295,6 +293,7 @@ export function createProgressIndicator(el, options = {}) {
     toggleClassIfNeeded('m3-progress--zero', !isIndeterminate && currentValue <= 0);
     toggleClassIfNeeded('m3-progress--complete', !isIndeterminate && currentValue >= 100);
     el.style.setProperty('--_m3-progress-pct', String(currentValue));
+    el.style.setProperty('--_m3-progress-ratio', (currentValue / 100).toFixed(4));
 
     if (linearWaveSvg && isWavy) {
       upgradeLinearWaveSvgToPattern(linearWaveSvg);
@@ -481,40 +480,80 @@ export function initProgressIndicator(root = typeof document !== 'undefined' ? d
     instances.push(createProgressIndicator(el));
   }
 
+  function resolveProgressTargets(selector) {
+    const targets = [];
+    if (!selector) return targets;
+    try {
+      const scoped = root.querySelectorAll(selector);
+      if (scoped.length > 0) {
+        targets.push(...scoped);
+      } else if (typeof document !== 'undefined') {
+        targets.push(...document.querySelectorAll(selector));
+      }
+    } catch {
+      return [];
+    }
+    return targets;
+  }
+
+  function syncLinkedControls(selector, value) {
+    if (!selector || value === null || !Number.isFinite(value)) return;
+    const rounded = Math.round(value);
+    for (const ctrl of root.querySelectorAll('[data-m3-progress-target]')) {
+      if (ctrl.tagName === 'INPUT' && ctrl.getAttribute('data-m3-progress-target') === selector) {
+        if (String(ctrl.value) !== String(rounded)) {
+          ctrl.value = String(rounded);
+        }
+      }
+    }
+    for (const out of root.querySelectorAll('[data-m3-progress-output]')) {
+      if (out.getAttribute('data-m3-progress-output') === selector) {
+        out.textContent = `${rounded}%`;
+      }
+    }
+  }
+
   for (const trigger of root.querySelectorAll('[data-m3-progress-target]')) {
     if (getInstance(trigger, TRIGGER_KEY)) continue;
     const scope = createScope();
-    scope.on(trigger, 'click', () => {
-      const selector = trigger.getAttribute('data-m3-progress-target');
-      if (!selector) return;
-      const targets = [];
-      try {
-        const scoped = root.querySelectorAll(selector);
-        if (scoped.length > 0) {
-          targets.push(...scoped);
-        } else if (typeof document !== 'undefined') {
-          targets.push(...document.querySelectorAll(selector));
-        }
-      } catch {
-        return;
-      }
 
-      for (const target of targets) {
-        const inst = getInstance(target, COMPONENT_NAME) || createProgressIndicator(target);
-        if (trigger.hasAttribute('data-m3-progress-value')) {
-          inst.setValue(Number(trigger.getAttribute('data-m3-progress-value')));
-        } else if (trigger.hasAttribute('data-m3-progress-delta')) {
-          const base = inst.getValue() ?? 0;
-          inst.setValue(base + Number(trigger.getAttribute('data-m3-progress-delta')));
+    if (trigger.tagName === 'INPUT') {
+      scope.on(trigger, 'input', () => {
+        const selector = trigger.getAttribute('data-m3-progress-target');
+        const nextVal = Number(trigger.value);
+        if (!Number.isFinite(nextVal)) return;
+        for (const target of resolveProgressTargets(selector)) {
+          const inst = getInstance(target, COMPONENT_NAME) || createProgressIndicator(target);
+          inst.setValue(nextVal);
         }
-        const toggleMode = trigger.getAttribute('data-m3-progress-toggle');
-        if (toggleMode === 'wavy') {
-          inst.setWavy(!target.classList.contains('m3-progress--wavy'));
-        } else if (toggleMode === 'indeterminate') {
-          inst.setIndeterminate(!target.classList.contains('m3-progress--indeterminate'));
+        syncLinkedControls(selector, nextVal);
+      });
+    } else {
+      scope.on(trigger, 'click', () => {
+        const selector = trigger.getAttribute('data-m3-progress-target');
+        const targets = resolveProgressTargets(selector);
+        let lastVal = null;
+
+        for (const target of targets) {
+          const inst = getInstance(target, COMPONENT_NAME) || createProgressIndicator(target);
+          if (trigger.hasAttribute('data-m3-progress-value')) {
+            lastVal = inst.setValue(Number(trigger.getAttribute('data-m3-progress-value')));
+          } else if (trigger.hasAttribute('data-m3-progress-delta')) {
+            const base = inst.getValue() ?? 0;
+            lastVal = inst.setValue(base + Number(trigger.getAttribute('data-m3-progress-delta')));
+          }
+          const toggleMode = trigger.getAttribute('data-m3-progress-toggle');
+          if (toggleMode === 'wavy') {
+            inst.setWavy(!target.classList.contains('m3-progress--wavy'));
+          } else if (toggleMode === 'indeterminate') {
+            inst.setIndeterminate(!target.classList.contains('m3-progress--indeterminate'));
+          }
         }
-      }
-    });
+        if (lastVal !== null) {
+          syncLinkedControls(selector, lastVal);
+        }
+      });
+    }
     setInstance(trigger, TRIGGER_KEY, { destroy: () => scope.cleanup() });
   }
 

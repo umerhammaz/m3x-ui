@@ -10,6 +10,7 @@ import {
 
 const COMPONENT_NAME = 'slider';
 const SELECTOR = '.m3-slider, [data-m3-slider]';
+const DRAG_THRESHOLD_PX = 2;
 
 function toNumber(val, fallback) {
   const num = Number(val);
@@ -31,8 +32,9 @@ function snapToStep(value, min, max, step) {
 /**
  * Creates an M3 Expressive Slider controller supporting both single-thumb
  * (`<input type="range">` backed) and dual-thumb range sliders (`[role="slider"]`
- * with synced hidden inputs), keyboard navigation, pointer dragging, discrete
- * stop indicator dots, and floating value tooltips.
+ * with synced hidden inputs), zero-lag compositor pointer dragging, smooth
+ * click-to-jump / keyboard stepping, discrete stop dots, and edge-clamped
+ * floating value tooltips.
  *
  * @param {HTMLElement} rootEl
  * @param {{ min?: number, max?: number, step?: number, formatValue?: (v: number) => string }} [opts]
@@ -44,6 +46,9 @@ export function createSlider(rootEl, opts = {}) {
   if (existing) return existing;
 
   const scope = createScope();
+  const doc = rootEl.ownerDocument || document;
+  const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+
   const control = rootEl.querySelector('.m3-slider__control');
   const trackWrap = rootEl.querySelector('.m3-slider__track-wrap');
   const nativeInput = rootEl.querySelector('.m3-slider__native, input[type="range"]');
@@ -62,11 +67,17 @@ export function createSlider(rootEl, opts = {}) {
   const formatValue = typeof opts.formatValue === 'function'
     ? opts.formatValue
     : (v) => {
+        const prefix = rootEl.dataset.prefix || '';
         const unit = rootEl.dataset.unit || '';
-        return `${v}${unit}`;
+        return `${prefix}${v}${unit}`;
       };
 
   const hiddenInputs = Array.from(rootEl.querySelectorAll('input[type="hidden"]'));
+  const singleValueLabel = !isRange ? rootEl.querySelector('.m3-slider__value-label') : null;
+  const rangeValueLabels = isRange
+    ? thumbNodes.map((thumb) => thumb.querySelector('.m3-slider__value-label'))
+    : [];
+
   const initialValues = isRange
     ? [
         snapToStep(toNumber(thumbNodes[0]?.getAttribute('aria-valuenow') ?? rootEl.dataset.valueStart, min + (safeMax - min) * 0.25), min, safeMax, step),
@@ -80,7 +91,34 @@ export function createSlider(rootEl, opts = {}) {
     ? [Math.min(initialValues[0], initialValues[1]), Math.max(initialValues[0], initialValues[1])]
     : [initialValues[0]];
 
-  // Build discrete stop indicator dots when requested.
+  // Measure and observe track width once so thumb positioning runs purely on GPU transform.
+  let cachedTrackWidth = 0;
+  function measureTrackWidth() {
+    const w = trackWrap.getBoundingClientRect().width;
+    if (w > 0 && w !== cachedTrackWidth) {
+      cachedTrackWidth = w;
+      rootEl.style.setProperty('--_sl-w', `${w}px`);
+      rootEl.setAttribute('data-m3-ready', 'true');
+    }
+    return cachedTrackWidth;
+  }
+
+  measureTrackWidth();
+
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0]?.contentRect?.width ?? trackWrap.getBoundingClientRect().width;
+      if (w > 0 && w !== cachedTrackWidth) {
+        cachedTrackWidth = w;
+        rootEl.style.setProperty('--_sl-w', `${w}px`);
+        rootEl.setAttribute('data-m3-ready', 'true');
+      }
+    });
+    ro.observe(trackWrap);
+    scope.add(() => ro.disconnect());
+  }
+
+  // Build discrete stop indicator dots when requested (supports both single and range sliders).
   const showStops = rootEl.hasAttribute('data-discrete') || rootEl.classList.contains('m3-slider--discrete');
   let stopsContainer = rootEl.querySelector('.m3-slider__stops');
   const stopDots = [];
@@ -92,11 +130,11 @@ export function createSlider(rootEl, opts = {}) {
 
   if (showStops && stopsContainer) {
     stopsContainer.textContent = '';
-    const count = Math.floor((safeMax - min) / step);
+    const count = Math.round((safeMax - min) / step);
     if (count > 0 && count <= 40) {
       for (let i = 0; i <= count; i++) {
         const val = snapToStep(min + i * step, min, safeMax, step);
-        const frac = (val - min) / (safeMax - min);
+        const frac = clamp((val - min) / (safeMax - min), 0, 1);
         const dot = el('span', {
           class: 'm3-slider__stop',
           style: { insetInlineStart: `calc(4px + ${frac} * (100% - 8px))` },
@@ -112,7 +150,9 @@ export function createSlider(rootEl, opts = {}) {
     thumbNodes.forEach((thumb, idx) => {
       if (!thumb.id) thumb.id = uid('m3-sl-thumb');
       thumb.setAttribute('role', 'slider');
-      if (!thumb.hasAttribute('tabindex')) thumb.setAttribute('tabindex', rootEl.classList.contains('m3-slider--disabled') ? '-1' : '0');
+      if (!thumb.hasAttribute('tabindex')) {
+        thumb.setAttribute('tabindex', rootEl.classList.contains('m3-slider--disabled') ? '-1' : '0');
+      }
       thumb.setAttribute('aria-valuemin', String(min));
       thumb.setAttribute('aria-valuemax', String(safeMax));
       if (!thumb.getAttribute('aria-label') && !thumb.getAttribute('aria-labelledby')) {
@@ -123,6 +163,24 @@ export function createSlider(rootEl, opts = {}) {
 
   function isDisabled() {
     return rootEl.classList.contains('m3-slider--disabled') || Boolean(nativeInput?.disabled);
+  }
+
+  function setDraggingState(active) {
+    if (active) {
+      rootEl.setAttribute('data-m3-dragging', 'true');
+      rootEl.setAttribute('data-dragging', 'true');
+    } else {
+      rootEl.removeAttribute('data-m3-dragging');
+      rootEl.removeAttribute('data-dragging');
+    }
+  }
+
+  function setPressedState(active) {
+    if (active) {
+      rootEl.setAttribute('data-m3-pressed', 'true');
+    } else {
+      rootEl.removeAttribute('data-m3-pressed');
+    }
   }
 
   function syncVisuals() {
@@ -143,21 +201,22 @@ export function createSlider(rootEl, opts = {}) {
     if (isRange) {
       thumbNodes.forEach((thumb, idx) => {
         const val = values[idx];
+        const formatted = formatValue(val);
         thumb.setAttribute('aria-valuenow', String(val));
-        thumb.setAttribute('aria-valuetext', formatValue(val));
+        thumb.setAttribute('aria-valuetext', formatted);
         if (idx === 0) {
           thumb.setAttribute('aria-valuemax', String(values[1]));
         } else {
           thumb.setAttribute('aria-valuemin', String(values[0]));
         }
-        const label = thumb.querySelector('.m3-slider__value-label');
-        if (label) label.textContent = formatValue(val);
+        const label = rangeValueLabels[idx];
+        if (label) label.textContent = formatted;
       });
       if (hiddenInputs[0]) hiddenInputs[0].value = String(values[0]);
       if (hiddenInputs[1]) hiddenInputs[1].value = String(values[1]);
     } else {
-      const label = rootEl.querySelector('.m3-slider__value-label');
-      if (label) label.textContent = formatValue(values[0]);
+      const formatted = formatValue(values[0]);
+      if (singleValueLabel) singleValueLabel.textContent = formatted;
       if (hiddenInputs[0]) hiddenInputs[0].value = String(values[0]);
     }
 
@@ -167,14 +226,15 @@ export function createSlider(rootEl, opts = {}) {
         : formatValue(values[0]);
     }
 
-    // Update discrete stop indicator colors & hide dots covered by handle gap.
+    // Update discrete stop indicator colors & hide dots inside the 6px handle gap.
+    const nearTol = cachedTrackWidth > 0 ? Math.max(0.02, 10 / cachedTrackWidth) : 0.03;
     for (const item of stopDots) {
       const active = isRange
         ? item.frac >= p1 && item.frac <= p2
         : item.frac <= p1;
       const near = isRange
-        ? Math.abs(item.frac - p1) < 0.03 || Math.abs(item.frac - p2) < 0.03
-        : Math.abs(item.frac - p1) < 0.03;
+        ? Math.abs(item.frac - p1) < nearTol || Math.abs(item.frac - p2) < nearTol
+        : Math.abs(item.frac - p1) < nearTol;
       item.dot.dataset.active = active ? 'true' : 'false';
       item.dot.dataset.nearHandle = near ? 'true' : 'false';
     }
@@ -205,12 +265,13 @@ export function createSlider(rootEl, opts = {}) {
     rootEl.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  function clientXToValue(clientX) {
-    const rect = trackWrap.getBoundingClientRect();
-    if (!rect.width) return values[0];
-    const isRtl = typeof window !== 'undefined' &&
-      window.getComputedStyle?.(rootEl).direction === 'rtl';
-    let frac = (clientX - rect.left) / rect.width;
+  function clientXToValue(clientX, rect = null, isRtlOverride = null) {
+    const bounds = rect || trackWrap.getBoundingClientRect();
+    if (!bounds.width) return values[0];
+    const isRtl = isRtlOverride !== null
+      ? isRtlOverride
+      : Boolean(win?.getComputedStyle?.(rootEl).direction === 'rtl');
+    let frac = (clientX - bounds.left) / bounds.width;
     if (isRtl) frac = 1 - frac;
     frac = clamp(frac, 0, 1);
     return min + frac * (safeMax - min);
@@ -219,6 +280,16 @@ export function createSlider(rootEl, opts = {}) {
   syncVisuals();
 
   if (nativeInput && !isRange) {
+    let dragScope = null;
+    let pointerStartX = 0;
+
+    const endNativePointer = () => {
+      dragScope?.cleanup();
+      dragScope = null;
+      setDraggingState(false);
+      setPressedState(false);
+    };
+
     scope.on(nativeInput, 'input', () => {
       values[0] = snapToStep(toNumber(nativeInput.value, values[0]), min, safeMax, step);
       syncVisuals();
@@ -231,17 +302,32 @@ export function createSlider(rootEl, opts = {}) {
       rootEl.dispatchEvent(new CustomEvent('m3:change', { bubbles: true, detail: { value: values[0] } }));
     });
 
-    scope.on(nativeInput, 'pointerdown', () => {
-      if (isDisabled()) return;
-      rootEl.dataset.dragging = 'true';
+    scope.on(nativeInput, 'pointerdown', (event) => {
+      if (isDisabled() || event.button > 0) return;
+      measureTrackWidth();
+      pointerStartX = event.clientX;
+      setPressedState(true);
+
+      // Keep smooth transition for click-to-jump; switch to 0ms drag lock on pointer move.
+      dragScope?.cleanup();
+      dragScope = createScope();
+      const targetWin = win || doc;
+
+      dragScope.on(targetWin, 'pointermove', (moveEvent) => {
+        if (Math.abs(moveEvent.clientX - pointerStartX) >= DRAG_THRESHOLD_PX) {
+          setDraggingState(true);
+        }
+      }, { passive: true });
+      dragScope.on(targetWin, 'pointerup', endNativePointer);
+      dragScope.on(targetWin, 'pointercancel', endNativePointer);
     });
 
-    const stopNativeDrag = () => {
-      delete rootEl.dataset.dragging;
-    };
-    scope.on(nativeInput, 'pointerup', stopNativeDrag);
-    scope.on(nativeInput, 'pointercancel', stopNativeDrag);
-    scope.on(nativeInput, 'blur', stopNativeDrag);
+    scope.on(nativeInput, 'blur', endNativePointer);
+
+    scope.add(() => {
+      dragScope?.cleanup();
+      dragScope = null;
+    });
 
     if (nativeInput.form) {
       scope.on(nativeInput.form, 'reset', () => {
@@ -255,47 +341,110 @@ export function createSlider(rootEl, opts = {}) {
     // Dual-thumb range (or pure ARIA slider) pointer + keyboard controller.
     let activeThumbIdx = -1;
     let activePointerId = null;
+    let dragRect = null;
+    let dragIsRtl = false;
+    let pointerStartX = 0;
+    let pendingClientX = null;
+    let rafId = 0;
+    let dragScope = null;
+
+    function flushPendingMove() {
+      rafId = 0;
+      if (activeThumbIdx < 0 || pendingClientX === null) return;
+      const clientX = pendingClientX;
+      pendingClientX = null;
+      updateValueAt(activeThumbIdx, clientXToValue(clientX, dragRect, dragIsRtl), true);
+    }
+
+    function cancelPendingRaf() {
+      if (rafId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(rafId);
+      }
+      rafId = 0;
+      pendingClientX = null;
+    }
 
     scope.on(control, 'pointerdown', (event) => {
       if (isDisabled() || event.button > 0) return;
       event.preventDefault();
+
+      // Cache layout metrics once on pointerdown so pointermove never forces reflow.
+      dragRect = trackWrap.getBoundingClientRect();
+      if (dragRect.width > 0 && dragRect.width !== cachedTrackWidth) {
+        cachedTrackWidth = dragRect.width;
+        rootEl.style.setProperty('--_sl-w', `${dragRect.width}px`);
+        rootEl.setAttribute('data-m3-ready', 'true');
+      }
+      dragIsRtl = Boolean(win?.getComputedStyle?.(rootEl).direction === 'rtl');
+      pointerStartX = event.clientX;
+
       const targetThumb = event.target?.closest?.('.m3-slider__thumb[role="slider"]');
-      const rawVal = clientXToValue(event.clientX);
+      const rawVal = clientXToValue(event.clientX, dragRect, dragIsRtl);
 
       if (targetThumb) {
         activeThumbIdx = thumbNodes.indexOf(targetThumb);
       } else if (isRange) {
         const d0 = Math.abs(rawVal - values[0]);
         const d1 = Math.abs(rawVal - values[1]);
-        activeThumbIdx = d0 <= d1 ? (rawVal > values[1] ? 1 : 0) : 1;
+        if (d0 === d1) {
+          activeThumbIdx = rawVal >= values[1] ? 1 : 0;
+        } else {
+          activeThumbIdx = d0 < d1 ? 0 : 1;
+        }
       } else {
         activeThumbIdx = 0;
       }
 
       if (activeThumbIdx < 0) activeThumbIdx = 0;
       activePointerId = event.pointerId;
-      rootEl.dataset.dragging = 'true';
+      setPressedState(true);
       thumbNodes.forEach((t, idx) => {
         t.dataset.active = idx === activeThumbIdx ? 'true' : 'false';
       });
-      thumbNodes[activeThumbIdx]?.focus();
+      thumbNodes[activeThumbIdx]?.focus({ preventScroll: true });
+
       try {
         control.setPointerCapture(event.pointerId);
       } catch {
         // Ignore in environments without pointer capture support.
       }
+
+      // Click-to-jump runs before data-m3-dragging is enabled so it gets a smooth crisp slide.
       updateValueAt(activeThumbIdx, rawVal, true);
+
+      dragScope?.cleanup();
+      dragScope = createScope();
+      const targetWin = win || doc;
+      dragScope.on(targetWin, 'pointerup', endDrag);
+      dragScope.on(targetWin, 'pointercancel', endDrag);
     });
 
     scope.on(control, 'pointermove', (event) => {
       if (activeThumbIdx < 0 || event.pointerId !== activePointerId) return;
-      updateValueAt(activeThumbIdx, clientXToValue(event.clientX), true);
+      if (Math.abs(event.clientX - pointerStartX) >= DRAG_THRESHOLD_PX) {
+        setDraggingState(true);
+      }
+      pendingClientX = event.clientX;
+      if (typeof requestAnimationFrame === 'function') {
+        if (!rafId) {
+          rafId = requestAnimationFrame(flushPendingMove);
+        }
+      } else {
+        flushPendingMove();
+      }
     });
 
-    const endDrag = (event) => {
+    function endDrag(event) {
       if (activeThumbIdx < 0) return;
-      if (event.pointerId != null && activePointerId !== null && event.pointerId !== activePointerId) {
+      if (event?.pointerId != null && activePointerId !== null && event.pointerId !== activePointerId) {
         return;
+      }
+      if (pendingClientX !== null) {
+        const finalX = pendingClientX;
+        cancelPendingRaf();
+        updateValueAt(activeThumbIdx, clientXToValue(finalX, dragRect, dragIsRtl), true);
+      } else {
+        cancelPendingRaf();
       }
       try {
         if (activePointerId !== null && control.hasPointerCapture?.(activePointerId)) {
@@ -306,19 +455,28 @@ export function createSlider(rootEl, opts = {}) {
       }
       activeThumbIdx = -1;
       activePointerId = null;
-      delete rootEl.dataset.dragging;
+      dragRect = null;
+      dragScope?.cleanup();
+      dragScope = null;
+      setDraggingState(false);
+      setPressedState(false);
       thumbNodes.forEach((t) => delete t.dataset.active);
       commitChange();
-    };
+    }
 
     scope.on(control, 'pointerup', endDrag);
     scope.on(control, 'pointercancel', endDrag);
 
+    scope.add(() => {
+      cancelPendingRaf();
+      dragScope?.cleanup();
+      dragScope = null;
+    });
+
     thumbNodes.forEach((thumb, idx) => {
       scope.on(thumb, 'keydown', (event) => {
         if (isDisabled()) return;
-        const isRtl = typeof window !== 'undefined' &&
-          window.getComputedStyle?.(rootEl).direction === 'rtl';
+        const isRtl = Boolean(win?.getComputedStyle?.(rootEl).direction === 'rtl');
         const pageStep = Math.max(step, snapToStep((safeMax - min) / 10, 0, safeMax - min, step) || step * 10);
         let next = null;
 
@@ -394,10 +552,15 @@ export function createSlider(rootEl, opts = {}) {
         thumb.setAttribute('aria-disabled', disabled ? 'true' : 'false');
       }
     },
-    refresh: syncVisuals,
+    refresh() {
+      measureTrackWidth();
+      syncVisuals();
+    },
     destroy() {
       scope.cleanup();
-      delete rootEl.dataset.dragging;
+      setDraggingState(false);
+      setPressedState(false);
+      rootEl.removeAttribute('data-m3-ready');
       deleteInstance(rootEl, COMPONENT_NAME);
     },
   };

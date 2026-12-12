@@ -138,6 +138,10 @@ export function createIconButton(el, opts = {}) {
 export function initIconButton(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
   const instances = [];
+  if (root.nodeType === 1 && root.matches?.('.m3-icon-button')) {
+    const inst = createIconButton(root);
+    if (inst) instances.push(inst);
+  }
   for (const el of root.querySelectorAll('.m3-icon-button')) {
     const inst = createIconButton(el);
     if (inst) instances.push(inst);

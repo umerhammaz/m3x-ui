@@ -5,6 +5,417 @@
 
 import { el, showSnackbar } from './m3x-bundle.js';
 
+export const CDN_ORIGIN = 'https://m3x.umer.ai';
+export const CDN_BASE_URL = `${CDN_ORIGIN}/cdn/v1`;
+export const AI_URLS = Object.freeze({
+  llms: `${CDN_ORIGIN}/llms.txt`,
+  llmsFull: `${CDN_ORIGIN}/llms-full.txt`,
+  manifest: `${CDN_ORIGIN}/ai/manifest.json`,
+});
+
+export function getComponentAiUrl(name) {
+  return `${CDN_ORIGIN}/ai/components/${encodeURIComponent(String(name || ''))}.md`;
+}
+
+export function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '';
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  const kb = bytes / 1024;
+  return `${kb >= 100 ? kb.toFixed(0) : kb.toFixed(1)} KB`;
+}
+
+function normalizeIntegrity(raw) {
+  if (typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^sha(?:256|384|512)-/i.test(trimmed)) return trimmed;
+  return `sha384-${trimmed}`;
+}
+
+function toInitFnName(componentName) {
+  const pascal = String(componentName || '')
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .join('');
+  return `init${pascal}`;
+}
+
+function resolveAssetUrl(baseUrl, candidate, fallbackPath) {
+  const path = typeof candidate === 'string' && candidate.trim() ? candidate.trim() : fallbackPath;
+  if (/^https?:\/\//i.test(path)) return path;
+  const cleanBase = String(baseUrl || CDN_BASE_URL).replace(/\/+$/, '');
+  const cleanPath = path.replace(/^\.?\//, '').replace(/^cdn\/v1\//, '');
+  return `${cleanBase}/${cleanPath}`;
+}
+
+function extractEntryMeta(entry, majorBaseUrl, fallbackPath) {
+  const defaultUrl = resolveAssetUrl(majorBaseUrl, null, fallbackPath);
+  if (!entry || typeof entry !== 'object') {
+    return {
+      url: defaultUrl,
+      pinnedUrl: defaultUrl,
+      bytes: null,
+      gzipBytes: null,
+      integrity: null,
+    };
+  }
+  const bytes = Number(entry.bytes ?? entry.size ?? entry.rawBytes ?? NaN);
+  const gzipBytes = Number(entry.gzipBytes ?? entry.gzip ?? entry.gzipSize ?? entry.sizeGzip ?? NaN);
+  const majorUrl = resolveAssetUrl(majorBaseUrl, entry.majorUrl ?? entry.url ?? entry.path ?? entry.file, fallbackPath);
+  const pinnedUrl = resolveAssetUrl(majorBaseUrl, entry.url ?? entry.majorUrl ?? entry.path ?? entry.file, fallbackPath);
+  return {
+    url: majorUrl,
+    pinnedUrl,
+    bytes: Number.isFinite(bytes) && bytes > 0 ? bytes : null,
+    gzipBytes: Number.isFinite(gzipBytes) && gzipBytes > 0 ? gzipBytes : null,
+    integrity: normalizeIntegrity(entry.integrity ?? entry.sri ?? entry.sha384 ?? null),
+  };
+}
+
+function lookupManifestEntry(raw, candidates) {
+  if (!raw || typeof raw !== 'object') return null;
+  const pools = [raw.bundles, raw.tokens, raw.core, raw.files, raw.assets, raw.entries, raw];
+  for (const pool of pools) {
+    if (!pool) continue;
+    if (Array.isArray(pool)) {
+      for (const item of pool) {
+        const key = String(item?.path ?? item?.file ?? item?.name ?? item?.id ?? '').replace(/^\.?\//, '');
+        if (candidates.some((c) => key === c || key.endsWith(`/${c}`))) return item;
+      }
+    } else if (typeof pool === 'object') {
+      for (const cand of candidates) {
+        if (pool[cand] && typeof pool[cand] === 'object') return pool[cand];
+      }
+    }
+  }
+  return null;
+}
+
+function normalizeCdnManifest(raw) {
+  const majorChannel = typeof raw?.major === 'string' && raw.major.trim() ? raw.major.trim() : 'v1';
+  const rawBase =
+    typeof raw?.baseUrl === 'string' && /^https?:\/\//i.test(raw.baseUrl)
+      ? raw.baseUrl.replace(/\/+$/, '')
+      : typeof raw?.cdnBase === 'string' && /^https?:\/\//i.test(raw.cdnBase)
+        ? raw.cdnBase.replace(/\/+$/, '')
+        : `${CDN_ORIGIN}/cdn`;
+  const majorBaseUrl = rawBase.endsWith(`/${majorChannel}`) ? rawBase : `${rawBase}/${majorChannel}`;
+
+  const fullCss = extractEntryMeta(
+    lookupManifestEntry(raw, ['m3x.min.css', 'css', 'bundleCss', 'fullCss']),
+    majorBaseUrl,
+    'm3x.min.css',
+  );
+  const fullJs = extractEntryMeta(
+    lookupManifestEntry(raw, ['m3x.min.js', 'js', 'classic', 'iife', 'umd', 'bundleJs']),
+    majorBaseUrl,
+    'm3x.min.js',
+  );
+  const fullEsm = extractEntryMeta(
+    lookupManifestEntry(raw, ['m3x.esm.min.js', 'esm', 'module', 'bundleEsm']),
+    majorBaseUrl,
+    'm3x.esm.min.js',
+  );
+  const tokensCss = extractEntryMeta(
+    lookupManifestEntry(raw, ['tokens.min.css', 'tokens/tokens.min.css', 'm3x-tokens.min.css', 'tokensCss']),
+    majorBaseUrl,
+    'tokens/tokens.min.css',
+  );
+
+  const compMap = new Map();
+  const rawComponents = raw?.components;
+  if (rawComponents && typeof rawComponents === 'object' && !Array.isArray(rawComponents)) {
+    for (const [name, entry] of Object.entries(rawComponents)) {
+      if (!entry || typeof entry !== 'object') continue;
+      compMap.set(name, {
+        css: entry.css ? extractEntryMeta(entry.css, majorBaseUrl, `components/${name}.min.css`) : null,
+        js: entry.js ? extractEntryMeta(entry.js, majorBaseUrl, `components/${name}.min.js`) : null,
+      });
+    }
+  }
+
+  function getComponentAssets(name, isInteractive = true) {
+    const fromCompMap = compMap.get(name);
+    const cssFallback = `components/${name}.min.css`;
+    const jsFallback = `components/${name}.min.js`;
+
+    const cssEntry =
+      fromCompMap?.css ||
+      extractEntryMeta(lookupManifestEntry(raw, [cssFallback, `${name}.min.css`]), majorBaseUrl, cssFallback);
+    const jsEntry = isInteractive
+      ? fromCompMap?.js ||
+        extractEntryMeta(lookupManifestEntry(raw, [jsFallback, `${name}.min.js`]), majorBaseUrl, jsFallback)
+      : null;
+
+    return { css: cssEntry, js: jsEntry };
+  }
+
+  let hasIntegrity = Boolean(fullCss.integrity || fullJs.integrity || fullEsm.integrity || tokensCss.integrity);
+  if (!hasIntegrity) {
+    for (const entry of compMap.values()) {
+      if (entry.css?.integrity || entry.js?.integrity) {
+        hasIntegrity = true;
+        break;
+      }
+    }
+  }
+
+  return {
+    loaded: Boolean(raw),
+    version: typeof raw?.version === 'string' ? raw.version : '1.0.0',
+    baseUrl: majorBaseUrl,
+    fullCss,
+    fullJs,
+    fullEsm,
+    tokensCss,
+    hasIntegrity,
+    getComponentAssets,
+  };
+}
+
+let cdnManifestPromise = null;
+const FALLBACK_MANIFEST = normalizeCdnManifest(null);
+
+/**
+ * Lazily fetches `./cdn/manifest.json` (with dev fallback `../../cdn/manifest.json`) once
+ * and caches the normalized result. Falls back cleanly to canonical URLs if unavailable.
+ */
+export function loadCdnManifest() {
+  if (!cdnManifestPromise) {
+    cdnManifestPromise = (async () => {
+      for (const candidate of ['./cdn/manifest.json', '../../cdn/manifest.json']) {
+        try {
+          const res = await fetch(candidate);
+          if (res.ok) {
+            const raw = await res.json();
+            if (raw && typeof raw === 'object') {
+              return normalizeCdnManifest(raw);
+            }
+          }
+        } catch {
+          // Try next candidate
+        }
+      }
+      return FALLBACK_MANIFEST;
+    })();
+  }
+  return cdnManifestPromise;
+}
+
+export function getDefaultCdnManifest() {
+  return FALLBACK_MANIFEST;
+}
+
+function pickUrl(asset, includeIntegrity) {
+  return includeIntegrity && asset.integrity ? asset.pinnedUrl || asset.url : asset.url;
+}
+
+function formatLinkTag(asset, includeIntegrity) {
+  const href = pickUrl(asset, includeIntegrity);
+  const sri =
+    includeIntegrity && asset.integrity
+      ? ` integrity="${asset.integrity}" crossorigin="anonymous" referrerpolicy="no-referrer"`
+      : '';
+  return `<link rel="stylesheet" href="${href}"${sri}>`;
+}
+
+function formatScriptTag(asset, { isModule = false, defer = false, includeIntegrity = false } = {}) {
+  const src = pickUrl(asset, includeIntegrity);
+  const typeAttr = isModule ? ' type="module"' : '';
+  const deferAttr = !isModule && defer ? ' defer' : '';
+  const sri =
+    includeIntegrity && asset.integrity
+      ? ` integrity="${asset.integrity}" crossorigin="anonymous" referrerpolicy="no-referrer"`
+      : '';
+  return `<script${typeAttr} src="${src}"${sri}${deferAttr}></script>`;
+}
+
+const KNOWN_COMPONENT_DEPS = Object.freeze({
+  chip: ['ripple'],
+  'fab-menu': ['fab'],
+  'floating-toolbar': ['fab'],
+  list: ['ripple'],
+});
+
+const KNOWN_PURE_CSS_DEPS = new Set(['fab', 'avatar', 'badge', 'breadcrumbs', 'card', 'divider', 'focus-ring', 'layout-grid']);
+
+/**
+ * Generates clean, copy-ready CDN snippet code for Classic, ES Module, or Modular per-component setups.
+ */
+export function buildCdnSnippet({
+  mode = 'classic',
+  components = [],
+  manifest = FALLBACK_MANIFEST,
+  includeIntegrity = false,
+  allComponentsMap = null,
+}) {
+  const m = manifest || FALLBACK_MANIFEST;
+
+  if (mode === 'classic') {
+    const cssSize = formatBytes(m.fullCss.gzipBytes);
+    const jsSize = formatBytes(m.fullJs.gzipBytes);
+    const sizeNote = cssSize || jsSize
+      ? ` (${[cssSize && `CSS ${cssSize} gzip`, jsSize && `JS ${jsSize} gzip`].filter(Boolean).join(' · ')})`
+      : '';
+    return [
+      `<!-- M3X UI Classic Drop-In CDN${sizeNote} -->`,
+      `<!-- Auto-initializes all 43 components on page load via window.M3X (zero build step) -->`,
+      formatLinkTag(m.fullCss, includeIntegrity),
+      formatScriptTag(m.fullJs, { defer: true, includeIntegrity }),
+      ``,
+      `<!-- Optional: call window.M3X.initTheme() or window.M3X.showSnackbar() anytime -->`,
+    ].join('\n');
+  }
+
+  if (mode === 'esm') {
+    const esmSize = formatBytes(m.fullEsm.gzipBytes);
+    const sizeNote = esmSize ? ` (${esmSize} gzip)` : '';
+    const esmUrl = pickUrl(m.fullEsm, includeIntegrity);
+    return [
+      `<!-- M3X UI ES Module CDN${sizeNote} -->`,
+      formatLinkTag(m.fullCss, includeIntegrity),
+      `<script type="module">`,
+      `  import { initAll, initTheme, showSnackbar } from '${esmUrl}';`,
+      ``,
+      `  initTheme();`,
+      `  initAll(document);`,
+      `  showSnackbar({ message: 'M3X UI ready!' });`,
+      `</script>`,
+    ].join('\n');
+  }
+
+  // Modular / Per-Component mode (dependency-first topological expansion)
+  const resolved = [];
+  const seen = new Set();
+
+  function visit(item) {
+    const name = typeof item === 'string' ? item : item?.name;
+    if (!name || seen.has(name)) return;
+    seen.add(name);
+
+    const lookup = allComponentsMap?.get?.(name) || (typeof item === 'object' ? item : null);
+    const deps = Array.isArray(lookup?.registryDependencies) && lookup.registryDependencies.length > 0
+      ? lookup.registryDependencies
+      : KNOWN_COMPONENT_DEPS[name] || [];
+
+    for (const dep of deps) {
+      visit(dep);
+    }
+
+    const isInteractive = lookup
+      ? lookup.interactive !== false && lookup.code?.js !== null
+      : !KNOWN_PURE_CSS_DEPS.has(name);
+    resolved.push({
+      name,
+      title: lookup?.title || name,
+      interactive: isInteractive,
+    });
+  }
+
+  for (const item of Array.isArray(components) ? components : []) {
+    visit(item);
+  }
+
+  if (resolved.length === 0) {
+    return `<!-- Select one or more components above to generate minimal modular CDN tags -->`;
+  }
+
+  const lines = [
+    `<!-- 1. M3X Expressive Design Tokens (required once per page) -->`,
+    formatLinkTag(m.tokensCss, includeIntegrity),
+    ``,
+    `<!-- 2. Minimal Component Styles (${resolved.length} component${resolved.length === 1 ? '' : 's'}) -->`,
+  ];
+
+  const interactiveItems = [];
+  for (const item of resolved) {
+    const assets = m.getComponentAssets(item.name, item.interactive);
+    lines.push(formatLinkTag(assets.css, includeIntegrity));
+    if (item.interactive && assets.js) {
+      interactiveItems.push({ item, js: assets.js });
+    }
+  }
+
+  if (interactiveItems.length > 0) {
+    lines.push(``, `<!-- 3. Modular ES6 Component Scripts -->`, `<script type="module">`);
+    for (const { item, js } of interactiveItems) {
+      const initFn = toInitFnName(item.name);
+      lines.push(`  import { ${initFn} } from '${pickUrl(js, includeIntegrity)}';`);
+    }
+    lines.push(``);
+    for (const { item } of interactiveItems) {
+      lines.push(`  ${toInitFnName(item.name)}();`);
+    }
+    lines.push(`</script>`);
+  } else {
+    lines.push(``, `<!-- Pure CSS selection: zero JavaScript required! -->`);
+  }
+
+  return lines.join('\n');
+}
+
+/**
+ * Generates combined Modular + Full-Bundle CDN tags for a single component's Code Viewer tab.
+ */
+export function buildComponentCdnSnippet(component, manifest = FALLBACK_MANIFEST, includeIntegrity = false) {
+  const m = manifest || FALLBACK_MANIFEST;
+  const name = component.name;
+  const isPureCss = component.code?.js === null || component.interactive === false;
+  const deps = Array.isArray(component.registryDependencies) && component.registryDependencies.length > 0
+    ? component.registryDependencies
+    : KNOWN_COMPONENT_DEPS[name] || [];
+  const compAssets = m.getComponentAssets(name, !isPureCss);
+
+  const sizeParts = [
+    compAssets.css.gzipBytes ? `CSS ${formatBytes(compAssets.css.gzipBytes)} gzip` : '',
+    compAssets.js?.gzipBytes ? `JS ${formatBytes(compAssets.js.gzipBytes)} gzip` : '',
+  ].filter(Boolean);
+  const sizeSuffix = sizeParts.length ? ` (${sizeParts.join(' · ')})` : '';
+
+  const lines = [
+    `<!-- Option A: Modular ${component.title} Only${sizeSuffix} -->`,
+    formatLinkTag(m.tokensCss, includeIntegrity),
+  ];
+
+  const scriptImports = [];
+  for (const dep of deps) {
+    const depInteractive = !KNOWN_PURE_CSS_DEPS.has(dep);
+    const depAssets = m.getComponentAssets(dep, depInteractive);
+    lines.push(formatLinkTag(depAssets.css, includeIntegrity));
+    if (depInteractive && depAssets.js) {
+      scriptImports.push({ fn: toInitFnName(dep), url: pickUrl(depAssets.js, includeIntegrity) });
+    }
+  }
+
+  lines.push(formatLinkTag(compAssets.css, includeIntegrity));
+  if (!isPureCss && compAssets.js) {
+    scriptImports.push({ fn: toInitFnName(name), url: pickUrl(compAssets.js, includeIntegrity) });
+  }
+
+  if (scriptImports.length === 0) {
+    lines.push(`<!-- Pure CSS component: zero JavaScript needed -->`);
+  } else {
+    lines.push(`<script type="module">`);
+    for (const entry of scriptImports) {
+      lines.push(`  import { ${entry.fn} } from '${entry.url}';`);
+    }
+    for (const entry of scriptImports) {
+      lines.push(`  ${entry.fn}();`);
+    }
+    lines.push(`</script>`);
+  }
+
+  lines.push(
+    ``,
+    `<!-- Option B: Full M3X Bundle Drop-In (all 43 components, auto-init via window.M3X) -->`,
+    formatLinkTag(m.fullCss, includeIntegrity),
+    formatScriptTag(m.fullJs, { defer: true, includeIntegrity }),
+  );
+
+  return lines.join('\n');
+}
+
 const MAX_HIGHLIGHT_CHARS = 28000;
 
 const JS_KEYWORDS = new Set([
@@ -499,7 +910,7 @@ export function createCodeBlock({
 }
 
 /**
- * Builds a tabbed HTML / CSS / JavaScript / CLI source viewer for a catalog component.
+ * Builds a tabbed HTML / CSS / JavaScript / CDN / CLI source viewer for a catalog component.
  * @param {object} component
  */
 export function createTabbedCodeViewer(component) {
@@ -533,6 +944,10 @@ export function createTabbedCodeViewer(component) {
         ]),
   ].join('\n');
 
+  let cdnManifest = FALLBACK_MANIFEST;
+  let cdnIncludeSri = false;
+  let cdnManifestHydrated = false;
+
   const tabs = [
     {
       id: 'html',
@@ -557,6 +972,14 @@ export function createTabbedCodeViewer(component) {
       isZeroJsNotice: isPureCss,
     },
     {
+      id: 'cdn',
+      label: 'CDN',
+      lang: 'html',
+      code: buildComponentCdnSnippet(component, cdnManifest, cdnIncludeSri),
+      tag: 'Drop-in',
+      isCdnTab: true,
+    },
+    {
       id: 'cli',
       label: 'CLI',
       lang: 'bash',
@@ -566,6 +989,7 @@ export function createTabbedCodeViewer(component) {
   ];
 
   let activeIndex = 0;
+  let copyResetTimer = 0;
   const root = el('div', { class: 'docs-code-tabs' });
   const tabList = el('div', {
     class: 'docs-code-tabs__list',
@@ -596,7 +1020,6 @@ export function createTabbedCodeViewer(component) {
         class: 'docs-code-tab m3-state-layer',
         role: 'tab',
         'aria-selected': idx === 0 ? 'true' : 'false',
-        'aria-controls': panelId,
         tabindex: idx === 0 ? '0' : '-1',
       },
       [
@@ -634,6 +1057,63 @@ export function createTabbedCodeViewer(component) {
 
   const tabPanelCache = new Map();
 
+  function buildCdnPanelBox(tab) {
+    tab.code = buildComponentCdnSnippet(component, cdnManifest, cdnIncludeSri);
+    const trimmed = tab.code.trimEnd();
+    const box = el('div');
+
+    const compAssets = cdnManifest.getComponentAssets(name, !isPureCss);
+    const sizeInfo = [
+      compAssets.css.gzipBytes ? `CSS ${formatBytes(compAssets.css.gzipBytes)} gzip` : '',
+      compAssets.js?.gzipBytes ? `JS ${formatBytes(compAssets.js.gzipBytes)} gzip` : '',
+    ].filter(Boolean);
+
+    const metaRowChildren = [
+      el('span', {}, [
+        el('strong', {}, ['Zero-build External CDN:']),
+        sizeInfo.length
+          ? ` ${sizeInfo.join(' · ')}`
+          : ' Paste modular tags or the full auto-init bundle straight into HTML.',
+      ]),
+    ];
+
+    const controls = el('div', { class: 'docs-pill-row' });
+    if (cdnManifest.hasIntegrity) {
+      const sriBtn = el(
+        'button',
+        {
+          type: 'button',
+          class: 'docs-seg-btn',
+          'aria-pressed': cdnIncludeSri ? 'true' : 'false',
+          title: 'Toggle SHA-384 Subresource Integrity attributes',
+        },
+        [cdnIncludeSri ? 'SRI SHA-384: On' : 'Add SRI SHA-384'],
+      );
+      sriBtn.addEventListener('click', () => {
+        cdnIncludeSri = !cdnIncludeSri;
+        tabPanelCache.delete(tabs.indexOf(tab));
+        selectTab(tabs.indexOf(tab));
+      });
+      controls.appendChild(sriBtn);
+    }
+
+    controls.appendChild(
+      el('a', { href: '#cdn', class: 'docs-action-pill', style: 'text-decoration:none;' }, ['Open CDN & AI Hub →']),
+    );
+    metaRowChildren.push(controls);
+
+    box.appendChild(el('div', { class: 'docs-cdn-tab-banner' }, metaRowChildren));
+    box.appendChild(
+      createCodeBlock({
+        code: trimmed,
+        lang: 'html',
+        title: 'CDN',
+        showHeader: false,
+      }),
+    );
+    return box;
+  }
+
   function selectTab(idx) {
     activeIndex = idx;
     const activeTab = tabs[idx];
@@ -641,47 +1121,89 @@ export function createTabbedCodeViewer(component) {
       const selected = i === idx;
       b.setAttribute('aria-selected', selected ? 'true' : 'false');
       b.setAttribute('tabindex', selected ? '0' : '-1');
+      if (selected && typeof b.scrollIntoView === 'function') {
+        try {
+          b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        } catch {
+          // ignore in non-browser envs
+        }
+      }
     });
 
     panelHost.setAttribute('aria-labelledby', tabButtons[idx].id);
-    const trimmed = String(activeTab.code || '').trimEnd();
-    const lines = trimmed ? trimmed.split('\n').length : 0;
-    lineBadge.textContent = `${lines} line${lines === 1 ? '' : 's'}`;
-    copyActiveBtn.replaceChildren(buildCopyIcon(), `Copy ${activeTab.label}`);
 
     let cachedContent = tabPanelCache.get(idx);
     if (!cachedContent) {
-      const box = el('div');
-      if (activeTab.isZeroJsNotice) {
+      if (activeTab.isCdnTab) {
+        cachedContent = buildCdnPanelBox(activeTab);
+      } else {
+        const trimmed = String(activeTab.code || '').trimEnd();
+        const box = el('div');
+        if (activeTab.isZeroJsNotice) {
+          box.appendChild(
+            el('div', { class: 'docs-pure-css-banner' }, [
+              el('strong', {}, ['Pure CSS — zero JS required:']),
+              ` ${component.title} operates cleanly with HTML5 + CSS3 tokens alone.`,
+            ]),
+          );
+        }
         box.appendChild(
-          el('div', { class: 'docs-pure-css-banner' }, [
-            el('strong', {}, ['Pure CSS — zero JS required:']),
-            ` ${component.title} operates cleanly with HTML5 + CSS3 tokens alone.`,
-          ]),
+          createCodeBlock({
+            code: trimmed,
+            lang: activeTab.lang,
+            title: activeTab.label,
+            showHeader: false,
+          }),
         );
+        cachedContent = box;
       }
-      box.appendChild(
-        createCodeBlock({
-          code: trimmed,
-          lang: activeTab.lang,
-          title: activeTab.label,
-          showHeader: false,
-        }),
-      );
-      cachedContent = box;
       tabPanelCache.set(idx, cachedContent);
     }
 
+    const trimmed = String(activeTab.code || '').trimEnd();
+    const lines = trimmed ? trimmed.split('\n').length : 0;
+    lineBadge.textContent = `${lines} line${lines === 1 ? '' : 's'}`;
+    if (copyResetTimer) {
+      clearTimeout(copyResetTimer);
+      copyResetTimer = 0;
+    }
+    copyActiveBtn.replaceChildren(buildCopyIcon(), `Copy ${activeTab.label}`);
     panelHost.replaceChildren(cachedContent);
+
+    if (activeTab.isCdnTab && !cdnManifestHydrated) {
+      cdnManifestHydrated = true;
+      loadCdnManifest().then((loadedManifest) => {
+        if (!loadedManifest?.loaded || !root.isConnected) return;
+        cdnManifest = loadedManifest;
+        tabPanelCache.delete(idx);
+        if (activeIndex === idx) {
+          selectTab(idx);
+        }
+      });
+    }
   }
 
   copyActiveBtn.addEventListener('click', async () => {
     const activeTab = tabs[activeIndex];
     const ok = await copyTextToClipboard(String(activeTab.code || '').trimEnd());
     if (ok) {
+      copyActiveBtn.replaceChildren(buildCopyIcon(), `Copied ${activeTab.label}!`);
+      if (copyResetTimer) clearTimeout(copyResetTimer);
+      copyResetTimer = setTimeout(() => {
+        copyResetTimer = 0;
+        const curr = tabs[activeIndex];
+        copyActiveBtn.replaceChildren(buildCopyIcon(), `Copy ${curr.label}`);
+      }, 1600);
       showSnackbar({ message: `Copied ${activeTab.label} source to clipboard` });
     }
   });
+
+  root._m3xCleanup = () => {
+    if (copyResetTimer) {
+      clearTimeout(copyResetTimer);
+      copyResetTimer = 0;
+    }
+  };
 
   selectTab(0);
   root.append(bar, panelHost);

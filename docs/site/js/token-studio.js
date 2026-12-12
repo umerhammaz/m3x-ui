@@ -234,80 +234,135 @@ export function renderTokenStudio(container, { themeApi, onThemeSync }) {
 
   const cssPreviewHost = el('div', { hidden: true, style: 'margin-block: 14px;' });
   const swatchGrid = el('div', { class: 'docs-swatch-grid' });
-  const auditHost = el('div', { class: 'docs-table-wrap', style: 'margin-block-start: 16px;' });
+  const auditHost = el('div', {
+    class: 'docs-table-wrap',
+    tabindex: '0',
+    role: 'region',
+    'aria-label': 'WCAG 2.1 contrast ratio audit',
+    style: 'margin-block-start: 16px;',
+  });
+
+  // Pre-build swatch tiles and contrast audit rows once for 0-churn 60fps seed color dragging
+  const swatchNodes = new Map();
+  for (const role of M3_COLOR_ROLES) {
+    const colorEl = el('span', { class: 'docs-swatch-tile__color' });
+    const hexEl = el('span', { class: 'docs-swatch-tile__hex' });
+    const tile = el(
+      'button',
+      {
+        type: 'button',
+        class: 'docs-swatch-tile',
+        title: `Click to copy var(--md-sys-color-${role})`,
+      },
+      [
+        colorEl,
+        el('span', { class: 'docs-swatch-tile__meta' }, [
+          el('span', { class: 'docs-swatch-tile__role' }, [role]),
+          hexEl,
+        ]),
+      ],
+    );
+    tile.addEventListener('click', async () => {
+      const tokenRef = `var(--md-sys-color-${role})`;
+      const currentHex = tile.dataset.hex || '';
+      if (await copyTextToClipboard(tokenRef)) {
+        showSnackbar({ message: `Copied ${tokenRef}${currentHex ? ` (${currentHex})` : ''}` });
+      }
+    });
+    swatchNodes.set(role, { tile, colorEl, hexEl });
+    swatchGrid.appendChild(tile);
+  }
+
+  const auditRows = [];
+  const auditTbody = el('tbody');
+  for (const pair of AUDIT_PAIRS) {
+    const lightSample = el('span', { class: 'docs-contrast-sample' }, ['Aa']);
+    const lightRatioText = document.createTextNode('');
+    const lightBadge = el('span', { class: 'docs-wcag-badge' });
+
+    const darkSample = el('span', { class: 'docs-contrast-sample' }, ['Aa']);
+    const darkRatioText = document.createTextNode('');
+    const darkBadge = el('span', { class: 'docs-wcag-badge' });
+
+    auditTbody.appendChild(
+      el('tr', {}, [
+        el('th', { scope: 'row', class: 'docs-table__rowhead' }, [
+          el('strong', {}, [pair.label]),
+          el('div', { class: 'm3-body-small', style: 'color: var(--md-sys-color-on-surface-variant);font-weight:400;' }, [
+            `${pair.fg} on ${pair.bg}`,
+          ]),
+        ]),
+        el('td', { 'data-col-label': 'Light Contrast' }, [
+          el('span', { class: 'docs-contrast-cell' }, [lightSample, lightRatioText, lightBadge]),
+        ]),
+        el('td', { 'data-col-label': 'Dark Contrast' }, [
+          el('span', { class: 'docs-contrast-cell' }, [darkSample, darkRatioText, darkBadge]),
+        ]),
+      ]),
+    );
+
+    auditRows.push({
+      pair,
+      lightSample,
+      lightRatioText,
+      lightBadge,
+      darkSample,
+      darkRatioText,
+      darkBadge,
+    });
+  }
+
+  auditHost.appendChild(
+    el('table', { class: 'docs-table docs-table--responsive' }, [
+      el('caption', { class: 'docs-sr-only' }, ['WCAG 2.1 contrast ratio audit across light and dark generated roles']),
+      el('thead', {}, [
+        el('tr', {}, [
+          el('th', { scope: 'col' }, ['Role Pair']),
+          el('th', { scope: 'col' }, ['Light Contrast']),
+          el('th', { scope: 'col' }, ['Dark Contrast']),
+        ]),
+      ]),
+      auditTbody,
+    ]),
+  );
+
+  let rafSeedId = 0;
+  let pendingSeedHex = null;
+  let isInternalSync = false;
 
   function renderPaletteAndAudit() {
     const theme = generateThemeFromSeed(activeSeed);
     if (!theme) return;
 
     const modeMap = theme[palettePreviewMode];
-    swatchGrid.replaceChildren();
     for (const role of M3_COLOR_ROLES) {
       const hex = modeMap[role];
-      const tile = el(
-        'button',
-        {
-          type: 'button',
-          class: 'docs-swatch-tile',
-          title: `Click to copy var(--md-sys-color-${role})`,
-        },
-        [
-          el('span', { class: 'docs-swatch-tile__color', style: `background-color: ${hex}` }),
-          el('span', { class: 'docs-swatch-tile__meta' }, [
-            el('span', { class: 'docs-swatch-tile__role' }, [role]),
-            el('span', { class: 'docs-swatch-tile__hex' }, [`${hex} · --md-sys-color-${role}`]),
-          ]),
-        ],
-      );
-      tile.addEventListener('click', async () => {
-        const tokenRef = `var(--md-sys-color-${role})`;
-        if (await copyTextToClipboard(tokenRef)) {
-          showSnackbar({ message: `Copied ${tokenRef} (${hex})` });
-        }
-      });
-      swatchGrid.appendChild(tile);
+      const refs = swatchNodes.get(role);
+      if (!refs) continue;
+      refs.tile.dataset.hex = hex;
+      refs.colorEl.style.backgroundColor = hex;
+      refs.hexEl.textContent = `${hex} · --md-sys-color-${role}`;
     }
 
-    // Contrast Audit Table
-    const tbody = el('tbody');
-    for (const pair of AUDIT_PAIRS) {
+    for (const row of auditRows) {
+      const { pair } = row;
       const lRatio = contrastRatio(theme.light[pair.fg], theme.light[pair.bg]);
       const dRatio = contrastRatio(theme.dark[pair.fg], theme.dark[pair.bg]);
       const lLevel = wcagLevel(lRatio);
       const dLevel = wcagLevel(dRatio);
 
-      tbody.appendChild(
-        el('tr', {}, [
-          el('td', {}, [el('strong', {}, [pair.label]), el('div', { class: 'm3-body-small', style: 'color: var(--md-sys-color-on-surface-variant);' }, [`${pair.fg} on ${pair.bg}`])]),
-          el('td', {}, [
-            el('span', { style: `display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:6px;background:${theme.light[pair.bg]};color:${theme.light[pair.fg]};border:1px solid var(--md-sys-color-outline-variant);font-size:12px;font-weight:600;` }, ['Aa']),
-            ' ',
-            `${lRatio?.toFixed(2) ?? '—'}:1 `,
-            el('span', { class: makeBadgeClass(lLevel) }, [lLevel]),
-          ]),
-          el('td', {}, [
-            el('span', { style: `display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:6px;background:${theme.dark[pair.bg]};color:${theme.dark[pair.fg]};border:1px solid var(--md-sys-color-outline-variant);font-size:12px;font-weight:600;` }, ['Aa']),
-            ' ',
-            `${dRatio?.toFixed(2) ?? '—'}:1 `,
-            el('span', { class: makeBadgeClass(dLevel) }, [dLevel]),
-          ]),
-        ]),
-      );
-    }
+      row.lightSample.style.backgroundColor = theme.light[pair.bg];
+      row.lightSample.style.color = theme.light[pair.fg];
+      row.lightRatioText.textContent = `${lRatio?.toFixed(2) ?? '—'}:1`;
+      row.lightBadge.className = makeBadgeClass(lLevel);
+      row.lightBadge.textContent = lLevel;
 
-    auditHost.replaceChildren(
-      el('table', { class: 'docs-table' }, [
-        el('caption', { class: 'docs-sr-only' }, ['WCAG 2.1 contrast ratio audit across light and dark generated roles']),
-        el('thead', {}, [
-          el('tr', {}, [
-            el('th', { scope: 'col' }, ['Role Pair']),
-            el('th', { scope: 'col' }, ['Light Contrast']),
-            el('th', { scope: 'col' }, ['Dark Contrast']),
-          ]),
-        ]),
-        tbody,
-      ]),
-    );
+      row.darkSample.style.backgroundColor = theme.dark[pair.bg];
+      row.darkSample.style.color = theme.dark[pair.fg];
+      row.darkRatioText.textContent = `${dRatio?.toFixed(2) ?? '—'}:1`;
+      row.darkBadge.className = makeBadgeClass(dLevel);
+      row.darkBadge.textContent = dLevel;
+    }
 
     if (showCssExport) {
       cssPreviewHost.replaceChildren(
@@ -330,13 +385,43 @@ export function renderTokenStudio(container, { themeApi, onThemeSync }) {
     colorInput.value = normalized;
     hexInput.value = normalized;
     if (applyLive) {
-      themeApi.applySeedColor(normalized);
-      onThemeSync?.();
+      isInternalSync = true;
+      try {
+        themeApi.applySeedColor(normalized);
+        onThemeSync?.();
+      } finally {
+        isInternalSync = false;
+      }
     }
     renderPaletteAndAudit();
   }
 
-  colorInput.addEventListener('input', () => applyAndRenderSeed(colorInput.value, true));
+  colorInput.addEventListener('input', () => {
+    pendingSeedHex = colorInput.value;
+    if (rafSeedId) return;
+    rafSeedId = requestAnimationFrame(() => {
+      rafSeedId = 0;
+      if (pendingSeedHex) {
+        const nextHex = pendingSeedHex;
+        pendingSeedHex = null;
+        applyAndRenderSeed(nextHex, true);
+      }
+    });
+  });
+
+  const onExternalThemeUpdated = (event) => {
+    if (isInternalSync) return;
+    const st = event.detail || themeApi.getState();
+    const externalSeed = normalizeHex(st?.seedColor);
+    if (st?.scheme === 'custom' && externalSeed && externalSeed !== activeSeed) {
+      activeSeed = externalSeed;
+      colorInput.value = externalSeed;
+      hexInput.value = externalSeed;
+      renderPaletteAndAudit();
+    }
+  };
+  document.addEventListener('m3x:docs-theme-updated', onExternalThemeUpdated);
+
   applySeedBtn.addEventListener('click', () => applyAndRenderSeed(hexInput.value, true));
   hexInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -698,6 +783,18 @@ export function renderTokenStudio(container, { themeApi, onThemeSync }) {
     stateGrid,
   );
   root.appendChild(elevSection);
+
+  root._m3xCleanup = () => {
+    if (rafSeedId) {
+      cancelAnimationFrame(rafSeedId);
+      rafSeedId = 0;
+    }
+    for (const handle of activeSprings) {
+      handle.cancel?.();
+    }
+    activeSprings = [];
+    document.removeEventListener('m3x:docs-theme-updated', onExternalThemeUpdated);
+  };
 
   container.replaceChildren(root);
 }

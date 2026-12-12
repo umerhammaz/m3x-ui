@@ -1,8 +1,9 @@
 /* ==========================================================================
  * Material 3 Expressive — FAB Menu
  * Composes with .m3-fab trigger -> morphs into high-contrast circular Close button
- * 2–6 staggered spring-animated action rows + backdrop scrim
+ * 2–6 staggered spring-animated action rows + scoped or viewport backdrop scrim
  * Schemes: primary, secondary, tertiary
+ * Positioning: inline (default), --contained (absolute in card/stage), --fixed (viewport)
  * ========================================================================== */
 
 @layer m3.components {
@@ -11,13 +12,28 @@
     --_fm-item-color: var(--md-sys-color-on-primary-container);
     --_fm-close-bg: var(--md-sys-color-primary);
     --_fm-close-color: var(--md-sys-color-on-primary);
-    --_fm-stagger-step: 38ms;
+    --_fm-stagger-enter: 35ms;
+    --_fm-stagger-exit: 22ms;
 
     position: relative;
     display: inline-flex;
     flex-direction: column-reverse;
     align-items: flex-end;
     gap: var(--md-sys-spacing-3, 12px);
+  }
+
+  /* Contained mode: fills a position:relative preview stage or card without escaping */
+  .m3-fab-menu--contained {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    justify-content: flex-start;
+    padding: var(--md-sys-spacing-4, 16px);
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
   }
 
   .m3-fab-menu--fixed {
@@ -56,25 +72,40 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Backdrop Scrim
+   * Backdrop Scrim (viewport-fixed ONLY in --fixed mode; scoped absolute otherwise)
    * ------------------------------------------------------------------------ */
   .m3-fab-menu__scrim {
-    position: fixed;
+    position: absolute;
     inset: 0;
-    z-index: 49;
-    background-color: color-mix(in srgb, var(--md-sys-color-scrim, #000000) 32%, transparent);
+    z-index: 1;
+    border-radius: inherit;
+    background-color: color-mix(in srgb, var(--md-sys-color-scrim, #000000) 28%, transparent);
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
     transition:
       opacity var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
-      visibility var(--md-sys-motion-duration-default-effects, 230ms) linear;
+      visibility 0ms linear var(--md-sys-motion-duration-default-effects, 230ms);
+  }
+
+  .m3-fab-menu:not(.m3-fab-menu--fixed, .m3-fab-menu--contained) .m3-fab-menu__scrim {
+    display: none;
+  }
+
+  .m3-fab-menu--fixed .m3-fab-menu__scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    border-radius: 0;
   }
 
   .m3-fab-menu[data-open="true"] .m3-fab-menu__scrim {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
+    transition:
+      opacity var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
+      visibility 0ms linear 0ms;
   }
 
   /* ------------------------------------------------------------------------
@@ -82,7 +113,12 @@
    * ------------------------------------------------------------------------ */
   .m3-fab-menu__trigger {
     position: relative;
-    z-index: 2;
+    z-index: 3;
+    pointer-events: auto;
+  }
+
+  .m3-fab-menu--fixed .m3-fab-menu__trigger {
+    z-index: 51;
   }
 
   .m3-fab-menu--secondary .m3-fab-menu__trigger {
@@ -95,7 +131,7 @@
     --_fab-color: var(--md-sys-color-on-tertiary-container);
   }
 
-  /* Open State: Morphs FAB trigger into circular high-contrast Close button */
+  /* Open State: Morphs FAB trigger into 56px circular Close button (exact 28px radius avoids 9999px snap) */
   .m3-fab-menu[data-open="true"] .m3-fab-menu__trigger,
   .m3-fab-menu__trigger[aria-expanded="true"] {
     width: 56px;
@@ -103,7 +139,7 @@
     min-width: 56px;
     min-height: 56px;
     padding: 0;
-    --_fab-radius: var(--md-sys-shape-corner-full, 9999px);
+    --_fab-radius: 28px;
     --_fab-radius-pressed: var(--md-sys-shape-corner-large, 16px);
     --_fab-bg: var(--_fm-close-bg);
     --_fab-color: var(--_fm-close-color);
@@ -138,18 +174,29 @@
     position: absolute;
     inset-block-end: calc(100% + var(--md-sys-spacing-3, 12px));
     inset-inline-end: 0;
-    z-index: 2;
+    z-index: 3;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: var(--md-sys-spacing-2, 8px);
     pointer-events: none;
     visibility: hidden;
+    transition: visibility 0ms linear 240ms;
+  }
+
+  .m3-fab-menu--contained .m3-fab-menu__items {
+    position: relative;
+    inset: auto;
+  }
+
+  .m3-fab-menu--fixed .m3-fab-menu__items {
+    z-index: 51;
   }
 
   .m3-fab-menu[data-open="true"] .m3-fab-menu__items {
     pointer-events: auto;
     visibility: visible;
+    transition: visibility 0ms linear 0ms;
   }
 
   .m3-fab-menu__item {
@@ -164,7 +211,7 @@
     padding-inline: var(--md-sys-spacing-5, 20px) var(--md-sys-spacing-6, 24px);
     margin: 0;
     border: 0;
-    border-radius: var(--md-sys-shape-corner-full, 9999px);
+    border-radius: 28px;
     background-color: var(--_fm-item-bg);
     color: var(--_fm-item-color);
     box-shadow: var(--md-sys-elevation-level3);
@@ -179,15 +226,28 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
 
+    /* Crisp staggered exit defaults */
     opacity: 0;
-    transform: translateY(16px) scale(0.84);
+    transform: translate3d(0, 14px, 0) scale(0.86);
     transform-origin: bottom right;
     transition:
-      opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      transform var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out),
+      opacity 140ms var(--md-sys-motion-easing-fast-effects, ease-out),
+      transform 180ms var(--md-sys-motion-easing-fast-effects, ease-out),
       border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
       box-shadow var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
+
+  .m3-fab-menu__item:dir(rtl) {
+    transform-origin: bottom left;
+  }
+
+  /* Reverse top-to-bottom stagger when closing */
+  .m3-fab-menu__item:nth-child(1) { transition-delay: 0ms; }
+  .m3-fab-menu__item:nth-child(2) { transition-delay: calc(var(--_fm-stagger-exit) * 1); }
+  .m3-fab-menu__item:nth-child(3) { transition-delay: calc(var(--_fm-stagger-exit) * 2); }
+  .m3-fab-menu__item:nth-child(4) { transition-delay: calc(var(--_fm-stagger-exit) * 3); }
+  .m3-fab-menu__item:nth-child(5) { transition-delay: calc(var(--_fm-stagger-exit) * 4); }
+  .m3-fab-menu__item:nth-child(6) { transition-delay: calc(var(--_fm-stagger-exit) * 5); }
 
   .m3-fab-menu__item::after {
     content: "";
@@ -208,18 +268,23 @@
     display: block;
   }
 
-  /* Bottom-to-top stagger for 2–6 action items */
+  /* Bottom-to-top expressive spring stagger when opening */
   .m3-fab-menu[data-open="true"] .m3-fab-menu__item {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
+    transition:
+      opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
+      transform var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out),
+      border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
+      box-shadow var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
   .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(1) { transition-delay: 0ms; }
-  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(2) { transition-delay: calc(var(--_fm-stagger-step) * 1); }
-  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(3) { transition-delay: calc(var(--_fm-stagger-step) * 2); }
-  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(4) { transition-delay: calc(var(--_fm-stagger-step) * 3); }
-  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(5) { transition-delay: calc(var(--_fm-stagger-step) * 4); }
-  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(6) { transition-delay: calc(var(--_fm-stagger-step) * 5); }
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(2) { transition-delay: calc(var(--_fm-stagger-enter) * 1); }
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(3) { transition-delay: calc(var(--_fm-stagger-enter) * 2); }
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(4) { transition-delay: calc(var(--_fm-stagger-enter) * 3); }
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(5) { transition-delay: calc(var(--_fm-stagger-enter) * 4); }
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(6) { transition-delay: calc(var(--_fm-stagger-enter) * 5); }
 
   /* Interactive States on Action Items */
   .m3-fab-menu__item:not(:disabled, [aria-disabled="true"]):hover {
@@ -245,6 +310,15 @@
   .m3-fab-menu__item:not(:disabled, [aria-disabled="true"]):active {
     border-radius: var(--md-sys-shape-corner-large, 16px);
     box-shadow: var(--md-sys-elevation-level3);
+    transition-delay: 0ms;
+    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-fab-menu[data-open="true"] .m3-fab-menu__item:not(:disabled, [aria-disabled="true"]):active {
+      transform: translate3d(0, 0, 0) scale(0.97);
+    }
   }
 
   .m3-fab-menu__item:not(:disabled, [aria-disabled="true"]):active::after {
@@ -282,6 +356,7 @@
     .m3-fab-menu__scrim,
     .m3-fab-menu__trigger,
     .m3-fab-menu__trigger .m3-icon,
+    .m3-fab-menu__items,
     .m3-fab-menu__item,
     .m3-fab-menu__item::after {
       transition: none;

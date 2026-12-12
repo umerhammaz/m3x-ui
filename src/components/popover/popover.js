@@ -84,6 +84,7 @@ export function createPopover(el, options = {}) {
   let outsideScope = null;
   let isOpenState = false;
   let isClosing = false;
+  let closeSeq = 0;
 
   function isCurrentlyOpen() {
     if (nativeSupported && el.hasAttribute('popover')) {
@@ -124,6 +125,7 @@ export function createPopover(el, options = {}) {
   function attachDismissHandlers() {
     if (!removeEscape) {
       removeEscape = escapeStack.push((event) => {
+        event.preventDefault();
         event.stopPropagation();
         close({ restoreFocus: true });
       });
@@ -152,6 +154,8 @@ export function createPopover(el, options = {}) {
     isOpenState = false;
     isClosing = false;
     el.removeAttribute('data-closing');
+    el.removeAttribute('data-entering');
+    el.removeAttribute('data-m3-measuring');
     el.classList.remove('m3-popover--open');
 
     floatingHandle?.destroy();
@@ -186,26 +190,36 @@ export function createPopover(el, options = {}) {
 
   function open(invoker = triggerEl) {
     if (invoker) triggerEl = invoker;
-    if (isCurrentlyOpen()) {
+    if (isCurrentlyOpen() && !isClosing) {
       positionToTrigger(triggerEl);
       return;
     }
 
+    closeSeq += 1;
     el.removeAttribute('data-closing');
     isClosing = false;
     isOpenState = true;
     el.hidden = false;
+    el.setAttribute('data-m3-measuring', 'true');
     el.classList.add('m3-popover--open');
 
     if (nativeSupported && el.hasAttribute('popover')) {
       try {
-        el.showPopover(triggerEl ? { source: triggerEl } : undefined);
+        if (!el.matches(':popover-open')) {
+          el.showPopover(triggerEl ? { source: triggerEl } : undefined);
+        }
       } catch {
         // Fallback already handled below
       }
     }
 
+    // Measure exact unscaled dimensions & placement before triggering enter transition
     positionToTrigger(triggerEl);
+    el.removeAttribute('data-m3-measuring');
+    el.setAttribute('data-entering', 'true');
+    void el.offsetWidth;
+    el.removeAttribute('data-entering');
+
     syncExpanded(true);
     attachDismissHandlers();
 
@@ -216,17 +230,23 @@ export function createPopover(el, options = {}) {
     if (!isCurrentlyOpen() && !isOpenState) return;
     if (isClosing) return;
 
+    const seq = ++closeSeq;
+
     if (!supportsTopLayerExit() && typeof el.getAnimations === 'function') {
       isClosing = true;
       el.setAttribute('data-closing', '');
       const anims = el.getAnimations({ subtree: true });
       if (anims.length > 0) {
+        let timerId = 0;
         await Promise.race([
           Promise.allSettled(anims.map((a) => a.finished)),
-          new Promise((resolve) => setTimeout(resolve, 400)),
+          new Promise((resolve) => {
+            timerId = setTimeout(resolve, 400);
+          }),
         ]);
+        if (timerId) clearTimeout(timerId);
       }
-      if (!el.hasAttribute('data-closing')) {
+      if (seq !== closeSeq || !el.hasAttribute('data-closing')) {
         isClosing = false;
         return;
       }
@@ -249,13 +269,20 @@ export function createPopover(el, options = {}) {
   scope.on(el, 'toggle', (event) => {
     if (event.newState === 'open') {
       const wasOpen = isOpenState;
+      closeSeq += 1;
       isOpenState = true;
+      isClosing = false;
+      el.removeAttribute('data-closing');
       el.hidden = false;
       el.classList.add('m3-popover--open');
       if (event.source && event.source.nodeType === 1) {
         triggerEl = event.source;
       }
-      positionToTrigger(triggerEl);
+      if (!floatingHandle) {
+        el.setAttribute('data-m3-measuring', 'true');
+        positionToTrigger(triggerEl);
+        el.removeAttribute('data-m3-measuring');
+      }
       syncExpanded(true);
       attachDismissHandlers();
       if (!wasOpen) {
@@ -360,7 +387,14 @@ export function initPopover(root = typeof document !== 'undefined' ? document : 
     const api = getInstance(popEl, COMPONENT_NAME) || createPopover(popEl);
     api.setTrigger(nativeTrigger);
     nativeTrigger.setAttribute('aria-expanded', String(api.isOpen()));
-    setInstance(nativeTrigger, TRIGGER_KEY, { destroy() {} });
+    const scope = createScope();
+    scope.on(nativeTrigger, 'pointerdown', () => api.setTrigger(nativeTrigger));
+    scope.on(nativeTrigger, 'keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        api.setTrigger(nativeTrigger);
+      }
+    });
+    setInstance(nativeTrigger, TRIGGER_KEY, { destroy: () => scope.cleanup() });
   }
 
   return instances;

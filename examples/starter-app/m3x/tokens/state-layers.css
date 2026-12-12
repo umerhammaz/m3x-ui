@@ -27,7 +27,7 @@
     border-radius: inherit;
     pointer-events: none;
     background-color: transparent;
-    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: background-color var(--md-sys-motion-duration-fast-effects, 125ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
   .m3-state-layer:where(:not(:disabled, [aria-disabled="true"])):hover::after {

@@ -77,7 +77,7 @@ export function createList(element, options = {}) {
         else action.removeAttribute('aria-current');
       }
     }
-    const input = itemEl.querySelector('input[type="checkbox"], input[type="radio"]');
+    const input = itemEl.querySelector('input[type="checkbox"]:not([role="switch"]), input[type="radio"]');
     if (input && input.checked !== selected) {
       input.checked = selected;
     }
@@ -86,7 +86,7 @@ export function createList(element, options = {}) {
   function getSelectedItems() {
     return getListItems(element).filter((item) => {
       const action = getActionControl(item);
-      const input = item.querySelector('input[type="checkbox"], input[type="radio"]');
+      const input = item.querySelector('input[type="checkbox"]:not([role="switch"]), input[type="radio"]');
       return (
         item.classList.contains('is-selected') ||
         action?.getAttribute('aria-pressed') === 'true' ||
@@ -115,7 +115,7 @@ export function createList(element, options = {}) {
   // Initial sync from HTML attributes/classes
   for (const item of getListItems(element)) {
     const action = getActionControl(item);
-    const input = item.querySelector('input[type="checkbox"], input[type="radio"]');
+    const input = item.querySelector('input[type="checkbox"]:not([role="switch"]), input[type="radio"]');
     const initialSelected =
       item.classList.contains('is-selected') ||
       action?.getAttribute('aria-pressed') === 'true' ||
@@ -132,8 +132,19 @@ export function createList(element, options = {}) {
     if (!action || !element.contains(action)) return;
     if (action.tagName === 'LABEL') return; // Handled cleanly by native input change event
 
+    // Avoid interfering when user clicks a nested trailing input directly
+    if (event.target?.closest?.('input, select, textarea')) return;
+
     const item = action.closest('.m3-list-item');
     if (!item || isDisabledItem(item)) return;
+
+    if (action.tagName === 'A') {
+      const href = action.getAttribute('href');
+      if (!href || href.startsWith('#')) {
+        event.preventDefault();
+      }
+    }
+
     if (selectionMode === 'none') return;
 
     const currentlySelected = item.classList.contains('is-selected');
@@ -153,6 +164,11 @@ export function createList(element, options = {}) {
     if (!input || !element.contains(input)) return;
     const item = input.closest('.m3-list-item');
     if (!item) return;
+
+    if (input.getAttribute('role') === 'switch') {
+      emitChange(item);
+      return;
+    }
 
     if (input.type === 'radio') {
       for (const sibling of getListItems(element)) {

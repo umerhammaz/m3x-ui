@@ -16,7 +16,12 @@ import {
 
 const COMPONENT_NAME = 'snackbar';
 const TRIGGER_KEY = 'snackbar-trigger';
+const SHOW_TRIGGER_KEY = 'snackbar-show-trigger';
 const DEFAULT_DURATION = 4500;
+const MAX_QUEUE_SIZE = 4;
+const EXPEDITE_AFTER_MS = 450;
+const BATCH_CAP_MS = 1200;
+const EXIT_TIMEOUT_MS = 260;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const snackbarQueue = [];
@@ -24,8 +29,11 @@ let singletonHost = null;
 let activeEntry = null;
 let activeTimerId = 0;
 let timerStartedAt = 0;
+let shownAt = 0;
 let remainingDuration = 0;
 let isPaused = false;
+let isExiting = false;
+let exitSeq = 0;
 let exitTimeoutId = 0;
 
 function createCloseIcon() {
@@ -189,13 +197,15 @@ function ensureSingletonHost() {
 }
 
 function presentNextFromQueue() {
-  if (activeEntry || snackbarQueue.length === 0) return;
+  if (activeEntry || isExiting || snackbarQueue.length === 0) return;
   const host = ensureSingletonHost();
   if (!host) return;
 
+  clearTimers();
   const entry = snackbarQueue.shift();
   activeEntry = entry;
   isPaused = false;
+  shownAt = Date.now();
   remainingDuration = entry.duration;
 
   host.card.classList.toggle('m3-snackbar--multiline', Boolean(entry.multiline));
@@ -222,7 +232,7 @@ function presentNextFromQueue() {
   }
 
   host.card.hidden = false;
-  // Ensure initial state is committed before adding open class for smooth entry
+  // Ensure closed starting styles commit before entering open state
   void host.card.offsetWidth;
   host.card.classList.add('m3-snackbar--open');
 
@@ -243,13 +253,16 @@ function presentNextFromQueue() {
  *   dismissible?: boolean,
  *   duration?: number,
  *   multiline?: boolean,
+ *   replace?: boolean,
  *   politeness?: 'polite' | 'assertive',
  *   returnFocusTo?: HTMLElement | null,
+ *   onDismiss?: (reason: string) => void,
  * }} options
  * @returns {{ dismiss: () => void }}
  */
 export function showSnackbar(options) {
   const opts = typeof options === 'string' ? { message: options } : options || {};
+  const replace = Boolean(opts.replace);
   const entry = {
     message: String(opts.message ?? ''),
     actionLabel: opts.actionLabel ? String(opts.actionLabel) : '',
@@ -267,8 +280,30 @@ export function showSnackbar(options) {
     onDismiss: typeof opts.onDismiss === 'function' ? opts.onDismiss : null,
   };
 
+  if (replace) {
+    snackbarQueue.length = 0;
+  } else if (snackbarQueue.length >= MAX_QUEUE_SIZE) {
+    snackbarQueue.shift();
+  }
+
   snackbarQueue.push(entry);
-  if (!activeEntry) {
+
+  if (activeEntry) {
+    if (replace) {
+      dismissSnackbar('replace');
+    } else if (!isPaused) {
+      const elapsed = Date.now() - shownAt;
+      if (elapsed >= EXPEDITE_AFTER_MS) {
+        dismissSnackbar('replaced');
+      } else if (Number.isFinite(remainingDuration)) {
+        const capped = Math.max(350, BATCH_CAP_MS - elapsed);
+        if (remainingDuration > capped) {
+          remainingDuration = capped;
+          scheduleAutoDismiss();
+        }
+      }
+    }
+  } else if (!isExiting) {
     presentNextFromQueue();
   }
 
@@ -294,16 +329,27 @@ export function dismissSnackbar(reason = 'programmatic') {
   const closing = activeEntry;
   activeEntry = null;
   isPaused = false;
+  isExiting = true;
   remainingDuration = 0;
+  const seq = ++exitSeq;
 
   const { card, region } = singletonHost;
   card.classList.remove('m3-snackbar--open');
   closing.onDismiss?.(reason);
 
   const finishHide = () => {
-    exitTimeoutId = 0;
+    if (seq !== exitSeq) return;
+    if (exitTimeoutId) {
+      clearTimeout(exitTimeoutId);
+      exitTimeoutId = 0;
+    }
+    isExiting = false;
     if (activeEntry) return;
     card.hidden = true;
+    if (snackbarQueue.length > 0) {
+      presentNextFromQueue();
+      return;
+    }
     if (typeof region.hidePopover === 'function' && region.hasAttribute('popover')) {
       try {
         if (region.matches(':popover-open')) {
@@ -313,7 +359,6 @@ export function dismissSnackbar(reason = 'programmatic') {
         // Ignore if already closed
       }
     }
-    presentNextFromQueue();
   };
 
   const anims = typeof card.getAnimations === 'function' ? card.getAnimations() : [];
@@ -321,7 +366,7 @@ export function dismissSnackbar(reason = 'programmatic') {
     Promise.race([
       Promise.allSettled(anims.map((a) => a.finished)),
       new Promise((r) => {
-        exitTimeoutId = setTimeout(r, 250);
+        exitTimeoutId = setTimeout(r, EXIT_TIMEOUT_MS);
       }),
     ]).then(finishHide);
   } else {
@@ -359,6 +404,10 @@ export function createSnackbar(el, options = {}) {
       ? Number(durationAttr) || Infinity
       : Infinity);
   let timerId = 0;
+  let hideTimerId = 0;
+  let hideSeq = 0;
+  let startedAt = 0;
+  let remaining = duration;
   let paused = false;
 
   function clearTimer() {
@@ -368,13 +417,47 @@ export function createSnackbar(el, options = {}) {
     }
   }
 
+  function clearHideTimer() {
+    if (hideTimerId) {
+      clearTimeout(hideTimerId);
+      hideTimerId = 0;
+    }
+  }
+
   function startTimer() {
     clearTimer();
-    if (paused || !Number.isFinite(duration) || duration <= 0) return;
-    timerId = setTimeout(() => hide(), duration);
+    if (paused || !Number.isFinite(remaining) || remaining <= 0) return;
+    startedAt = Date.now();
+    timerId = setTimeout(() => {
+      timerId = 0;
+      hide();
+    }, remaining);
+  }
+
+  function pauseLocal() {
+    if (paused) return;
+    paused = true;
+    if (timerId) {
+      clearTimer();
+      if (Number.isFinite(remaining) && startedAt > 0) {
+        remaining = Math.max(0, remaining - (Date.now() - startedAt));
+      }
+    }
+  }
+
+  function resumeLocal() {
+    if (!paused) return;
+    paused = false;
+    if (!el.hidden && el.classList.contains('m3-snackbar--open')) {
+      startTimer();
+    }
   }
 
   function show() {
+    hideSeq += 1;
+    clearHideTimer();
+    remaining = duration;
+    paused = false;
     el.hidden = false;
     void el.offsetWidth;
     el.classList.add('m3-snackbar--open');
@@ -385,15 +468,49 @@ export function createSnackbar(el, options = {}) {
 
   function hide() {
     clearTimer();
+    if (el.hidden && !el.classList.contains('m3-snackbar--open')) return;
+    const seq = ++hideSeq;
     el.classList.remove('m3-snackbar--open');
-    el.hidden = true;
     el.dispatchEvent(new CustomEvent('m3x:snackbar-dismiss', { bubbles: true }));
+
+    const finish = () => {
+      if (seq !== hideSeq) return;
+      clearHideTimer();
+      el.hidden = true;
+    };
+
+    const anims = typeof el.getAnimations === 'function' ? el.getAnimations() : [];
+    if (anims.length > 0) {
+      Promise.race([
+        Promise.allSettled(anims.map((a) => a.finished)),
+        new Promise((r) => {
+          hideTimerId = setTimeout(r, EXIT_TIMEOUT_MS);
+        }),
+      ]).then(finish);
+    } else {
+      finish();
+    }
   }
 
   scope.on(el, 'click', (event) => {
     const dismissEl = event.target?.closest?.('[data-m3-snackbar-dismiss], .m3-snackbar__dismiss');
     if (dismissEl && el.contains(dismissEl)) {
       hide();
+      return;
+    }
+    const actionEl = event.target?.closest?.('.m3-snackbar__action');
+    if (actionEl && el.contains(actionEl)) {
+      const label = actionEl.textContent?.trim() || '';
+      el.dispatchEvent(
+        new CustomEvent('m3x:snackbar-action', {
+          bubbles: true,
+          detail: { label, button: actionEl },
+        }),
+      );
+      const feedback = actionEl.getAttribute('data-m3-snackbar-action-announce');
+      if (feedback) {
+        showSnackbar({ message: feedback, duration: 2500 });
+      }
     }
   });
 
@@ -404,26 +521,25 @@ export function createSnackbar(el, options = {}) {
     }
   });
 
-  scope.on(el, 'pointerenter', () => {
-    paused = true;
-    clearTimer();
-  });
+  scope.on(el, 'pointerenter', pauseLocal);
   scope.on(el, 'pointerleave', () => {
-    paused = false;
-    if (!el.hidden) startTimer();
+    if (typeof document === 'undefined' || !el.contains(document.activeElement)) {
+      resumeLocal();
+    }
   });
-  scope.on(el, 'focusin', () => {
-    paused = true;
-    clearTimer();
-  });
+  scope.on(el, 'focusin', pauseLocal);
   scope.on(el, 'focusout', (event) => {
     if (!event.relatedTarget || !el.contains(event.relatedTarget)) {
-      paused = false;
-      if (!el.hidden) startTimer();
+      if (!el.matches(':hover')) {
+        resumeLocal();
+      }
     }
   });
 
-  scope.add(clearTimer);
+  scope.add(() => {
+    clearTimer();
+    clearHideTimer();
+  });
 
   if (!el.hidden && el.classList.contains('m3-snackbar--open')) {
     startTimer();
@@ -436,6 +552,7 @@ export function createSnackbar(el, options = {}) {
     dismiss: hide,
     destroy: () => {
       clearTimer();
+      clearHideTimer();
       scope.cleanup();
       deleteInstance(el, COMPONENT_NAME);
     },
@@ -464,6 +581,7 @@ export function initSnackbar(root = typeof document !== 'undefined' ? document :
       const actionLabel = trigger.getAttribute('data-m3-snackbar-action') || '';
       const dismissible = trigger.getAttribute('data-m3-snackbar-dismissible') === 'true';
       const multiline = trigger.getAttribute('data-m3-snackbar-multiline') === 'true';
+      const replace = trigger.getAttribute('data-m3-snackbar-replace') === 'true';
       const rawDuration = trigger.getAttribute('data-m3-snackbar-duration');
       const duration = rawDuration !== null ? Number(rawDuration) : DEFAULT_DURATION;
       const actionAnnounce = trigger.getAttribute('data-m3-snackbar-action-announce') || '';
@@ -473,6 +591,7 @@ export function initSnackbar(root = typeof document !== 'undefined' ? document :
         actionLabel,
         dismissible,
         multiline,
+        replace,
         duration,
         returnFocusTo: trigger,
         onAction: () => {
@@ -489,6 +608,25 @@ export function initSnackbar(root = typeof document !== 'undefined' ? document :
       });
     });
     setInstance(trigger, TRIGGER_KEY, { destroy: () => scope.cleanup() });
+  }
+
+  for (const showBtn of root.querySelectorAll('[data-m3-snackbar-show]')) {
+    if (getInstance(showBtn, SHOW_TRIGGER_KEY)) continue;
+    const scope = createScope();
+    scope.on(showBtn, 'click', () => {
+      const selector = showBtn.getAttribute('data-m3-snackbar-show');
+      if (!selector) return;
+      let target = null;
+      try {
+        target = root.querySelector(selector) || document.querySelector(selector);
+      } catch {
+        return;
+      }
+      if (!target) return;
+      const inst = getInstance(target, COMPONENT_NAME) || createSnackbar(target);
+      inst.show();
+    });
+    setInstance(showBtn, SHOW_TRIGGER_KEY, { destroy: () => scope.cleanup() });
   }
 
   return instances;

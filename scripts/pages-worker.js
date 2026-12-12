@@ -49,8 +49,34 @@ function resolveRoute(pathname) {
   if (pathname === '/robots.txt') {
     return { kind: 'robots' };
   }
+  if (pathname === '/llms.txt' || pathname === '/llms-full.txt') {
+    return { kind: 'repo', repoPath: `docs/site${pathname}`, cors: true };
+  }
+  if (pathname === '/ai/manifest.json') {
+    return { kind: 'repo', repoPath: 'docs/site/ai/manifest.json', cors: true };
+  }
+  if (pathname.startsWith('/ai/components/')) {
+    const rest = pathname.slice('/ai/components/'.length);
+    if (rest && !rest.includes('/') && rest.endsWith('.md')) {
+      return { kind: 'repo', repoPath: `docs/site/ai/components/${rest}`, cors: true };
+    }
+    return null;
+  }
   if (pathname === '/examples/starter-app') {
     return { kind: 'redirect', location: '/examples/starter-app/' };
+  }
+  if (pathname === '/examples/cdn-demo') {
+    return { kind: 'redirect', location: '/examples/cdn-demo/' };
+  }
+  if (pathname === '/examples/cdn-demo/') {
+    return { kind: 'repo', repoPath: 'examples/cdn-demo/index.html' };
+  }
+  if (pathname.startsWith('/examples/cdn-demo/')) {
+    const ext = getExt(pathname);
+    if (MIME_TYPES[ext]) {
+      return { kind: 'repo', repoPath: pathname.slice(1) };
+    }
+    return null;
   }
   if (pathname === '/' || pathname === '/index.html') {
     return { kind: 'repo', repoPath: 'docs/site/index.html', rewrite: 'docs-html' };

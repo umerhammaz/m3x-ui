@@ -7,6 +7,7 @@
 const componentRegistry = new Map();
 const instanceStore = new WeakMap();
 const escapeHandlers = [];
+const activeFocusTraps = [];
 
 let escapeListenerAttached = false;
 let uidCounter = 0;
@@ -28,8 +29,15 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
-const BLOCKED_ATTRS = new Set(['innerhtml', 'outerhtml', 'srcdoc']);
-const UNSAFE_URI_RE = /^(?:javascript:|vbscript:|data:text\/html\b)/i;
+const BLOCKED_TAGS = new Set(['script', 'object', 'embed', 'applet', 'base']);
+const BLOCKED_ATTRS = new Set(['innerhtml', 'outerhtml', 'srcdoc', 'insertadjacenthtml']);
+const URI_ATTRS = new Set(['href', 'xlink:href', 'src', 'action', 'formaction', 'poster', 'data', 'cite', 'background']);
+const UNSAFE_URI_RE = /^(?:javascript:|vbscript:|data:(?:text\/html|application\/xhtml\+xml)\b)/i;
+const UNSAFE_STYLE_RE = /(?:javascript:|vbscript:|expression\s*\()/i;
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const FIXED_CONTAIN_RE = /\b(?:layout|paint|strict|content)\b/;
+const FIXED_WILL_CHANGE_RE = /\b(?:transform|perspective|filter|backdrop-filter)\b/;
+const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number']);
 
 function isObjectLike(value) {
   return value !== null && (typeof value === 'object' || typeof value === 'function');
@@ -173,18 +181,27 @@ export function createScope() {
           : {};
 
     let signal = controller.signal;
+    let detachFallbackSignals = null;
     if (baseOpts.signal) {
+      if (baseOpts.signal.aborted) {
+        return () => {};
+      }
       if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.any === 'function') {
         signal = AbortSignal.any([controller.signal, baseOpts.signal]);
       } else {
         const externalSignal = baseOpts.signal;
-        if (externalSignal.aborted) {
-          return () => {};
-        }
         const localController = new AbortController();
-        const abortLocal = () => localController.abort();
+        const detach = () => {
+          controller.signal.removeEventListener('abort', abortLocal);
+          externalSignal.removeEventListener('abort', abortLocal);
+        };
+        const abortLocal = () => {
+          detach();
+          localController.abort();
+        };
         controller.signal.addEventListener('abort', abortLocal, { once: true });
         externalSignal.addEventListener('abort', abortLocal, { once: true });
+        detachFallbackSignals = detach;
         signal = localController.signal;
       }
     }
@@ -193,7 +210,8 @@ export function createScope() {
     target.addEventListener(event, handler, listenerOptions);
 
     return () => {
-      target.removeEventListener(event, handler, listenerOptions);
+      detachFallbackSignals?.();
+      target.removeEventListener(event, handler, Boolean(baseOpts.capture));
     };
   }
 
@@ -217,14 +235,15 @@ export function createScope() {
     if (cleaned) return;
     cleaned = true;
     controller.abort();
-    for (const fn of cleanups) {
+    const pending = Array.from(cleanups);
+    cleanups.clear();
+    for (const fn of pending) {
       try {
         fn();
       } catch (err) {
         console.error('[m3x] Scope cleanup error:', err);
       }
     }
-    cleanups.clear();
   }
 
   return {
@@ -241,13 +260,28 @@ export function createScope() {
   };
 }
 
-function isElementVisibleForFocus(element) {
+function documentHasLayout(doc) {
+  const docEl = doc?.documentElement;
+  if (!docEl || typeof docEl.getClientRects !== 'function' || typeof docEl.getBoundingClientRect !== 'function') {
+    return false;
+  }
+  if (docEl.getClientRects().length === 0) return false;
+  const rect = docEl.getBoundingClientRect();
+  return rect.width > 0 || rect.height > 0;
+}
+
+function isElementVisibleForFocus(element, cachedHasLayout = null) {
   if (!element || element.nodeType !== 1) return false;
   if (element.hasAttribute('disabled') || element.hidden) return false;
-  if (element.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
+  try {
+    if (typeof element.matches === 'function' && element.matches(':disabled')) return false;
+  } catch {
+    // Ignore environments without :disabled matcher support.
+  }
+  if (element.closest?.('[hidden], [inert], [aria-hidden="true"]')) return false;
 
   // Exclude elements nested inside a closed <details> except its own <summary>.
-  let parentDetails = element.parentElement?.closest('details');
+  let parentDetails = element.parentElement?.closest?.('details');
   while (parentDetails) {
     if (!parentDetails.open) {
       const firstSummary = parentDetails.querySelector(':scope > summary');
@@ -255,18 +289,16 @@ function isElementVisibleForFocus(element) {
         return false;
       }
     }
-    parentDetails = parentDetails.parentElement?.closest('details');
+    parentDetails = parentDetails.parentElement?.closest?.('details');
   }
 
-  if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
-    const style = window.getComputedStyle(element);
+  const win = element.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+  if (win && typeof win.getComputedStyle === 'function') {
+    const style = win.getComputedStyle(element);
     if (style.display === 'none' || style.visibility === 'hidden') {
       return false;
     }
-    // Check geometric boxes only when the document actually has layout geometry.
-    const doc = element.ownerDocument;
-    const hasLayout = (doc?.documentElement?.getClientRects?.().length ?? 0) > 0 &&
-      (doc.documentElement.getBoundingClientRect().width > 0 || doc.documentElement.getBoundingClientRect().height > 0);
+    const hasLayout = cachedHasLayout === null ? documentHasLayout(element.ownerDocument) : cachedHasLayout;
     if (hasLayout && style.display !== 'contents' && element.getClientRects().length === 0) {
       return false;
     }
@@ -277,11 +309,49 @@ function isElementVisibleForFocus(element) {
 
 function getFocusableDescendants(container) {
   if (!isDomContainer(container)) return [];
+  const doc = container.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const hasLayout = documentHasLayout(doc);
   const candidates = Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR));
-  return candidates.filter((node) => {
-    if (!isElementVisibleForFocus(node)) return false;
+  const visible = candidates.filter((node) => {
+    if (!isElementVisibleForFocus(node, hasLayout)) return false;
     const rawTab = node.getAttribute('tabindex');
     if (rawTab !== null && Number.parseInt(rawTab, 10) < 0) return false;
+    return true;
+  });
+
+  // Match native browser Tab order for radio groups: only the checked radio (or first enabled radio)
+  // per radio group (scoped by form owner) is a sequential Tab stop.
+  const formIds = new Map();
+  let nextFormId = 1;
+  const radioKey = (node) => {
+    if (!node.form) return `doc:${node.name}`;
+    let fid = formIds.get(node.form);
+    if (!fid) {
+      fid = nextFormId++;
+      formIds.set(node.form, fid);
+    }
+    return `f${fid}:${node.name}`;
+  };
+
+  const checkedRadios = new Map();
+  const seenRadioGroup = new Set();
+  for (const node of visible) {
+    if (node.tagName === 'INPUT' && node.type === 'radio' && node.name) {
+      const groupKey = radioKey(node);
+      if (node.checked && !checkedRadios.has(groupKey)) {
+        checkedRadios.set(groupKey, node);
+      }
+    }
+  }
+
+  return visible.filter((node) => {
+    if (node.tagName === 'INPUT' && node.type === 'radio' && node.name) {
+      const groupKey = radioKey(node);
+      const checked = checkedRadios.get(groupKey);
+      if (checked) return node === checked;
+      if (seenRadioGroup.has(groupKey)) return false;
+      seenRadioGroup.add(groupKey);
+    }
     return true;
   });
 }
@@ -330,6 +400,16 @@ export function trapFocus(container, options = {}) {
   let previouslyFocused = null;
   let addedTabIndex = false;
   let previousTabIndex = null;
+  const trapToken = {};
+
+  function isTopmostTrap() {
+    return activeFocusTraps.length > 0 && activeFocusTraps[activeFocusTraps.length - 1] === trapToken;
+  }
+
+  function removeFromTrapStack() {
+    const idx = activeFocusTraps.lastIndexOf(trapToken);
+    if (idx !== -1) activeFocusTraps.splice(idx, 1);
+  }
 
   function ensureContainerFocusable() {
     if (!container.hasAttribute('tabindex')) {
@@ -354,7 +434,11 @@ export function trapFocus(container, options = {}) {
   }
 
   function handleKeydown(event) {
-    if (event.key !== 'Tab') return;
+    if (event.key !== 'Tab' || !isTopmostTrap()) return;
+    if (container.isConnected === false) {
+      release();
+      return;
+    }
 
     const focusables = getFocusableDescendants(container);
     if (focusables.length === 0) {
@@ -384,6 +468,11 @@ export function trapFocus(container, options = {}) {
   }
 
   function handleFocusIn(event) {
+    if (!isTopmostTrap()) return;
+    if (container.isConnected === false) {
+      release();
+      return;
+    }
     const target = event.target;
     if (!target || container.contains(target)) return;
     const focusables = getFocusableDescendants(container);
@@ -393,6 +482,8 @@ export function trapFocus(container, options = {}) {
   function activate() {
     if (active) return;
     active = true;
+    removeFromTrapStack();
+    activeFocusTraps.push(trapToken);
 
     const doc = container.ownerDocument || document;
     previouslyFocused = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : null;
@@ -409,6 +500,7 @@ export function trapFocus(container, options = {}) {
   function release() {
     if (!active) return;
     active = false;
+    removeFromTrapStack();
 
     scope?.cleanup();
     scope = null;
@@ -440,13 +532,31 @@ export function trapFocus(container, options = {}) {
 }
 
 function isItemDisabled(el) {
-  return (
+  if (
     !el ||
     el.hasAttribute('disabled') ||
     el.getAttribute('aria-disabled') === 'true' ||
     el.hidden ||
-    Boolean(el.closest('[hidden], [inert]'))
-  );
+    Boolean(el.closest?.('[hidden], [inert]'))
+  ) {
+    return true;
+  }
+  try {
+    return typeof el.matches === 'function' && el.matches(':disabled');
+  } catch {
+    return false;
+  }
+}
+
+function isTextEditableTarget(node) {
+  if (!node || node.nodeType !== 1) return false;
+  if (node.isContentEditable) return true;
+  if (node.tagName === 'TEXTAREA') return true;
+  if (node.tagName === 'INPUT') {
+    const type = String(node.type || 'text').toLowerCase();
+    return TEXT_INPUT_TYPES.has(type);
+  }
+  return false;
 }
 
 /**
@@ -487,7 +597,9 @@ export function createRovingTabindex(container, itemSelector, options = {}) {
     const enabled = allItems.filter((item) => !isItemDisabled(item));
     if (enabled.length === 0) {
       for (const item of allItems) {
-        item.setAttribute('tabindex', '-1');
+        if (item.getAttribute('tabindex') !== '-1') {
+          item.setAttribute('tabindex', '-1');
+        }
       }
       activeEl = null;
       return null;
@@ -501,7 +613,10 @@ export function createRovingTabindex(container, itemSelector, options = {}) {
 
     activeEl = nextActive;
     for (const item of allItems) {
-      item.setAttribute('tabindex', item === nextActive ? '0' : '-1');
+      const desired = item === nextActive ? '0' : '-1';
+      if (item.getAttribute('tabindex') !== desired) {
+        item.setAttribute('tabindex', desired);
+      }
     }
     return nextActive;
   }
@@ -530,6 +645,7 @@ export function createRovingTabindex(container, itemSelector, options = {}) {
 
     const item = event.target?.closest?.(itemSelector);
     if (!item || !container.contains(item)) return;
+    if (event.target !== item && isTextEditableTarget(event.target)) return;
 
     const enabled = queryEnabledItems();
     if (enabled.length === 0) return;
@@ -619,43 +735,95 @@ function parsePlacement(placement) {
   return { side, align };
 }
 
-function computeCoords(anchorRect, floatingRect, side, align, offset) {
+function computeCoords(anchorRect, floatingSize, side, align, offset, isRtl = false) {
   let x = 0;
   let y = 0;
 
   if (side === 'bottom') {
     y = anchorRect.bottom + offset;
   } else if (side === 'top') {
-    y = anchorRect.top - floatingRect.height - offset;
+    y = anchorRect.top - floatingSize.height - offset;
   } else if (side === 'right') {
     x = anchorRect.right + offset;
   } else {
-    x = anchorRect.left - floatingRect.width - offset;
+    x = anchorRect.left - floatingSize.width - offset;
   }
 
   if (side === 'top' || side === 'bottom') {
-    if (align === 'start') {
+    const resolvedAlign = isRtl
+      ? align === 'start'
+        ? 'end'
+        : align === 'end'
+          ? 'start'
+          : 'center'
+      : align;
+    if (resolvedAlign === 'start') {
       x = anchorRect.left;
-    } else if (align === 'end') {
-      x = anchorRect.right - floatingRect.width;
+    } else if (resolvedAlign === 'end') {
+      x = anchorRect.right - floatingSize.width;
     } else {
-      x = anchorRect.left + (anchorRect.width - floatingRect.width) / 2;
+      x = anchorRect.left + (anchorRect.width - floatingSize.width) / 2;
     }
   } else {
     if (align === 'start') {
       y = anchorRect.top;
     } else if (align === 'end') {
-      y = anchorRect.bottom - floatingRect.height;
+      y = anchorRect.bottom - floatingSize.height;
     } else {
-      y = anchorRect.top + (anchorRect.height - floatingRect.height) / 2;
+      y = anchorRect.top + (anchorRect.height - floatingSize.height) / 2;
     }
   }
 
   return { x, y };
 }
 
+function isInTopLayer(element) {
+  if (!element || typeof element.matches !== 'function') return false;
+  try {
+    if (element.matches(':popover-open')) return true;
+  } catch {
+    // Ignore browsers lacking :popover-open selector support.
+  }
+  try {
+    if (element.matches(':modal')) return true;
+  } catch {
+    // Ignore browsers lacking :modal selector support.
+  }
+  return false;
+}
+
+function isFixedContainingBlock(el, win) {
+  const s = win.getComputedStyle(el);
+  if (!s) return false;
+  if (s.transform && s.transform !== 'none') return true;
+  if (s.perspective && s.perspective !== 'none') return true;
+  if (s.filter && s.filter !== 'none') return true;
+  if (s.backdropFilter && s.backdropFilter !== 'none') return true;
+  if (s.translate && s.translate !== 'none') return true;
+  if (s.scale && s.scale !== 'none') return true;
+  if (s.rotate && s.rotate !== 'none') return true;
+  if (s.contain && FIXED_CONTAIN_RE.test(s.contain)) return true;
+  if (s.willChange && FIXED_WILL_CHANGE_RE.test(s.willChange)) return true;
+  if (s.contentVisibility === 'auto') return true;
+  return false;
+}
+
+function findFixedContainingBlock(element, win) {
+  let parent = element.parentElement;
+  const doc = element.ownerDocument;
+  while (parent && parent !== doc?.documentElement && parent !== doc?.body) {
+    if (isFixedContainingBlock(parent, win)) {
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+  return null;
+}
+
 /**
- * Lightweight viewport-aware floating positioning helper with axis flipping and clamping.
+ * Lightweight viewport-aware floating positioning helper with axis flipping,
+ * clamping, RTL logical alignment, top-layer (:popover-open) awareness,
+ * containing-block compensation, and rAF-coalesced scroll/resize updates.
  * @param {HTMLElement} anchor
  * @param {HTMLElement} floating
  * @param {{
@@ -679,77 +847,147 @@ export function positionFloating(anchor, floating, options = {}) {
 
   const scope = createScope();
   const { side: preferredSide, align } = parsePlacement(placement);
+  let pendingRaf = 0;
 
   function update() {
+    if (anchor.isConnected === false || floating.isConnected === false) return;
+
     const doc = floating.ownerDocument || document;
     const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+    const style = win && typeof win.getComputedStyle === 'function' ? win.getComputedStyle(floating) : null;
+    if (style && style.display === 'none') return;
+
     const vw = doc.documentElement?.clientWidth || win?.innerWidth || 0;
     const vh = doc.documentElement?.clientHeight || win?.innerHeight || 0;
 
     const anchorRect = anchor.getBoundingClientRect();
     const floatingRect = floating.getBoundingClientRect();
 
+    // Prefer untransformed layout box dimensions so CSS entry scale animations
+    // (e.g. transform: scale(0.94)) do not cause mis-alignment or viewport overflow.
+    const fw = typeof floating.offsetWidth === 'number' && floating.offsetWidth > 0 ? floating.offsetWidth : floatingRect.width;
+    const fh = typeof floating.offsetHeight === 'number' && floating.offsetHeight > 0 ? floating.offsetHeight : floatingRect.height;
+    if (fw === 0 && fh === 0) return;
+
+    const floatingSize = { width: fw, height: fh };
+    const isRtl = style
+      ? style.direction === 'rtl'
+      : anchor.closest?.('[dir]')?.getAttribute('dir') === 'rtl';
+
     let side = preferredSide;
-    let { x, y } = computeCoords(anchorRect, floatingRect, side, align, offset);
+    let { x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, isRtl);
 
     // Flip primary axis if clipped by viewport and opposite side fits or offers more room.
-    if (side === 'bottom' && y + floatingRect.height > vh - padding) {
+    if (side === 'bottom' && y + fh > vh - padding) {
       const spaceAbove = anchorRect.top - padding;
       const spaceBelow = vh - padding - anchorRect.bottom;
-      if (anchorRect.top - floatingRect.height - offset >= padding || spaceAbove > spaceBelow) {
+      if (anchorRect.top - fh - offset >= padding || spaceAbove > spaceBelow) {
         side = 'top';
-        ({ x, y } = computeCoords(anchorRect, floatingRect, side, align, offset));
+        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, isRtl));
       }
     } else if (side === 'top' && y < padding) {
       const spaceAbove = anchorRect.top - padding;
       const spaceBelow = vh - padding - anchorRect.bottom;
-      if (anchorRect.bottom + floatingRect.height + offset <= vh - padding || spaceBelow > spaceAbove) {
+      if (anchorRect.bottom + fh + offset <= vh - padding || spaceBelow > spaceAbove) {
         side = 'bottom';
-        ({ x, y } = computeCoords(anchorRect, floatingRect, side, align, offset));
+        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, isRtl));
       }
-    } else if (side === 'right' && x + floatingRect.width > vw - padding) {
+    } else if (side === 'right' && x + fw > vw - padding) {
       const spaceLeft = anchorRect.left - padding;
       const spaceRight = vw - padding - anchorRect.right;
-      if (anchorRect.left - floatingRect.width - offset >= padding || spaceLeft > spaceRight) {
+      if (anchorRect.left - fw - offset >= padding || spaceLeft > spaceRight) {
         side = 'left';
-        ({ x, y } = computeCoords(anchorRect, floatingRect, side, align, offset));
+        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, isRtl));
       }
     } else if (side === 'left' && x < padding) {
       const spaceLeft = anchorRect.left - padding;
       const spaceRight = vw - padding - anchorRect.right;
-      if (anchorRect.right + floatingRect.width + offset <= vw - padding || spaceRight > spaceLeft) {
+      if (anchorRect.right + fw + offset <= vw - padding || spaceRight > spaceLeft) {
         side = 'right';
-        ({ x, y } = computeCoords(anchorRect, floatingRect, side, align, offset));
+        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, isRtl));
       }
     }
 
-    const maxX = Math.max(padding, vw - floatingRect.width - padding);
-    const maxY = Math.max(padding, vh - floatingRect.height - padding);
+    const maxX = Math.max(padding, vw - fw - padding);
+    const maxY = Math.max(padding, vh - fh - padding);
     let finalX = Math.max(padding, Math.min(maxX, x));
     let finalY = Math.max(padding, Math.min(maxY, y));
 
-    if (win && typeof win.getComputedStyle === 'function') {
-      const style = win.getComputedStyle(floating);
-      if (style.position === 'absolute' && floating.offsetParent) {
+    const topLayer = isInTopLayer(floating);
+
+    if (!topLayer && style && win) {
+      if (style.position === 'fixed') {
+        const cb = findFixedContainingBlock(floating, win);
+        if (cb) {
+          const cbRect = cb.getBoundingClientRect();
+          const scaleX = cb.offsetWidth > 0 ? cbRect.width / cb.offsetWidth : 1;
+          const scaleY = cb.offsetHeight > 0 ? cbRect.height / cb.offsetHeight : 1;
+          finalX = (finalX - cbRect.left) / (scaleX || 1) - (cb.clientLeft || 0);
+          finalY = (finalY - cbRect.top) / (scaleY || 1) - (cb.clientTop || 0);
+        }
+      } else if (style.position === 'absolute') {
         const op = floating.offsetParent;
-        const opRect = op.getBoundingClientRect();
-        finalX = finalX - opRect.left - (op.clientLeft || 0) + (op.scrollLeft || 0);
-        finalY = finalY - opRect.top - (op.clientTop || 0) + (op.scrollTop || 0);
+        if (op && op !== doc.documentElement) {
+          const opStyle = win.getComputedStyle(op);
+          if (op === doc.body && opStyle.position === 'static') {
+            finalX += win.scrollX || 0;
+            finalY += win.scrollY || 0;
+          } else {
+            const opRect = op.getBoundingClientRect();
+            const scaleX = op.offsetWidth > 0 ? opRect.width / op.offsetWidth : 1;
+            const scaleY = op.offsetHeight > 0 ? opRect.height / op.offsetHeight : 1;
+            finalX = (finalX - opRect.left) / (scaleX || 1) - (op.clientLeft || 0) + (op.scrollLeft || 0);
+            finalY = (finalY - opRect.top) / (scaleY || 1) - (op.clientTop || 0) + (op.scrollTop || 0);
+          }
+        } else {
+          finalX += win.scrollX || 0;
+          finalY += win.scrollY || 0;
+        }
       }
     }
 
+    // Clear opposite inset properties so RTL `inset-inline-start: 0` or UA `[popover]`
+    // `inset: 0; margin: auto` cannot fight explicit left/top coordinates.
+    floating.style.right = 'auto';
+    floating.style.bottom = 'auto';
+    if (topLayer) {
+      floating.style.margin = '0';
+    }
     floating.style.left = `${Math.round(finalX)}px`;
     floating.style.top = `${Math.round(finalY)}px`;
     floating.dataset.placement = align === 'center' ? side : `${side}-${align}`;
   }
 
+  function scheduleUpdate() {
+    if (pendingRaf || scope.aborted) return;
+    if (typeof requestAnimationFrame === 'function') {
+      pendingRaf = requestAnimationFrame(() => {
+        pendingRaf = 0;
+        if (!scope.aborted) update();
+      });
+    } else {
+      update();
+    }
+  }
+
+  scope.add(() => {
+    if (pendingRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(pendingRaf);
+      pendingRaf = 0;
+    }
+  });
+
   update();
 
   if (autoUpdate && typeof window !== 'undefined') {
-    scope.on(window, 'resize', update, { passive: true });
-    scope.on(window, 'scroll', update, { capture: true, passive: true });
+    scope.on(window, 'resize', scheduleUpdate, { passive: true });
+    scope.on(window, 'scroll', scheduleUpdate, { capture: true, passive: true });
+    if (window.visualViewport) {
+      scope.on(window.visualViewport, 'resize', scheduleUpdate, { passive: true });
+      scope.on(window.visualViewport, 'scroll', scheduleUpdate, { passive: true });
+    }
     if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(update);
+      const ro = new ResizeObserver(scheduleUpdate);
       ro.observe(anchor);
       ro.observe(floating);
       scope.add(() => ro.disconnect());
@@ -763,7 +1001,14 @@ export function positionFloating(anchor, floating, options = {}) {
 }
 
 function handleGlobalEscape(event) {
-  if (event.key !== 'Escape' || event.defaultPrevented || escapeHandlers.length === 0) {
+  if (
+    event.key !== 'Escape' ||
+    event.defaultPrevented ||
+    event.repeat ||
+    event.isComposing ||
+    event.keyCode === 229 ||
+    escapeHandlers.length === 0
+  ) {
     return;
   }
 
@@ -844,6 +1089,7 @@ function ensureLiveRegions() {
 
   const createRegion = (politeness) => {
     const node = document.createElement('div');
+    node.setAttribute('role', politeness === 'assertive' ? 'alert' : 'status');
     node.setAttribute('aria-live', politeness);
     node.setAttribute('aria-atomic', 'true');
     node.setAttribute('data-m3x-announcer', politeness);
@@ -876,26 +1122,24 @@ function ensureLiveRegions() {
  * @param {'polite' | 'assertive'} [politeness='polite']
  */
 export function announce(message, politeness = 'polite') {
+  const text = message == null ? '' : String(message).trim();
+  if (!text) return;
+
   const regions = ensureLiveRegions();
   if (!regions) return;
 
   const level = politeness === 'assertive' ? 'assertive' : 'polite';
   const region = regions[level];
-  const text = message == null ? '' : String(message);
   const seq = ++liveSeq[level];
 
-  // Clear first so repeating identical messages still re-trigger AT announcements.
+  // Clear first and delay briefly so repeated messages re-trigger reliably
+  // and do not collide with immediate focus speech announcements.
   region.textContent = '';
-  const scheduleWrite =
-    typeof requestAnimationFrame === 'function'
-      ? (cb) => requestAnimationFrame(cb)
-      : (cb) => setTimeout(cb, 16);
-
-  scheduleWrite(() => {
+  setTimeout(() => {
     if (liveSeq[level] === seq && region.isConnected) {
       region.textContent = text;
     }
-  });
+  }, 32);
 }
 
 /**
@@ -949,6 +1193,9 @@ export function el(tag, attrs = {}, children = []) {
   if (typeof tag !== 'string' || !/^[a-zA-Z][a-zA-Z0-9-]*$/.test(tag)) {
     throw new TypeError(`[m3x] Invalid tag name "${String(tag)}".`);
   }
+  if (BLOCKED_TAGS.has(tag.toLowerCase())) {
+    throw new TypeError(`[m3x] Disallowed tag name "${tag}".`);
+  }
 
   const node = document.createElement(tag);
 
@@ -960,7 +1207,7 @@ export function el(tag, attrs = {}, children = []) {
       if (BLOCKED_ATTRS.has(lower)) continue;
 
       if (lower.startsWith('on')) {
-        if (typeof value === 'function') {
+        if (lower.length > 2 && typeof value === 'function') {
           node.addEventListener(lower.slice(2), value);
         }
         continue;
@@ -978,14 +1225,18 @@ export function el(tag, attrs = {}, children = []) {
 
       if (key === 'style') {
         if (typeof value === 'string') {
-          node.setAttribute('style', value);
+          if (!UNSAFE_STYLE_RE.test(value.replace(/[\u0000-\u0020]+/g, ''))) {
+            node.setAttribute('style', value);
+          }
         } else if (typeof value === 'object') {
           for (const [prop, propVal] of Object.entries(value)) {
-            if (propVal == null) continue;
+            if (propVal == null || FORBIDDEN_KEYS.has(prop)) continue;
+            const strVal = String(propVal);
+            if (UNSAFE_STYLE_RE.test(strVal.replace(/[\u0000-\u0020]+/g, ''))) continue;
             if (prop.startsWith('--')) {
-              node.style.setProperty(prop, String(propVal));
+              node.style.setProperty(prop, strVal);
             } else {
-              node.style[prop] = String(propVal);
+              node.style[prop] = strVal;
             }
           }
         }
@@ -994,15 +1245,14 @@ export function el(tag, attrs = {}, children = []) {
 
       if (key === 'dataset' && typeof value === 'object') {
         for (const [dataKey, dataVal] of Object.entries(value)) {
-          if (dataVal != null) {
+          if (dataVal != null && !FORBIDDEN_KEYS.has(dataKey)) {
             node.dataset[dataKey] = String(dataVal);
           }
         }
         continue;
       }
 
-      if ((lower === 'href' || lower === 'src' || lower === 'action' || lower === 'formaction') &&
-          UNSAFE_URI_RE.test(String(value).replace(/[\u0000-\u0020]+/g, ''))) {
+      if (URI_ATTRS.has(lower) && UNSAFE_URI_RE.test(String(value).replace(/[\u0000-\u0020]+/g, ''))) {
         continue;
       }
 

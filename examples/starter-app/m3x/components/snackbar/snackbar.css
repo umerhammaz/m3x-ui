@@ -22,6 +22,8 @@
   .m3-snackbar-region[popover] {
     inset: auto var(--md-sys-spacing-4) var(--md-sys-spacing-4) var(--md-sys-spacing-4);
     margin: 0 auto;
+    inline-size: fit-content;
+    max-inline-size: calc(100vw - var(--md-sys-spacing-8));
   }
 
   .m3-snackbar {
@@ -29,7 +31,8 @@
     --m3-snackbar-fg: var(--md-sys-color-inverse-on-surface);
     --m3-snackbar-action: var(--md-sys-color-inverse-primary);
 
-    pointer-events: auto;
+    box-sizing: border-box;
+    pointer-events: none;
     display: flex;
     align-items: center;
     gap: var(--md-sys-spacing-2);
@@ -61,10 +64,15 @@
 
   .m3-snackbar--open {
     opacity: 1;
-    transition-property: opacity, transform, display, overlay;
-    transition-duration: var(--md-sys-motion-duration-expressive-fast-spatial, var(--md-sys-motion-duration-fast-spatial));
+    pointer-events: auto;
+    transition-duration: var(--md-sys-motion-duration-fast-spatial);
     transition-timing-function: var(--md-sys-motion-easing-fast-spatial);
-    transition-behavior: allow-discrete;
+  }
+
+  @starting-style {
+    .m3-snackbar--open {
+      opacity: 0;
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -78,7 +86,6 @@
 
     @starting-style {
       .m3-snackbar--open {
-        opacity: 0;
         transform: translateY(16px) scale(0.96);
       }
     }
@@ -94,12 +101,6 @@
     .m3-snackbar__action::after,
     .m3-snackbar__dismiss::after {
       transition-duration: 0ms;
-    }
-
-    @starting-style {
-      .m3-snackbar--open {
-        opacity: 0;
-      }
     }
   }
 
@@ -180,6 +181,12 @@
     background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
   }
 
+  .m3-snackbar__action:focus-visible,
+  .m3-snackbar__dismiss:focus-visible {
+    outline: var(--md-sys-focus-ring-width) solid var(--m3-snackbar-action);
+    outline-offset: var(--md-sys-focus-ring-offset);
+  }
+
   .m3-snackbar__action:focus-visible::after,
   .m3-snackbar__dismiss:focus-visible::after {
     background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
@@ -209,6 +216,7 @@
   }
 
   .m3-snackbar__dismiss .m3-icon {
+    display: block;
     inline-size: 20px;
     block-size: 20px;
     fill: currentColor;

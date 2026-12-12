@@ -28,20 +28,21 @@
 
 <!-- Dual-Thumb Range Slider -->
 <div
-  class="m3-slider m3-slider--range"
+  class="m3-slider m3-slider--range m3-slider--discrete"
   data-m3-slider
+  data-discrete
   data-min="0"
   data-max="100"
-  data-step="5"
-  data-unit="$"
+  data-step="10"
+  data-prefix="$"
 >
   <div class="m3-slider__header">
     <span id="sl-price-label" class="m3-slider__label">Price range</span>
-    <span class="m3-slider__output" aria-hidden="true">25$ – 75$</span>
+    <span class="m3-slider__output" aria-hidden="true">$20 – $80</span>
   </div>
   <div class="m3-slider__control">
-    <input type="hidden" name="priceMin" value="25">
-    <input type="hidden" name="priceMax" value="75">
+    <input type="hidden" name="priceMin" value="20">
+    <input type="hidden" name="priceMax" value="80">
     <div class="m3-slider__track-wrap">
       <div class="m3-slider__track m3-slider__inactive--start"></div>
       <div class="m3-slider__track m3-slider__active"></div>
@@ -53,11 +54,11 @@
         data-thumb="start"
         aria-label="Minimum price"
         aria-valuemin="0"
-        aria-valuemax="75"
-        aria-valuenow="25"
+        aria-valuemax="80"
+        aria-valuenow="20"
       >
         <span class="m3-slider__handle"></span>
-        <span class="m3-slider__value-label">25$</span>
+        <span class="m3-slider__value-label">$20</span>
       </div>
       <div
         class="m3-slider__thumb"
@@ -65,12 +66,12 @@
         tabindex="0"
         data-thumb="end"
         aria-label="Maximum price"
-        aria-valuemin="25"
+        aria-valuemin="20"
         aria-valuemax="100"
-        aria-valuenow="75"
+        aria-valuenow="80"
       >
         <span class="m3-slider__handle"></span>
-        <span class="m3-slider__value-label">75$</span>
+        <span class="m3-slider__value-label">$80</span>
       </div>
     </div>
   </div>

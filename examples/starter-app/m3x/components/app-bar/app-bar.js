@@ -8,8 +8,27 @@ import {
 
 const COMPONENT_NAME = 'app-bar';
 
+function findScrollableAncestor(el, win) {
+  let curr = el.parentElement;
+  while (curr && curr !== el.ownerDocument?.body && curr !== el.ownerDocument?.documentElement) {
+    if (win && typeof win.getComputedStyle === 'function') {
+      const ov = win.getComputedStyle(curr).overflowY;
+      if (ov === 'auto' || ov === 'scroll' || ov === 'overlay') {
+        return curr;
+      }
+    } else if (curr.classList?.contains('m3-app-bar-viewport')) {
+      return curr;
+    }
+    curr = curr.parentElement;
+  }
+  return el.parentElement || win;
+}
+
 /**
  * Resolves the scroll container or window watched by an app bar.
+ * Supports explicit Element/Window, CSS selector, `"parent"` / `"closest"`, or auto-detecting
+ * an enclosing `.m3-app-bar-viewport`.
+ *
  * @param {HTMLElement} el
  * @param {Window | Element | string | null | undefined} explicitTarget
  */
@@ -26,17 +45,25 @@ function resolveScrollTarget(el, explicitTarget) {
       ? explicitTarget
       : el.getAttribute('data-m3-app-bar-scroll');
 
+  if (selector === 'parent' || selector === 'closest') {
+    return findScrollableAncestor(el, win);
+  }
+
   if (selector && doc) {
     const matched = doc.querySelector(selector);
     if (matched) return matched;
   }
+
+  const viewportHost = el.closest?.('.m3-app-bar-viewport');
+  if (viewportHost) return viewportHost;
 
   return win;
 }
 
 /**
  * Enhances a Material 3 Expressive Top App Bar with scroll-triggered
- * `--md-sys-color-surface-container` background elevation.
+ * `--md-sys-color-surface-container` background elevation and smooth
+ * `--m3-app-bar-progress` collapse tracking for Medium & Large app bars.
  *
  * @param {HTMLElement} el
  * @param {{
@@ -65,12 +92,27 @@ export function createAppBar(el, opts = {}) {
   const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
   const scope = createScope();
   const scrollTarget = resolveScrollTarget(el, explicitTarget);
+  const isStatic = el.getAttribute('data-m3-app-bar-static') === 'true';
+  const isCollapsible = el.classList.contains('m3-app-bar--collapsible');
+  const rowEl = el.querySelector(':scope > .m3-app-bar__row');
+
   const parsedThreshold = Number.isFinite(Number(el.dataset.m3ScrollThreshold))
     ? Number(el.dataset.m3ScrollThreshold)
     : threshold;
 
   let scrolled = el.classList.contains('m3-app-bar--scrolled') || el.getAttribute('data-scrolled') === 'true';
+  let collapseRange = el.classList.contains('m3-app-bar--medium') ? 48 : 88;
   let rafId = 0;
+
+  function measureCollapseRange() {
+    if (!isCollapsible || !rowEl) return;
+    const totalHeight = el.offsetHeight;
+    const rowHeight = rowEl.offsetHeight;
+    if (totalHeight > rowHeight && rowHeight > 0) {
+      collapseRange = Math.max(1, totalHeight - rowHeight);
+      el.style.setProperty('--m3-app-bar-collapse-range', `${collapseRange}px`);
+    }
+  }
 
   function setScrolled(next) {
     const value = Boolean(next);
@@ -107,7 +149,14 @@ export function createAppBar(el, opts = {}) {
 
   function syncFromScroll() {
     rafId = 0;
-    setScrolled(readScrollOffset() > parsedThreshold);
+    if (isStatic) return;
+    const offset = readScrollOffset();
+    if (isCollapsible) {
+      const progress = Math.max(0, Math.min(1, offset / Math.max(1, collapseRange)));
+      el.style.setProperty('--m3-app-bar-progress', progress.toFixed(4));
+      el.classList.toggle('m3-app-bar--collapsed', progress >= 0.98);
+    }
+    setScrolled(offset > parsedThreshold);
   }
 
   function handleScroll() {
@@ -120,6 +169,18 @@ export function createAppBar(el, opts = {}) {
     rafId = requestAnimationFrame(syncFromScroll);
   }
 
+  if (isCollapsible) {
+    measureCollapseRange();
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(() => {
+        measureCollapseRange();
+        syncFromScroll();
+      });
+      ro.observe(el);
+      scope.add(() => ro.disconnect());
+    }
+  }
+
   const sentinelEl =
     explicitSentinel && typeof explicitSentinel !== 'string'
       ? explicitSentinel
@@ -129,21 +190,23 @@ export function createAppBar(el, opts = {}) {
           ? doc.querySelector(el.dataset.m3AppBarSentinel)
           : null;
 
-  if (sentinelEl && typeof IntersectionObserver === 'function') {
-    const observerRoot = scrollTarget && scrollTarget !== win ? scrollTarget : null;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const latest = entries.at(-1);
-        if (!latest) return;
-        setScrolled(!latest.isIntersecting);
-      },
-      { root: observerRoot, threshold: [0] },
-    );
-    observer.observe(sentinelEl);
-    scope.add(() => observer.disconnect());
-  } else if (scrollTarget) {
-    scope.on(scrollTarget, 'scroll', handleScroll, { passive: true });
-    syncFromScroll();
+  if (!isStatic) {
+    if (sentinelEl && !isCollapsible && typeof IntersectionObserver === 'function') {
+      const observerRoot = scrollTarget && scrollTarget !== win ? scrollTarget : null;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const latest = entries.at(-1);
+          if (!latest) return;
+          setScrolled(!latest.isIntersecting);
+        },
+        { root: observerRoot, threshold: [0] },
+      );
+      observer.observe(sentinelEl);
+      scope.add(() => observer.disconnect());
+    } else if (scrollTarget) {
+      scope.on(scrollTarget, 'scroll', handleScroll, { passive: true });
+      syncFromScroll();
+    }
   }
 
   scope.add(() => {
@@ -157,7 +220,10 @@ export function createAppBar(el, opts = {}) {
     el,
     isScrolled: () => scrolled,
     setScrolled,
-    refresh: syncFromScroll,
+    refresh: () => {
+      measureCollapseRange();
+      syncFromScroll();
+    },
     destroy() {
       scope.cleanup();
       deleteInstance(el, COMPONENT_NAME);

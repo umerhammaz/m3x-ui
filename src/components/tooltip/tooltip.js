@@ -21,6 +21,9 @@ const TRIGGER_KEY = 'tooltip-trigger';
 const DEFAULT_SHOW_DELAY = 350;
 const DEFAULT_FOCUS_DELAY = 150;
 const DEFAULT_HIDE_DELAY = 140;
+const EXIT_TIMEOUT_MS = 180;
+
+let activeTooltipApi = null;
 
 function normalizeText(value) {
   return String(value || '')
@@ -64,9 +67,12 @@ export function createTooltip(tooltipEl, options = {}) {
 
   let currentTrigger = options.trigger || null;
   let floatingHandle = null;
+  let activeScope = null;
   let removeEscape = null;
   let showTimer = 0;
   let hideTimer = 0;
+  let exitTimer = 0;
+  let hideSeq = 0;
   let isOpen = false;
   let pointerInsideTooltip = false;
   let pointerInsideTrigger = false;
@@ -75,7 +81,7 @@ export function createTooltip(tooltipEl, options = {}) {
   const baseShowDelay = Number(
     options.showDelay ?? tooltipEl.getAttribute('data-m3-tooltip-delay') ?? DEFAULT_SHOW_DELAY,
   );
-  const hideDelay = Number(options.hideDelay ?? (isRich ? DEFAULT_HIDE_DELAY : 80));
+  const hideDelay = Number(options.hideDelay ?? (isRich ? DEFAULT_HIDE_DELAY : 100));
 
   function clearTimers() {
     if (showTimer) {
@@ -88,18 +94,44 @@ export function createTooltip(tooltipEl, options = {}) {
     }
   }
 
+  function clearExitTimer() {
+    if (exitTimer) {
+      clearTimeout(exitTimer);
+      exitTimer = 0;
+    }
+  }
+
+  function isTriggerInViewport(trigger) {
+    if (!trigger || !trigger.isConnected) return false;
+    const rect = trigger.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return false;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 9999;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 9999;
+    return rect.bottom > 0 && rect.top < vh && rect.right > 0 && rect.left < vw;
+  }
+
   function show(trigger = currentTrigger) {
-    if (!trigger) return;
+    if (!trigger || !trigger.isConnected) return;
     currentTrigger = trigger;
     clearTimers();
+
+    // Ensure at most one tooltip is visible at a time (mirrors native popover="hint")
+    if (activeTooltipApi && activeTooltipApi !== api) {
+      activeTooltipApi.hide({ immediate: true });
+    }
 
     if (isOpen) {
       floatingHandle?.update();
       return;
     }
 
+    hideSeq += 1;
+    clearExitTimer();
+    tooltipEl.removeAttribute('data-closing');
     isOpen = true;
+    activeTooltipApi = api;
     tooltipEl.hidden = false;
+    tooltipEl.setAttribute('data-m3-measuring', 'true');
     tooltipEl.classList.add('m3-tooltip--open');
 
     if (typeof tooltipEl.showPopover === 'function' && tooltipEl.hasAttribute('popover')) {
@@ -126,39 +158,119 @@ export function createTooltip(tooltipEl, options = {}) {
       autoUpdate: true,
     });
 
+    // Commit exact unscaled placement before triggering entry bloom
+    tooltipEl.removeAttribute('data-m3-measuring');
+    tooltipEl.setAttribute('data-entering', 'true');
+    void tooltipEl.offsetWidth;
+    tooltipEl.removeAttribute('data-entering');
+
     removeEscape = escapeStack.push((event) => {
+      event.preventDefault();
       event.stopPropagation();
       hide();
     });
 
+    activeScope?.cleanup();
+    activeScope = createScope();
+    if (typeof window !== 'undefined') {
+      activeScope.on(window, 'blur', () => hide({ immediate: true }));
+      activeScope.on(
+        window,
+        'scroll',
+        () => {
+          if (!isRich || !isTriggerInViewport(currentTrigger)) {
+            hide({ immediate: true });
+          }
+        },
+        { capture: true, passive: true },
+      );
+    }
+    if (typeof document !== 'undefined') {
+      activeScope.on(document, 'visibilitychange', () => {
+        if (document.hidden) hide({ immediate: true });
+      });
+      if (isRich) {
+        activeScope.on(
+          document,
+          'pointerdown',
+          (event) => {
+            if (
+              !tooltipEl.contains(event.target) &&
+              (!currentTrigger || !currentTrigger.contains(event.target))
+            ) {
+              hide();
+            }
+          },
+          true,
+        );
+      }
+    }
+
     tooltipEl.dispatchEvent(new CustomEvent('m3x:tooltip-open', { bubbles: true }));
   }
 
-  function hide() {
+  function hide({ immediate = false } = {}) {
     clearTimers();
     if (!isOpen) return;
     isOpen = false;
     pointerInsideTooltip = false;
+    pointerInsideTrigger = false;
+    focusInside = false;
+    if (activeTooltipApi === api) {
+      activeTooltipApi = null;
+    }
 
-    tooltipEl.classList.remove('m3-tooltip--open');
+    const seq = ++hideSeq;
+    clearExitTimer();
+
     floatingHandle?.destroy();
     floatingHandle = null;
+
+    activeScope?.cleanup();
+    activeScope = null;
 
     if (removeEscape) {
       removeEscape();
       removeEscape = null;
     }
 
-    if (typeof tooltipEl.hidePopover === 'function' && tooltipEl.hasAttribute('popover')) {
-      try {
-        if (tooltipEl.matches(':popover-open')) {
-          tooltipEl.hidePopover();
+    const finishHide = () => {
+      if (seq !== hideSeq) return;
+      clearExitTimer();
+      tooltipEl.removeAttribute('data-closing');
+      tooltipEl.removeAttribute('data-entering');
+      tooltipEl.removeAttribute('data-m3-measuring');
+      tooltipEl.classList.remove('m3-tooltip--open');
+      if (typeof tooltipEl.hidePopover === 'function' && tooltipEl.hasAttribute('popover')) {
+        try {
+          if (tooltipEl.matches(':popover-open')) {
+            tooltipEl.hidePopover();
+          }
+        } catch {
+          // Ignore
         }
-      } catch {
-        // Ignore
+      }
+      tooltipEl.hidden = true;
+    };
+
+    tooltipEl.setAttribute('data-closing', '');
+    tooltipEl.classList.remove('m3-tooltip--open');
+
+    if (immediate) {
+      finishHide();
+    } else {
+      const anims = typeof tooltipEl.getAnimations === 'function' ? tooltipEl.getAnimations() : [];
+      if (anims.length > 0) {
+        Promise.race([
+          Promise.allSettled(anims.map((a) => a.finished)),
+          new Promise((r) => {
+            exitTimer = setTimeout(r, EXIT_TIMEOUT_MS);
+          }),
+        ]).then(finishHide);
+      } else {
+        finishHide();
       }
     }
-    tooltipEl.hidden = true;
 
     tooltipEl.dispatchEvent(new CustomEvent('m3x:tooltip-close', { bubbles: true }));
   }
@@ -171,7 +283,9 @@ export function createTooltip(tooltipEl, options = {}) {
     } else {
       showTimer = setTimeout(() => {
         showTimer = 0;
-        show(trigger);
+        if (pointerInsideTrigger || focusInside) {
+          show(trigger);
+        }
       }, delayMs);
     }
   }
@@ -191,16 +305,21 @@ export function createTooltip(tooltipEl, options = {}) {
     }, hideDelay);
   }
 
-  // Hoverable rich tooltips stay open when pointer moves onto tooltip content (WCAG 1.4.13)
+  // WCAG 1.4.13 Hoverable: pointer can move over ANY tooltip (plain or rich) without dismissal
+  scope.on(tooltipEl, 'pointerenter', () => {
+    pointerInsideTooltip = true;
+    clearTimers();
+  });
+  scope.on(tooltipEl, 'pointerleave', () => {
+    pointerInsideTooltip = false;
+    scheduleHide();
+  });
+  scope.on(tooltipEl, 'pointercancel', () => {
+    pointerInsideTooltip = false;
+    scheduleHide();
+  });
+
   if (isRich) {
-    scope.on(tooltipEl, 'pointerenter', () => {
-      pointerInsideTooltip = true;
-      clearTimers();
-    });
-    scope.on(tooltipEl, 'pointerleave', () => {
-      pointerInsideTooltip = false;
-      scheduleHide();
-    });
     scope.on(tooltipEl, 'focusin', () => {
       focusInside = true;
       clearTimers();
@@ -210,6 +329,19 @@ export function createTooltip(tooltipEl, options = {}) {
       if (!next || (!tooltipEl.contains(next) && next !== currentTrigger)) {
         focusInside = false;
         scheduleHide();
+      }
+    });
+    scope.on(tooltipEl, 'click', (event) => {
+      const actionEl = event.target?.closest?.('.m3-tooltip__action, [data-m3-tooltip-close]');
+      if (!actionEl || !tooltipEl.contains(actionEl)) return;
+      tooltipEl.dispatchEvent(
+        new CustomEvent('m3x:tooltip-action', {
+          bubbles: true,
+          detail: { label: actionEl.textContent?.trim() || '', action: actionEl },
+        }),
+      );
+      if (!actionEl.hasAttribute('data-m3-keep-open')) {
+        hide();
       }
     });
   }
@@ -229,10 +361,17 @@ export function createTooltip(tooltipEl, options = {}) {
       if (event.pointerType === 'touch') return;
       pointerInsideTrigger = true;
       const delay = Number(trigger.getAttribute('data-m3-tooltip-delay') ?? baseShowDelay);
-      scheduleShow(trigger, Number.isFinite(delay) ? delay : DEFAULT_SHOW_DELAY);
+      // Use 0ms handoff delay when moving rapidly from another open tooltip
+      const effectiveDelay = activeTooltipApi && activeTooltipApi !== api ? 60 : Number.isFinite(delay) ? delay : DEFAULT_SHOW_DELAY;
+      scheduleShow(trigger, effectiveDelay);
     });
 
     triggerScope.on(trigger, 'pointerleave', () => {
+      pointerInsideTrigger = false;
+      scheduleHide();
+    });
+
+    triggerScope.on(trigger, 'pointercancel', () => {
       pointerInsideTrigger = false;
       scheduleHide();
     });
@@ -251,7 +390,7 @@ export function createTooltip(tooltipEl, options = {}) {
 
     // Click/press on a non-toggletip action button dismisses transient plain tooltip
     if (!isRich) {
-      triggerScope.on(trigger, 'pointerdown', () => hide());
+      triggerScope.on(trigger, 'pointerdown', () => hide({ immediate: true }));
     }
 
     setInstance(trigger, TRIGGER_KEY, { destroy: () => triggerScope.cleanup() });
@@ -263,8 +402,13 @@ export function createTooltip(tooltipEl, options = {}) {
 
   scope.add(() => {
     clearTimers();
+    clearExitTimer();
     floatingHandle?.destroy();
+    activeScope?.cleanup();
     removeEscape?.();
+    if (activeTooltipApi === api) {
+      activeTooltipApi = null;
+    }
   });
 
   const api = {
@@ -274,7 +418,7 @@ export function createTooltip(tooltipEl, options = {}) {
     isOpen: () => isOpen,
     attachTrigger,
     destroy: () => {
-      if (isOpen) hide();
+      if (isOpen) hide({ immediate: true });
       scope.cleanup();
       deleteInstance(tooltipEl, COMPONENT_NAME);
     },
@@ -324,8 +468,11 @@ export function initTooltip(root = typeof document !== 'undefined' ? document : 
       hidden: true,
       text,
     });
-    const host = typeof document !== 'undefined' && document.body ? document.body : trigger.parentNode;
-    host?.appendChild(tipNode);
+    if (trigger.parentNode && typeof trigger.insertAdjacentElement === 'function') {
+      trigger.insertAdjacentElement('afterend', tipNode);
+    } else if (typeof document !== 'undefined' && document.body) {
+      document.body.appendChild(tipNode);
+    }
 
     const inst = createTooltip(tipNode, {
       trigger,

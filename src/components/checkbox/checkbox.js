@@ -63,9 +63,13 @@ export function createCheckbox(rootEl, opts = {}) {
     const selector = rootEl.dataset.m3Controls || input.dataset.m3Controls;
     if (selector) {
       const doc = rootEl.ownerDocument || document;
-      return Array.from(doc.querySelectorAll(selector)).filter(
-        (node) => node.matches?.('input[type="checkbox"]') && node !== input,
-      );
+      try {
+        return Array.from(doc.querySelectorAll(selector)).filter(
+          (node) => node.matches?.('input[type="checkbox"]') && node !== input,
+        );
+      } catch {
+        return [];
+      }
     }
     const group = rootEl.closest('[data-m3-checkbox-group], .m3-checkbox-group');
     if (group && (rootEl.hasAttribute('data-m3-select-all') || input.hasAttribute('data-m3-select-all'))) {

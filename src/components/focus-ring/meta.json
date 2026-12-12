@@ -83,7 +83,7 @@
     {
       "title": "Outward & Inward Focus Indicators",
       "description": "Press Tab to inspect the Material 3 Expressive 3px animated focus rings across color roles and offsets.",
-      "html": "<div class=\"m3-focus-ring-group\" aria-label=\"Focus ring variants\">\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring\">Secondary (Default)</button>\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring-surface--filled m3-focus-ring m3-focus-ring--primary\">Primary</button>\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring m3-focus-ring--tertiary\">Tertiary</button>\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring m3-focus-ring--inward\">Inward Offset</button>\n</div>"
+      "html": "<div class=\"m3-focus-ring-group\" role=\"group\" aria-label=\"Focus ring variants\">\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring\">Secondary (Default)</button>\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring-surface--filled m3-focus-ring m3-focus-ring--primary\">Primary</button>\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring m3-focus-ring--tertiary\">Tertiary</button>\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring m3-focus-ring--inward\">Inward Offset</button>\n  <div class=\"m3-focus-ring-inverse-frame\"><button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring-surface--inverse m3-focus-ring m3-focus-ring--inverse\">Inverse</button></div>\n  <div class=\"m3-focus-ring--within m3-focus-ring--primary\"><button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring-clipped\">Clipped Wrapper</button></div>\n</div>"
     }
   ]
 }

@@ -1,5 +1,6 @@
 @layer m3.components {
   .m3-select {
+    --m3-select-bg: var(--md-sys-color-surface);
     --_sel-outline-color: var(--md-sys-color-outline);
     --_sel-label-color: var(--md-sys-color-on-surface-variant);
     --_sel-text-color: var(--md-sys-color-on-surface);
@@ -295,47 +296,82 @@
     outline-offset: var(--md-sys-focus-ring-offset);
   }
 
-  /* Floating Listbox Popup */
+  /* Floating Listbox Popup (Top-Layer Popover / Fixed Fallback, Exact Unscaled Measure) */
   .m3-select__listbox {
     position: fixed;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    z-index: 1000;
+    inset: auto;
+    z-index: 1200;
     margin: 0;
+    border: 0;
     padding-block: var(--md-sys-spacing-2);
-    padding-inline: 0;
+    padding-inline: var(--md-sys-spacing-1);
     list-style: none;
-    max-block-size: 280px;
+    max-inline-size: min(360px, calc(100vw - 16px));
+    max-block-size: min(280px, calc(100dvh - 24px));
     overflow-y: auto;
-    border-radius: var(--md-sys-shape-corner-extra-small);
+    overscroll-behavior: contain;
+    border-radius: var(--md-sys-shape-corner-medium);
     background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface);
     box-shadow: var(--md-sys-elevation-level2);
     transform-origin: top center;
-    opacity: 0;
-    transform: scaleY(0.92);
-    transition:
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
   }
 
   .m3-select__listbox[data-placement^="top"] {
     transform-origin: bottom center;
   }
 
-  .m3-select__listbox[data-open="true"] {
-    opacity: 1;
-    transform: scaleY(1);
+  .m3-select__listbox[hidden] {
+    display: none;
   }
 
-  @starting-style {
-    .m3-select__listbox[data-open="true"] {
+  .m3-select__listbox[popover]:not(:popover-open):not([data-open="true"]) {
+    display: none;
+  }
+
+  @keyframes m3-select-in-down {
+    from {
       opacity: 0;
-      transform: scaleY(0.92);
+      transform: scaleY(0.92) translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: scaleY(1) translateY(0);
     }
   }
 
-  .m3-select__listbox[hidden] {
-    display: none;
+  @keyframes m3-select-in-up {
+    from {
+      opacity: 0;
+      transform: scaleY(0.92) translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: scaleY(1) translateY(0);
+    }
+  }
+
+  @keyframes m3-select-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-select__listbox[data-open="true"] {
+      animation:
+        m3-select-in-down var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial) both,
+        m3-select-fade var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects) both;
+    }
+
+    .m3-select__listbox[data-open="true"][data-placement^="top"] {
+      animation:
+        m3-select-in-up var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial) both,
+        m3-select-fade var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects) both;
+    }
   }
 
   .m3-select__option {
@@ -346,6 +382,7 @@
     gap: var(--md-sys-spacing-3);
     min-block-size: var(--md-sys-touch-target);
     padding-inline: var(--md-sys-spacing-3);
+    border-radius: var(--md-sys-shape-corner-small);
     color: var(--md-sys-color-on-surface);
     font-family: var(--md-sys-typescale-body-large-font);
     font-size: var(--md-sys-typescale-body-large-size);
@@ -360,6 +397,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
+    border-radius: inherit;
     pointer-events: none;
     background-color: transparent;
     transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
@@ -374,7 +412,8 @@
   }
 
   .m3-select__option:not([aria-disabled="true"]):focus-visible {
-    outline: none;
+    outline: 2px solid var(--md-sys-color-secondary);
+    outline-offset: -2px;
   }
 
   .m3-select__option:not([aria-disabled="true"]):focus-visible::after {
@@ -510,6 +549,10 @@
     .m3-select__option::after,
     .m3-select__check {
       transition-duration: 0ms;
+    }
+
+    .m3-select__listbox[data-open="true"] {
+      animation: m3-select-fade 90ms ease-out both;
     }
   }
 }

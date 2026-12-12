@@ -732,15 +732,32 @@ describe('4. Security & Static Server Hardening', () => {
             if (HTML_ON_ATTR_RE.test(content)) {
               findings.push(`Inline on*= handler detected in ${filePath}`);
             }
-            // Allow only external module entrypoints in docs/site/index.html and starter-app/index.html
+            // Allow only controlled entry scripts in docs/site/index.html, starter-app/index.html, and cdn-demo/index.html
             if (/<\s*script\b/i.test(content)) {
-              const isEntryHtml =
+              const isModuleEntryHtml =
                 filePath === resolve(DOCS_SITE_DIR, 'index.html') ||
                 filePath === resolve(EXAMPLES_DIR, 'starter-app', 'index.html');
+              const isCdnDemoHtml = filePath === resolve(EXAMPLES_DIR, 'cdn-demo', 'index.html');
               const scripts = content.match(/<\s*script\b[^>]*>/gi) ?? [];
-              const hasUnexpectedScript =
-                !isEntryHtml ||
-                scripts.some((tag) => !/\btype\s*=\s*["']module["']/i.test(tag) || !/\bsrc\s*=\s*["']\.\/[^"']+["']/i.test(tag));
+              let hasUnexpectedScript = false;
+              if (isModuleEntryHtml) {
+                hasUnexpectedScript = scripts.some(
+                  (tag) =>
+                    !/\btype\s*=\s*["']module["']/i.test(tag) ||
+                    !/\bsrc\s*=\s*["']\.\/[^"']+["']/i.test(tag),
+                );
+              } else if (isCdnDemoHtml) {
+                // CDN demo intentionally demonstrates classic <script src="../../cdn/v1/m3x.min.js"> + zero-build inline wiring
+                const uncommented = content.replace(/<!--[\s\S]*?-->/g, '');
+                const realScripts = uncommented.match(/<\s*script\b[^>]*>/gi) ?? [];
+                hasUnexpectedScript = realScripts.some((tag) => {
+                  const srcMatch = tag.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+                  if (!srcMatch) return false;
+                  return !/^\.\.\/\.\.\/cdn\/v1\/m3x(?:\.min)?\.js$/.test(srcMatch[1]);
+                });
+              } else {
+                hasUnexpectedScript = true;
+              }
               if (hasUnexpectedScript) {
                 findings.push(`Forbidden <script> tag detected in ${filePath}`);
               }
@@ -1145,16 +1162,21 @@ describe('6. Docs Site & Starter App HTTP Asset Graph & Module Integrity', () =>
 // 7. Cloudflare Pages `dist/` Build Output Integrity
 // ===========================================================================
 describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
-  test('buildPages() produces a self-contained root dist/ bundle with 200 OK across all assets', async () => {
+  test('buildPages() produces a self-contained root dist/ bundle with 200 OK across docs, CDN, AI docs, and registry', async () => {
     const distDir = resolve(REPO_ROOT, 'dist');
-    const buildSummary = buildPages({ rootDir: REPO_ROOT, outDir: distDir });
-    expect(buildSummary.files).toBeGreaterThan(150);
+    const buildSummary = await buildPages({ rootDir: REPO_ROOT, outDir: distDir });
+    expect(buildSummary.files).toBeGreaterThan(400);
     expect(existsSync(resolve(distDir, '_headers'))).toBe(true);
     expect(existsSync(resolve(distDir, '404.html'))).toBe(true);
 
     const headersText = readFileSync(resolve(distDir, '_headers'), 'utf8');
     expect(headersText).toContain('X-Content-Type-Options: nosniff');
     expect(headersText).toContain('/registry/*');
+    expect(headersText).toContain('/cdn/v1.0.0/*');
+    expect(headersText).toContain('Cross-Origin-Resource-Policy: cross-origin');
+    expect(headersText).toContain('immutable');
+    expect(headersText).toContain('/llms.txt');
+    expect(headersText).toContain('/llms-full.txt');
     expect(headersText).toContain('Access-Control-Allow-Origin: *');
 
     const distIndex = readFileSync(resolve(distDir, 'index.html'), 'utf8');
@@ -1256,10 +1278,51 @@ describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
       const btnItem = JSON.parse(await fetchVerified('/registry/items/button.json', 'json'));
       expect(btnItem.name).toBe('button');
 
+      // Verify full versioned External CDN + SHA-384 SRI manifest inside dist/
+      const cdnManifest = JSON.parse(await fetchVerified('/cdn/manifest.json', 'json'));
+      expect(cdnManifest.version).toBe('1.0.0');
+      expect(cdnManifest.bundles['m3x.min.css'].integrity).toMatch(/^sha384-/);
+      expect(cdnManifest.bundles['m3x.min.js'].integrity).toMatch(/^sha384-/);
+      expect(cdnManifest.bundles['m3x.esm.min.js'].integrity).toMatch(/^sha384-/);
+      expect(Object.keys(cdnManifest.components).length).toBe(43);
+
+      const cdnCss = await fetchVerified('/cdn/v1/m3x.min.css', 'css');
+      expect(cdnCss).toContain('@layer m3.tokens');
+      const cdnJs = await fetchVerified('/cdn/v1/m3x.min.js', 'js');
+      expect(cdnJs).toContain('M3X');
+      await fetchVerified('/cdn/v1.0.0/m3x.min.css', 'css');
+      await fetchVerified('/cdn/latest/m3x.min.js', 'js');
+      await fetchVerified('/cdn/v1/m3x.esm.min.js', 'js');
+      await fetchVerified('/cdn/v1/tokens/tokens.min.css', 'css');
+      await fetchVerified('/cdn/v1/components/button.min.css', 'css');
+      await fetchVerified('/cdn/v1/components/dialog.min.js', 'js');
+      await fetchVerified('/cdn/v1/components/breadcrumbs.min.js', 'js');
+
+      const cdnDemoHtml = await fetchVerified('/examples/cdn-demo/index.html', 'html');
+      expect(cdnDemoHtml).toContain('../../cdn/v1/m3x.min.css');
+      expect(cdnDemoHtml).toContain('../../cdn/v1/m3x.min.js');
+
+      // Verify AI-Ready Documentation (`llms.txt`, `llms-full.txt`, `/ai/*`) inside dist/
+      const llmsTxtRes = await rawHttpGet(port, '/llms.txt');
+      expect(llmsTxtRes.status).toBe(200);
+      expect(llmsTxtRes.body).toContain('https://m3x.umer.ai/cdn/v1/m3x.min.css');
+      expect(llmsTxtRes.body).toContain('/llms-full.txt');
+
+      const llmsFullRes = await rawHttpGet(port, '/llms-full.txt');
+      expect(llmsFullRes.status).toBe(200);
+      expect(llmsFullRes.body.length).toBeGreaterThan(50000);
+
+      const aiManifest = JSON.parse(await fetchVerified('/ai/manifest.json', 'json'));
+      expect(aiManifest.components.length).toBe(43);
+
+      const btnAiSpec = await rawHttpGet(port, '/ai/components/button.md');
+      expect(btnAiSpec.status).toBe(200);
+      expect(btnAiSpec.body).toContain('.m3-button');
+
       const notFoundHtml = await fetchVerified('/404.html', 'html');
       expect(notFoundHtml).toContain('404');
 
-      expect(visited.size).toBeGreaterThan(60);
+      expect(visited.size).toBeGreaterThan(70);
     } finally {
       await new Promise((resolveClose) => server.close(resolveClose));
     }

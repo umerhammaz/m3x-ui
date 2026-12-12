@@ -10,6 +10,7 @@
     --m3-sheet-max-width: 640px;
     --m3-sheet-side-width: min(400px, calc(100vw - 48px));
 
+    box-sizing: border-box;
     position: fixed;
     inset: 0;
     z-index: 1300;
@@ -20,6 +21,8 @@
     margin: 0;
     inline-size: 100%;
     block-size: 100%;
+    width: 100%;
+    height: 100%;
     max-inline-size: none;
     max-block-size: none;
     border: 0;
@@ -47,6 +50,7 @@
   }
 
   .m3-sheet__panel {
+    box-sizing: border-box;
     position: relative;
     z-index: 1;
     display: flex;
@@ -57,9 +61,13 @@
     background-color: var(--m3-sheet-bg);
     color: var(--m3-sheet-fg);
     border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
-    box-shadow: var(--md-sys-elevation-level1);
+    box-shadow: var(--md-sys-elevation-level1), 0 40px 0 0 var(--m3-sheet-bg);
     overflow: hidden;
     overscroll-behavior: contain;
+  }
+
+  .m3-sheet[data-animating="true"] .m3-sheet__panel,
+  .m3-sheet[data-dragging="true"] .m3-sheet__panel {
     will-change: transform;
   }
 
@@ -156,6 +164,11 @@
     background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
   }
 
+  .m3-sheet__close:focus-visible {
+    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
+    outline-offset: var(--md-sys-focus-ring-offset);
+  }
+
   .m3-sheet__close:focus-visible::after {
     background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
   }
@@ -165,6 +178,7 @@
   }
 
   .m3-sheet__close .m3-icon {
+    display: block;
     inline-size: 24px;
     block-size: 24px;
     fill: currentColor;
@@ -216,6 +230,14 @@
     border-radius: 0;
     border-start-start-radius: var(--md-sys-shape-corner-extra-large);
     border-end-start-radius: var(--md-sys-shape-corner-extra-large);
+    box-shadow: var(--md-sys-elevation-level1), 40px 0 0 0 var(--m3-sheet-bg);
+  }
+
+  .m3-sheet--side:dir(rtl) .m3-sheet__panel,
+  .m3-sheet--trailing:dir(rtl) .m3-sheet__panel,
+  [dir="rtl"] .m3-sheet--side .m3-sheet__panel,
+  [dir="rtl"] .m3-sheet--trailing .m3-sheet__panel {
+    box-shadow: var(--md-sys-elevation-level1), -40px 0 0 0 var(--m3-sheet-bg);
   }
 
   .m3-sheet--leading .m3-sheet__panel {
@@ -226,6 +248,12 @@
     border-radius: 0;
     border-start-end-radius: var(--md-sys-shape-corner-extra-large);
     border-end-end-radius: var(--md-sys-shape-corner-extra-large);
+    box-shadow: var(--md-sys-elevation-level1), -40px 0 0 0 var(--m3-sheet-bg);
+  }
+
+  .m3-sheet--leading:dir(rtl) .m3-sheet__panel,
+  [dir="rtl"] .m3-sheet--leading .m3-sheet__panel {
+    box-shadow: var(--md-sys-elevation-level1), 40px 0 0 0 var(--m3-sheet-bg);
   }
 
   .m3-sheet--side .m3-sheet__header,

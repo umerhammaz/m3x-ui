@@ -24,6 +24,13 @@
       color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
   }
 
+  button.m3-shape {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
   .m3-shape--xs { --m3-shape-size: 32px; }
   .m3-shape--sm { --m3-shape-size: 48px; }
   .m3-shape--md { --m3-shape-size: 64px; }
@@ -62,6 +69,7 @@
     inline-size: 100%;
     block-size: 100%;
     overflow: visible;
+    transform-origin: center;
   }
 
   .m3-shape__path {
@@ -98,7 +106,8 @@
     pointer-events: none;
   }
 
-  .m3-shape__content ~ .m3-shape__svg {
+  .m3-shape__content ~ .m3-shape__svg,
+  .m3-shape:has(> .m3-shape__content) > .m3-shape__svg {
     position: absolute;
     inset: 0;
     z-index: 0;
@@ -115,6 +124,12 @@
 
     .m3-shape--spin .m3-shape__svg {
       animation: m3-shape-slow-spin 18s linear infinite;
+    }
+
+    .m3-shape--spin:hover .m3-shape__svg,
+    .m3-shape--spin:focus-within .m3-shape__svg,
+    .m3-shape--paused .m3-shape__svg {
+      animation-play-state: paused;
     }
   }
 
@@ -137,6 +152,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--md-sys-spacing-2);
+    min-block-size: 112px;
     padding: var(--md-sys-spacing-3);
     border-radius: var(--md-sys-shape-corner-medium);
     background-color: var(--md-sys-color-surface-container-low);

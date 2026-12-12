@@ -8,6 +8,7 @@ import { prefersReducedMotion } from './m3x.js';
 
 const CRITICAL_EPSILON = 1e-6;
 const MAX_ANIMATION_SECONDS = 10;
+const MAX_FRAME_DT_SECONDS = 0.05;
 
 /**
  * Official Material 3 Expressive & Standard spring physics specifications (unit mass m = 1).
@@ -33,55 +34,10 @@ function validateSpringParams(stiffness, damping) {
   }
 }
 
-/**
- * Solves y'' + 2*zeta*w0*y' + w0^2*y = 0 for y(0) = y0, y'(0) = v0 at time t >= 0.
- * Returns { offset: y(t), velocity: y'(t), omega0 }.
- */
-function solveOscillator(tSeconds, stiffness, damping, y0, v0) {
-  validateSpringParams(stiffness, damping);
-
-  const omega0 = Math.sqrt(stiffness);
-  if (!Number.isFinite(tSeconds) || tSeconds <= 0) {
-    return { offset: y0, velocity: v0, omega0 };
-  }
-
-  const t = tSeconds;
-
-  if (Math.abs(damping - 1) <= CRITICAL_EPSILON) {
-    // Critically damped: zeta === 1
-    const env = Math.exp(-omega0 * t);
-    const B = v0 + omega0 * y0;
-    const offset = (y0 + B * t) * env;
-    const velocity = (v0 - omega0 * B * t) * env;
-    return { offset, velocity, omega0 };
-  }
-
-  if (damping < 1) {
-    // Underdamped: 0 <= zeta < 1
-    const a = damping * omega0;
-    const omegaD = omega0 * Math.sqrt(1 - damping * damping);
-    const env = Math.exp(-a * t);
-    const A = y0;
-    const B = (v0 + a * y0) / omegaD;
-    const angle = omegaD * t;
-    const cosA = Math.cos(angle);
-    const sinA = Math.sin(angle);
-    const offset = env * (A * cosA + B * sinA);
-    const velocity = env * (v0 * cosA - (a * B + omegaD * A) * sinA);
-    return { offset, velocity, omega0 };
-  }
-
-  // Overdamped: zeta > 1
-  const gamma = omega0 * Math.sqrt(damping * damping - 1);
-  const r1 = -damping * omega0 + gamma;
-  const r2 = -damping * omega0 - gamma;
-  const c1 = (v0 - r2 * y0) / (2 * gamma);
-  const c2 = (r1 * y0 - v0) / (2 * gamma);
-  const e1 = Math.exp(r1 * t);
-  const e2 = Math.exp(r2 * t);
-  const offset = c1 * e1 + c2 * e2;
-  const velocity = c1 * r1 * e1 + c2 * r2 * e2;
-  return { offset, velocity, omega0 };
+function nowMs() {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
 }
 
 /**
@@ -99,18 +55,43 @@ export function solveSpringDisplacement(tSeconds, config = {}) {
     initialVelocity = 0,
   } = config;
 
+  validateSpringParams(stiffness, damping);
+
   if (!Number.isFinite(tSeconds) || tSeconds <= 0) {
-    validateSpringParams(stiffness, damping);
     return 0;
   }
 
+  const omega0 = Math.sqrt(stiffness);
   const v0 = Number.isFinite(initialVelocity) ? initialVelocity : 0;
-  const { offset } = solveOscillator(tSeconds, stiffness, damping, -1, v0);
-  return 1 + offset;
+  const y0 = -1;
+
+  if (Math.abs(damping - 1) <= CRITICAL_EPSILON) {
+    const env = Math.exp(-omega0 * tSeconds);
+    const B = v0 + omega0 * y0;
+    return 1 + (y0 + B * tSeconds) * env;
+  }
+
+  if (damping < 1) {
+    const a = damping * omega0;
+    const omegaD = omega0 * Math.sqrt(1 - damping * damping);
+    const env = Math.exp(-a * tSeconds);
+    const B = (v0 + a * y0) / omegaD;
+    const angle = omegaD * tSeconds;
+    return 1 + env * (y0 * Math.cos(angle) + B * Math.sin(angle));
+  }
+
+  const gamma = omega0 * Math.sqrt(damping * damping - 1);
+  const r1 = -damping * omega0 + gamma;
+  const r2 = -damping * omega0 - gamma;
+  const c1 = (v0 - r2 * y0) / (2 * gamma);
+  const c2 = (r1 * y0 - v0) / (2 * gamma);
+  return 1 + c1 * Math.exp(r1 * tSeconds) + c2 * Math.exp(r2 * tSeconds);
 }
 
 /**
- * Animates a scalar value using exact closed-form spring physics on `requestAnimationFrame`.
+ * Animates a scalar value using precomputed closed-form spring physics on `requestAnimationFrame`.
+ * Frame-rate independent with clamped `dt` (50ms cap) so backgrounded tabs never cause
+ * spring explosions or skipped motion, and zero heap allocations per frame.
  * Respects `prefers-reduced-motion: reduce` by settling immediately at `to`.
  *
  * @param {{
@@ -132,68 +113,125 @@ export function animateSpring(options = {}) {
     to = 1,
     velocity = 0,
     preset = 'expressiveDefaultSpatial',
-    precision = 0.001,
     onUpdate,
     onComplete,
   } = options;
+
+  if (!Number.isFinite(from) || !Number.isFinite(to)) {
+    throw new RangeError(`[m3x/spring] from and to must be finite numbers, got from=${from}, to=${to}.`);
+  }
 
   const fallbackPreset = M3_SPRINGS[preset] ?? M3_SPRINGS.expressiveDefaultSpatial;
   const stiffness = options.stiffness ?? fallbackPreset.stiffness;
   const damping = options.damping ?? fallbackPreset.damping;
   validateSpringParams(stiffness, damping);
 
-  const safePrecision = Number.isFinite(precision) && precision > 0 ? precision : 0.001;
-  const initialVelocity = Number.isFinite(velocity) ? velocity : 0;
   const span = to - from;
+  const defaultPrecision = Math.max(0.001, Math.abs(span) * 0.001);
+  const safePrecision =
+    options.precision !== undefined && Number.isFinite(options.precision) && options.precision > 0
+      ? options.precision
+      : defaultPrecision;
+  const v0 = Number.isFinite(velocity) ? velocity : 0;
 
-  if (prefersReducedMotion() || (span === 0 && initialVelocity === 0) || typeof requestAnimationFrame !== 'function') {
+  if (prefersReducedMotion() || (span === 0 && v0 === 0) || typeof requestAnimationFrame !== 'function') {
     onUpdate?.(to);
     onComplete?.();
     return { cancel() {} };
   }
 
+  // Precompute analytical oscillator constants once outside the rAF loop (zero per-frame allocations).
   const y0 = from - to;
-  let cancelled = false;
-  let rafId = 0;
+  const omega0 = Math.sqrt(stiffness);
+  const invOmega0 = 1 / omega0;
 
-  const startMs = typeof performance !== 'undefined' && typeof performance.now === 'function'
-    ? performance.now()
-    : Date.now();
+  let regime = 0; // 0 = critical, -1 = underdamped, 1 = overdamped
+  let a = 0;
+  let omegaD = 0;
+  let cB = 0;
+  let velSinCoeff = 0;
+  let r1 = 0;
+  let r2 = 0;
+  let c1 = 0;
+  let c2 = 0;
+
+  if (Math.abs(damping - 1) <= CRITICAL_EPSILON) {
+    regime = 0;
+    cB = v0 + omega0 * y0;
+  } else if (damping < 1) {
+    regime = -1;
+    a = damping * omega0;
+    omegaD = omega0 * Math.sqrt(1 - damping * damping);
+    cB = (v0 + a * y0) / omegaD;
+    velSinCoeff = a * cB + omegaD * y0;
+  } else {
+    regime = 1;
+    const gamma = omega0 * Math.sqrt(damping * damping - 1);
+    r1 = -damping * omega0 + gamma;
+    r2 = -damping * omega0 - gamma;
+    const invTwoGamma = 0.5 / gamma;
+    c1 = (v0 - r2 * y0) * invTwoGamma;
+    c2 = (r1 * y0 - v0) * invTwoGamma;
+  }
+
+  let finished = false;
+  let userCancelled = false;
+  let rafId = 0;
+  let elapsed = 0;
+  let lastMs = nowMs();
 
   function tick(now) {
-    if (cancelled) return;
+    if (finished) return;
+    rafId = 0;
 
-    const currentMs = typeof now === 'number'
-      ? now
-      : typeof performance !== 'undefined' && typeof performance.now === 'function'
-        ? performance.now()
-        : Date.now();
-    const tSeconds = Math.max(0, (currentMs - startMs) / 1000);
+    const currentMs = typeof now === 'number' && Number.isFinite(now) ? now : nowMs();
+    const rawDt = (currentMs - lastMs) * 0.001;
+    lastMs = currentMs;
 
-    const { offset, velocity: currentVel, omega0 } = solveOscillator(
-      tSeconds,
-      stiffness,
-      damping,
-      y0,
-      initialVelocity,
-    );
+    if (rawDt > 0) {
+      elapsed += rawDt < MAX_FRAME_DT_SECONDS ? rawDt : MAX_FRAME_DT_SECONDS;
+    }
 
-    const value = to + offset;
+    let offset = y0;
+    let currentVel = v0;
+
+    if (elapsed > 0) {
+      if (regime === 0) {
+        const env = Math.exp(-omega0 * elapsed);
+        offset = (y0 + cB * elapsed) * env;
+        currentVel = (v0 - omega0 * cB * elapsed) * env;
+      } else if (regime === -1) {
+        const env = Math.exp(-a * elapsed);
+        const angle = omegaD * elapsed;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        offset = env * (y0 * cosA + cB * sinA);
+        currentVel = env * (v0 * cosA - velSinCoeff * sinA);
+      } else {
+        const e1 = Math.exp(r1 * elapsed);
+        const e2 = Math.exp(r2 * elapsed);
+        offset = c1 * e1 + c2 * e2;
+        currentVel = c1 * r1 * e1 + c2 * r2 * e2;
+      }
+    }
+
     const isSettled =
-      tSeconds >= MAX_ANIMATION_SECONDS ||
-      (tSeconds > 0 &&
+      elapsed >= MAX_ANIMATION_SECONDS ||
+      (elapsed > 0 &&
         Math.abs(offset) <= safePrecision &&
-        Math.abs(currentVel / omega0) <= safePrecision);
+        Math.abs(currentVel * invOmega0) <= safePrecision);
 
     if (isSettled) {
-      cancelled = true;
+      finished = true;
       onUpdate?.(to);
-      onComplete?.();
+      if (!userCancelled) {
+        onComplete?.();
+      }
       return;
     }
 
-    onUpdate?.(value);
-    if (!cancelled) {
+    onUpdate?.(to + offset);
+    if (!finished) {
       rafId = requestAnimationFrame(tick);
     }
   }
@@ -202,11 +240,13 @@ export function animateSpring(options = {}) {
 
   return {
     cancel() {
-      if (cancelled) return;
-      cancelled = true;
+      if (finished) return;
+      finished = true;
+      userCancelled = true;
       if (typeof cancelAnimationFrame === 'function' && rafId) {
         cancelAnimationFrame(rafId);
       }
+      rafId = 0;
     },
   };
 }

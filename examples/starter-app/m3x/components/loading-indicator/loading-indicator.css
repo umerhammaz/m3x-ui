@@ -9,6 +9,7 @@
     --m3-loading-container-color: transparent;
     --m3-loading-padding: 0px;
 
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -30,7 +31,7 @@
   .m3-loading--contained {
     --m3-loading-container-color: var(--md-sys-color-primary-container);
     --m3-loading-color: var(--md-sys-color-on-primary-container);
-    --m3-loading-padding: 4px;
+    --m3-loading-padding: calc(var(--m3-loading-size) * 0.1);
   }
 
   .m3-loading--sm {
@@ -47,15 +48,16 @@
     block-size: 100%;
     overflow: visible;
     transform-origin: center center;
+    shape-rendering: geometricPrecision;
   }
 
   .m3-loading__shape {
     fill: currentColor;
   }
 
-  /* Pure CSS gentle spin fallback before/without JS hydration */
+  /* Pure CSS gentle spin fallback ONLY before/without JS hydration */
   @media (prefers-reduced-motion: no-preference) {
-    .m3-loading:not([data-m3-loading-active="true"]):not(.m3-loading--paused) .m3-loading__svg {
+    .m3-loading:not([data-m3-loading-managed="true"]):not([data-m3-loading-active="true"]):not(.m3-loading--paused) .m3-loading__svg {
       animation: m3-loading-fallback-spin 2.4s linear infinite;
     }
   }

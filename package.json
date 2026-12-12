@@ -4,12 +4,45 @@
   "description": "shadcn/ui-style copy-and-paste Material 3 Expressive component library and registry for vanilla HTML5, CSS3, and ES6+ JavaScript.",
   "type": "module",
   "license": "MIT",
+  "main": "./cdn/latest/m3x.esm.min.js",
+  "module": "./cdn/latest/m3x.esm.min.js",
+  "style": "./cdn/latest/m3x.min.css",
+  "unpkg": "./cdn/latest/m3x.min.js",
+  "jsdelivr": "./cdn/latest/m3x.min.js",
+  "exports": {
+    ".": {
+      "import": "./cdn/latest/m3x.esm.min.js",
+      "default": "./cdn/latest/m3x.esm.min.js"
+    },
+    "./css": "./cdn/latest/m3x.min.css",
+    "./m3x.css": "./cdn/latest/m3x.css",
+    "./m3x.min.css": "./cdn/latest/m3x.min.css",
+    "./m3x.js": "./cdn/latest/m3x.js",
+    "./m3x.min.js": "./cdn/latest/m3x.min.js",
+    "./m3x.esm.js": "./cdn/latest/m3x.esm.js",
+    "./m3x.esm.min.js": "./cdn/latest/m3x.esm.min.js",
+    "./tokens": "./cdn/latest/tokens/tokens.min.css",
+    "./tokens/*": "./cdn/latest/tokens/*",
+    "./core/*": "./cdn/latest/core/*",
+    "./components/*": "./cdn/latest/components/*",
+    "./manifest.json": "./cdn/manifest.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "cdn/",
+    "cli/",
+    "registry/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
   "bin": {
     "m3x": "./cli/m3x.mjs"
   },
   "scripts": {
     "springs": "bun scripts/generate-springs.mjs",
     "build": "bun scripts/build-registry.mjs",
+    "build:cdn": "node scripts/build-cdn.mjs",
     "build:pages": "node scripts/build-pages.mjs",
     "build:all": "bun scripts/build-registry.mjs && bun scripts/build-pages.mjs",
     "serve": "bun scripts/serve.mjs",

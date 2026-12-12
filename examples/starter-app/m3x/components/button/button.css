@@ -12,9 +12,10 @@
     --_btn-gap: var(--md-sys-spacing-2, 8px);
     --_btn-icon-size: 20px;
 
-    --_btn-radius-round: var(--md-sys-shape-corner-full, 9999px);
+    --_btn-radius-round: calc(var(--_btn-height) / 2);
     --_btn-radius-square: var(--md-sys-shape-corner-medium, 12px);
     --_btn-radius-pressed: var(--md-sys-shape-corner-small, 8px);
+    --_btn-press-scale: 0.97;
     --_btn-radius: var(--_btn-radius-round);
 
     --_btn-bg: var(--md-sys-color-primary);
@@ -146,6 +147,7 @@
     --_btn-icon-size: 32px;
     --_btn-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
     --_btn-radius-pressed: var(--md-sys-shape-corner-large, 16px);
+    --_btn-press-scale: 0.985;
     --_btn-font: var(--md-sys-typescale-headline-small-font);
     --_btn-size: var(--md-sys-typescale-headline-small-size, 24px);
     --_btn-line-height: var(--md-sys-typescale-headline-small-line-height, 32px);
@@ -160,6 +162,7 @@
     --_btn-icon-size: 40px;
     --_btn-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
     --_btn-radius-pressed: var(--md-sys-shape-corner-large, 16px);
+    --_btn-press-scale: 0.985;
     --_btn-font: var(--md-sys-typescale-headline-large-font);
     --_btn-size: var(--md-sys-typescale-headline-large-size, 32px);
     --_btn-line-height: var(--md-sys-typescale-headline-large-line-height, 40px);
@@ -297,6 +300,15 @@
   .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"])[data-pressed-feedback="true"] {
     border-radius: var(--_btn-radius-pressed);
     box-shadow: var(--_btn-shadow-active);
+    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"]):active,
+    .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"])[data-pressed-feedback="true"] {
+      transform: scale(var(--_btn-press-scale));
+    }
   }
 
   .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"]):active::after,

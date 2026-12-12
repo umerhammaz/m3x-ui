@@ -1,0 +1,99 @@
+# M3X UI
+
+> Zero-dependency Material 3 Expressive UI library for vanilla HTML5, CSS3 (`@layer`), and ES6+ JS (43 components, 9 categories, v1.0.0). Drop-in CDN or copy-paste CLI.
+
+## Quick CDN & CLI
+
+```html
+<link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css">
+<script src="https://m3x.umer.ai/cdn/v1/m3x.min.js"></script>
+<!-- Auto-inits on DOMContentLoaded (pass data-m3-auto-init="false" to disable) -->
+```
+
+- **ESM:** `https://m3x.umer.ai/cdn/v1/m3x.esm.min.js` | **Modular:** `https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css` + `components/<name>.min.{css,js}`
+- **CLI:** `bun cli/m3x.mjs add <name> --registry https://m3x.umer.ai/registry`
+- **`window.M3X`:** `init(root?)`, `destroy(root?)`, `getInstance(el, name)`, `setTheme({ theme, scheme, seed, motion })`, `toast(opts)`, `openDialog(sel)`, `closeDialog(sel)`, `openSheet(sel)`, `closeSheet(sel)`, `applySeedColor('#hex')`
+- **Root Attrs:** `data-m3-theme`, `data-m3-scheme="baseline|berry|forest|ocean|custom"`, `data-m3-motion="expressive|standard"`, `data-m3-seed-color`
+
+## Where to Use What
+
+| Category | Decision Rule |
+| :--- | :--- |
+| **Overlays** | Blocking decision/form: `dialog`; bottom/side panel: `sheet`; anchored card: `popover`; command list: `menu`; hover hint: `tooltip` |
+| **Feedback** | Auto-dismiss toast: `snackbar`; persistent alert: `banner`; short busy morph: `loading-indicator`; 0–100% bar/ring: `progress-indicator` |
+| **Navigation** | Mobile bottom (3–5): `navigation-bar`; desktop left (3–7): `navigation-rail`; deep/modal side: `navigation-drawer`; in-page: `tabs`; header: `app-bar`; trail: `breadcrumbs` |
+| **Actions** | Labeled CTA: `button`; icon-only: `icon-button`; primary create: `fab` (`fab-menu` 2–6); primary+menu: `split-button`; segmented: `button-group`; floating tools: `floating-toolbar` |
+| **Forms** | Text: `text-field`; search: `search-bar`; 5+ options: `select`; 2–5 visible: `radio`; instant toggle: `switch`; form multi-select: `checkbox`; range: `slider` |
+| **Surfaces** | Grouped unit: `card`; collapsible details: `accordion`; media strip: `carousel`; 1px rule: `divider` |
+| **Data Display** | Sortable/selectable grid: `table`; 1–3 line/segmented rows: `list`; filter/input pills: `chip`; count/dot: `badge`; identity: `avatar` |
+| **Layout** | 4/8/12-col responsive grid & panes: `layout-grid`; 26 organic SVG polygons: `expressive-shapes` |
+| **Utilities** | Theme switcher UI: `theme-controller`; ink wave: `ripple`; 3px focus ring: `focus-ring` |
+
+## Docs & Indexes
+
+- [Complete Single-URL AI Reference](https://m3x.umer.ai/llms-full.txt): Full CDN/CLI, tokens, decision trees, 5 recipes, pitfalls, and all 43 specs.
+- [AI Manifest JSON](https://m3x.umer.ai/ai/manifest.json): Machine-readable classes, `data-m3-*`, exports, events, and tokens.
+- [CDN Manifest](https://m3x.umer.ai/cdn/manifest.json) | [CLI Registry](https://m3x.umer.ai/registry/registry.json)
+
+## Components (43)
+
+### Actions
+- [Button](https://m3x.umer.ai/ai/components/button.md): Labeled primary, secondary, or toggle actions and form submit.
+- [Button Group](https://m3x.umer.ai/ai/components/button-group.md): Grouped actions or `--connected` segmented single/multi selection.
+- [Floating Action Button (FAB)](https://m3x.umer.ai/ai/components/fab.md): Single highest-emphasis floating primary creation CTA (max 1/screen). (CSS-only)
+- [FAB Menu](https://m3x.umer.ai/ai/components/fab-menu.md): Expandable FAB revealing 2–6 staggered creation sub-actions.
+- [Floating Toolbar](https://m3x.umer.ai/ai/components/floating-toolbar.md): Floating contextual pill bar of 3–6 frequent editor or page tools.
+- [Icon Button](https://m3x.umer.ai/ai/components/icon-button.md): Compact icon-only actions or icon toggles (always set `aria-label`).
+- [Split Button](https://m3x.umer.ai/ai/components/split-button.md): One dominant primary action paired with a secondary options menu.
+
+### Forms and Inputs
+- [Checkbox](https://m3x.umer.ai/ai/components/checkbox.md): Multi-select form options, consent, or select-all groups.
+- [Radio](https://m3x.umer.ai/ai/components/radio.md): Mutually exclusive single choice from 2–5 visible options.
+- [Search Bar](https://m3x.umer.ai/ai/components/search-bar.md): Pill search entry with optional expandable suggestion view.
+- [Select](https://m3x.umer.ai/ai/components/select.md): Accessible form dropdown combobox for 1 choice from 5+ options.
+- [Slider](https://m3x.umer.ai/ai/components/slider.md): Continuous, stepped (`data-discrete`), or min–max `--range` numeric input.
+- [Switch](https://m3x.umer.ai/ai/components/switch.md): Immediate on/off binary preference toggle (no submit step).
+- [Text Field](https://m3x.umer.ai/ai/components/text-field.md): Single-line or `--textarea` text, email, password, and numeric inputs.
+
+### Navigation
+- [App Bar](https://m3x.umer.ai/ai/components/app-bar.md): Top page header with title, nav trigger, actions, and scroll state.
+- [Breadcrumbs](https://m3x.umer.ai/ai/components/breadcrumbs.md): Hierarchical location trail with top-layer popover overflow menu.
+- [Navigation Bar](https://m3x.umer.ai/ai/components/navigation-bar.md): Compact/mobile bottom bar for 3–5 top-level destinations.
+- [Navigation Drawer](https://m3x.umer.ai/ai/components/navigation-drawer.md): Permanent or `--modal` slide-out side nav for 5+ grouped routes.
+- [Navigation Rail](https://m3x.umer.ai/ai/components/navigation-rail.md): Tablet/desktop left rail (3–7 routes) with expandable labels.
+- [Tabs](https://m3x.umer.ai/ai/components/tabs.md): Switch between 2–5 peer views within the same screen.
+
+### Surfaces and Containers
+- [Accordion](https://m3x.umer.ai/ai/components/accordion.md): Collapsible FAQ or detail panels built on native `<details>`.
+- [Card](https://m3x.umer.ai/ai/components/card.md): Elevated, filled, or outlined surface grouping related content. (CSS-only)
+- [Carousel](https://m3x.umer.ai/ai/components/carousel.md): Horizontal scroll-snap visual media gallery with markers.
+- [Divider](https://m3x.umer.ai/ai/components/divider.md): Subtle 1px horizontal, inset, or `--vertical` section separator. (CSS-only)
+
+### Feedback and Notifications
+- [Banner](https://m3x.umer.ai/ai/components/banner.md): Persistent inline top-of-page alert with 1–2 resolution actions.
+- [Loading Indicator](https://m3x.umer.ai/ai/components/loading-indicator.md): Morphing polygon indeterminate busy indicator for short waits (<5s).
+- [Progress Indicator](https://m3x.umer.ai/ai/components/progress-indicator.md): Determinate 0–100% or `--wavy` linear/circular progress bar.
+- [Snackbar](https://m3x.umer.ai/ai/components/snackbar.md): Queued non-blocking auto-dismiss toast with optional Undo action.
+
+### Overlays
+- [Dialog](https://m3x.umer.ai/ai/components/dialog.md): Blocking modal (`<dialog>`) for confirmations or short forms.
+- [Menu](https://m3x.umer.ai/ai/components/menu.md): Anchored command list with groups, shortcuts, checks, and submenus.
+- [Popover](https://m3x.umer.ai/ai/components/popover.md): Non-blocking anchored floating card (`popover="auto"`) for mini-UI.
+- [Sheet](https://m3x.umer.ai/ai/components/sheet.md): Draggable bottom sheet or `--side` panel for secondary workflows.
+- [Tooltip](https://m3x.umer.ai/ai/components/tooltip.md): Plain hover/focus label or `--rich` explanatory hint.
+
+### Data Display
+- [Avatar](https://m3x.umer.ai/ai/components/avatar.md): User/entity photos or initials with expressive shapes and presence. (CSS-only)
+- [Badge](https://m3x.umer.ai/ai/components/badge.md): Status dot (`--small`) or unread counter (`--large`) on icons. (CSS-only)
+- [Chip](https://m3x.umer.ai/ai/components/chip.md): Interactive filter, removable input, assist, or suggestion pills.
+- [List](https://m3x.umer.ai/ai/components/list.md): Scannable 1–3 line rows and `--segmented` selectable list cards.
+- [Table](https://m3x.umer.ai/ai/components/table.md): Sortable, selectable multi-column data table with sticky headers.
+
+### Layout and Structure
+- [Expressive Shapes](https://m3x.umer.ai/ai/components/expressive-shapes.md): 26 organic SVG polygons with hover morphing and image masking.
+- [Layout Grid](https://m3x.umer.ai/ai/components/layout-grid.md): Responsive 4/8/12-col Window Size Class grid and multi-pane layouts. (CSS-only)
+
+### Utilities
+- [Focus Ring](https://m3x.umer.ai/ai/components/focus-ring.md): Explicit 3px high-visibility keyboard focus ring (`.m3-focus-ring`). (CSS-only)
+- [Ripple](https://m3x.umer.ai/ai/components/ripple.md): Tactile pointer-originated ink wave (`data-m3-ripple`).
+- [Theme Controller](https://m3x.umer.ai/ai/components/theme-controller.md): Drop-in Light/Dark, scheme, motion, and seed color switcher UI.

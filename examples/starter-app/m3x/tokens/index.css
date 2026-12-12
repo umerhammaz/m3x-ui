@@ -16,15 +16,19 @@
   /* O(1) tag-indexed box-sizing & focus rules (avoids universal [class*=" m3-"] scans) */
   :where(
     div, section, article, aside, nav, header, footer, main, dialog, details, summary,
-    button, a, input, select, textarea, label, fieldset, ul, ol, li, table, thead, tbody, tr, th, td, span, p
+    form, figure, figcaption, h1, h2, h3, h4, h5, h6, dl, dt, dd, blockquote, pre, code,
+    button, a, input, select, textarea, label, fieldset, legend, output, progress, meter,
+    menu, search, ul, ol, li, table, thead, tbody, tfoot, tr, th, td, span, p
   ),
   :where(
     div, section, article, aside, nav, header, footer, main, dialog, details, summary,
-    button, a, input, select, textarea, label, ul, ol, li, span
+    form, figure, figcaption, button, a, input, select, textarea, label, fieldset,
+    menu, ul, ol, li, span, p
   )::before,
   :where(
     div, section, article, aside, nav, header, footer, main, dialog, details, summary,
-    button, a, input, select, textarea, label, ul, ol, li, span
+    form, figure, figcaption, button, a, input, select, textarea, label, fieldset,
+    menu, ul, ol, li, span, p
   )::after {
     box-sizing: border-box;
   }
@@ -38,14 +42,14 @@
     letter-spacing: var(--md-sys-typescale-body-large-tracking);
   }
 
-  :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
-    outline-offset: var(--md-sys-focus-ring-offset);
+  :where(button, a, input, select, textarea, summary, [tabindex], [contenteditable]):focus-visible {
+    outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
+    outline-offset: var(--md-sys-focus-ring-offset, 2px);
   }
 
   @media (forced-colors: active) {
-    :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
-      outline: var(--md-sys-focus-ring-width) solid Highlight;
+    :where(button, a, input, select, textarea, summary, [tabindex], [contenteditable]):focus-visible {
+      outline: var(--md-sys-focus-ring-width, 3px) solid Highlight;
     }
   }
 }

@@ -2,6 +2,7 @@ import {
   createScope,
   deleteInstance,
   getInstance,
+  prefersReducedMotion,
   registerComponent,
   setInstance,
   uid,
@@ -273,15 +274,40 @@ export function createExpressiveShapes(element, options = {}) {
 
   const doc = element.ownerDocument || document;
   const scope = createScope();
-  let currentShape = options.shape || element.dataset.m3Shape || 'circle';
+  let baseShape = options.shape || element.dataset.m3Shape || 'circle';
+  let currentShape = baseShape;
   let renderedSvg = null;
   let clipSvg = null;
   let clippedImg = null;
+  let swapAnim = null;
 
-  function renderShape(shapeName) {
+  function playSwapPulse(targetNode) {
+    if (!targetNode || prefersReducedMotion() || typeof targetNode.animate !== 'function') return;
+    try {
+      swapAnim?.cancel?.();
+      swapAnim = targetNode.animate(
+        [
+          { transform: 'scale(0.92)' },
+          { transform: 'scale(1.03)' },
+          { transform: 'scale(1)' },
+        ],
+        {
+          duration: 240,
+          easing: 'cubic-bezier(0.2, 0, 0, 1)',
+        },
+      );
+    } catch {
+      // Ignore WAAPI environments without SVG transform animation support.
+    }
+  }
+
+  function renderShape(shapeName, { animateSwap = false } = {}) {
     const def = M3_SHAPES[shapeName] || M3_SHAPES.circle;
+    const changed = def.name !== currentShape;
     currentShape = def.name;
-    element.dataset.m3Shape = def.name;
+    if (element.dataset.m3Shape !== def.name) {
+      element.dataset.m3Shape = def.name;
+    }
 
     const childImg = element.querySelector(':scope > img');
     if (childImg) {
@@ -316,19 +342,20 @@ export function createExpressiveShapes(element, options = {}) {
       } else {
         const pathNode = clipSvg.querySelector('path');
         if (pathNode) pathNode.setAttribute('d', def.path);
+        if (animateSwap && changed) playSwapPulse(clippedImg);
       }
       return;
     }
 
-    if (renderedSvg && !element.dataset.m3Src) {
-      const pathNode = renderedSvg.querySelector('.m3-shape__path');
+    if (renderedSvg) {
+      const pathNode = element.dataset.m3Src
+        ? renderedSvg.querySelector('clipPath path')
+        : renderedSvg.querySelector('.m3-shape__path');
       if (pathNode) {
         pathNode.setAttribute('d', def.path);
+        if (animateSwap && changed) playSwapPulse(renderedSvg);
         return;
       }
-    }
-
-    if (renderedSvg) {
       renderedSvg.remove();
       renderedSvg = null;
     }
@@ -342,15 +369,33 @@ export function createExpressiveShapes(element, options = {}) {
   }
 
   renderShape(currentShape);
+  baseShape = currentShape;
 
   const hoverShape = element.dataset.m3ShapeHover;
   if (hoverShape && M3_SHAPES[hoverShape]) {
-    const restShape = currentShape;
-    scope.on(element, 'pointerenter', () => renderShape(hoverShape));
-    scope.on(element, 'pointerleave', () => renderShape(restShape));
+    let toggled = false;
+    const enterHover = () => renderShape(hoverShape, { animateSwap: true });
+    const leaveHover = () => renderShape(toggled ? hoverShape : baseShape, { animateSwap: true });
+    scope.on(element, 'pointerenter', enterHover);
+    scope.on(element, 'pointerleave', leaveHover);
+    scope.on(element, 'focusin', enterHover);
+    scope.on(element, 'focusout', leaveHover);
+    if (element.tagName === 'BUTTON') {
+      scope.on(element, 'click', () => {
+        toggled = !toggled;
+        element.setAttribute('aria-pressed', String(toggled));
+        renderShape(toggled ? hoverShape : baseShape, { animateSwap: true });
+      });
+    }
   }
 
   scope.add(() => {
+    try {
+      swapAnim?.cancel?.();
+    } catch {
+      // Ignore canceled WAAPI animation.
+    }
+    swapAnim = null;
     renderedSvg?.remove();
     clipSvg?.remove();
     if (clippedImg) clippedImg.style.removeProperty('clip-path');
@@ -362,7 +407,10 @@ export function createExpressiveShapes(element, options = {}) {
   const instance = {
     element,
     getShape: () => currentShape,
-    setShape: (nextShape) => renderShape(nextShape),
+    setShape: (nextShape) => {
+      renderShape(nextShape);
+      baseShape = currentShape;
+    },
     destroy() {
       scope.cleanup();
       deleteInstance(element, COMPONENT_NAME);

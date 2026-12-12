@@ -5,6 +5,8 @@
 
 @layer m3.components {
   :where([data-m3-ripple], .m3-ripple-surface) {
+    --m3-ripple-color: currentColor;
+    --m3-ripple-opacity: var(--md-sys-state-pressed-opacity, 0.10);
     position: relative;
   }
 
@@ -21,9 +23,8 @@
     border-radius: var(--md-sys-shape-corner-full);
     pointer-events: none;
     background-color: var(--m3-ripple-color, currentColor);
-    opacity: var(--m3-ripple-opacity, var(--md-sys-state-pressed-opacity, 0.12));
+    opacity: var(--m3-ripple-opacity);
     transform: translate(-50%, -50%) scale(0);
-    will-change: transform, opacity;
   }
 
   .m3-ripple-demo-grid {
@@ -49,6 +50,7 @@
     font-family: var(--md-sys-typescale-label-large-font);
     font-size: var(--md-sys-typescale-label-large-size);
     font-weight: var(--md-sys-typescale-label-large-weight);
+    line-height: var(--md-sys-typescale-label-large-line-height);
     letter-spacing: var(--md-sys-typescale-label-large-tracking);
     cursor: pointer;
     user-select: none;
@@ -58,6 +60,12 @@
     border-color: transparent;
     background-color: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
+  }
+
+  .m3-ripple-demo-tile:disabled,
+  .m3-ripple-demo-tile[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: var(--md-sys-state-disabled-content-opacity, 0.38);
   }
 
   @media (prefers-reduced-motion: reduce) {

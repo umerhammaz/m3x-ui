@@ -5,12 +5,84 @@
  * Light/Dark theme + Full/Tablet/Mobile viewport inspection.
  */
 
-import { el, initAllComponents, showSnackbar } from './m3x-bundle.js';
+import { el, getInstance, initAllComponents, showSnackbar } from './m3x-bundle.js';
 
 const FORBIDDEN_TAGS = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META']);
 const BLOCKED_ATTRS = new Set(['srcdoc']);
 const UNSAFE_URI_RE = /^(?:javascript:|vbscript:|data:text\/html\b)/i;
 const URI_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'poster', 'data', 'srcset']);
+
+/**
+ * Deterministic teardown pairs for every stateful/overlay M3X component.
+ * Keeps route transitions and preview resets 100% leak-free without MutationObservers.
+ */
+const TEARDOWN_PAIRS = [
+  ['.m3-loading', 'loading-indicator'],
+  ['.m3-progress', 'progress-indicator'],
+  ['.m3-tabs', 'tabs'],
+  ['.m3-carousel', 'carousel'],
+  ['.m3-slider', 'slider'],
+  ['[data-m3-theme-controller]', 'theme-controller'],
+  ['.m3-menu', 'menu'],
+  ['[data-m3-menu-trigger], [aria-haspopup="menu"]', 'menu-trigger'],
+  ['.m3-popover', 'popover'],
+  ['[data-m3-popover-target], [popovertarget]', 'popover-trigger'],
+  ['.m3-select, [data-m3-select]', 'select'],
+  ['.m3-split-button', 'split-button'],
+  ['.m3-fab-menu', 'fab-menu'],
+  ['.m3-floating-toolbar', 'floating-toolbar'],
+  ['.m3-sheet', 'sheet'],
+  ['[data-m3-sheet-open]', 'sheet-open-trigger'],
+  ['[data-m3-sheet-close]', 'sheet-close-trigger'],
+  ['.m3-dialog', 'dialog'],
+  ['.m3-tooltip', 'tooltip'],
+  ['[data-m3-tooltip], [data-m3-tooltip-target]', 'tooltip-trigger'],
+  ['.m3-search-bar, [data-m3-search-bar]', 'search-bar'],
+  ['.m3-app-bar', 'app-bar'],
+  ['.m3-breadcrumbs', 'breadcrumbs'],
+  ['.m3-navigation-drawer', 'navigation-drawer'],
+  ['.m3-navigation-rail', 'navigation-rail'],
+  ['.m3-navigation-bar', 'navigation-bar'],
+];
+
+/**
+ * Cleanly destroys all initialized M3X component instances (and body-portaled shorthand tooltips)
+ * inside `root` before tearing down or resetting a view.
+ * @param {ParentNode | null} root
+ */
+export function destroyPreviewInstances(root) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+
+  // Clean up shorthand [data-m3-tooltip] elements appended directly to document.body
+  for (const trigger of root.querySelectorAll('[data-m3-tooltip]')) {
+    const tipId = trigger.getAttribute('aria-describedby');
+    if (tipId) {
+      const tipEl = document.getElementById(tipId);
+      if (tipEl && tipEl.classList.contains('m3-tooltip') && tipEl.parentNode === document.body) {
+        const tipInst = getInstance(tipEl, 'tooltip');
+        try {
+          tipInst?.destroy?.();
+        } catch {
+          // ignore
+        }
+        tipEl.remove();
+      }
+    }
+  }
+
+  for (const [selector, compName] of TEARDOWN_PAIRS) {
+    for (const elNode of root.querySelectorAll(selector)) {
+      const inst = getInstance(elNode, compName);
+      if (inst && typeof inst.destroy === 'function') {
+        try {
+          inst.destroy();
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+}
 
 function isUnsafeUri(raw) {
   const normalized = String(raw || '').replace(/[\u0000-\u0020]+/g, '');
@@ -153,6 +225,7 @@ export function createPreviewWorkbench(component) {
 
   resetBtn.addEventListener('click', () => {
     for (const entry of stageEntries) {
+      destroyPreviewInstances(entry.stage);
       mountTrustedDemoHtml(entry.stage, entry.demo.html);
     }
     showSnackbar({ message: `Reset ${component.title} interactive demos` });
@@ -169,6 +242,8 @@ export function createPreviewWorkbench(component) {
     const stage = el('div', {
       class: 'docs-preview-stage',
       'data-viewport': previewViewport,
+      'data-component': component.name || '',
+      'data-demo-id': demo.id || '',
     });
     // Defer component init so caller initializes the entire page in a single pass
     mountTrustedDemoHtml(stage, demo.html, { init: false });

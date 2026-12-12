@@ -1,0 +1,1627 @@
+#!/usr/bin/env node
+/**
+ * M3X UI External Library CDN Builder
+ *
+ * Generates a complete, zero-dependency external CDN distribution designed to
+ * be served from https://m3x.umer.ai/cdn/ (and mirrored via npm / jsDelivr / unpkg).
+ *
+ * Runs natively on BOTH Bun 1.x (using Bun.build for optimal AST minification
+ * & tree-shaking) AND plain Node.js 18+ (using a built-in zero-dependency
+ * scope-isolating ES module bundler & lexer minifier).
+ *
+ * Outputs under `<outDir>/` (default `cdn/`):
+ *   - v<version>/ (immutable versioned snapshot)
+ *   - v<major>/   (major channel mirror, zero redirect hops)
+ *   - latest/     (latest channel mirror, zero redirect hops)
+ *   - manifest.json (SHA-384 SRI hashes, raw/gzip byte sizes, ready-to-paste snippets)
+ */
+
+import { createHash } from 'node:crypto';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, posix, resolve, sep } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gzipSync } from 'node:zlib';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const DEFAULT_ROOT_DIR = resolve(__dirname, '..');
+const DEFAULT_CDN_BASE_URL = 'https://m3x.umer.ai/cdn';
+
+const TOKEN_INLINE_ORDER = Object.freeze([
+  'colors.css',
+  'typography.css',
+  'shapes.css',
+  'motion.css',
+  'elevation.css',
+  'state-layers.css',
+  'spacing.css',
+]);
+
+const CORE_FILES_ORDER = Object.freeze(['m3x.js', 'spring.js', 'theme.js']);
+
+const LAYER_ORDER_HEADER = '@layer m3.tokens, m3.base, m3.components, m3.utilities;';
+
+const REGEX_PRECEDING_KEYWORDS = new Set([
+  'return',
+  'case',
+  'throw',
+  'in',
+  'of',
+  'instanceof',
+  'typeof',
+  'void',
+  'delete',
+  'new',
+  'yield',
+  'await',
+  'else',
+  'do',
+  'export',
+  'default',
+]);
+
+const REGEX_PRECEDING_PUNCT = new Set([
+  '(',
+  '[',
+  '{',
+  '}',
+  ';',
+  ',',
+  ':',
+  '?',
+  '=',
+  '!',
+  '&',
+  '|',
+  '^',
+  '+',
+  '-',
+  '*',
+  '/',
+  '%',
+  '<',
+  '>',
+  '~',
+  '=>',
+]);
+
+function assertSafeInside(baseDir, targetPath) {
+  const resolvedBase = resolve(baseDir);
+  const resolvedTarget = resolve(targetPath);
+  const prefix = resolvedBase.endsWith(sep) ? resolvedBase : resolvedBase + sep;
+  if (resolvedTarget !== resolvedBase && !resolvedTarget.startsWith(prefix)) {
+    throw new Error(`[m3x build-cdn] Security boundary violation: "${resolvedTarget}" escapes "${resolvedBase}".`);
+  }
+}
+
+function writeTextSafe(baseDir, targetPath, text) {
+  assertSafeInside(baseDir, targetPath);
+  mkdirSync(dirname(targetPath), { recursive: true });
+  writeFileSync(targetPath, text, 'utf8');
+}
+
+function toImportPath(absPath) {
+  return resolve(absPath).split(sep).join('/');
+}
+
+function isWordChar(ch) {
+  return ch !== undefined && /[A-Za-z0-9_$]/.test(ch);
+}
+
+function isWhitespace(ch) {
+  return ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n' || ch === '\f';
+}
+
+function sha384Sri(bufferOrText) {
+  const buf = typeof bufferOrText === 'string' ? Buffer.from(bufferOrText, 'utf8') : bufferOrText;
+  return `sha384-${createHash('sha384').update(buf).digest('base64')}`;
+}
+
+function measureAsset(content, relPath, version, major, baseUrl) {
+  const buf = Buffer.from(content, 'utf8');
+  const gzipBuf = gzipSync(buf, { level: 9 });
+  const normalizedRel = relPath.split(sep).join('/');
+  return {
+    path: `v${version}/${normalizedRel}`,
+    url: `${baseUrl}/v${version}/${normalizedRel}`,
+    majorUrl: `${baseUrl}/${major}/${normalizedRel}`,
+    latestUrl: `${baseUrl}/latest/${normalizedRel}`,
+    integrity: sha384Sri(buf),
+    bytes: buf.length,
+    gzipBytes: gzipBuf.length,
+  };
+}
+
+// ============================================================================
+// Safe Token-Aware CSS Minifier & Invariant Validator (Node 18+ & Bun 1.x)
+// ============================================================================
+
+/**
+ * Grammar-safe finite-state CSS minifier.
+ * Preserves quoted strings verbatim, spaces inside calc()/min()/max()/clamp(),
+ * linear(...) spring stop pairs, `@supports not (...)`, descendant pseudo-selectors
+ * (`.host :focus-visible`), and empty custom property declarations (`--x: ;`).
+ *
+ * @param {string} cssText
+ * @param {{ label?: string }} [opts]
+ * @returns {string}
+ */
+export function minifyCss(cssText, opts = {}) {
+  const label = opts.label || 'css';
+  const len = cssText.length;
+
+  // Pass 1: Strip comments (preserving /*! ... */) and collapse whitespace outside strings.
+  let pass1 = '';
+  let i = 0;
+  let quote = null;
+  let pendingSpace = false;
+
+  while (i < len) {
+    const ch = cssText[i];
+
+    if (quote) {
+      pass1 += ch;
+      if (ch === '\\' && i + 1 < len) {
+        pass1 += cssText[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      if (pendingSpace && pass1.length > 0) {
+        pass1 += ' ';
+        pendingSpace = false;
+      }
+      quote = ch;
+      pass1 += ch;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '/' && cssText[i + 1] === '*') {
+      const keepBanner = cssText[i + 2] === '!';
+      const endIdx = cssText.indexOf('*/', i + 2);
+      if (endIdx === -1) {
+        throw new Error(`[m3x build-cdn] Unterminated CSS comment in ${label}.`);
+      }
+      if (keepBanner) {
+        if (pendingSpace && pass1.length > 0) {
+          pass1 += ' ';
+          pendingSpace = false;
+        }
+        pass1 += cssText.slice(i, endIdx + 2);
+      } else {
+        // Prevent merging adjacent tokens across a stripped comment (e.g., `10px/*c*/20px`)
+        const prevCh = pass1[pass1.length - 1];
+        const nextCh = cssText[endIdx + 2];
+        if (
+          prevCh &&
+          nextCh &&
+          !isWhitespace(prevCh) &&
+          !isWhitespace(nextCh) &&
+          !/[{};,:()>]/.test(prevCh) &&
+          !/[{};,:()>]/.test(nextCh)
+        ) {
+          pendingSpace = true;
+        }
+      }
+      i = endIdx + 2;
+      continue;
+    }
+
+    if (isWhitespace(ch)) {
+      pendingSpace = true;
+      i += 1;
+      continue;
+    }
+
+    if (pendingSpace && pass1.length > 0) {
+      pass1 += ' ';
+      pendingSpace = false;
+    }
+    pass1 += ch;
+    i += 1;
+  }
+
+  // Pass 2: Trim redundant structural spaces while preserving all CSS semantics.
+  const out = [];
+  quote = null;
+  const pLen = pass1.length;
+
+  for (let idx = 0; idx < pLen; idx++) {
+    const ch = pass1[idx];
+
+    if (quote) {
+      out.push(ch);
+      if (ch === '\\' && idx + 1 < pLen) {
+        out.push(pass1[idx + 1]);
+        idx += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out.push(ch);
+      continue;
+    }
+
+    if (ch === ' ') {
+      const prev = out[out.length - 1];
+      const next = pass1[idx + 1];
+
+      if (!prev || !next) continue;
+
+      // Never drop space before `:` (preserves `.a :focus-visible`, `.a :where(...)`)
+      // Never drop space before `(` (preserves `@supports not (`, `@media screen and (`)
+      // Never drop space around `+` or `-` (preserves `calc(a - b)`, `calc(a + b)`)
+      if (
+        next === '{' ||
+        next === '}' ||
+        next === ';' ||
+        next === ',' ||
+        next === ')' ||
+        next === '>' ||
+        next === '~'
+      ) {
+        continue;
+      }
+
+      if (
+        prev === '{' ||
+        prev === '}' ||
+        prev === ';' ||
+        prev === ',' ||
+        prev === '(' ||
+        prev === '>' ||
+        prev === '~'
+      ) {
+        continue;
+      }
+
+      // Trim space after `:` unless value is empty (`--var: ;` or `--var: }`)
+      if (prev === ':' && next !== ';' && next !== '}') {
+        continue;
+      }
+
+      out.push(' ');
+      continue;
+    }
+
+    if (ch === '}') {
+      // Remove redundant trailing semicolon before `}` (unless preceded by `: `, i.e., empty custom prop)
+      if (out[out.length - 1] === ';') {
+        const beforeSemi = out[out.length - 2];
+        const beforeThat = out[out.length - 3];
+        if (!(beforeSemi === ' ' && beforeThat === ':')) {
+          out.pop();
+        }
+      }
+      out.push('}');
+      continue;
+    }
+
+    out.push(ch);
+  }
+
+  const minified = out.join('').trim();
+  validateCssInvariants(minified, label);
+  return minified;
+}
+
+export function validateCssInvariants(cssText, label = 'css') {
+  let braces = 0;
+  let parens = 0;
+  let quote = null;
+
+  for (let i = 0; i < cssText.length; i++) {
+    const ch = cssText[i];
+    if (quote) {
+      if (ch === '\\') {
+        i += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === '/' && cssText[i + 1] === '*') {
+      const end = cssText.indexOf('*/', i + 2);
+      if (end === -1) throw new Error(`[m3x build-cdn] Unterminated comment in ${label}.`);
+      i = end + 1;
+      continue;
+    }
+    if (ch === '{') braces += 1;
+    else if (ch === '}') {
+      braces -= 1;
+      if (braces < 0) throw new Error(`[m3x build-cdn] Unbalanced "}" in ${label}.`);
+    } else if (ch === '(') parens += 1;
+    else if (ch === ')') {
+      parens -= 1;
+      if (parens < 0) throw new Error(`[m3x build-cdn] Unbalanced ")" in ${label}.`);
+    }
+  }
+
+  if (quote !== null) {
+    throw new Error(`[m3x build-cdn] Unterminated string literal in ${label}.`);
+  }
+  if (braces !== 0) {
+    throw new Error(`[m3x build-cdn] Unbalanced CSS braces (delta=${braces}) in ${label}.`);
+  }
+  if (parens !== 0) {
+    throw new Error(`[m3x build-cdn] Unbalanced CSS parentheses (delta=${parens}) in ${label}.`);
+  }
+}
+
+// ============================================================================
+// Safe Lexer-Based JS Minifier for Node.js 18+ Fallback (ASI-Safe)
+// ============================================================================
+
+/**
+ * ASI-safe, regex/template-literal-aware zero-dependency JavaScript minifier.
+ * Strips comments, indentation, blank lines, and safe horizontal spacing while
+ * preserving newlines between statements so ASI never misfires.
+ *
+ * @param {string} source
+ * @returns {string}
+ */
+export function minifyJsSafe(source) {
+  const len = source.length;
+  const out = [];
+  let i = 0;
+  let lastSigType = 'punct'; // 'word' | 'number' | 'value' | 'punct'
+  let lastSigText = '';
+  let pendingSpace = false;
+  let pendingNewline = false;
+  const templateBraceStack = [];
+
+  function emitToken(text, type, sigText = text) {
+    if (pendingNewline && out.length > 0) {
+      out.push('\n');
+      pendingNewline = false;
+      pendingSpace = false;
+    } else if (pendingSpace && out.length > 0) {
+      const prevChunk = out[out.length - 1];
+      const prevCh = prevChunk[prevChunk.length - 1];
+      const nextCh = text[0];
+      const needSpace =
+        (isWordChar(prevCh) && isWordChar(nextCh)) ||
+        (prevCh === '+' && nextCh === '+') ||
+        (prevCh === '-' && nextCh === '-') ||
+        (prevCh === '/' && (nextCh === '/' || nextCh === '*')) ||
+        (prevCh === '<' && nextCh === '!') ||
+        (prevCh === '-' && nextCh === '>') ||
+        (lastSigType === 'number' && nextCh === '.') ||
+        (type === 'regex' && lastSigType === 'word');
+      if (needSpace) {
+        out.push(' ');
+      }
+      pendingSpace = false;
+    }
+    out.push(text);
+    lastSigType = type;
+    lastSigText = sigText;
+  }
+
+  function canStartRegex() {
+    if (out.length === 0) return true;
+    if (lastSigType === 'word') {
+      return REGEX_PRECEDING_KEYWORDS.has(lastSigText);
+    }
+    if (lastSigType === 'punct') {
+      return REGEX_PRECEDING_PUNCT.has(lastSigText);
+    }
+    return false;
+  }
+
+  function readTemplateTail(startIndex) {
+    let chunk = source[startIndex]; // '`' or '}'
+    let pos = startIndex + 1;
+    while (pos < len) {
+      const c = source[pos];
+      chunk += c;
+      if (c === '\\' && pos + 1 < len) {
+        chunk += source[pos + 1];
+        pos += 2;
+        continue;
+      }
+      if (c === '`') {
+        return { text: chunk, nextIndex: pos + 1, entersExpr: false };
+      }
+      if (c === '$' && source[pos + 1] === '{') {
+        chunk += '{';
+        return { text: chunk, nextIndex: pos + 2, entersExpr: true };
+      }
+      pos += 1;
+    }
+    return { text: chunk, nextIndex: pos, entersExpr: false };
+  }
+
+  while (i < len) {
+    const ch = source[i];
+
+    // Whitespace
+    if (ch === ' ' || ch === '\t' || ch === '\f' || ch === '\v') {
+      pendingSpace = true;
+      i += 1;
+      continue;
+    }
+    if (ch === '\r' || ch === '\n') {
+      pendingNewline = true;
+      if (ch === '\r' && source[i + 1] === '\n') i += 2;
+      else i += 1;
+      continue;
+    }
+
+    // Single-line comment
+    if (ch === '/' && source[i + 1] === '/') {
+      i += 2;
+      while (i < len && source[i] !== '\n' && source[i] !== '\r') i += 1;
+      continue;
+    }
+
+    // Multi-line comment
+    if (ch === '/' && source[i + 1] === '*') {
+      const keepBanner = source[i + 2] === '!' && out.length === 0;
+      const end = source.indexOf('*/', i + 2);
+      if (end === -1) break;
+      const commentBody = source.slice(i, end + 2);
+      if (keepBanner) {
+        out.push(commentBody);
+        pendingNewline = true;
+      } else if (commentBody.includes('\n') || commentBody.includes('\r')) {
+        pendingNewline = true;
+      } else {
+        pendingSpace = true;
+      }
+      i = end + 2;
+      continue;
+    }
+
+    // Quoted strings
+    if (ch === '"' || ch === "'") {
+      let pos = i + 1;
+      while (pos < len) {
+        const c = source[pos];
+        if (c === '\\') {
+          pos += 2;
+          continue;
+        }
+        if (c === ch) {
+          pos += 1;
+          break;
+        }
+        pos += 1;
+      }
+      emitToken(source.slice(i, pos), 'value', 'string');
+      i = pos;
+      continue;
+    }
+
+    // Template literal start
+    if (ch === '`') {
+      const res = readTemplateTail(i);
+      emitToken(res.text, res.entersExpr ? 'punct' : 'value', res.entersExpr ? '{' : 'template');
+      if (res.entersExpr) {
+        templateBraceStack.push(0);
+      }
+      i = res.nextIndex;
+      continue;
+    }
+
+    // Template expression brace tracking
+    if (templateBraceStack.length > 0) {
+      if (ch === '{') {
+        templateBraceStack[templateBraceStack.length - 1] += 1;
+        emitToken('{', 'punct', '{');
+        i += 1;
+        continue;
+      }
+      if (ch === '}') {
+        const depth = templateBraceStack[templateBraceStack.length - 1];
+        if (depth === 0) {
+          templateBraceStack.pop();
+          const res = readTemplateTail(i);
+          // Continuation of template literal must attach directly without injected newline/space
+          pendingSpace = false;
+          pendingNewline = false;
+          emitToken(res.text, res.entersExpr ? 'punct' : 'value', res.entersExpr ? '{' : 'template');
+          if (res.entersExpr) {
+            templateBraceStack.push(0);
+          }
+          i = res.nextIndex;
+          continue;
+        }
+        templateBraceStack[templateBraceStack.length - 1] = depth - 1;
+        emitToken('}', 'punct', '}');
+        i += 1;
+        continue;
+      }
+    }
+
+    // Regex literal vs division operator
+    if (ch === '/' && canStartRegex()) {
+      let pos = i + 1;
+      let inCharClass = false;
+      while (pos < len) {
+        const c = source[pos];
+        if (c === '\\') {
+          pos += 2;
+          continue;
+        }
+        if (c === '[') {
+          inCharClass = true;
+        } else if (c === ']') {
+          inCharClass = false;
+        } else if (c === '/' && !inCharClass) {
+          pos += 1;
+          break;
+        }
+        pos += 1;
+      }
+      while (pos < len && /[a-z]/i.test(source[pos])) pos += 1;
+      emitToken(source.slice(i, pos), 'regex', 'regex');
+      i = pos;
+      continue;
+    }
+
+    // Identifiers / keywords
+    if (/[A-Za-z_$]/.test(ch)) {
+      let pos = i + 1;
+      while (pos < len && isWordChar(source[pos])) pos += 1;
+      const word = source.slice(i, pos);
+      emitToken(word, 'word', word);
+      i = pos;
+      continue;
+    }
+
+    // Numbers
+    if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(source[i + 1] || ''))) {
+      let pos = i + 1;
+      while (pos < len && /[0-9a-fA-FxXoObBn._]/.test(source[pos])) pos += 1;
+      if ((source[pos] === 'e' || source[pos] === 'E') && /[0-9+-]/.test(source[pos + 1] || '')) {
+        pos += 1;
+        if (source[pos] === '+' || source[pos] === '-') pos += 1;
+        while (pos < len && /[0-9_]/.test(source[pos])) pos += 1;
+      }
+      emitToken(source.slice(i, pos), 'number', 'number');
+      i = pos;
+      continue;
+    }
+
+    // Multi-character operators that affect regex disambiguation or spacing
+    const two = source.slice(i, i + 2);
+    if (two === '=>') {
+      emitToken('=>', 'punct', '=>');
+      i += 2;
+      continue;
+    }
+    if (two === '++' || two === '--') {
+      emitToken(two, 'value', two);
+      i += 2;
+      continue;
+    }
+
+    const punctType = ch === ')' || ch === ']' ? 'value' : 'punct';
+    emitToken(ch, punctType, ch);
+    i += 1;
+  }
+
+  return out.join('').trim();
+}
+
+// ============================================================================
+// Source Inspection & Metadata Extraction
+// ============================================================================
+
+function parseExportedSymbols(jsText) {
+  const names = [];
+  const seen = new Set();
+  const declRe = /^export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)/gm;
+  for (const m of jsText.matchAll(declRe)) {
+    if (!seen.has(m[1])) {
+      seen.add(m[1]);
+      names.push(m[1]);
+    }
+  }
+  const namedRe = /^export\s*\{([^}]+)\}\s*;?/gm;
+  for (const m of jsText.matchAll(namedRe)) {
+    for (const part of m[1].split(',')) {
+      const cleaned = part.trim();
+      if (!cleaned) continue;
+      const asParts = cleaned.split(/\s+as\s+/);
+      const exported = (asParts[1] || asParts[0]).trim();
+      if (exported && !seen.has(exported)) {
+        seen.add(exported);
+        names.push(exported);
+      }
+    }
+  }
+  return names;
+}
+
+function parseCoreImports(jsText) {
+  const imports = [];
+  const importRe = /^import\s*\{([\s\S]*?)\}\s*from\s*['"](\.\.\/\.\.\/core\/|\.\/)([a-zA-Z0-9._-]+)['"]\s*;?/gm;
+  for (const m of jsText.matchAll(importRe)) {
+    const file = m[3];
+    const bindings = m[1]
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((spec) => {
+        const parts = spec.split(/\s+as\s+/);
+        return {
+          imported: parts[0].trim(),
+          local: (parts[1] || parts[0]).trim(),
+        };
+      });
+    imports.push({ file, bindings });
+  }
+  return imports;
+}
+
+function extractInstanceKeys(components) {
+  const keys = new Set();
+  for (const comp of components) {
+    if (!comp.jsContent) continue;
+    for (const m of comp.jsContent.matchAll(
+      /\bconst\s+(?:COMPONENT_NAME|[A-Z0-9_]*KEY|TRIGGER_SCOPE_NAME)\s*=\s*['"]([^'"]+)['"]/g,
+    )) {
+      keys.add(m[1]);
+    }
+    for (const m of comp.jsContent.matchAll(/\bsetInstance\(\s*[^,]+,\s*['"]([^'"]+)['"]/g)) {
+      keys.add(m[1]);
+    }
+  }
+  return Array.from(keys).sort();
+}
+
+function collectSources(rootDir) {
+  const pkgPath = resolve(rootDir, 'package.json');
+  const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+  const version = String(pkg.version || '1.0.0').trim();
+  const majorMatch = /^(\d+)/.exec(version);
+  const major = `v${majorMatch ? majorMatch[1] : '1'}`;
+
+  const tokensDir = resolve(rootDir, 'src', 'tokens');
+  const coreDir = resolve(rootDir, 'src', 'core');
+  const componentsDir = resolve(rootDir, 'src', 'components');
+
+  const tokenFiles = {};
+  for (const file of [...TOKEN_INLINE_ORDER, 'index.css']) {
+    const abs = resolve(tokensDir, file);
+    if (!existsSync(abs)) {
+      throw new Error(`[m3x build-cdn] Missing required token CSS: src/tokens/${file}`);
+    }
+    tokenFiles[file] = readFileSync(abs, 'utf8');
+  }
+
+  const coreModules = {};
+  for (const file of CORE_FILES_ORDER) {
+    const abs = resolve(coreDir, file);
+    if (!existsSync(abs)) {
+      throw new Error(`[m3x build-cdn] Missing required core JS: src/core/${file}`);
+    }
+    const content = readFileSync(abs, 'utf8');
+    coreModules[file] = {
+      file,
+      absPath: abs,
+      content,
+      exports: parseExportedSymbols(content),
+      imports: parseCoreImports(content),
+    };
+  }
+
+  const compDirs = readdirSync(componentsDir)
+    .filter((entry) => statSync(resolve(componentsDir, entry)).isDirectory())
+    .sort();
+
+  const components = compDirs.map((name) => {
+    const compDir = resolve(componentsDir, name);
+    const meta = JSON.parse(readFileSync(resolve(compDir, 'meta.json'), 'utf8'));
+    const cssPath = resolve(compDir, meta.files.css);
+    const cssContent = readFileSync(cssPath, 'utf8');
+    let jsPath = null;
+    let jsContent = null;
+    let jsExports = [];
+    let coreImports = [];
+
+    if (meta.files.js) {
+      jsPath = resolve(compDir, meta.files.js);
+      jsContent = readFileSync(jsPath, 'utf8');
+      jsExports = parseExportedSymbols(jsContent);
+      coreImports = parseCoreImports(jsContent);
+    }
+
+    return {
+      name,
+      title: meta.title,
+      category: meta.category,
+      interactive: Boolean(jsPath),
+      cssPath,
+      cssContent,
+      jsPath,
+      jsContent,
+      jsExports,
+      coreImports,
+    };
+  });
+
+  return {
+    pkg,
+    version,
+    major,
+    tokenFiles,
+    coreModules,
+    components,
+    instanceKeys: extractInstanceKeys(components),
+  };
+}
+
+// ============================================================================
+// CSS Assembly
+// ============================================================================
+
+function buildTokensStandaloneCss(tokenFiles, version) {
+  const chunks = [
+    `/*! M3X UI Design Tokens v${version} | MIT License | https://m3x.umer.ai */`,
+    LAYER_ORDER_HEADER,
+    '',
+  ];
+
+  for (const fileName of TOKEN_INLINE_ORDER) {
+    chunks.push(`/* --- src/tokens/${fileName} --- */`);
+    chunks.push(tokenFiles[fileName].trimEnd());
+    chunks.push('');
+  }
+
+  const indexBody = tokenFiles['index.css']
+    .split(/\r?\n/)
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('@import ')) return false;
+      if (/^@layer\s+m3\.tokens\s*,\s*m3\.base\s*,\s*m3\.components\s*,\s*m3\.utilities\s*;$/i.test(trimmed)) {
+        return false;
+      }
+      return true;
+    })
+    .join('\n')
+    .trim();
+
+  if (indexBody) {
+    chunks.push('/* --- Base Layer: src/tokens/index.css --- */');
+    chunks.push(indexBody);
+    chunks.push('');
+  }
+
+  return `${chunks.join('\n')}\n`;
+}
+
+function buildAllInOneCss(tokenFiles, components, version) {
+  const chunks = [
+    `/*! M3X UI v${version} Complete Stylesheet (Tokens + Base + ${components.length} Components) | MIT License | https://m3x.umer.ai */`,
+    LAYER_ORDER_HEADER,
+    '',
+  ];
+
+  for (const fileName of TOKEN_INLINE_ORDER) {
+    chunks.push(`/* --- Tokens: src/tokens/${fileName} --- */`);
+    chunks.push(tokenFiles[fileName].trimEnd());
+    chunks.push('');
+  }
+
+  const indexBody = tokenFiles['index.css']
+    .split(/\r?\n/)
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('@import ')) return false;
+      if (/^@layer\s+m3\.tokens\s*,\s*m3\.base\s*,\s*m3\.components\s*,\s*m3\.utilities\s*;$/i.test(trimmed)) {
+        return false;
+      }
+      return true;
+    })
+    .join('\n')
+    .trim();
+
+  if (indexBody) {
+    chunks.push('/* --- Base Layer: src/tokens/index.css --- */');
+    chunks.push(indexBody);
+    chunks.push('');
+  }
+
+  for (const comp of components) {
+    chunks.push(`/* === Component: ${comp.name} (${comp.category}) === */`);
+    chunks.push(comp.cssContent.trimEnd());
+    chunks.push('');
+  }
+
+  return `${chunks.join('\n')}\n`;
+}
+
+function adaptTokenIndexCssForCdn(indexCss) {
+  return indexCss.replace(/@import\s+(['"])\.\/([a-z0-9-]+)\.css\1\s*;/gi, "@import './$2.min.css';");
+}
+
+// ============================================================================
+// High-Level M3X Runtime Facade Code (Shared by Bun & Node Bundlers)
+// ============================================================================
+
+function buildM3xRuntimeFacadeSource({ version, instanceKeys, componentExportNames, coreExportLists }) {
+  const keysJson = JSON.stringify(instanceKeys);
+  return `
+const VERSION = ${JSON.stringify(version)};
+const STATIC_INSTANCE_KEYS = Object.freeze(${keysJson});
+
+function resolveElement(selectorOrEl) {
+  if (!selectorOrEl) return null;
+  if (typeof selectorOrEl === 'string') {
+    if (typeof document === 'undefined') return null;
+    try {
+      return document.querySelector(selectorOrEl);
+    } catch {
+      return null;
+    }
+  }
+  return selectorOrEl.nodeType === 1 ? selectorOrEl : null;
+}
+
+function syncColorSchemeMeta(mode, targetEl) {
+  if (typeof document === 'undefined' || targetEl !== document.documentElement) return;
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (!meta) return;
+  meta.setAttribute('content', mode === 'light' || mode === 'dark' ? mode : 'light dark');
+}
+
+function init(root = typeof document !== 'undefined' ? document : null) {
+  return initAll(root);
+}
+
+function destroy(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11)) {
+    return { destroyed: 0 };
+  }
+  const allKeys = new Set([...STATIC_INSTANCE_KEYS, ...getRegisteredComponents()]);
+  const targets = [root];
+  if (typeof root.querySelectorAll === 'function') {
+    for (const node of root.querySelectorAll('*')) {
+      targets.push(node);
+    }
+  }
+  let destroyed = 0;
+  for (const node of targets) {
+    for (const key of allKeys) {
+      const inst = getInstance(node, key);
+      if (!inst) continue;
+      try {
+        if (typeof inst.destroy === 'function') {
+          inst.destroy();
+        } else if (typeof inst.cleanup === 'function') {
+          inst.cleanup();
+        }
+      } catch (err) {
+        console.error('[m3x] Failed to destroy "' + key + '":', err);
+      }
+      deleteInstance(node, key);
+      destroyed += 1;
+    }
+  }
+  return { destroyed };
+}
+
+/**
+ * Dual-mode theme setter supporting BOTH:
+ *   - M3X.setTheme({ theme, scheme, seed, motion, target })
+ *   - M3X.setTheme('light' | 'dark' | 'system', target?)
+ */
+function setTheme(optionsOrMode, targetArg) {
+  const defaultTarget = typeof document !== 'undefined' ? document.documentElement : null;
+
+  if (typeof optionsOrMode === 'string') {
+    const targetEl = targetArg || defaultTarget;
+    const resolved = _coreSetTheme(optionsOrMode, targetEl);
+    if (resolved) syncColorSchemeMeta(optionsOrMode, targetEl);
+    return resolved;
+  }
+
+  if (!optionsOrMode || typeof optionsOrMode !== 'object') {
+    return null;
+  }
+
+  const opts = optionsOrMode;
+  const targetEl = opts.target || targetArg || defaultTarget;
+  if (!targetEl) return null;
+
+  const modeInput = opts.theme ?? opts.mode;
+  let resolvedTheme = targetEl.getAttribute('data-m3-theme') || 'light';
+  let activeMode = targetEl.getAttribute('data-m3-theme-mode') || resolvedTheme;
+
+  if (modeInput !== undefined) {
+    const applied = _coreSetTheme(modeInput, targetEl);
+    if (applied) {
+      resolvedTheme = applied;
+      activeMode = modeInput;
+      syncColorSchemeMeta(modeInput, targetEl);
+    }
+  }
+
+  const hasSeedProp = Object.prototype.hasOwnProperty.call(opts, 'seed') ||
+    Object.prototype.hasOwnProperty.call(opts, 'seedColor');
+  const seedInput = opts.seed !== undefined ? opts.seed : opts.seedColor;
+
+  if (hasSeedProp && (seedInput === null || seedInput === '')) {
+    clearSeedColor(targetEl);
+    if (opts.scheme && opts.scheme !== 'custom') {
+      setScheme(opts.scheme, targetEl);
+    }
+  } else if (typeof seedInput === 'string' && seedInput.trim() !== '') {
+    applySeedColor(seedInput.trim(), targetEl);
+  } else if (opts.scheme !== undefined) {
+    if (opts.scheme !== 'custom' && targetEl.hasAttribute('data-m3-seed-color')) {
+      clearSeedColor(targetEl);
+    }
+    setScheme(opts.scheme, targetEl);
+  }
+
+  if (opts.motion !== undefined) {
+    setMotion(opts.motion, targetEl);
+  }
+
+  return {
+    theme: targetEl.getAttribute('data-m3-theme') || resolvedTheme,
+    mode: targetEl.getAttribute('data-m3-theme-mode') || activeMode,
+    scheme: targetEl.getAttribute('data-m3-scheme') || 'baseline',
+    seed: targetEl.getAttribute('data-m3-seed-color') || null,
+    motion: targetEl.getAttribute('data-m3-motion') || 'expressive',
+  };
+}
+
+function toast(options) {
+  return showSnackbar(options);
+}
+
+function openDialog(selectorOrEl, invoker = null) {
+  const elNode = resolveElement(selectorOrEl);
+  if (!elNode) return null;
+  const inst = getInstance(elNode, 'dialog') || createDialog(elNode);
+  inst.open(invoker);
+  return inst;
+}
+
+function closeDialog(selectorOrEl, returnValue = '') {
+  const elNode = resolveElement(selectorOrEl);
+  if (!elNode) return null;
+  const inst = getInstance(elNode, 'dialog') || createDialog(elNode);
+  inst.close(returnValue);
+  return inst;
+}
+
+function openSheet(selectorOrEl, invoker = null) {
+  const elNode = resolveElement(selectorOrEl);
+  if (!elNode) return null;
+  const inst = getInstance(elNode, 'sheet') || createSheet(elNode);
+  inst.open(invoker);
+  return inst;
+}
+
+function closeSheet(selectorOrEl) {
+  const elNode = resolveElement(selectorOrEl);
+  if (!elNode) return null;
+  const inst = getInstance(elNode, 'sheet') || createSheet(elNode);
+  inst.close();
+  return inst;
+}
+
+const applyThemeFromSeed = applySeedColor;
+
+const M3X = Object.freeze({
+  version: VERSION,
+  init,
+  initAll,
+  destroy,
+  setTheme,
+  toast,
+  openDialog,
+  closeDialog,
+  openSheet,
+  closeSheet,
+  applyThemeFromSeed,
+  ${coreExportLists.m3x.filter((n) => n !== 'initAll').join(',\n  ')},
+  ${coreExportLists.spring.join(',\n  ')},
+  ${coreExportLists.theme.filter((n) => n !== 'setTheme').join(',\n  ')},
+  ${componentExportNames.join(',\n  ')},
+});
+`;
+}
+
+const AUTO_INIT_IIFE_TAIL = `
+(function bootstrapM3xGlobal() {
+  if (typeof globalThis !== 'undefined') {
+    globalThis.M3X = M3X;
+  }
+  if (typeof window !== 'undefined') {
+    window.M3X = M3X;
+  }
+  if (typeof document === 'undefined') return;
+  const currentScript = document.currentScript;
+  const autoInitAttr = currentScript && typeof currentScript.getAttribute === 'function'
+    ? currentScript.getAttribute('data-m3-auto-init')
+    : null;
+  if (autoInitAttr === 'false') return;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      M3X.init(document);
+    }, { once: true });
+  } else {
+    M3X.init(document);
+  }
+})();
+`;
+
+// ============================================================================
+// Engine 1: Bun.build (Native AST Bundler & Minifier)
+// ============================================================================
+
+async function buildJsWithBun(sources) {
+  const { version, coreModules, components, instanceKeys } = sources;
+  const interactiveComponents = components.filter((c) => c.interactive);
+  const tmpDir = mkdtempSync(join(tmpdir(), 'm3x-cdn-bun-'));
+
+  try {
+    const coreExportLists = {
+      m3x: coreModules['m3x.js'].exports,
+      spring: coreModules['spring.js'].exports,
+      theme: coreModules['theme.js'].exports,
+    };
+
+    const componentExportNames = [];
+    const entryImports = [];
+
+    // Core imports
+    entryImports.push(`import { ${coreExportLists.m3x.join(', ')} } from ${JSON.stringify(toImportPath(coreModules['m3x.js'].absPath))};`);
+    entryImports.push(`import { ${coreExportLists.spring.join(', ')} } from ${JSON.stringify(toImportPath(coreModules['spring.js'].absPath))};`);
+    const themeBindings = coreExportLists.theme.map((sym) => (sym === 'setTheme' ? 'setTheme as _coreSetTheme' : sym));
+    entryImports.push(`import { ${themeBindings.join(', ')} } from ${JSON.stringify(toImportPath(coreModules['theme.js'].absPath))};`);
+
+    // Component imports
+    for (const comp of interactiveComponents) {
+      entryImports.push(`import { ${comp.jsExports.join(', ')} } from ${JSON.stringify(toImportPath(comp.jsPath))};`);
+      componentExportNames.push(...comp.jsExports);
+    }
+
+    const facadeCode = buildM3xRuntimeFacadeSource({
+      version,
+      instanceKeys,
+      componentExportNames,
+      coreExportLists,
+    });
+
+    const esmExportSymbols = [
+      'M3X',
+      'VERSION as version',
+      'init',
+      'initAll',
+      'destroy',
+      'setTheme',
+      'toast',
+      'openDialog',
+      'closeDialog',
+      'openSheet',
+      'closeSheet',
+      'applyThemeFromSeed',
+      ...coreExportLists.m3x.filter((n) => n !== 'initAll'),
+      ...coreExportLists.spring,
+      ...coreExportLists.theme.filter((n) => n !== 'setTheme'),
+      ...componentExportNames,
+    ];
+
+    const iifeEntryPath = join(tmpDir, 'entry-iife.mjs');
+    const esmEntryPath = join(tmpDir, 'entry-esm.mjs');
+
+    writeFileSync(iifeEntryPath, `${entryImports.join('\n')}\n${facadeCode}\n${AUTO_INIT_IIFE_TAIL}\n`, 'utf8');
+    writeFileSync(
+      esmEntryPath,
+      `${entryImports.join('\n')}\n${facadeCode}\nexport default M3X;\nexport {\n  ${esmExportSymbols.join(',\n  ')},\n};\n`,
+      'utf8',
+    );
+
+    async function runBunBuild(entrypoint, { format, minify, externalRelative = [], banner = '' }) {
+      const plugins = externalRelative.length
+        ? [
+            {
+              name: 'm3x-external-relative',
+              setup(build) {
+                for (const spec of externalRelative) {
+                  const escaped = spec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                  build.onResolve({ filter: new RegExp(`^${escaped}$`) }, () => ({
+                    path: spec,
+                    external: true,
+                  }));
+                }
+              },
+            },
+          ]
+        : [];
+      const result = await Bun.build({
+        entrypoints: [entrypoint],
+        format,
+        target: 'browser',
+        minify,
+        plugins,
+        banner,
+      });
+      if (!result.success) {
+        const msg = result.logs.map((l) => l.message || String(l)).join('\n');
+        throw new Error(`[m3x build-cdn] Bun.build failed for ${entrypoint}: ${msg}`);
+      }
+      return await result.outputs[0].text();
+    }
+
+    const banner = `/*! M3X UI v${version} | MIT License | https://m3x.umer.ai */`;
+
+    const [iifeFull, iifeMin, esmFull, esmMin] = await Promise.all([
+      runBunBuild(iifeEntryPath, { format: 'iife', minify: false, banner }),
+      runBunBuild(iifeEntryPath, { format: 'iife', minify: true, banner }),
+      runBunBuild(esmEntryPath, { format: 'esm', minify: false, banner }),
+      runBunBuild(esmEntryPath, { format: 'esm', minify: true, banner }),
+    ]);
+
+    // Granular core ESM files (spring.min.js and theme.min.js import './m3x.min.js')
+    const coreOut = {};
+    for (const file of CORE_FILES_ORDER) {
+      const mod = coreModules[file];
+      const adaptedPath = join(tmpDir, `core-${file}`);
+      const adaptedSrc = file === 'm3x.js'
+        ? mod.content
+        : mod.content.replace(/from\s+['"]\.\/m3x\.js['"]/g, "from './m3x.min.js'");
+      writeFileSync(adaptedPath, adaptedSrc, 'utf8');
+      const minCode = await runBunBuild(adaptedPath, {
+        format: 'esm',
+        minify: true,
+        externalRelative: file === 'm3x.js' ? [] : ['./m3x.min.js'],
+        banner: `/*! M3X UI Core (${file}) v${version} | MIT */`,
+      });
+      coreOut[file.replace(/\.js$/, '.min.js')] = minCode;
+    }
+
+    // 35 self-contained standalone component ESM bundles (all core imports inlined!)
+    const componentsOut = {};
+    for (const comp of interactiveComponents) {
+      const compMin = await runBunBuild(comp.jsPath, {
+        format: 'esm',
+        minify: true,
+        banner: `/*! M3X UI Component (${comp.name}) v${version} | MIT */`,
+      });
+      componentsOut[`${comp.name}.min.js`] = compMin;
+    }
+
+    return {
+      engineUsed: 'bun',
+      'm3x.js': iifeFull,
+      'm3x.min.js': iifeMin,
+      'm3x.esm.js': esmFull,
+      'm3x.esm.min.js': esmMin,
+      core: coreOut,
+      components: componentsOut,
+    };
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+// ============================================================================
+// Engine 2: Pure Node.js 18+ Zero-Dependency Scope-Isolating ES Module Bundler
+// ============================================================================
+
+function wrapModuleAsScopedIife(jsText, varName, coreVarMap) {
+  const imports = parseCoreImports(jsText);
+  const exportsList = parseExportedSymbols(jsText);
+
+  // Strip top-level import declarations
+  let body = jsText.replace(
+    /^import\s*\{[\s\S]*?\}\s*from\s*['"](?:\.\.\/\.\.\/core\/|\.\/)[a-zA-Z0-9._-]+['"]\s*;?\r?\n?/gm,
+    '',
+  );
+
+  // Strip `export ` prefix on top-level declarations
+  body = body.replace(/^export\s+(?=(?:async\s+)?(?:function|const|let|var|class)\b)/gm, '');
+
+  // Strip top-level `export { ... };` re-export lists if present
+  body = body.replace(/^export\s*\{[^}]+\}\s*;?\r?\n?/gm, '');
+
+  const importLines = imports.map(({ file, bindings }) => {
+    const depVar = coreVarMap[file];
+    if (!depVar) {
+      throw new Error(`[m3x build-cdn] Unknown core import "${file}" in ${varName}.`);
+    }
+    const destruct = bindings
+      .map(({ imported, local }) => (imported === local ? imported : `${imported}: ${local}`))
+      .join(', ');
+    return `  const { ${destruct} } = ${depVar};`;
+  });
+
+  const returnBlock = `  return { ${exportsList.join(', ')} };`;
+  return `const ${varName} = (() => {\n${importLines.join('\n')}\n${body.trim()}\n${returnBlock}\n})();`;
+}
+
+function buildJsWithNode(sources) {
+  const { version, coreModules, components, instanceKeys } = sources;
+  const interactiveComponents = components.filter((c) => c.interactive);
+
+  const coreVarMap = {
+    'm3x.js': '__m3x_core_m3x',
+    'spring.js': '__m3x_core_spring',
+    'theme.js': '__m3x_core_theme',
+  };
+
+  const coreExportLists = {
+    m3x: coreModules['m3x.js'].exports,
+    spring: coreModules['spring.js'].exports,
+    theme: coreModules['theme.js'].exports,
+  };
+
+  const coreChunks = CORE_FILES_ORDER.map((file) =>
+    wrapModuleAsScopedIife(coreModules[file].content, coreVarMap[file], coreVarMap),
+  );
+
+  const compChunks = [];
+  const compDestructLines = [];
+  const componentExportNames = [];
+
+  for (const comp of interactiveComponents) {
+    const safeVar = `__m3x_comp_${comp.name.replace(/-/g, '_')}`;
+    compChunks.push(wrapModuleAsScopedIife(comp.jsContent, safeVar, coreVarMap));
+    compDestructLines.push(`const { ${comp.jsExports.join(', ')} } = ${safeVar};`);
+    componentExportNames.push(...comp.jsExports);
+  }
+
+  const themeDestruct = coreExportLists.theme
+    .map((sym) => (sym === 'setTheme' ? 'setTheme: _coreSetTheme' : sym))
+    .join(', ');
+
+  const sharedBody = [
+    ...coreChunks,
+    `const { ${coreExportLists.m3x.join(', ')} } = ${coreVarMap['m3x.js']};`,
+    `const { ${coreExportLists.spring.join(', ')} } = ${coreVarMap['spring.js']};`,
+    `const { ${themeDestruct} } = ${coreVarMap['theme.js']};`,
+    ...compChunks,
+    ...compDestructLines,
+    buildM3xRuntimeFacadeSource({
+      version,
+      instanceKeys,
+      componentExportNames,
+      coreExportLists,
+    }),
+  ].join('\n\n');
+
+  const banner = `/*! M3X UI v${version} | MIT License | https://m3x.umer.ai */`;
+
+  const iifeFull = `${banner}\n(() => {\n'use strict';\n${sharedBody}\n${AUTO_INIT_IIFE_TAIL}\n})();\n`;
+  const iifeMin = `${banner}\n${minifyJsSafe(iifeFull.slice(banner.length))}\n`;
+
+  const esmExportSymbols = [
+    'M3X',
+    'VERSION as version',
+    'init',
+    'initAll',
+    'destroy',
+    'setTheme',
+    'toast',
+    'openDialog',
+    'closeDialog',
+    'openSheet',
+    'closeSheet',
+    'applyThemeFromSeed',
+    ...coreExportLists.m3x.filter((n) => n !== 'initAll'),
+    ...coreExportLists.spring,
+    ...coreExportLists.theme.filter((n) => n !== 'setTheme'),
+    ...componentExportNames,
+  ];
+
+  const esmFull = `${banner}\n${sharedBody}\nexport default M3X;\nexport {\n  ${esmExportSymbols.join(',\n  ')},\n};\n`;
+  const esmMin = `${banner}\n${minifyJsSafe(esmFull.slice(banner.length))}\n`;
+
+  // Granular core ESM files
+  const coreOut = {};
+  for (const file of CORE_FILES_ORDER) {
+    const raw = file === 'm3x.js'
+      ? coreModules[file].content
+      : coreModules[file].content.replace(/from\s+['"]\.\/m3x\.js['"]/g, "from './m3x.min.js'");
+    const cBanner = `/*! M3X UI Core (${file}) v${version} | MIT */`;
+    coreOut[file.replace(/\.js$/, '.min.js')] = `${cBanner}\n${minifyJsSafe(raw)}\n`;
+  }
+
+  // Self-contained standalone component ESM bundles (inline only required core modules)
+  const componentsOut = {};
+  for (const comp of interactiveComponents) {
+    const neededCore = new Set();
+    for (const imp of comp.coreImports) {
+      neededCore.add(imp.file);
+      if (imp.file === 'spring.js' || imp.file === 'theme.js') {
+        neededCore.add('m3x.js');
+      }
+    }
+    const orderedNeeded = CORE_FILES_ORDER.filter((f) => neededCore.has(f));
+    const inlinedCore = orderedNeeded.map((f) =>
+      wrapModuleAsScopedIife(coreModules[f].content, coreVarMap[f], coreVarMap),
+    );
+    const compVar = `__m3x_comp_${comp.name.replace(/-/g, '_')}`;
+    const wrappedComp = wrapModuleAsScopedIife(comp.jsContent, compVar, coreVarMap);
+    const exportStmt = `export const { ${comp.jsExports.join(', ')} } = ${compVar};`;
+    const standalone = [...inlinedCore, wrappedComp, exportStmt].join('\n');
+    const compBanner = `/*! M3X UI Component (${comp.name}) v${version} | MIT */`;
+    componentsOut[`${comp.name}.min.js`] = `${compBanner}\n${minifyJsSafe(standalone)}\n`;
+  }
+
+  return {
+    engineUsed: 'node',
+    'm3x.js': iifeFull,
+    'm3x.min.js': iifeMin,
+    'm3x.esm.js': esmFull,
+    'm3x.esm.min.js': esmMin,
+    core: coreOut,
+    components: componentsOut,
+  };
+}
+
+// ============================================================================
+// Main Build Orchestrator
+// ============================================================================
+
+/**
+ * Builds the complete M3X UI external CDN distribution.
+ *
+ * @param {{
+ *   rootDir?: string,
+ *   outDir?: string,
+ *   cdnBaseUrl?: string,
+ *   engine?: 'auto' | 'bun' | 'node',
+ *   generatedAt?: string,
+ * }} [opts]
+ */
+export async function buildCdn(opts = {}) {
+  const rootDir = resolve(opts.rootDir || DEFAULT_ROOT_DIR);
+  const outDir = resolve(opts.outDir || join(rootDir, 'cdn'));
+  const cdnBaseUrl = String(opts.cdnBaseUrl || DEFAULT_CDN_BASE_URL).replace(/\/+$/, '');
+  const requestedEngine = opts.engine || 'auto';
+  const generatedAt = opts.generatedAt || new Date().toISOString();
+
+  const sources = collectSources(rootDir);
+  const { version, major, tokenFiles, components } = sources;
+
+  const useBun =
+    requestedEngine === 'bun' ||
+    (requestedEngine === 'auto' && typeof Bun !== 'undefined' && typeof Bun.build === 'function');
+
+  if (requestedEngine === 'bun' && (typeof Bun === 'undefined' || typeof Bun.build !== 'function')) {
+    throw new Error('[m3x build-cdn] Requested engine "bun" is unavailable in this runtime.');
+  }
+
+  // 1. Build CSS assets (identical across Node 18+ and Bun 1.x)
+  const fullCss = buildAllInOneCss(tokenFiles, components, version);
+  const minCss = `/*! M3X UI v${version} | MIT | https://m3x.umer.ai */\n${minifyCss(fullCss, { label: 'm3x.min.css' })}\n`;
+
+  const tokensAllCss = buildTokensStandaloneCss(tokenFiles, version);
+  const tokensAllMinCss = `/*! M3X UI Tokens v${version} | MIT */\n${minifyCss(tokensAllCss, { label: 'tokens/tokens.min.css' })}\n`;
+
+  const tokenMinAssets = {
+    'tokens.min.css': tokensAllMinCss,
+  };
+  for (const file of TOKEN_INLINE_ORDER) {
+    const outName = file.replace(/\.css$/, '.min.css');
+    tokenMinAssets[outName] = `${minifyCss(tokenFiles[file], { label: `tokens/${outName}` })}\n`;
+  }
+  tokenMinAssets['index.min.css'] = `${minifyCss(adaptTokenIndexCssForCdn(tokenFiles['index.css']), { label: 'tokens/index.min.css' })}\n`;
+
+  const componentCssAssets = {};
+  for (const comp of components) {
+    const outName = `${comp.name}.min.css`;
+    componentCssAssets[outName] = `${minifyCss(comp.cssContent, { label: `components/${outName}` })}\n`;
+  }
+
+  // 2. Build JS assets (Bun.build when on Bun, zero-dep Node bundler on Node 18+)
+  const jsBundles = useBun ? await buildJsWithBun(sources) : buildJsWithNode(sources);
+
+  // 3. Write canonical immutable snapshot under `<outDir>/v<version>/`
+  rmSync(outDir, { recursive: true, force: true });
+  const versionDir = resolve(outDir, `v${version}`);
+  const majorDir = resolve(outDir, major);
+  const latestDir = resolve(outDir, 'latest');
+  mkdirSync(versionDir, { recursive: true });
+
+  const manifestBundles = {};
+  const manifestTokens = {};
+  const manifestCore = {};
+  const manifestComponents = {};
+
+  let assetCount = 0;
+  let totalBytes = 0;
+  let totalGzipBytes = 0;
+
+  function emitAsset(relPath, content) {
+    const target = resolve(versionDir, relPath);
+    writeTextSafe(outDir, target, content);
+    const meta = measureAsset(content, relPath, version, major, cdnBaseUrl);
+    assetCount += 1;
+    totalBytes += meta.bytes;
+    totalGzipBytes += meta.gzipBytes;
+    return meta;
+  }
+
+  // All-in-one CSS & JS bundles
+  manifestBundles['m3x.css'] = emitAsset('m3x.css', fullCss);
+  manifestBundles['m3x.min.css'] = emitAsset('m3x.min.css', minCss);
+  manifestBundles['m3x.js'] = emitAsset('m3x.js', jsBundles['m3x.js']);
+  manifestBundles['m3x.min.js'] = emitAsset('m3x.min.js', jsBundles['m3x.min.js']);
+  manifestBundles['m3x.esm.js'] = emitAsset('m3x.esm.js', jsBundles['m3x.esm.js']);
+  manifestBundles['m3x.esm.min.js'] = emitAsset('m3x.esm.min.js', jsBundles['m3x.esm.min.js']);
+
+  // Granular tokens CSS
+  for (const [fileName, content] of Object.entries(tokenMinAssets)) {
+    manifestTokens[fileName] = emitAsset(posix.join('tokens', fileName), content);
+  }
+
+  // Granular core JS
+  for (const [fileName, content] of Object.entries(jsBundles.core)) {
+    manifestCore[fileName] = emitAsset(posix.join('core', fileName), content);
+  }
+
+  // Granular per-component CSS & standalone JS
+  let interactiveCount = 0;
+  for (const comp of components) {
+    const cssName = `${comp.name}.min.css`;
+    const cssMeta = emitAsset(posix.join('components', cssName), componentCssAssets[cssName]);
+    let jsMeta = null;
+    if (comp.interactive) {
+      interactiveCount += 1;
+      const jsName = `${comp.name}.min.js`;
+      jsMeta = emitAsset(posix.join('components', jsName), jsBundles.components[jsName]);
+    }
+    manifestComponents[comp.name] = {
+      title: comp.title,
+      category: comp.category,
+      interactive: comp.interactive,
+      css: cssMeta,
+      js: jsMeta,
+    };
+  }
+
+  // 4. Mirror immutable v<version>/ into v<major>/ and latest/ (zero redirect hops on Cloudflare Pages)
+  cpSync(versionDir, majorDir, { recursive: true });
+  cpSync(versionDir, latestDir, { recursive: true });
+
+  // 5. Generate manifest.json with SHA-384 SRI, sizes, and secure HTML snippets
+  const cssMinMeta = manifestBundles['m3x.min.css'];
+  const jsMinMeta = manifestBundles['m3x.min.js'];
+  const esmMinMeta = manifestBundles['m3x.esm.min.js'];
+  const tokensMinMeta = manifestTokens['tokens.min.css'];
+  const dialogComp = manifestComponents.dialog;
+
+  const manifest = {
+    name: sources.pkg.name || 'm3x-ui',
+    version,
+    major,
+    baseUrl: cdnBaseUrl,
+    engine: jsBundles.engineUsed,
+    generatedAt,
+    channels: {
+      immutable: `v${version}`,
+      major,
+      latest: 'latest',
+    },
+    totals: {
+      assetsPerChannel: assetCount,
+      totalBytes,
+      totalGzipBytes,
+      componentsCount: components.length,
+      interactiveComponentsCount: interactiveCount,
+    },
+    bundles: manifestBundles,
+    tokens: manifestTokens,
+    core: manifestCore,
+    components: manifestComponents,
+    snippets: {
+      classic: [
+        `<link rel="stylesheet" href="${cssMinMeta.url}" integrity="${cssMinMeta.integrity}" crossorigin="anonymous" referrerpolicy="no-referrer">`,
+        `<script src="${jsMinMeta.url}" integrity="${jsMinMeta.integrity}" crossorigin="anonymous" referrerpolicy="no-referrer"></script>`,
+      ].join('\n'),
+      classicMajor: [
+        `<link rel="stylesheet" href="${cssMinMeta.majorUrl}" crossorigin="anonymous" referrerpolicy="no-referrer">`,
+        `<script src="${jsMinMeta.majorUrl}" crossorigin="anonymous" referrerpolicy="no-referrer"></script>`,
+      ].join('\n'),
+      esm: [
+        `<link rel="stylesheet" href="${cssMinMeta.url}" integrity="${cssMinMeta.integrity}" crossorigin="anonymous" referrerpolicy="no-referrer">`,
+        `<link rel="modulepreload" href="${esmMinMeta.url}" integrity="${esmMinMeta.integrity}" crossorigin="anonymous" referrerpolicy="no-referrer">`,
+        `<script type="module">`,
+        `  import M3X from '${esmMinMeta.url}';`,
+        `  M3X.init();`,
+        `</script>`,
+      ].join('\n'),
+      tokensOnly: `<link rel="stylesheet" href="${tokensMinMeta.url}" integrity="${tokensMinMeta.integrity}" crossorigin="anonymous" referrerpolicy="no-referrer">`,
+      singleComponent: dialogComp
+        ? [
+            `<link rel="stylesheet" href="${tokensMinMeta.url}" integrity="${tokensMinMeta.integrity}" crossorigin="anonymous" referrerpolicy="no-referrer">`,
+            `<link rel="stylesheet" href="${dialogComp.css.url}" integrity="${dialogComp.css.integrity}" crossorigin="anonymous" referrerpolicy="no-referrer">`,
+            `<script type="module">`,
+            `  import { initDialog } from '${dialogComp.js.url}';`,
+            `  initDialog();`,
+            `</script>`,
+          ].join('\n')
+        : '',
+    },
+  };
+
+  writeTextSafe(outDir, resolve(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+
+  return {
+    outDir,
+    version,
+    major,
+    baseUrl: cdnBaseUrl,
+    engine: jsBundles.engineUsed,
+    assetsPerChannel: assetCount,
+    totalBytes,
+    totalGzipBytes,
+    manifest,
+  };
+}
+
+const isMain =
+  typeof process !== 'undefined' &&
+  Array.isArray(process.argv) &&
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+
+if (isMain) {
+  const args = process.argv.slice(2);
+  let outDir;
+  let cdnBaseUrl;
+  let engine = 'auto';
+
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--out' && args[i + 1]) {
+      outDir = args[++i];
+    } else if (args[i] === '--base-url' && args[i + 1]) {
+      cdnBaseUrl = args[++i];
+    } else if (args[i] === '--engine' && args[i + 1]) {
+      engine = args[++i];
+    }
+  }
+
+  const res = await buildCdn({ outDir, cdnBaseUrl, engine });
+  const cssMin = res.manifest.bundles['m3x.min.css'];
+  const jsMin = res.manifest.bundles['m3x.min.js'];
+  const esmMin = res.manifest.bundles['m3x.esm.min.js'];
+  console.log(
+    `[m3x build-cdn] Built v${res.version} (${res.assetsPerChannel} assets x 3 channels, engine=${res.engine}) into ${res.outDir}`,
+  );
+  console.log(
+    `  m3x.min.css:     ${(cssMin.bytes / 1024).toFixed(1)} KiB (${(cssMin.gzipBytes / 1024).toFixed(1)} KiB gzip)`,
+  );
+  console.log(
+    `  m3x.min.js:      ${(jsMin.bytes / 1024).toFixed(1)} KiB (${(jsMin.gzipBytes / 1024).toFixed(1)} KiB gzip)`,
+  );
+  console.log(
+    `  m3x.esm.min.js:  ${(esmMin.bytes / 1024).toFixed(1)} KiB (${(esmMin.gzipBytes / 1024).toFixed(1)} KiB gzip)`,
+  );
+}

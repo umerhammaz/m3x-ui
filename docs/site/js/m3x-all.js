@@ -47,6 +47,7 @@ export {
 import '../../../src/components/accordion/accordion.js';
 import '../../../src/components/app-bar/app-bar.js';
 import '../../../src/components/banner/banner.js';
+import '../../../src/components/breadcrumbs/breadcrumbs.js';
 import '../../../src/components/button/button.js';
 import '../../../src/components/button-group/button-group.js';
 import '../../../src/components/carousel/carousel.js';

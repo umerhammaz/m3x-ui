@@ -41,9 +41,10 @@ function buildOutlineDom(labelText) {
 }
 
 /**
- * Creates an M3 Expressive Select combobox/listbox component with floating
- * positioning, roving tabindex keyboard navigation, Escape stack integration,
- * typeahead search, and a synchronized hidden `<input>` for native form submission.
+ * Creates an M3 Expressive Select combobox/listbox component with top-layer
+ * popover promotion, viewport-aware floating positioning, roving tabindex
+ * keyboard navigation, Escape stack integration, typeahead search, and a
+ * synchronized hidden `<input>` for native form submission.
  *
  * @param {HTMLElement} rootEl
  * @param {{ value?: string, error?: boolean, required?: boolean }} [opts]
@@ -65,8 +66,12 @@ export function createSelect(rootEl, opts = {}) {
 
   const scope = createScope();
   const doc = rootEl.ownerDocument || document;
+  const supportsPopover =
+    typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
+
   let isOpen = false;
   let floatingCtrl = null;
+  let openScope = null;
   let removeEscape = null;
   let outlineDom = null;
   let typeBuffer = '';
@@ -75,16 +80,16 @@ export function createSelect(rootEl, opts = {}) {
   const isRequired = typeof opts.required === 'boolean'
     ? opts.required
     : rootEl.hasAttribute('data-required') || trigger.getAttribute('aria-required') === 'true';
-  let manualError = typeof opts.error === 'boolean'
-    ? opts.error
-    : rootEl.classList.contains('m3-select--error');
+
+  let explicitError = typeof opts.error === 'boolean' ? opts.error : false;
+  let initialMarkupError = typeof opts.error !== 'boolean' && rootEl.classList.contains('m3-select--error');
 
   if (!trigger.id) trigger.id = uid('m3-sel');
   if (!listbox.id) listbox.id = uid('m3-sel-list');
   if (valueDisplay && !valueDisplay.id) valueDisplay.id = uid('m3-sel-val');
   if (labelEl) {
     if (!labelEl.id) labelEl.id = uid('m3-sel-label');
-    if (labelEl.tagName === 'LABEL' && !labelEl.getAttribute('for')) {
+    if (labelEl.tagName === 'LABEL' && !labelEl.getAttribute('for') && !trigger.contains(labelEl)) {
       labelEl.setAttribute('for', trigger.id);
     }
   }
@@ -103,6 +108,9 @@ export function createSelect(rootEl, opts = {}) {
   listbox.setAttribute('role', 'listbox');
   if (labelEl && !listbox.hasAttribute('aria-labelledby')) {
     listbox.setAttribute('aria-labelledby', labelEl.id);
+  }
+  if (supportsPopover && !listbox.hasAttribute('popover')) {
+    listbox.setAttribute('popover', 'manual');
   }
 
   if (!hiddenInput) {
@@ -215,7 +223,8 @@ export function createSelect(rootEl, opts = {}) {
       roving.setActive(option, { focus: false });
     }
 
-    if (nextVal !== '' && !manualError) {
+    if (nextVal !== '' && !explicitError) {
+      initialMarkupError = false;
       syncErrorState(false);
     }
 
@@ -232,22 +241,44 @@ export function createSelect(rootEl, opts = {}) {
     isOpen = false;
     rootEl.dataset.open = 'false';
     trigger.setAttribute('aria-expanded', 'false');
-    listbox.dataset.open = 'false';
+    delete listbox.dataset.open;
+
+    if (supportsPopover && typeof listbox.hidePopover === 'function' && listbox.hasAttribute('popover')) {
+      try {
+        if (listbox.matches(':popover-open')) {
+          listbox.hidePopover();
+        }
+      } catch {
+        // Ignore fallback close error.
+      }
+    }
     listbox.hidden = true;
 
     floatingCtrl?.destroy();
     floatingCtrl = null;
+    openScope?.cleanup();
+    openScope = null;
     removeEscape?.();
     removeEscape = null;
 
     if (restoreFocus && trigger.isConnected) {
-      trigger.focus();
+      try {
+        trigger.focus({ preventScroll: true });
+      } catch {
+        trigger.focus();
+      }
     }
   }
 
-  function open() {
-    if (isOpen || isDisabled()) return;
+  function open({ focusMode = 'selected' } = {}) {
+    if (isDisabled()) return;
+    if (isOpen) {
+      floatingCtrl?.update();
+      return;
+    }
+
     isOpen = true;
+    rootEl.dataset.interacted = 'true';
     rootEl.dataset.open = 'true';
     trigger.setAttribute('aria-expanded', 'true');
 
@@ -257,24 +288,63 @@ export function createSelect(rootEl, opts = {}) {
     }
 
     listbox.hidden = false;
-    listbox.dataset.open = 'true';
+    delete listbox.dataset.open;
 
+    if (supportsPopover && typeof listbox.showPopover === 'function' && listbox.hasAttribute('popover')) {
+      try {
+        if (!listbox.matches(':popover-open')) {
+          listbox.showPopover();
+        }
+      } catch {
+        // Fallback to fixed overlay CSS.
+      }
+    }
+
+    // Measure & position BEFORE starting scale entrance animation for exact alignment.
     floatingCtrl = positionFloating(trigger, listbox, {
       placement: 'bottom-start',
       offset: 4,
       padding: 8,
       autoUpdate: true,
     });
+    listbox.dataset.open = 'true';
 
-    removeEscape = escapeStack.push(() => {
+    openScope?.cleanup();
+    openScope = createScope();
+    openScope.on(
+      doc,
+      'pointerdown',
+      (event) => {
+        if (isOpen && !rootEl.contains(event.target) && !listbox.contains(event.target)) {
+          close({ restoreFocus: false });
+        }
+      },
+      true,
+    );
+    openScope.on(doc, 'focusin', (event) => {
+      if (isOpen && event.target && !rootEl.contains(event.target) && !listbox.contains(event.target)) {
+        close({ restoreFocus: false });
+      }
+    });
+
+    removeEscape = escapeStack.push((event) => {
+      event.preventDefault();
+      event.stopPropagation();
       close({ restoreFocus: true });
     });
 
-    const selected = getEnabledOptions().find((opt) => opt.getAttribute('aria-selected') === 'true') ||
-      getEnabledOptions()[0];
-    if (selected) {
-      roving.setActive(selected, { focus: true });
-      selected.scrollIntoView?.({ block: 'nearest' });
+    const enabled = getEnabledOptions();
+    let targetOption = null;
+    if (focusMode === 'first') {
+      targetOption = enabled[0] || null;
+    } else if (focusMode === 'last') {
+      targetOption = enabled[enabled.length - 1] || null;
+    } else {
+      targetOption = enabled.find((opt) => opt.getAttribute('aria-selected') === 'true') || enabled[0] || null;
+    }
+    if (targetOption) {
+      roving.setActive(targetOption, { focus: true });
+      targetOption.scrollIntoView?.({ block: 'nearest' });
     }
   }
 
@@ -318,22 +388,38 @@ export function createSelect(rootEl, opts = {}) {
   applySelection(initialOption, false);
   rootEl.dataset.open = 'false';
   rootEl.classList.toggle('m3-select--disabled', isDisabled());
+  const startInvalid = explicitError || initialMarkupError;
   if (!trigger.hasAttribute('aria-invalid')) {
-    trigger.setAttribute('aria-invalid', manualError ? 'true' : 'false');
+    trigger.setAttribute('aria-invalid', startInvalid ? 'true' : 'false');
   }
-  if (manualError) syncErrorState(true);
+  if (startInvalid) syncErrorState(true);
 
   scope.on(trigger, 'click', () => {
     if (isDisabled()) return;
     if (isOpen) close({ restoreFocus: false });
-    else open();
+    else open({ focusMode: 'selected' });
   });
 
   scope.on(trigger, 'keydown', (event) => {
     if (isDisabled()) return;
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter' || event.key === ' ') {
+    if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      open();
+      open({ focusMode: 'selected' });
+      return;
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      open({ focusMode: currentValue ? 'selected' : 'last' });
+      return;
+    }
+    if (event.key === 'Home') {
+      event.preventDefault();
+      open({ focusMode: 'first' });
+      return;
+    }
+    if (event.key === 'End') {
+      event.preventDefault();
+      open({ focusMode: 'last' });
       return;
     }
     if (!event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -344,7 +430,6 @@ export function createSelect(rootEl, opts = {}) {
   });
 
   scope.on(trigger, 'blur', () => {
-    // Validate required select if user touched/opened and left empty.
     if (!isOpen && isRequired && currentValue === '' && rootEl.dataset.interacted === 'true') {
       syncErrorState(true);
     }
@@ -383,16 +468,11 @@ export function createSelect(rootEl, opts = {}) {
     }
   });
 
-  scope.on(doc, 'pointerdown', (event) => {
-    if (isOpen && !rootEl.contains(event.target)) {
-      close({ restoreFocus: false });
-    }
-  });
-
   const form = hiddenInput?.form || rootEl.closest('form');
   if (form) {
     scope.on(form, 'reset', () => {
-      manualError = false;
+      explicitError = false;
+      initialMarkupError = false;
       delete rootEl.dataset.interacted;
       syncErrorState(false);
       const resetOpt = getOptions().find((opt) => getOptionValue(opt) === defaultValue) || null;
@@ -403,6 +483,7 @@ export function createSelect(rootEl, opts = {}) {
   scope.add(() => {
     clearTimeout(typeTimer);
     floatingCtrl?.destroy();
+    openScope?.cleanup();
     removeEscape?.();
     roving.destroy();
     if (outlineDom?.outline && outlineDom.outline.parentNode === trigger) {
@@ -426,11 +507,12 @@ export function createSelect(rootEl, opts = {}) {
     open,
     close,
     setError(flag, message) {
-      manualError = Boolean(flag);
+      explicitError = Boolean(flag);
+      initialMarkupError = false;
       if (errorEl && typeof message === 'string') {
         errorEl.textContent = message;
       }
-      syncErrorState(manualError);
+      syncErrorState(explicitError);
     },
     setDisabled(flag) {
       const disabled = Boolean(flag);

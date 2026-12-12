@@ -9,7 +9,7 @@ import {
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'chip';
-const REMOVE_DELAY_MS = 180;
+const REMOVE_DELAY_MS = 200;
 
 function isDisabledChip(element) {
   return (
@@ -132,8 +132,21 @@ export function createChip(element, options = {}) {
       return true;
     }
 
-    element.classList.add('is-removing');
-    removeTimer = setTimeout(finalize, REMOVE_DELAY_MS);
+    // Lock current width for 1 frame so max-inline-size transitions smoothly to 0px.
+    const width = element.getBoundingClientRect().width;
+    if (width > 0) {
+      element.style.maxInlineSize = `${Math.ceil(width)}px`;
+    }
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        if (!scope.aborted) {
+          element.classList.add('is-removing');
+        }
+      });
+    } else {
+      element.classList.add('is-removing');
+    }
+    removeTimer = setTimeout(finalize, REMOVE_DELAY_MS + 20);
     return true;
   }
 
@@ -154,6 +167,16 @@ export function createChip(element, options = {}) {
       }
       if (removeBtn && removeBtn.contains(event.target)) return;
       setSelected(!isSelected(), { emit: true });
+    });
+
+    scope.on(element, 'keydown', (event) => {
+      if (element.tagName === 'BUTTON' || element.tagName === 'A') return;
+      if (event.key === ' ' || event.key === 'Enter') {
+        if (isDisabledChip(element)) return;
+        if (removeBtn && removeBtn.contains(event.target)) return;
+        event.preventDefault();
+        setSelected(!isSelected(), { emit: true });
+      }
     });
   }
 

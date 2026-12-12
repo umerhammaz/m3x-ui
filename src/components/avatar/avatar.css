@@ -143,6 +143,8 @@
 
   /* Unclipped Presence Status Dot */
   .m3-avatar__status {
+    --m3-avatar-status-color: var(--md-sys-color-primary);
+
     position: absolute;
     inset-block-end: 0;
     inset-inline-end: 0;
@@ -151,23 +153,23 @@
     block-size: var(--m3-avatar-status-size);
     border-radius: var(--md-sys-shape-corner-full);
     border: 2px solid var(--m3-avatar-ring-color);
-    background-color: var(--m3-avatar-status-color, var(--md-sys-color-primary));
+    background-color: var(--m3-avatar-status-color);
   }
 
   .m3-avatar__status--online {
-    background-color: var(--m3-avatar-status-color, var(--md-sys-color-primary));
+    --m3-avatar-status-color: var(--md-sys-color-primary);
   }
 
   .m3-avatar__status--away {
-    background-color: var(--m3-avatar-status-color, var(--md-sys-color-tertiary));
+    --m3-avatar-status-color: var(--md-sys-color-tertiary);
   }
 
   .m3-avatar__status--busy {
-    background-color: var(--m3-avatar-status-color, var(--md-sys-color-error));
+    --m3-avatar-status-color: var(--md-sys-color-error);
   }
 
   .m3-avatar__status--offline {
-    background-color: var(--m3-avatar-status-color, var(--md-sys-color-outline));
+    --m3-avatar-status-color: var(--md-sys-color-outline);
   }
 
   /* Avatar Overlap Group & Showcase Rows */

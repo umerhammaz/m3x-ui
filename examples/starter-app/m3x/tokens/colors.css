@@ -39,6 +39,7 @@
     --md-sys-color-surface-container: #F3EDF7;
     --md-sys-color-surface-container-high: #ECE6F0;
     --md-sys-color-surface-container-highest: #E6E0E9;
+    --md-sys-color-surface-variant: #E7E0EC;
     --md-sys-color-on-surface: #1D1B20;
     --md-sys-color-on-surface-variant: #49454F;
 
@@ -106,6 +107,7 @@
     --md-sys-color-surface-container: #211F26;
     --md-sys-color-surface-container-high: #2B2930;
     --md-sys-color-surface-container-highest: #36343B;
+    --md-sys-color-surface-variant: #49454F;
     --md-sys-color-on-surface: #E6E0E9;
     --md-sys-color-on-surface-variant: #CAC4D0;
 
@@ -133,6 +135,10 @@
 
     --md-sys-color-scrim: #000000;
     --md-sys-color-shadow: #000000;
+
+    --md-sys-color-surface-tint: var(--md-sys-color-primary);
+    --md-sys-color-background: var(--md-sys-color-surface);
+    --md-sys-color-on-background: var(--md-sys-color-on-surface);
   }
 
   @media (prefers-color-scheme: dark) {
@@ -167,6 +173,7 @@
       --md-sys-color-surface-container: #211F26;
       --md-sys-color-surface-container-high: #2B2930;
       --md-sys-color-surface-container-highest: #36343B;
+      --md-sys-color-surface-variant: #49454F;
       --md-sys-color-on-surface: #E6E0E9;
       --md-sys-color-on-surface-variant: #CAC4D0;
 
@@ -194,6 +201,10 @@
 
       --md-sys-color-scrim: #000000;
       --md-sys-color-shadow: #000000;
+
+      --md-sys-color-surface-tint: var(--md-sys-color-primary);
+      --md-sys-color-background: var(--md-sys-color-surface);
+      --md-sys-color-on-background: var(--md-sys-color-on-surface);
     }
   }
 
@@ -230,6 +241,7 @@
     --md-sys-color-surface-container: #F7EAEE;
     --md-sys-color-surface-container-high: #F1E4E8;
     --md-sys-color-surface-container-highest: #ECDFE3;
+    --md-sys-color-surface-variant: #F3DDE2;
     --md-sys-color-on-surface: #22191C;
     --md-sys-color-on-surface-variant: #524347;
 
@@ -254,6 +266,10 @@
     --md-sys-color-tertiary-fixed-dim: #F0BC96;
     --md-sys-color-on-tertiary-fixed: #2E1500;
     --md-sys-color-on-tertiary-fixed-variant: #623F21;
+
+    --md-sys-color-surface-tint: var(--md-sys-color-primary);
+    --md-sys-color-background: var(--md-sys-color-surface);
+    --md-sys-color-on-background: var(--md-sys-color-on-surface);
   }
 
   [data-m3-scheme="berry"][data-m3-theme="dark"],
@@ -283,6 +299,7 @@
     --md-sys-color-surface-container: #261D20;
     --md-sys-color-surface-container-high: #31272A;
     --md-sys-color-surface-container-highest: #3C3235;
+    --md-sys-color-surface-variant: #524347;
     --md-sys-color-on-surface: #EFE0E4;
     --md-sys-color-on-surface-variant: #D6C2C7;
 
@@ -292,10 +309,15 @@
     --md-sys-color-inverse-surface: #EFE0E4;
     --md-sys-color-inverse-on-surface: #372E31;
     --md-sys-color-inverse-primary: #982559;
+
+    --md-sys-color-surface-tint: var(--md-sys-color-primary);
+    --md-sys-color-background: var(--md-sys-color-surface);
+    --md-sys-color-on-background: var(--md-sys-color-on-surface);
   }
 
   @media (prefers-color-scheme: dark) {
-    [data-m3-scheme="berry"]:not([data-m3-theme="light"]) {
+    :root:not([data-m3-theme="light"])[data-m3-scheme="berry"],
+    :root:not([data-m3-theme="light"]) [data-m3-scheme="berry"]:not([data-m3-theme="light"]) {
       color-scheme: dark;
 
       --md-sys-color-primary: #FFB0CD;
@@ -321,6 +343,7 @@
       --md-sys-color-surface-container: #261D20;
       --md-sys-color-surface-container-high: #31272A;
       --md-sys-color-surface-container-highest: #3C3235;
+      --md-sys-color-surface-variant: #524347;
       --md-sys-color-on-surface: #EFE0E4;
       --md-sys-color-on-surface-variant: #D6C2C7;
 
@@ -330,6 +353,10 @@
       --md-sys-color-inverse-surface: #EFE0E4;
       --md-sys-color-inverse-on-surface: #372E31;
       --md-sys-color-inverse-primary: #982559;
+
+      --md-sys-color-surface-tint: var(--md-sys-color-primary);
+      --md-sys-color-background: var(--md-sys-color-surface);
+      --md-sys-color-on-background: var(--md-sys-color-on-surface);
     }
   }
 
@@ -362,6 +389,7 @@
     --md-sys-color-surface-container: #EAEEF4;
     --md-sys-color-surface-container-high: #E4E9EE;
     --md-sys-color-surface-container-highest: #DFE3E9;
+    --md-sys-color-surface-variant: #DDE3EA;
     --md-sys-color-on-surface: #171C21;
     --md-sys-color-on-surface-variant: #41474E;
 
@@ -386,6 +414,10 @@
     --md-sys-color-tertiary-fixed-dim: #CEC0E8;
     --md-sys-color-on-tertiary-fixed: #201634;
     --md-sys-color-on-tertiary-fixed-variant: #4C4262;
+
+    --md-sys-color-surface-tint: var(--md-sys-color-primary);
+    --md-sys-color-background: var(--md-sys-color-surface);
+    --md-sys-color-on-background: var(--md-sys-color-on-surface);
   }
 
   [data-m3-scheme="ocean"][data-m3-theme="dark"],
@@ -415,6 +447,7 @@
     --md-sys-color-surface-container: #1B2025;
     --md-sys-color-surface-container-high: #252B30;
     --md-sys-color-surface-container-highest: #30353B;
+    --md-sys-color-surface-variant: #41474E;
     --md-sys-color-on-surface: #DFE3E9;
     --md-sys-color-on-surface-variant: #C1C7CE;
 
@@ -424,10 +457,15 @@
     --md-sys-color-inverse-surface: #DFE3E9;
     --md-sys-color-inverse-on-surface: #2C3136;
     --md-sys-color-inverse-primary: #006493;
+
+    --md-sys-color-surface-tint: var(--md-sys-color-primary);
+    --md-sys-color-background: var(--md-sys-color-surface);
+    --md-sys-color-on-background: var(--md-sys-color-on-surface);
   }
 
   @media (prefers-color-scheme: dark) {
-    [data-m3-scheme="ocean"]:not([data-m3-theme="light"]) {
+    :root:not([data-m3-theme="light"])[data-m3-scheme="ocean"],
+    :root:not([data-m3-theme="light"]) [data-m3-scheme="ocean"]:not([data-m3-theme="light"]) {
       color-scheme: dark;
 
       --md-sys-color-primary: #8DCEFF;
@@ -453,6 +491,7 @@
       --md-sys-color-surface-container: #1B2025;
       --md-sys-color-surface-container-high: #252B30;
       --md-sys-color-surface-container-highest: #30353B;
+      --md-sys-color-surface-variant: #41474E;
       --md-sys-color-on-surface: #DFE3E9;
       --md-sys-color-on-surface-variant: #C1C7CE;
 
@@ -462,6 +501,10 @@
       --md-sys-color-inverse-surface: #DFE3E9;
       --md-sys-color-inverse-on-surface: #2C3136;
       --md-sys-color-inverse-primary: #006493;
+
+      --md-sys-color-surface-tint: var(--md-sys-color-primary);
+      --md-sys-color-background: var(--md-sys-color-surface);
+      --md-sys-color-on-background: var(--md-sys-color-on-surface);
     }
   }
 
@@ -494,6 +537,7 @@
     --md-sys-color-surface-container: #E9EFE8;
     --md-sys-color-surface-container-high: #E4EAE3;
     --md-sys-color-surface-container-highest: #DEE4DD;
+    --md-sys-color-surface-variant: #DCE5DB;
     --md-sys-color-on-surface: #171D18;
     --md-sys-color-on-surface-variant: #414941;
 
@@ -518,6 +562,10 @@
     --md-sys-color-tertiary-fixed-dim: #A2CEDB;
     --md-sys-color-on-tertiary-fixed: #001F27;
     --md-sys-color-on-tertiary-fixed-variant: #204D59;
+
+    --md-sys-color-surface-tint: var(--md-sys-color-primary);
+    --md-sys-color-background: var(--md-sys-color-surface);
+    --md-sys-color-on-background: var(--md-sys-color-on-surface);
   }
 
   [data-m3-scheme="forest"][data-m3-theme="dark"],
@@ -547,6 +595,7 @@
     --md-sys-color-surface-container: #1B211C;
     --md-sys-color-surface-container-high: #252B26;
     --md-sys-color-surface-container-highest: #303631;
+    --md-sys-color-surface-variant: #414941;
     --md-sys-color-on-surface: #DEE4DD;
     --md-sys-color-on-surface-variant: #C0C9C0;
 
@@ -556,10 +605,15 @@
     --md-sys-color-inverse-surface: #DEE4DD;
     --md-sys-color-inverse-on-surface: #2C322D;
     --md-sys-color-inverse-primary: #236B3D;
+
+    --md-sys-color-surface-tint: var(--md-sys-color-primary);
+    --md-sys-color-background: var(--md-sys-color-surface);
+    --md-sys-color-on-background: var(--md-sys-color-on-surface);
   }
 
   @media (prefers-color-scheme: dark) {
-    [data-m3-scheme="forest"]:not([data-m3-theme="light"]) {
+    :root:not([data-m3-theme="light"])[data-m3-scheme="forest"],
+    :root:not([data-m3-theme="light"]) [data-m3-scheme="forest"]:not([data-m3-theme="light"]) {
       color-scheme: dark;
 
       --md-sys-color-primary: #8ED69F;
@@ -585,6 +639,7 @@
       --md-sys-color-surface-container: #1B211C;
       --md-sys-color-surface-container-high: #252B26;
       --md-sys-color-surface-container-highest: #303631;
+      --md-sys-color-surface-variant: #414941;
       --md-sys-color-on-surface: #DEE4DD;
       --md-sys-color-on-surface-variant: #C0C9C0;
 
@@ -594,6 +649,10 @@
       --md-sys-color-inverse-surface: #DEE4DD;
       --md-sys-color-inverse-on-surface: #2C322D;
       --md-sys-color-inverse-primary: #236B3D;
+
+      --md-sys-color-surface-tint: var(--md-sys-color-primary);
+      --md-sys-color-background: var(--md-sys-color-surface);
+      --md-sys-color-on-background: var(--md-sys-color-on-surface);
     }
   }
 }

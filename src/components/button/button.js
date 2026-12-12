@@ -193,6 +193,10 @@ export function createButton(el, opts = {}) {
 export function initButton(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
   const instances = [];
+  if (root.nodeType === 1 && root.matches?.('.m3-button')) {
+    const inst = createButton(root);
+    if (inst) instances.push(inst);
+  }
   for (const el of root.querySelectorAll('.m3-button')) {
     const inst = createButton(el);
     if (inst) instances.push(inst);

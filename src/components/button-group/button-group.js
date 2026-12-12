@@ -193,6 +193,9 @@ export function createButtonGroup(el, opts = {}) {
       return;
     }
     item.dataset.pressing = 'true';
+    if (event.key === ' ' && item.tagName !== 'BUTTON') {
+      event.preventDefault();
+    }
   });
 
   scope.on(el, 'keyup', (event) => {
@@ -200,6 +203,9 @@ export function createButtonGroup(el, opts = {}) {
     const item = event.target?.closest?.(ITEM_SELECTOR);
     if (item) {
       delete item.dataset.pressing;
+      if (item.tagName !== 'BUTTON' && item.tagName !== 'A' && !isDisabled(item) && selectionMode !== 'none') {
+        selectItem(item);
+      }
     }
   });
 
@@ -239,6 +245,10 @@ export function createButtonGroup(el, opts = {}) {
 export function initButtonGroup(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
   const instances = [];
+  if (root.nodeType === 1 && root.matches?.('.m3-button-group')) {
+    const inst = createButtonGroup(root);
+    if (inst) instances.push(inst);
+  }
   for (const el of root.querySelectorAll('.m3-button-group')) {
     const inst = createButtonGroup(el);
     if (inst) instances.push(inst);

@@ -8,33 +8,33 @@
     /* ----------------------------------------------------------------------
      * Raw Analytical Damped Harmonic Oscillator Spring Tokens
      * ---------------------------------------------------------------------- */
-    /* stiffness: 800, damping: 0.6 | 33 stops | peak: 1.0948 */
-    --md-sys-motion-spring-expressive-fast-spatial: linear(0, 0.0018 0.6%, 0.0071 1.2%, 0.0155 1.8%, 0.0291 2.5%, 0.0666 3.9%, 0.1195 5.4%, 0.2422 8.2%, 0.5464 14.3%, 0.6856 17.3%, 0.8138 20.5%, 0.8685 22.1%, 0.9139 23.6%, 0.9583 25.3%, 0.9956 27%, 1.0275 28.8%, 1.0524 30.6%, 1.0716 32.5%, 1.0845 34.4%, 1.0921 36.4%, 1.0948 38.6%, 1.0921 41.1%, 1.0836 44%, 1.072 46.8%, 1.0299 55.9%, 1.0177 59.1%, 1.0082 62.2%, 1.0005 65.6%, 0.9951 69.2%, 0.992 73%, 0.991 77.3%, 0.9921 82.7%, 1);
-    --md-sys-motion-spring-expressive-fast-spatial-duration: 359ms;
-    /* stiffness: 380, damping: 0.8 | 40 stops | peak: 1.0152 */
-    --md-sys-motion-spring-expressive-default-spatial: linear(0, 0.0013 0.6%, 0.0057 1.3%, 0.0119 1.9%, 0.0216 2.6%, 0.0336 3.3%, 0.0479 4%, 0.0845 5.5%, 0.1247 6.9%, 0.1758 8.5%, 0.2375 10.3%, 0.3982 14.8%, 0.4746 17%, 0.5502 19.3%, 0.6173 21.5%, 0.689 24.1%, 0.7498 26.6%, 0.7762 27.8%, 0.8026 29.1%, 0.827 30.4%, 0.8494 31.7%, 0.8713 33.1%, 0.8925 34.6%, 0.9113 36.1%, 0.9279 37.6%, 0.9434 39.2%, 0.9569 40.8%, 0.9691 42.5%, 0.9793 44.2%, 0.9883 46%, 0.9956 47.8%, 1.0016 49.7%, 1.0067 51.8%, 1.0105 54%, 1.0132 56.4%, 1.0147 59%, 1.0152 61.8%, 1.0136 67.9%, 1.0043 87.1%, 1);
-    --md-sys-motion-spring-expressive-default-spatial-duration: 434ms;
-    /* stiffness: 200, damping: 0.8 | 40 stops | peak: 1.0152 */
-    --md-sys-motion-spring-expressive-slow-spatial: linear(0, 0.0013 0.6%, 0.0057 1.3%, 0.0119 1.9%, 0.0216 2.6%, 0.0336 3.3%, 0.0479 4%, 0.0845 5.5%, 0.1247 6.9%, 0.1758 8.5%, 0.2375 10.3%, 0.3982 14.8%, 0.4746 17%, 0.5502 19.3%, 0.6173 21.5%, 0.689 24.1%, 0.7498 26.6%, 0.7762 27.8%, 0.8026 29.1%, 0.827 30.4%, 0.8494 31.7%, 0.8713 33.1%, 0.8925 34.6%, 0.9113 36.1%, 0.9279 37.6%, 0.9434 39.2%, 0.9569 40.8%, 0.9691 42.5%, 0.9793 44.2%, 0.9883 46%, 0.9956 47.8%, 1.0016 49.7%, 1.0067 51.8%, 1.0105 54%, 1.0132 56.4%, 1.0147 59%, 1.0152 61.8%, 1.0136 67.9%, 1.0043 87.1%, 1);
-    --md-sys-motion-spring-expressive-slow-spatial-duration: 599ms;
-    /* stiffness: 1400, damping: 0.9 | 41 stops | peak: 1.0015 */
-    --md-sys-motion-spring-standard-fast-spatial: linear(0, 0.0012 0.6%, 0.0056 1.3%, 0.0127 2%, 0.0223 2.7%, 0.0342 3.4%, 0.0502 4.2%, 0.0683 5%, 0.091 5.9%, 0.13 7.3%, 0.1786 8.9%, 0.3903 15.4%, 0.4865 18.5%, 0.533 20.1%, 0.5769 21.7%, 0.6182 23.3%, 0.6544 24.8%, 0.686 26.2%, 0.7174 27.7%, 0.7465 29.2%, 0.7733 30.7%, 0.7979 32.2%, 0.8203 33.7%, 0.842 35.3%, 0.8616 36.9%, 0.8823 38.8%, 0.9013 40.8%, 0.9185 42.9%, 0.9332 45%, 0.9462 47.2%, 0.9576 49.5%, 0.9676 52%, 0.976 54.6%, 0.9828 57.3%, 0.9884 60.2%, 0.9928 63.3%, 0.9962 66.7%, 0.9986 70.4%, 1.0003 74.7%, 1.0015 86%, 1);
-    --md-sys-motion-spring-standard-fast-spatial-duration: 223ms;
-    /* stiffness: 700, damping: 0.9 | 41 stops | peak: 1.0015 */
-    --md-sys-motion-spring-standard-default-spatial: linear(0, 0.0012 0.6%, 0.0056 1.3%, 0.0127 2%, 0.0223 2.7%, 0.0342 3.4%, 0.0502 4.2%, 0.0683 5%, 0.091 5.9%, 0.13 7.3%, 0.1786 8.9%, 0.3903 15.4%, 0.4865 18.5%, 0.533 20.1%, 0.5769 21.7%, 0.6182 23.3%, 0.6544 24.8%, 0.686 26.2%, 0.7174 27.7%, 0.7465 29.2%, 0.7733 30.7%, 0.7979 32.2%, 0.8203 33.7%, 0.842 35.3%, 0.8616 36.9%, 0.8823 38.8%, 0.9013 40.8%, 0.9185 42.9%, 0.9332 45%, 0.9462 47.2%, 0.9576 49.5%, 0.9676 52%, 0.976 54.6%, 0.9828 57.3%, 0.9884 60.2%, 0.9928 63.3%, 0.9962 66.7%, 0.9986 70.4%, 1.0003 74.7%, 1.0015 86%, 1);
-    --md-sys-motion-spring-standard-default-spatial-duration: 316ms;
-    /* stiffness: 300, damping: 0.9 | 41 stops | peak: 1.0015 */
-    --md-sys-motion-spring-standard-slow-spatial: linear(0, 0.0012 0.6%, 0.0056 1.3%, 0.0127 2%, 0.0223 2.7%, 0.0342 3.4%, 0.0502 4.2%, 0.0683 5%, 0.091 5.9%, 0.13 7.3%, 0.1786 8.9%, 0.3903 15.4%, 0.4865 18.5%, 0.533 20.1%, 0.5769 21.7%, 0.6182 23.3%, 0.6544 24.8%, 0.686 26.2%, 0.7174 27.7%, 0.7465 29.2%, 0.7733 30.7%, 0.7979 32.2%, 0.8203 33.7%, 0.842 35.3%, 0.8616 36.9%, 0.8823 38.8%, 0.9013 40.8%, 0.9185 42.9%, 0.9332 45%, 0.9462 47.2%, 0.9576 49.5%, 0.9676 52%, 0.976 54.6%, 0.9828 57.3%, 0.9884 60.2%, 0.9928 63.3%, 0.9962 66.7%, 0.9986 70.4%, 1.0003 74.7%, 1.0015 86%, 1);
-    --md-sys-motion-spring-standard-slow-spatial-duration: 483ms;
-    /* stiffness: 3800, damping: 1 | 39 stops | peak: 1.0000 */
-    --md-sys-motion-spring-fast-effects: linear(0, 0.001 0.5%, 0.0048 1.1%, 0.0111 1.7%, 0.0196 2.3%, 0.03 2.9%, 0.0444 3.6%, 0.0815 5.1%, 0.1159 6.3%, 0.1596 7.7%, 0.364 13.8%, 0.4622 16.9%, 0.5121 18.6%, 0.5563 20.2%, 0.5975 21.8%, 0.638 23.5%, 0.6732 25.1%, 0.7074 26.8%, 0.7386 28.5%, 0.767 30.2%, 0.794 32%, 0.8182 33.8%, 0.841 35.7%, 0.8611 37.6%, 0.8815 39.8%, 0.8998 42.1%, 0.9161 44.5%, 0.9304 47%, 0.9432 49.7%, 0.9541 52.5%, 0.9636 55.5%, 0.9716 58.7%, 0.9782 62.1%, 0.9837 65.8%, 0.9882 69.8%, 0.9918 74.3%, 0.9945 79.3%, 0.9965 85%, 1);
-    --md-sys-motion-spring-fast-effects-duration: 149ms;
-    /* stiffness: 1600, damping: 1 | 39 stops | peak: 1.0000 */
-    --md-sys-motion-spring-default-effects: linear(0, 0.001 0.5%, 0.0048 1.1%, 0.0111 1.7%, 0.0196 2.3%, 0.03 2.9%, 0.0444 3.6%, 0.0815 5.1%, 0.1159 6.3%, 0.1596 7.7%, 0.364 13.8%, 0.4622 16.9%, 0.5121 18.6%, 0.5563 20.2%, 0.5975 21.8%, 0.638 23.5%, 0.6732 25.1%, 0.7074 26.8%, 0.7386 28.5%, 0.767 30.2%, 0.794 32%, 0.8182 33.8%, 0.841 35.7%, 0.8611 37.6%, 0.8815 39.8%, 0.8998 42.1%, 0.9161 44.5%, 0.9304 47%, 0.9432 49.7%, 0.9541 52.5%, 0.9636 55.5%, 0.9716 58.7%, 0.9782 62.1%, 0.9837 65.8%, 0.9882 69.8%, 0.9918 74.3%, 0.9945 79.3%, 0.9965 85%, 1);
-    --md-sys-motion-spring-default-effects-duration: 230ms;
-    /* stiffness: 800, damping: 1 | 39 stops | peak: 1.0000 */
-    --md-sys-motion-spring-slow-effects: linear(0, 0.001 0.5%, 0.0048 1.1%, 0.0111 1.7%, 0.0196 2.3%, 0.03 2.9%, 0.0444 3.6%, 0.0815 5.1%, 0.1159 6.3%, 0.1596 7.7%, 0.364 13.8%, 0.4622 16.9%, 0.5121 18.6%, 0.5563 20.2%, 0.5975 21.8%, 0.638 23.5%, 0.6732 25.1%, 0.7074 26.8%, 0.7386 28.5%, 0.767 30.2%, 0.794 32%, 0.8182 33.8%, 0.841 35.7%, 0.8611 37.6%, 0.8815 39.8%, 0.8998 42.1%, 0.9161 44.5%, 0.9304 47%, 0.9432 49.7%, 0.9541 52.5%, 0.9636 55.5%, 0.9716 58.7%, 0.9782 62.1%, 0.9837 65.8%, 0.9882 69.8%, 0.9918 74.3%, 0.9945 79.3%, 0.9965 85%, 1);
-    --md-sys-motion-spring-slow-effects-duration: 326ms;
+    /* stiffness: 800, damping: 0.6 | 32 stops | peak: 1.0948 */
+    --md-sys-motion-spring-expressive-fast-spatial: linear(0, 0.0015 0.6%, 0.007 1.3%, 0.0161 2%, 0.0286 2.7%, 0.0652 4.2%, 0.12 5.9%, 0.1732 7.3%, 0.2404 8.9%, 0.5469 15.6%, 0.6212 17.3%, 0.6832 18.8%, 0.7525 20.6%, 0.8122 22.3%, 0.8658 24%, 0.9131 25.7%, 0.9565 27.5%, 0.9949 29.4%, 1.0261 31.3%, 1.0517 33.3%, 1.0714 35.4%, 1.0845 37.5%, 1.0922 39.7%, 1.0948 42.1%, 1.0919 44.9%, 1.0835 48%, 1.0297 61%, 1.0083 67.8%, 0.9951 75.4%, 0.991 84.2%, 0.9929 92.3%, 1);
+    --md-sys-motion-spring-expressive-fast-spatial-duration: 330ms;
+    /* stiffness: 380, damping: 0.8 | 42 stops | peak: 1.0152 */
+    --md-sys-motion-spring-expressive-default-spatial: linear(0, 0.0013 0.7%, 0.0051 1.4%, 0.0112 2.1%, 0.0207 2.9%, 0.0327 3.7%, 0.0468 4.5%, 0.0629 5.3%, 0.083 6.2%, 0.1232 7.8%, 0.1763 9.7%, 0.2396 11.8%, 0.3965 16.8%, 0.4728 19.3%, 0.5507 22%, 0.6176 24.5%, 0.655 26%, 0.6879 27.4%, 0.7189 28.8%, 0.7499 30.3%, 0.7769 31.7%, 0.8036 33.2%, 0.8267 34.6%, 0.8494 36.1%, 0.8714 37.7%, 0.8924 39.4%, 0.9111 41.1%, 0.9277 42.8%, 0.9431 44.6%, 0.9564 46.4%, 0.9685 48.3%, 0.9791 50.3%, 0.9879 52.3%, 0.9954 54.4%, 1.0016 56.6%, 1.0067 59%, 1.0131 64.2%, 1.0152 70.4%, 1.0136 77.3%, 1.0069 92.1%, 1.0012 97.4%, 1);
+    --md-sys-motion-spring-expressive-default-spatial-duration: 382ms;
+    /* stiffness: 200, damping: 0.8 | 42 stops | peak: 1.0152 */
+    --md-sys-motion-spring-expressive-slow-spatial: linear(0, 0.0013 0.7%, 0.0051 1.4%, 0.0112 2.1%, 0.0207 2.9%, 0.0327 3.7%, 0.0468 4.5%, 0.0629 5.3%, 0.083 6.2%, 0.1232 7.8%, 0.1763 9.7%, 0.2396 11.8%, 0.3965 16.8%, 0.4728 19.3%, 0.5507 22%, 0.6176 24.5%, 0.655 26%, 0.6879 27.4%, 0.7189 28.8%, 0.7499 30.3%, 0.7769 31.7%, 0.8036 33.2%, 0.8267 34.6%, 0.8494 36.1%, 0.8714 37.7%, 0.8924 39.4%, 0.9111 41.1%, 0.9277 42.8%, 0.9431 44.6%, 0.9564 46.4%, 0.9685 48.3%, 0.9791 50.3%, 0.9879 52.3%, 0.9954 54.4%, 1.0016 56.6%, 1.0067 59%, 1.0131 64.2%, 1.0152 70.4%, 1.0136 77.3%, 1.0069 92.1%, 1.0012 97.4%, 1);
+    --md-sys-motion-spring-expressive-slow-spatial-duration: 526ms;
+    /* stiffness: 1400, damping: 0.9 | 38 stops | peak: 1.0000 */
+    --md-sys-motion-spring-standard-fast-spatial: linear(0, 0.0012 0.9%, 0.0047 1.8%, 0.0103 2.7%, 0.0187 3.7%, 0.0293 4.7%, 0.0416 5.7%, 0.0571 6.8%, 0.0744 7.9%, 0.1168 10.3%, 0.1724 13.1%, 0.2298 15.8%, 0.3801 22.7%, 0.4596 26.5%, 0.5226 29.7%, 0.5777 32.7%, 0.6138 34.8%, 0.6462 36.8%, 0.6768 38.8%, 0.7067 40.9%, 0.7346 43%, 0.7605 45.1%, 0.7844 47.2%, 0.8075 49.4%, 0.8294 51.7%, 0.8502 54.1%, 0.8696 56.6%, 0.887 59.1%, 0.903 61.7%, 0.9177 64.4%, 0.9305 67.1%, 0.9424 70%, 0.961 75.7%, 0.9757 82%, 0.9838 86.9%, 0.9908 92.7%, 0.9979 96.8%, 1);
+    --md-sys-motion-spring-standard-fast-spatial-duration: 149ms;
+    /* stiffness: 700, damping: 0.9 | 38 stops | peak: 1.0000 */
+    --md-sys-motion-spring-standard-default-spatial: linear(0, 0.0012 0.9%, 0.0047 1.8%, 0.0103 2.7%, 0.0187 3.7%, 0.0293 4.7%, 0.0416 5.7%, 0.0571 6.8%, 0.0744 7.9%, 0.1168 10.3%, 0.1724 13.1%, 0.2298 15.8%, 0.3801 22.7%, 0.4596 26.5%, 0.5226 29.7%, 0.5777 32.7%, 0.6138 34.8%, 0.6462 36.8%, 0.6768 38.8%, 0.7067 40.9%, 0.7346 43%, 0.7605 45.1%, 0.7844 47.2%, 0.8075 49.4%, 0.8294 51.7%, 0.8502 54.1%, 0.8696 56.6%, 0.887 59.1%, 0.903 61.7%, 0.9177 64.4%, 0.9305 67.1%, 0.9424 70%, 0.961 75.7%, 0.9757 82%, 0.9838 86.9%, 0.9908 92.7%, 0.9979 96.8%, 1);
+    --md-sys-motion-spring-standard-default-spatial-duration: 210ms;
+    /* stiffness: 300, damping: 0.9 | 38 stops | peak: 1.0000 */
+    --md-sys-motion-spring-standard-slow-spatial: linear(0, 0.0012 0.9%, 0.0047 1.8%, 0.0103 2.7%, 0.0187 3.7%, 0.0293 4.7%, 0.0416 5.7%, 0.0571 6.8%, 0.0744 7.9%, 0.1168 10.3%, 0.1724 13.1%, 0.2298 15.8%, 0.3801 22.7%, 0.4596 26.5%, 0.5226 29.7%, 0.5777 32.7%, 0.6138 34.8%, 0.6462 36.8%, 0.6768 38.8%, 0.7067 40.9%, 0.7346 43%, 0.7605 45.1%, 0.7844 47.2%, 0.8075 49.4%, 0.8294 51.7%, 0.8502 54.1%, 0.8696 56.6%, 0.887 59.1%, 0.903 61.7%, 0.9177 64.4%, 0.9305 67.1%, 0.9424 70%, 0.961 75.7%, 0.9757 82%, 0.9838 86.9%, 0.9908 92.7%, 0.9979 96.8%, 1);
+    --md-sys-motion-spring-standard-slow-spatial-duration: 321ms;
+    /* stiffness: 3800, damping: 1 | 40 stops | peak: 1.0000 */
+    --md-sys-motion-spring-fast-effects: linear(0, 0.001 0.6%, 0.0047 1.3%, 0.0107 2%, 0.0201 2.8%, 0.0319 3.6%, 0.0458 4.4%, 0.0635 5.3%, 0.0831 6.2%, 0.1191 7.7%, 0.1636 9.4%, 0.3589 16.4%, 0.4076 18.2%, 0.4518 19.9%, 0.4989 21.8%, 0.5411 23.6%, 0.5807 25.4%, 0.6177 27.2%, 0.6504 28.9%, 0.6824 30.7%, 0.7105 32.4%, 0.7379 34.2%, 0.763 36%, 0.7873 37.9%, 0.8093 39.8%, 0.8293 41.7%, 0.8509 44%, 0.8708 46.4%, 0.8882 48.8%, 0.9046 51.4%, 0.9192 54.1%, 0.9321 56.9%, 0.9438 59.9%, 0.9541 63.1%, 0.9696 69.5%, 0.9811 76.8%, 0.9878 83.4%, 0.9934 92.5%, 0.9988 97.4%, 1);
+    --md-sys-motion-spring-fast-effects-duration: 125ms;
+    /* stiffness: 1600, damping: 1 | 40 stops | peak: 1.0000 */
+    --md-sys-motion-spring-default-effects: linear(0, 0.001 0.6%, 0.0047 1.3%, 0.0107 2%, 0.0201 2.8%, 0.0319 3.6%, 0.0458 4.4%, 0.0635 5.3%, 0.0831 6.2%, 0.1191 7.7%, 0.1636 9.4%, 0.3589 16.4%, 0.4076 18.2%, 0.4518 19.9%, 0.4989 21.8%, 0.5411 23.6%, 0.5807 25.4%, 0.6177 27.2%, 0.6504 28.9%, 0.6824 30.7%, 0.7105 32.4%, 0.7379 34.2%, 0.763 36%, 0.7873 37.9%, 0.8093 39.8%, 0.8293 41.7%, 0.8509 44%, 0.8708 46.4%, 0.8882 48.8%, 0.9046 51.4%, 0.9192 54.1%, 0.9321 56.9%, 0.9438 59.9%, 0.9541 63.1%, 0.9696 69.5%, 0.9811 76.8%, 0.9878 83.4%, 0.9934 92.5%, 0.9988 97.4%, 1);
+    --md-sys-motion-spring-default-effects-duration: 192ms;
+    /* stiffness: 800, damping: 1 | 40 stops | peak: 1.0000 */
+    --md-sys-motion-spring-slow-effects: linear(0, 0.001 0.6%, 0.0047 1.3%, 0.0107 2%, 0.0201 2.8%, 0.0319 3.6%, 0.0458 4.4%, 0.0635 5.3%, 0.0831 6.2%, 0.1191 7.7%, 0.1636 9.4%, 0.3589 16.4%, 0.4076 18.2%, 0.4518 19.9%, 0.4989 21.8%, 0.5411 23.6%, 0.5807 25.4%, 0.6177 27.2%, 0.6504 28.9%, 0.6824 30.7%, 0.7105 32.4%, 0.7379 34.2%, 0.763 36%, 0.7873 37.9%, 0.8093 39.8%, 0.8293 41.7%, 0.8509 44%, 0.8708 46.4%, 0.8882 48.8%, 0.9046 51.4%, 0.9192 54.1%, 0.9321 56.9%, 0.9438 59.9%, 0.9541 63.1%, 0.9696 69.5%, 0.9811 76.8%, 0.9878 83.4%, 0.9934 92.5%, 0.9988 97.4%, 1);
+    --md-sys-motion-spring-slow-effects-duration: 272ms;
 
     /* Scheme-qualified aliases for shared critically-damped effects (12-token symmetry) */
     --md-sys-motion-spring-expressive-fast-effects: var(--md-sys-motion-spring-fast-effects);
@@ -49,6 +49,21 @@
     --md-sys-motion-spring-standard-default-effects-duration: var(--md-sys-motion-spring-default-effects-duration);
     --md-sys-motion-spring-standard-slow-effects: var(--md-sys-motion-spring-slow-effects);
     --md-sys-motion-spring-standard-slow-effects-duration: var(--md-sys-motion-spring-slow-effects-duration);
+
+    /* Direct scheme-qualified duration & easing aliases (for components targeting explicit flavors) */
+    --md-sys-motion-easing-expressive-fast-spatial: var(--md-sys-motion-spring-expressive-fast-spatial);
+    --md-sys-motion-duration-expressive-fast-spatial: var(--md-sys-motion-spring-expressive-fast-spatial-duration);
+    --md-sys-motion-easing-expressive-default-spatial: var(--md-sys-motion-spring-expressive-default-spatial);
+    --md-sys-motion-duration-expressive-default-spatial: var(--md-sys-motion-spring-expressive-default-spatial-duration);
+    --md-sys-motion-easing-expressive-slow-spatial: var(--md-sys-motion-spring-expressive-slow-spatial);
+    --md-sys-motion-duration-expressive-slow-spatial: var(--md-sys-motion-spring-expressive-slow-spatial-duration);
+
+    --md-sys-motion-easing-standard-fast-spatial: var(--md-sys-motion-spring-standard-fast-spatial);
+    --md-sys-motion-duration-standard-fast-spatial: var(--md-sys-motion-spring-standard-fast-spatial-duration);
+    --md-sys-motion-easing-standard-default-spatial: var(--md-sys-motion-spring-standard-default-spatial);
+    --md-sys-motion-duration-standard-default-spatial: var(--md-sys-motion-spring-standard-default-spatial-duration);
+    --md-sys-motion-easing-standard-slow-spatial: var(--md-sys-motion-spring-standard-slow-spatial);
+    --md-sys-motion-duration-standard-slow-spatial: var(--md-sys-motion-spring-standard-slow-spatial-duration);
 
     /* ----------------------------------------------------------------------
      * Active Motion Aliases (Default: Material 3 Expressive)
@@ -98,15 +113,15 @@
   /* Progressive Fallback for Browsers Without CSS linear() Timing Functions */
   @supports not (animation-timing-function: linear(0, 1)) {
     :root {
-      --md-sys-motion-spring-expressive-fast-spatial: cubic-bezier(0.36, 1.36, 0.15, 1.04);
-      --md-sys-motion-spring-expressive-default-spatial: cubic-bezier(0.41, 1.01, 0.16, 1.05);
-      --md-sys-motion-spring-expressive-slow-spatial: cubic-bezier(0.41, 1.01, 0.16, 1.05);
-      --md-sys-motion-spring-standard-fast-spatial: cubic-bezier(0.36, 0.82, 0.19, 1.02);
-      --md-sys-motion-spring-standard-default-spatial: cubic-bezier(0.36, 0.82, 0.19, 1.02);
-      --md-sys-motion-spring-standard-slow-spatial: cubic-bezier(0.36, 0.82, 0.19, 1.02);
-      --md-sys-motion-spring-fast-effects: cubic-bezier(0.35, 0.84, 0.2, 1);
-      --md-sys-motion-spring-default-effects: cubic-bezier(0.35, 0.84, 0.2, 1);
-      --md-sys-motion-spring-slow-effects: cubic-bezier(0.35, 0.84, 0.2, 1);
+      --md-sys-motion-spring-expressive-fast-spatial: cubic-bezier(0.41, 1.38, 0.15, 1.05);
+      --md-sys-motion-spring-expressive-default-spatial: cubic-bezier(0.47, 1.08, 0.28, 1.03);
+      --md-sys-motion-spring-expressive-slow-spatial: cubic-bezier(0.47, 1.08, 0.28, 1.03);
+      --md-sys-motion-spring-standard-fast-spatial: cubic-bezier(0.49, 0.69, 0.28, 0.9);
+      --md-sys-motion-spring-standard-default-spatial: cubic-bezier(0.49, 0.69, 0.28, 0.9);
+      --md-sys-motion-spring-standard-slow-spatial: cubic-bezier(0.49, 0.69, 0.28, 0.9);
+      --md-sys-motion-spring-fast-effects: cubic-bezier(0.36, 0.6, 0.15, 0.96);
+      --md-sys-motion-spring-default-effects: cubic-bezier(0.36, 0.6, 0.15, 0.96);
+      --md-sys-motion-spring-slow-effects: cubic-bezier(0.36, 0.6, 0.15, 0.96);
     }
   }
 
@@ -121,6 +136,12 @@
       --md-sys-motion-easing-fast-effects: ease-out;
       --md-sys-motion-easing-default-effects: ease-out;
       --md-sys-motion-easing-slow-effects: ease-out;
+      --md-sys-motion-easing-expressive-fast-spatial: ease-out;
+      --md-sys-motion-easing-expressive-default-spatial: ease-out;
+      --md-sys-motion-easing-expressive-slow-spatial: ease-out;
+      --md-sys-motion-easing-standard-fast-spatial: ease-out;
+      --md-sys-motion-easing-standard-default-spatial: ease-out;
+      --md-sys-motion-easing-standard-slow-spatial: ease-out;
 
       --md-sys-motion-duration-fast-spatial: 0ms;
       --md-sys-motion-duration-default-spatial: 0ms;
@@ -128,6 +149,12 @@
       --md-sys-motion-duration-fast-effects: 0ms;
       --md-sys-motion-duration-default-effects: 0ms;
       --md-sys-motion-duration-slow-effects: 0ms;
+      --md-sys-motion-duration-expressive-fast-spatial: 0ms;
+      --md-sys-motion-duration-expressive-default-spatial: 0ms;
+      --md-sys-motion-duration-expressive-slow-spatial: 0ms;
+      --md-sys-motion-duration-standard-fast-spatial: 0ms;
+      --md-sys-motion-duration-standard-default-spatial: 0ms;
+      --md-sys-motion-duration-standard-slow-spatial: 0ms;
     }
   }
 }

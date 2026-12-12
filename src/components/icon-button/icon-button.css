@@ -14,9 +14,10 @@
     --_ib-width-wide: 52px;
     --_ib-icon-size: 24px;
 
-    --_ib-radius-round: var(--md-sys-shape-corner-full, 9999px);
+    --_ib-radius-round: calc(min(var(--_ib-width), var(--_ib-height)) / 2);
     --_ib-radius-square: var(--md-sys-shape-corner-medium, 12px);
     --_ib-radius-pressed: var(--md-sys-shape-corner-small, 8px);
+    --_ib-press-scale: 0.94;
     --_ib-radius: var(--_ib-radius-round);
 
     --_ib-bg: transparent;
@@ -142,6 +143,7 @@
     --_ib-icon-size: 32px;
     --_ib-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
     --_ib-radius-pressed: var(--md-sys-shape-corner-large, 16px);
+    --_ib-press-scale: 0.97;
   }
 
   .m3-icon-button--xl {
@@ -153,6 +155,7 @@
     --_ib-icon-size: 40px;
     --_ib-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
     --_ib-radius-pressed: var(--md-sys-shape-corner-large, 16px);
+    --_ib-press-scale: 0.97;
   }
 
   /* Width Modifiers */
@@ -264,6 +267,15 @@
   .m3-icon-button:not(:disabled, [aria-disabled="true"]):active,
   .m3-icon-button:not(:disabled, [aria-disabled="true"])[data-pressed-feedback="true"] {
     border-radius: var(--_ib-radius-pressed);
+    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-icon-button:not(:disabled, [aria-disabled="true"]):active,
+    .m3-icon-button:not(:disabled, [aria-disabled="true"])[data-pressed-feedback="true"] {
+      transform: scale(var(--_ib-press-scale));
+    }
   }
 
   .m3-icon-button:not(:disabled, [aria-disabled="true"]):active::after,

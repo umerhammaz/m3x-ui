@@ -11,6 +11,8 @@
     --m3-progress-size: 48px;
     --m3-progress-wave-height: 12px;
     --_m3-progress-pct: 0;
+    --_m3-progress-ratio: 0;
+    --_m3-progress-gap-offset: var(--m3-progress-gap);
 
     display: inline-flex;
     align-items: center;
@@ -22,50 +24,75 @@
     contain: layout style paint;
   }
 
+  .m3-progress--zero {
+    --_m3-progress-gap-offset: 0px;
+  }
+
   /* ------------------------------------------------------------------------
-   * Linear Track & Determinate State
+   * Linear Track & Determinate State (GPU-Composited scaleX + clip-path)
    * ------------------------------------------------------------------------ */
   .m3-progress__linear {
     position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--m3-progress-gap);
+    display: block;
     inline-size: 100%;
     block-size: var(--m3-progress-wave-height);
     overflow: hidden;
   }
 
-  .m3-progress--zero .m3-progress__linear,
-  .m3-progress--complete .m3-progress__linear {
-    gap: 0;
-  }
-
-  .m3-progress__active {
-    position: relative;
-    flex: 0 0 auto;
-    inline-size: calc(var(--_m3-progress-pct) * 1%);
-    block-size: var(--m3-progress-thickness);
-    border-radius: var(--md-sys-shape-corner-full);
-    background-color: var(--m3-progress-color);
-    transition:
-      inline-size var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects);
-  }
-
-  .m3-progress--zero .m3-progress__active {
-    display: none;
-  }
-
   .m3-progress__track {
-    position: relative;
-    flex: 1 1 0;
-    min-inline-size: 0;
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline: 0;
+    inline-size: 100%;
     block-size: var(--m3-progress-thickness);
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--m3-progress-track-color);
+    transform: translateY(-50%);
+    clip-path: inset(
+      0 0 0 calc(var(--_m3-progress-pct, 0) * 1% + var(--_m3-progress-gap-offset))
+      round var(--md-sys-shape-corner-full)
+    );
+    transition:
+      clip-path var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects),
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
   }
 
-  .m3-progress--complete .m3-progress__track {
-    display: none;
+  .m3-progress:dir(rtl) .m3-progress__track,
+  [dir="rtl"] .m3-progress .m3-progress__track {
+    clip-path: inset(
+      0 calc(var(--_m3-progress-pct, 0) * 1% + var(--_m3-progress-gap-offset)) 0 0
+      round var(--md-sys-shape-corner-full)
+    );
+  }
+
+  .m3-progress--complete:not(.m3-progress--indeterminate) .m3-progress__track {
+    opacity: 0;
+  }
+
+  .m3-progress__active {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 0;
+    inline-size: 100%;
+    block-size: var(--m3-progress-thickness);
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--m3-progress-color);
+    transform-origin: left center;
+    transform: translateY(-50%) scaleX(var(--_m3-progress-ratio, calc(var(--_m3-progress-pct, 0) / 100)));
+    transition:
+      transform var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects),
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-progress:dir(rtl) .m3-progress__active,
+  [dir="rtl"] .m3-progress .m3-progress__active,
+  .m3-progress:dir(rtl) .m3-progress__active-secondary,
+  [dir="rtl"] .m3-progress .m3-progress__active-secondary {
+    transform-origin: right center;
+  }
+
+  .m3-progress--zero:not(.m3-progress--indeterminate) .m3-progress__active {
+    opacity: 0;
   }
 
   /* M3 Expressive 4px End Stop Dot */
@@ -88,16 +115,27 @@
 
   /* ------------------------------------------------------------------------
    * Linear Wavy Variant (.m3-progress--wavy)
+   * Uses GPU clip-path instead of scaleX so sinusoidal wavelength never distorts.
    * ------------------------------------------------------------------------ */
   .m3-progress__wave-svg {
     display: none;
   }
 
-  .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__active {
+  .m3-progress--wavy:not(.m3-progress--circular):not(.m3-progress--indeterminate) .m3-progress__active {
     block-size: var(--m3-progress-wave-height);
     background-color: transparent;
     border-radius: 0;
     overflow: hidden;
+    transform: translateY(-50%);
+    clip-path: inset(0 calc((100 - var(--_m3-progress-pct, 0)) * 1%) 0 0);
+    transition:
+      clip-path var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects),
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-progress--wavy:not(.m3-progress--circular):not(.m3-progress--indeterminate):dir(rtl) .m3-progress__active,
+  [dir="rtl"] .m3-progress--wavy:not(.m3-progress--circular):not(.m3-progress--indeterminate) .m3-progress__active {
+    clip-path: inset(0 0 0 calc((100 - var(--_m3-progress-pct, 0)) * 1%));
   }
 
   .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg {
@@ -121,7 +159,8 @@
     .m3-progress[data-m3-offscreen="true"] .m3-progress__active,
     .m3-progress[data-m3-offscreen="true"] .m3-progress__active-secondary,
     .m3-progress[data-m3-offscreen="true"] .m3-progress__circular,
-    .m3-progress[data-m3-offscreen="true"] .m3-progress__circle-active {
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__circle-active,
+    .m3-progress[data-m3-offscreen="true"] .m3-progress__circle-wavy {
       animation-play-state: paused;
     }
   }
@@ -129,16 +168,9 @@
   /* ------------------------------------------------------------------------
    * Linear Indeterminate (Flat & Wavy)
    * ------------------------------------------------------------------------ */
-  .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__linear {
-    gap: 0;
-    display: block;
-  }
-
   .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__track {
-    position: absolute;
-    inset-block-start: 50%;
-    inset-inline: 0;
-    transform: translateY(-50%);
+    clip-path: none;
+    opacity: 1;
   }
 
   .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__active,
@@ -150,8 +182,13 @@
     block-size: var(--m3-progress-thickness);
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--m3-progress-color);
-    transform-origin: left center;
     transform: translateY(-50%) scaleX(0);
+    clip-path: none;
+    transition: none;
+  }
+
+  .m3-progress__active-secondary {
+    transform-origin: left center;
   }
 
   .m3-progress:not(.m3-progress--indeterminate) .m3-progress__active-secondary {
@@ -173,6 +210,8 @@
     inline-size: 55%;
     block-size: var(--m3-progress-wave-height);
     background-color: transparent;
+    border-radius: 0;
+    overflow: hidden;
     transform: translateY(-50%);
   }
 
@@ -280,6 +319,7 @@
    * ------------------------------------------------------------------------ */
   @media (prefers-reduced-motion: reduce) {
     .m3-progress__active,
+    .m3-progress__track,
     .m3-progress__circle-track,
     .m3-progress__circle-active {
       transition-duration: 0ms;

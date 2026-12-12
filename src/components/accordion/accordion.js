@@ -2,16 +2,21 @@ import {
   createScope,
   deleteInstance,
   getInstance,
+  prefersReducedMotion,
   registerComponent,
   setInstance,
-  uid,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'accordion';
+const OPEN_DURATION_MS = 280;
+const CLOSE_DURATION_MS = 230;
+const CRITICALLY_DAMPED_EASING = 'cubic-bezier(0.2, 0, 0, 1)';
 
 /**
- * Enhances a Material 3 Expressive segmented `<details>` Accordion with optional
- * exclusive single-open mode (`data-m3-accordion="single"`) and programmatic controls.
+ * Enhances a Material 3 Expressive segmented `<details>` Accordion with buttery
+ * cross-browser critically-damped WAAPI expand/collapse choreography (zero overshoot,
+ * fully interruptible mid-flight), optional exclusive single-open mode
+ * (`data-m3-accordion="single"`), and programmatic controls.
  *
  * @param {HTMLElement} el
  * @param {{
@@ -33,7 +38,7 @@ export function createAccordion(el, opts = {}) {
   } = opts;
 
   const scope = createScope();
-  const groupName = uid('m3-accordion');
+  const activeAnimations = new WeakMap();
   let singleMode =
     explicitSingle !== null
       ? Boolean(explicitSingle)
@@ -43,29 +48,198 @@ export function createAccordion(el, opts = {}) {
     return Array.from(el.querySelectorAll(':scope > details.m3-accordion__item'));
   }
 
-  function syncGroupAttributes() {
-    const items = getItems();
-    for (const item of items) {
-      if (singleMode) {
-        if (!item.getAttribute('name')) {
-          item.setAttribute('name', groupName);
+  function clearItemAnimation(item) {
+    const entry = activeAnimations.get(item);
+    if (entry) {
+      activeAnimations.delete(item);
+      try {
+        entry.heightAnim?.cancel();
+        entry.contentAnim?.cancel();
+      } catch {
+        // Ignore already-finished animation cancellation errors
+      }
+    }
+    item.removeAttribute('data-m3-animating');
+    item.style.removeProperty('height');
+    item.style.removeProperty('overflow');
+  }
+
+  function animateOpen(item) {
+    if (!item) return;
+
+    const wasClosing = item.hasAttribute('data-m3-closing');
+    const startHeight = item.offsetHeight;
+
+    clearItemAnimation(item);
+    item.removeAttribute('data-m3-closing');
+
+    if (item.open && !wasClosing) return;
+
+    const canAnimate =
+      !prefersReducedMotion() &&
+      typeof item.animate === 'function' &&
+      startHeight > 0;
+
+    if (!canAnimate) {
+      item.open = true;
+      return;
+    }
+
+    item.setAttribute('data-m3-animating', 'open');
+    item.open = true;
+
+    const endHeight = item.offsetHeight;
+    if (Math.abs(endHeight - startHeight) < 1) {
+      item.removeAttribute('data-m3-animating');
+      return;
+    }
+
+    item.style.overflow = 'clip';
+    const heightAnim = item.animate(
+      [{ height: `${startHeight}px` }, { height: `${endHeight}px` }],
+      { duration: OPEN_DURATION_MS, easing: CRITICALLY_DAMPED_EASING },
+    );
+
+    const content = item.querySelector(':scope > .m3-accordion__content');
+    const contentAnim =
+      content && typeof content.animate === 'function'
+        ? content.animate(
+            [
+              { opacity: wasClosing ? 0.5 : 0, transform: 'translateY(-4px)' },
+              { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 220, easing: CRITICALLY_DAMPED_EASING },
+          )
+        : null;
+
+    const record = { heightAnim, contentAnim };
+    activeAnimations.set(item, record);
+
+    const finalize = () => {
+      if (activeAnimations.get(item) !== record) return;
+      activeAnimations.delete(item);
+      item.removeAttribute('data-m3-animating');
+      item.style.removeProperty('overflow');
+    };
+
+    heightAnim.addEventListener('finish', finalize, { once: true });
+    heightAnim.addEventListener('cancel', finalize, { once: true });
+  }
+
+  function animateClose(item) {
+    if (!item || !item.open) return;
+
+    const startHeight = item.offsetHeight;
+    clearItemAnimation(item);
+
+    const summary = item.querySelector(':scope > summary');
+    const endHeight = summary ? summary.offsetHeight : 0;
+
+    const canAnimate =
+      !prefersReducedMotion() &&
+      typeof item.animate === 'function' &&
+      startHeight > 0 &&
+      endHeight > 0 &&
+      startHeight > endHeight;
+
+    if (!canAnimate) {
+      item.removeAttribute('data-m3-closing');
+      item.open = false;
+      return;
+    }
+
+    item.setAttribute('data-m3-animating', 'close');
+    item.setAttribute('data-m3-closing', 'true');
+    item.style.overflow = 'clip';
+
+    const heightAnim = item.animate(
+      [{ height: `${startHeight}px` }, { height: `${endHeight}px` }],
+      { duration: CLOSE_DURATION_MS, easing: CRITICALLY_DAMPED_EASING },
+    );
+
+    const content = item.querySelector(':scope > .m3-accordion__content');
+    const contentAnim =
+      content && typeof content.animate === 'function'
+        ? content.animate(
+            [
+              { opacity: 1, transform: 'translateY(0)' },
+              { opacity: 0, transform: 'translateY(-3px)' },
+            ],
+            { duration: 150, easing: CRITICALLY_DAMPED_EASING, fill: 'forwards' },
+          )
+        : null;
+
+    const record = { heightAnim, contentAnim };
+    activeAnimations.set(item, record);
+
+    heightAnim.addEventListener(
+      'finish',
+      () => {
+        if (activeAnimations.get(item) !== record) return;
+        activeAnimations.delete(item);
+        item.open = false;
+        item.removeAttribute('data-m3-animating');
+        item.removeAttribute('data-m3-closing');
+        item.style.removeProperty('overflow');
+        contentAnim?.cancel();
+      },
+      { once: true },
+    );
+
+    heightAnim.addEventListener(
+      'cancel',
+      () => {
+        if (activeAnimations.get(item) !== record) return;
+        activeAnimations.delete(item);
+        item.removeAttribute('data-m3-animating');
+        item.style.removeProperty('overflow');
+      },
+      { once: true },
+    );
+  }
+
+  function closeSiblings(openedItem, { animate = true } = {}) {
+    if (!singleMode) return;
+    for (const item of getItems()) {
+      if (item !== openedItem && item.open && !item.hasAttribute('data-m3-closing')) {
+        if (animate) {
+          animateClose(item);
+        } else {
+          clearItemAnimation(item);
+          item.removeAttribute('data-m3-closing');
+          item.open = false;
         }
-      } else if (item.getAttribute('name') === groupName) {
-        item.removeAttribute('name');
       }
     }
   }
 
-  function enforceSingleOpen(openedItem) {
-    if (!singleMode || !openedItem?.open) return;
-    for (const item of getItems()) {
-      if (item !== openedItem && item.open) {
-        item.open = false;
-      }
+  // Intercept <summary> clicks (covers mouse, touch, Enter & Space) for smooth WAAPI expand/collapse.
+  scope.on(el, 'click', (event) => {
+    const summary = event.target?.closest?.('summary.m3-accordion__trigger');
+    if (!summary || !el.contains(summary)) return;
+
+    // Allow nested interactive elements inside a custom summary to behave natively.
+    const nestedInteractive = event.target?.closest?.('a, button, input, select, textarea');
+    if (nestedInteractive && nestedInteractive !== summary && summary.contains(nestedInteractive)) {
+      return;
     }
-  }
+
+    const item = summary.parentElement;
+    if (!item || !getItems().includes(item)) return;
+
+    event.preventDefault();
+    const shouldOpen = !item.open || item.hasAttribute('data-m3-closing');
+
+    if (shouldOpen) {
+      closeSiblings(item, { animate: true });
+      animateOpen(item);
+    } else {
+      animateClose(item);
+    }
+  });
 
   // `toggle` does not bubble on <details>, so capture at container level.
+  // Also handles browser Find-in-Page (`beforematch`) and external `item.open = ...` updates.
   scope.on(
     el,
     'toggle',
@@ -75,7 +249,7 @@ export function createAccordion(el, opts = {}) {
       if (!target || !items.includes(target)) return;
 
       if (target.open) {
-        enforceSingleOpen(target);
+        closeSiblings(target, { animate: true });
       }
 
       const index = items.indexOf(target);
@@ -92,11 +266,32 @@ export function createAccordion(el, opts = {}) {
     { capture: true },
   );
 
-  syncGroupAttributes();
-  if (singleMode) {
-    const firstOpen = getItems().find((item) => item.open);
-    if (firstOpen) enforceSingleOpen(firstOpen);
+  // Strip native `name` exclusivity conflicts when JS orchestrates smooth simultaneous close/open
+  function stripManagedNames() {
+    for (const item of getItems()) {
+      if (item.hasAttribute('name')) {
+        item.dataset.m3OrigName = item.getAttribute('name') || '';
+        item.removeAttribute('name');
+      }
+    }
   }
+
+  if (singleMode) {
+    stripManagedNames();
+    const firstOpen = getItems().find((item) => item.open);
+    if (firstOpen) closeSiblings(firstOpen, { animate: false });
+  }
+
+  scope.add(() => {
+    for (const item of getItems()) {
+      clearItemAnimation(item);
+      item.removeAttribute('data-m3-closing');
+      if (item.dataset.m3OrigName) {
+        item.setAttribute('name', item.dataset.m3OrigName);
+        delete item.dataset.m3OrigName;
+      }
+    }
+  });
 
   const instance = {
     el,
@@ -105,44 +300,47 @@ export function createAccordion(el, opts = {}) {
       singleMode = Boolean(next);
       if (singleMode) {
         el.setAttribute('data-m3-accordion', 'single');
+        stripManagedNames();
+        const firstOpen = getItems().find((item) => item.open);
+        if (firstOpen) closeSiblings(firstOpen, { animate: true });
       } else {
         el.removeAttribute('data-m3-accordion');
-      }
-      syncGroupAttributes();
-      if (singleMode) {
-        const firstOpen = getItems().find((item) => item.open);
-        if (firstOpen) enforceSingleOpen(firstOpen);
       }
     },
     open(index) {
       const item = getItems()[index];
       if (!item) return false;
-      item.open = true;
-      enforceSingleOpen(item);
+      closeSiblings(item, { animate: true });
+      animateOpen(item);
       return true;
     },
     close(index) {
       const item = getItems()[index];
       if (!item) return false;
-      item.open = false;
+      animateClose(item);
       return true;
     },
     toggle(index) {
       const item = getItems()[index];
       if (!item) return false;
-      item.open = !item.open;
-      if (item.open) enforceSingleOpen(item);
-      return item.open;
+      const shouldOpen = !item.open || item.hasAttribute('data-m3-closing');
+      if (shouldOpen) {
+        closeSiblings(item, { animate: true });
+        animateOpen(item);
+      } else {
+        animateClose(item);
+      }
+      return shouldOpen;
     },
     openAll() {
       if (singleMode) return;
       for (const item of getItems()) {
-        item.open = true;
+        animateOpen(item);
       }
     },
     closeAll() {
       for (const item of getItems()) {
-        item.open = false;
+        animateClose(item);
       }
     },
     destroy() {

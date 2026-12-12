@@ -18,12 +18,17 @@
     inline-size: 100%;
     border-block-end: 1px solid var(--m3-tabs-divider);
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
     scroll-padding-inline: var(--md-sys-spacing-6);
   }
 
   .m3-tabs__tablist::-webkit-scrollbar {
     display: none;
+  }
+
+  .m3-tabs--scrollable .m3-tabs__tablist {
+    scroll-snap-type: x proximity;
   }
 
   .m3-tabs__tab {
@@ -50,9 +55,14 @@
     transition: color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
+  .m3-tabs__tab:focus-visible {
+    outline-offset: -3px;
+  }
+
   .m3-tabs--scrollable .m3-tabs__tab {
     flex: 0 0 auto;
     padding-inline: var(--md-sys-spacing-5);
+    scroll-snap-align: start;
   }
 
   .m3-tabs__tab:hover:not(:disabled, [aria-disabled="true"]) {
@@ -91,21 +101,31 @@
     font-weight: var(--md-sys-typescale-title-small-emphasized-weight);
   }
 
-  /* Sliding Expressive Spring Indicator */
+  /* Pure-GPU Sliding Expressive Indicator (translateX + scaleX, zero width reflow, zero initial flash) */
   .m3-tabs__indicator {
     position: absolute;
     left: 0;
     bottom: 0;
+    inline-size: 100px;
     block-size: 3px;
-    width: 0;
     border-start-start-radius: 3px;
     border-start-end-radius: 3px;
+    border-block-end: 3px solid var(--m3-tabs-indicator-color);
     background-color: var(--m3-tabs-indicator-color);
     pointer-events: none;
     transform-origin: left center;
-    transition:
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      width var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
+    transform: translateX(0) scaleX(0);
+    opacity: 0;
+    will-change: transform;
+    transition: none;
+  }
+
+  .m3-tabs__indicator.is-positioned {
+    opacity: 1;
+  }
+
+  .m3-tabs__indicator.is-ready {
+    transition: transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
   }
 
   /* Secondary Tabs Variant */
@@ -124,6 +144,7 @@
 
   .m3-tabs--secondary .m3-tabs__indicator {
     block-size: 2px;
+    border-block-end-width: 2px;
     border-radius: 0;
   }
 
@@ -146,18 +167,19 @@
 
   @media (forced-colors: active) {
     .m3-tabs__indicator {
+      border-block-end-color: Highlight;
       background-color: Highlight;
     }
 
     .m3-tabs__tab[aria-selected="true"] {
-      color: HighlightText;
-      background-color: Highlight;
+      color: Highlight;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .m3-tabs__tab,
-    .m3-tabs__indicator {
+    .m3-tabs__indicator,
+    .m3-tabs__indicator.is-ready {
       transition: none;
     }
   }

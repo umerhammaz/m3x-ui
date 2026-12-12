@@ -53,6 +53,13 @@ export function createNavigationRail(el, opts = {}) {
 
     for (const toggleBtn of getToggles()) {
       toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      const currentLabel = toggleBtn.getAttribute('aria-label') || '';
+      if (/^(expand|collapse)\s+navigation\s+rail$/i.test(currentLabel)) {
+        toggleBtn.setAttribute(
+          'aria-label',
+          expanded ? 'Collapse navigation rail' : 'Expand navigation rail',
+        );
+      }
     }
 
     if (announceChange) {

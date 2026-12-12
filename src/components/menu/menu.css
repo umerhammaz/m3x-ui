@@ -11,6 +11,7 @@
     --m3-menu-selected-fg: var(--md-sys-color-on-secondary-container);
     --m3-menu-divider: var(--md-sys-color-outline-variant);
 
+    box-sizing: border-box;
     position: fixed;
     z-index: 1200;
     inset: auto;
@@ -28,6 +29,7 @@
     box-shadow: var(--md-sys-elevation-level2);
     overflow-y: auto;
     overscroll-behavior: contain;
+    pointer-events: none;
 
     opacity: 0;
     transition-property: opacity, transform, display, overlay;
@@ -44,29 +46,82 @@
     display: none;
   }
 
-  .m3-menu--open,
-  .m3-menu:popover-open {
+  .m3-menu[data-m3-measuring="true"] {
+    opacity: 0;
+    transform: none;
+    transition: none;
+  }
+
+  .m3-menu[data-entering="true"] {
+    opacity: 0;
+    transition: none;
+  }
+
+  .m3-menu--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
+  .m3-menu:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
     opacity: 1;
+    pointer-events: auto;
     transition-duration: var(--md-sys-motion-duration-fast-spatial);
     transition-timing-function: var(--md-sys-motion-easing-fast-spatial);
   }
 
+  @starting-style {
+    .m3-menu--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
+    .m3-menu:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
+      opacity: 0;
+    }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .m3-menu {
-      transform: scale(0.94) translateY(-6px);
+      --_menu-shift-x: 0px;
+      --_menu-shift-y: -6px;
       transform-origin: top center;
+      transform: translate3d(var(--_menu-shift-x), var(--_menu-shift-y), 0) scale(0.94);
     }
 
-    .m3-menu--open,
-    .m3-menu:popover-open {
-      transform: scale(1) translateY(0);
+    .m3-menu[data-placement="bottom-start"] {
+      transform-origin: top left;
+    }
+
+    .m3-menu[data-placement="bottom-end"] {
+      transform-origin: top right;
+    }
+
+    .m3-menu[data-placement^="top"] {
+      --_menu-shift-y: 6px;
+      transform-origin: bottom center;
+    }
+
+    .m3-menu[data-placement="top-start"] {
+      transform-origin: bottom left;
+    }
+
+    .m3-menu[data-placement="top-end"] {
+      transform-origin: bottom right;
+    }
+
+    .m3-menu[data-placement^="right"] {
+      --_menu-shift-x: -6px;
+      --_menu-shift-y: 0px;
+      transform-origin: top left;
+    }
+
+    .m3-menu[data-placement^="left"] {
+      --_menu-shift-x: 6px;
+      --_menu-shift-y: 0px;
+      transform-origin: top right;
+    }
+
+    .m3-menu--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
+    .m3-menu:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
+      transform: translate3d(0, 0, 0) scale(1);
     }
 
     @starting-style {
-      .m3-menu--open,
-      .m3-menu:popover-open {
-        opacity: 0;
-        transform: scale(0.94) translateY(-6px);
+      .m3-menu--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
+      .m3-menu:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
+        transform: translate3d(var(--_menu-shift-x), var(--_menu-shift-y), 0) scale(0.94);
       }
     }
   }
@@ -77,13 +132,6 @@
     .m3-menu:popover-open {
       transform: none;
       transition-duration: 90ms;
-    }
-
-    @starting-style {
-      .m3-menu--open,
-      .m3-menu:popover-open {
-        opacity: 0;
-      }
     }
   }
 
@@ -191,6 +239,11 @@
     background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
   }
 
+  .m3-menu__item:where(:not(:disabled, [aria-disabled="true"])):focus-visible {
+    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
+    outline-offset: -2px;
+  }
+
   .m3-menu__item:where(:not(:disabled, [aria-disabled="true"])):focus-visible::after {
     background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
   }
@@ -227,6 +280,7 @@
   .m3-menu__icon .m3-icon,
   .m3-menu__check .m3-icon,
   .m3-menu__submenu-icon .m3-icon {
+    display: block;
     inline-size: 20px;
     block-size: 20px;
     fill: currentColor;

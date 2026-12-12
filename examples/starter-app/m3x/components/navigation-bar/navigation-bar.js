@@ -69,6 +69,15 @@ export function createNavigationBar(el, opts = {}) {
     const index = items.indexOf(activeItem);
     const value = activeItem.dataset.value || activeItem.getAttribute('href') || String(index);
 
+    // Sync optional linked destination panels inside an enclosing `[data-m3-nav-shell]`
+    const shell = el.closest('[data-m3-nav-shell]');
+    if (shell) {
+      const panels = shell.querySelectorAll('[data-m3-nav-panel]');
+      for (const panel of panels) {
+        panel.hidden = panel.getAttribute('data-m3-nav-panel') !== value;
+      }
+    }
+
     if (emit) {
       if (typeof onChange === 'function') {
         onChange({ index, item: activeItem, value });

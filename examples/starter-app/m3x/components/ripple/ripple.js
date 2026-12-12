@@ -8,15 +8,35 @@ import {
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'ripple';
-const EXPAND_DURATION_MS = 380;
-const FADE_DURATION_MS = 220;
+const EXPAND_DURATION_MS = 280;
+const MIN_HOLD_MS = 130;
+const FADE_DURATION_MS = 180;
+const MAX_ACTIVE_WAVES = 4;
 
 function isDisabledHost(element) {
-  return (
+  if (
     element.hasAttribute('disabled') ||
     element.getAttribute('aria-disabled') === 'true' ||
     element.dataset.m3Ripple === 'false'
-  );
+  ) {
+    return true;
+  }
+  try {
+    return typeof element.matches === 'function' && element.matches(':disabled');
+  } catch {
+    return false;
+  }
+}
+
+function readWaveOpacity(element, waveNode) {
+  const win = element.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+  if (win && typeof win.getComputedStyle === 'function') {
+    const raw = Number.parseFloat(win.getComputedStyle(waveNode).opacity);
+    if (Number.isFinite(raw) && raw > 0) {
+      return Math.min(1, raw);
+    }
+  }
+  return 0.1;
 }
 
 /**
@@ -37,6 +57,7 @@ export function createRipple(element, options = {}) {
   const timers = new Set();
   let pressedWave = null;
   let keyboardPressed = false;
+  let releaseWindowListeners = null;
 
   const centeredDefault =
     Boolean(options.centered) || element.dataset.m3RippleCentered === 'true';
@@ -61,11 +82,20 @@ export function createRipple(element, options = {}) {
     return id;
   }
 
+  function detachWindowRelease() {
+    if (releaseWindowListeners) {
+      releaseWindowListeners();
+      releaseWindowListeners = null;
+    }
+  }
+
   function removeWave(waveState) {
     if (!waveState || waveState.removed) return;
     waveState.removed = true;
     activeWaves.delete(waveState);
     if (pressedWave === waveState) pressedWave = null;
+    if (waveState.holdTimer) clearTimer(waveState.holdTimer);
+    if (waveState.safetyTimer) clearTimer(waveState.safetyTimer);
     try {
       waveState.expandAnim?.cancel?.();
       waveState.fadeAnim?.cancel?.();
@@ -82,7 +112,7 @@ export function createRipple(element, options = {}) {
     const node = waveState.node;
     if (typeof node.animate === 'function') {
       const fadeAnim = node.animate(
-        [{ opacity: 'var(--m3-ripple-opacity, 0.14)' }, { opacity: 0 }],
+        [{ opacity: waveState.opacity }, { opacity: 0 }],
         {
           duration: FADE_DURATION_MS,
           easing: 'cubic-bezier(0.2, 0, 0, 1)',
@@ -90,28 +120,34 @@ export function createRipple(element, options = {}) {
         },
       );
       waveState.fadeAnim = fadeAnim;
+      // Defensive timer guarantees zero orphaned DOM nodes if an animation is stalled or canceled.
+      waveState.safetyTimer = scheduleTimer(() => removeWave(waveState), FADE_DURATION_MS + 120);
       if (fadeAnim.finished && typeof fadeAnim.finished.then === 'function') {
         fadeAnim.finished.then(() => removeWave(waveState), () => removeWave(waveState));
-      } else {
-        scheduleTimer(() => removeWave(waveState), FADE_DURATION_MS + 16);
       }
     } else {
       node.style.transition = `opacity ${FADE_DURATION_MS}ms ease-out`;
       node.style.opacity = '0';
-      scheduleTimer(() => removeWave(waveState), FADE_DURATION_MS + 16);
+      waveState.safetyTimer = scheduleTimer(() => removeWave(waveState), FADE_DURATION_MS + 16);
     }
   }
 
   function releaseWave(waveState) {
     if (!waveState || waveState.removed) return;
     waveState.released = true;
-    if (waveState.expanded) {
+    if (waveState.readyToFade) {
       startFadeOut(waveState);
     }
   }
 
   function spawnWave(clientX, clientY, forceCentered = false) {
     if (isDisabledHost(element) || prefersReducedMotion()) return null;
+
+    // Bound concurrent waves so rapid spam-taps never bloat the DOM or compositor layers.
+    if (activeWaves.size >= MAX_ACTIVE_WAVES) {
+      const oldest = activeWaves.values().next().value;
+      if (oldest) removeWave(oldest);
+    }
 
     const doc = element.ownerDocument || document;
     const rect = element.getBoundingClientRect();
@@ -137,30 +173,38 @@ export function createRipple(element, options = {}) {
 
     element.appendChild(waveNode);
 
+    const waveOpacity = readWaveOpacity(element, waveNode);
     const waveState = {
       node: waveNode,
-      expanded: false,
+      opacity: waveOpacity,
+      readyToFade: false,
       released: false,
       fading: false,
       removed: false,
       expandAnim: null,
       fadeAnim: null,
+      holdTimer: null,
+      safetyTimer: null,
     };
     activeWaves.add(waveState);
 
-    const onExpandDone = () => {
-      if (waveState.removed) return;
-      waveState.expanded = true;
+    const markReadyToFade = () => {
+      if (waveState.removed || waveState.readyToFade) return;
+      waveState.readyToFade = true;
       if (waveState.released) {
         startFadeOut(waveState);
       }
     };
 
+    // Allow crisp fade overlap after minimum visual hold on quick taps while keeping
+    // full expansion intact for held presses.
+    waveState.holdTimer = scheduleTimer(markReadyToFade, MIN_HOLD_MS);
+
     if (typeof waveNode.animate === 'function') {
       const expandAnim = waveNode.animate(
         [
-          { transform: 'translate(-50%, -50%) scale(0.15)', opacity: 'var(--m3-ripple-opacity, 0.14)' },
-          { transform: 'translate(-50%, -50%) scale(1.06)', opacity: 'var(--m3-ripple-opacity, 0.14)' },
+          { transform: 'translate(-50%, -50%) scale(0.15)', opacity: waveOpacity },
+          { transform: 'translate(-50%, -50%) scale(1.04)', opacity: waveOpacity },
         ],
         {
           duration: EXPAND_DURATION_MS,
@@ -170,29 +214,45 @@ export function createRipple(element, options = {}) {
       );
       waveState.expandAnim = expandAnim;
       if (expandAnim.finished && typeof expandAnim.finished.then === 'function') {
-        expandAnim.finished.then(onExpandDone, () => removeWave(waveState));
+        expandAnim.finished.then(markReadyToFade, () => {
+          if (!waveState.fading) removeWave(waveState);
+        });
       } else {
-        scheduleTimer(onExpandDone, EXPAND_DURATION_MS);
+        scheduleTimer(markReadyToFade, EXPAND_DURATION_MS);
       }
     } else {
       waveNode.style.transform = 'translate(-50%, -50%) scale(1)';
-      scheduleTimer(onExpandDone, EXPAND_DURATION_MS);
+      scheduleTimer(markReadyToFade, EXPAND_DURATION_MS);
     }
 
     return waveState;
   }
 
-  function handlePointerDown(event) {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if (pressedWave) releaseWave(pressedWave);
-    pressedWave = spawnWave(event.clientX, event.clientY, false);
-  }
-
   function handlePointerRelease() {
+    detachWindowRelease();
     if (!pressedWave) return;
     const wave = pressedWave;
     pressedWave = null;
     releaseWave(wave);
+  }
+
+  function handlePointerDown(event) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (pressedWave) releaseWave(pressedWave);
+    detachWindowRelease();
+
+    pressedWave = spawnWave(event.clientX, event.clientY, false);
+    if (pressedWave) {
+      const win = element.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+      if (win) {
+        const offUp = scope.on(win, 'pointerup', handlePointerRelease, { capture: true });
+        const offCancel = scope.on(win, 'pointercancel', handlePointerRelease, { capture: true });
+        releaseWindowListeners = () => {
+          offUp();
+          offCancel();
+        };
+      }
+    }
   }
 
   function handleKeyDown(event) {
@@ -205,7 +265,10 @@ export function createRipple(element, options = {}) {
         keyboardPressed = true;
         const wave = spawnWave(null, null, true);
         if (event.key === 'Enter' && wave) {
-          scheduleTimer(() => releaseWave(wave), 90);
+          scheduleTimer(() => {
+            keyboardPressed = false;
+            releaseWave(wave);
+          }, 90);
         } else {
           pressedWave = wave;
         }
@@ -220,15 +283,22 @@ export function createRipple(element, options = {}) {
     }
   }
 
+  function handleBlur() {
+    keyboardPressed = false;
+    handlePointerRelease();
+  }
+
   scope.on(element, 'pointerdown', handlePointerDown);
   scope.on(element, 'pointerup', handlePointerRelease);
   scope.on(element, 'pointercancel', handlePointerRelease);
   scope.on(element, 'pointerleave', handlePointerRelease);
   scope.on(element, 'keydown', handleKeyDown);
   scope.on(element, 'keyup', handleKeyUp);
-  scope.on(element, 'blur', handlePointerRelease);
+  scope.on(element, 'blur', handleBlur);
 
   scope.add(() => {
+    detachWindowRelease();
+    keyboardPressed = false;
     for (const id of Array.from(timers)) clearTimer(id);
     for (const wave of Array.from(activeWaves)) removeWave(wave);
     activeWaves.clear();

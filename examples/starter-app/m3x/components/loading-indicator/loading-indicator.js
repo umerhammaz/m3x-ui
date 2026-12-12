@@ -23,31 +23,30 @@ const POINT_COUNT = 28;
 const CENTER = 24;
 const MORPH_STEP_SECONDS = 0.65;
 const MORPH_SPRING = { stiffness: 360, damping: 0.76 };
-const LUT_STEPS = 20;
-const MORPH_FRAME_INTERVAL_MS = 32; // ~31fps path morphing; smooth & ultra-lightweight
+const LUT_STEPS = 40;
 
 const SHAPE_NAMES = ['soft-burst', 'cookie-9', 'pentagon', 'pill', 'sunny', 'clover-4'];
 
 function computeRadius(shapeName, theta) {
   switch (shapeName) {
     case 'soft-burst':
-      return 15.6 + 2.9 * Math.cos(10 * theta);
+      return 15.2 + 3.4 * Math.cos(7 * theta);
     case 'cookie-9':
-      return 14.0 + 4.4 * Math.pow(Math.abs(Math.cos(4.5 * theta)), 0.72);
+      return 14.3 + 4.0 * Math.pow(Math.abs(Math.cos(3.5 * theta)), 0.58);
     case 'pentagon':
       return 15.8 + 2.2 * Math.cos(5 * theta) + 0.35 * Math.cos(10 * theta);
     case 'pill': {
       const phi = theta - Math.PI / 4;
-      const cx = Math.abs(Math.cos(phi)) / 18.2;
-      const sy = Math.abs(Math.sin(phi)) / 11.0;
+      const cx = Math.abs(Math.cos(phi)) / 18.0;
+      const sy = Math.abs(Math.sin(phi)) / 11.2;
       return 1 / Math.pow(Math.pow(cx, 2.4) + Math.pow(sy, 2.4), 1 / 2.4);
     }
     case 'sunny':
-      return 15.5 + 2.9 * Math.cos(12 * theta);
+      return 15.3 + 3.1 * Math.cos(6 * theta);
     case 'clover-4':
-      return 12.6 + 5.8 * Math.pow(Math.abs(Math.cos(2 * theta)), 0.78);
+      return 12.8 + 5.6 * Math.pow(Math.abs(Math.cos(2 * theta)), 0.78);
     default:
-      return 15.6 + 2.9 * Math.cos(10 * theta);
+      return 15.2 + 3.4 * Math.cos(7 * theta);
   }
 }
 
@@ -112,10 +111,10 @@ function getStaticShapePath(shapeName) {
 }
 
 function getCachedMorphPath(fromName, toName, springT) {
-  if (springT >= 0.995 && springT <= 1.005) {
+  if (springT >= 0.996 && springT <= 1.004) {
     return getStaticShapePath(toName);
   }
-  if (springT <= 0.005) {
+  if (springT <= 0.004) {
     return getStaticShapePath(fromName);
   }
   const bucket = Math.round(springT * LUT_STEPS);
@@ -203,13 +202,13 @@ export function createLoadingIndicator(el, options = {}) {
 
   const svg = el.querySelector('.m3-loading__svg');
   const pathEl = el.querySelector('.m3-loading__shape');
+  el.setAttribute('data-m3-loading-managed', 'true');
 
   let paused = Boolean(options.paused ?? el.classList.contains('m3-loading--paused'));
   let fixedShape = options.shape && SHAPE_RADII[options.shape] ? options.shape : null;
   let isVisible = true;
   let startTimeMs = 0;
   let pausedElapsedSec = 0;
-  let lastMorphUpdateMs = 0;
   let lastPathStr = '';
 
   function renderStatic(shapeName = fixedShape || 'soft-burst') {
@@ -247,19 +246,18 @@ export function createLoadingIndicator(el, options = {}) {
     const toName = SHAPE_NAMES[(beatIndex + 1) % SHAPE_NAMES.length];
     const springT = solveSpringDisplacement(localSec, MORPH_SPRING);
 
-    // Throttle SVG path attribute writes to ~30fps and skip entirely during stationary hold
-    if (pathEl && (now - lastMorphUpdateMs >= MORPH_FRAME_INTERVAL_MS || !lastPathStr)) {
+    // O(1) LUT lookup with zero DOM writes during stationary hold or unchanged bucket
+    if (pathEl) {
       const nextPath = getCachedMorphPath(fromName, toName, springT);
       if (nextPath !== lastPathStr) {
         pathEl.setAttribute('d', nextPath);
         lastPathStr = nextPath;
       }
-      lastMorphUpdateMs = now;
     }
 
     if (svg) {
       const angleDeg = (beatIndex + springT) * 60 + elapsedSec * 28;
-      svg.style.transform = `rotate(${angleDeg.toFixed(1)}deg)`;
+      svg.style.transform = `rotate(${angleDeg.toFixed(2)}deg)`;
     }
   }
 
@@ -369,6 +367,7 @@ export function createLoadingIndicator(el, options = {}) {
     setContained,
     destroy: () => {
       stopLoop();
+      el.removeAttribute('data-m3-loading-managed');
       scope.cleanup();
       deleteInstance(el, COMPONENT_NAME);
     },

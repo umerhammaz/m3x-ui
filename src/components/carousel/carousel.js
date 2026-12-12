@@ -12,7 +12,8 @@ const COMPONENT_NAME = 'carousel';
 
 /**
  * Enhances a Material 3 Expressive Carousel with accessible Prev/Next scroll-snap controls,
- * keyboard Arrow/Home/End navigation, marker synchronization, and polite slide announcements.
+ * keyboard Arrow/Home/End navigation, zero-reflow marker synchronization, end-of-track
+ * clamping accuracy, and polite slide announcements.
  *
  * @param {HTMLElement} el
  * @param {{
@@ -59,11 +60,14 @@ export function createCarousel(el, opts = {}) {
     return noop;
   }
 
+  const isCenterAligned = el.classList.contains('m3-carousel--full');
+
   let currentIndex = 0;
   let settledIndex = 0;
   let pendingTargetIndex = null;
   let rafId = 0;
   let scrollDebounceTimer = 0;
+  let pendingFallbackTimer = 0;
 
   function getSlides() {
     return Array.from(track.querySelectorAll('.m3-carousel__slide'));
@@ -165,16 +169,32 @@ export function createCarousel(el, opts = {}) {
     const trackRect = track.getBoundingClientRect();
     if (trackRect.width === 0) return currentIndex;
 
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+    const absScroll = Math.abs(track.scrollLeft);
+
+    if (absScroll <= 2) return 0;
+    if (maxScroll > 2 && Math.abs(maxScroll - absScroll) <= 2) {
+      return slides.length - 1;
+    }
+
     const rtl = isRtl();
-    const anchorEdge = rtl ? trackRect.right : trackRect.left;
+    const anchorPos = isCenterAligned
+      ? trackRect.left + trackRect.width / 2
+      : rtl
+        ? trackRect.right
+        : trackRect.left;
 
     let bestIdx = 0;
     let bestDist = Infinity;
 
     slides.forEach((slide, idx) => {
       const rect = slide.getBoundingClientRect();
-      const slideEdge = rtl ? rect.right : rect.left;
-      const dist = Math.abs(slideEdge - anchorEdge);
+      const slidePos = isCenterAligned
+        ? rect.left + rect.width / 2
+        : rtl
+          ? rect.right
+          : rect.left;
+      const dist = Math.abs(slidePos - anchorPos);
       if (dist < bestDist) {
         bestDist = dist;
         bestIdx = idx;
@@ -182,6 +202,25 @@ export function createCarousel(el, opts = {}) {
     });
 
     return bestIdx;
+  }
+
+  function computeTargetScrollLeft(slide) {
+    const trackRect = track.getBoundingClientRect();
+    const slideRect = slide.getBoundingClientRect();
+    const rtl = isRtl();
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+
+    const delta = isCenterAligned
+      ? slideRect.left + slideRect.width / 2 - (trackRect.left + trackRect.width / 2)
+      : rtl
+        ? slideRect.right - trackRect.right
+        : slideRect.left - trackRect.left;
+
+    const rawNext = track.scrollLeft + delta;
+    if (rtl) {
+      return Math.max(-maxScroll, Math.min(0, rawNext));
+    }
+    return Math.max(0, Math.min(maxScroll, rawNext));
   }
 
   function scrollToSlide(index) {
@@ -201,30 +240,39 @@ export function createCarousel(el, opts = {}) {
     syncSlidesActiveClass(clamped);
     syncControlButtons(clamped);
 
-    if (typeof track.scrollTo === 'function') {
-      const trackRect = track.getBoundingClientRect();
-      const slideRect = slide.getBoundingClientRect();
-      const rtl = isRtl();
-      const delta = rtl
-        ? slideRect.right - trackRect.right
-        : slideRect.left - trackRect.left;
-      const nextLeft = track.scrollLeft + delta;
+    clearTimeout(pendingFallbackTimer);
 
-      track.scrollTo({
-        left: nextLeft,
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-      });
+    const canScroll = typeof track.scrollTo === 'function' && track.scrollWidth > track.clientWidth + 1;
+    let moved = false;
+
+    if (canScroll) {
+      const nextLeft = computeTargetScrollLeft(slide);
+      if (Math.abs(nextLeft - track.scrollLeft) >= 1) {
+        moved = true;
+        track.scrollTo({
+          left: nextLeft,
+          behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        });
+      }
     }
 
-    // Immediate settle for environments without layout scroll animations (e.g. reduced motion / headless DOM)
-    if (prefersReducedMotion() || track.scrollWidth <= track.clientWidth) {
+    // Settle immediately when reduced motion is enabled or when clamped edge requires 0px scroll
+    if (!moved || prefersReducedMotion()) {
       handleScrollSettled(clamped);
+    } else {
+      // Safety fallback if a browser skips scrollend on a short/interrupted programmatic scroll
+      pendingFallbackTimer = setTimeout(() => {
+        if (pendingTargetIndex !== null) {
+          handleScrollSettled(pendingTargetIndex);
+        }
+      }, 650);
     }
 
     return slide;
   }
 
   function handleScrollSettled(explicitIndex = null) {
+    clearTimeout(pendingFallbackTimer);
     const slides = getSlides();
     if (slides.length === 0) return;
 
@@ -287,6 +335,42 @@ export function createCarousel(el, opts = {}) {
         scrollToSlide(idx);
       }
     });
+
+    // Support Left/Right/Home/End directly when focus is on pagination markers
+    scope.on(markersNav, 'keydown', (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const markers = getMarkers();
+      if (markers.length === 0) return;
+
+      const rtl = isRtl();
+      const base = pendingTargetIndex !== null ? pendingTargetIndex : currentIndex;
+      let targetIdx = null;
+
+      switch (event.key) {
+        case 'ArrowRight':
+          targetIdx = base + (rtl ? -1 : 1);
+          break;
+        case 'ArrowLeft':
+          targetIdx = base + (rtl ? 1 : -1);
+          break;
+        case 'Home':
+          targetIdx = 0;
+          break;
+        case 'End':
+          targetIdx = markers.length - 1;
+          break;
+        default:
+          return;
+      }
+
+      event.preventDefault();
+      const total = markers.length;
+      const resolved = loop
+        ? ((targetIdx % total) + total) % total
+        : Math.max(0, Math.min(total - 1, targetIdx));
+      scrollToSlide(resolved);
+      markers[resolved]?.focus();
+    });
   }
 
   scope.on(track, 'keydown', (event) => {
@@ -331,6 +415,7 @@ export function createCarousel(el, opts = {}) {
             currentIndex = nearest;
             syncMarkers(nearest);
             syncSlidesActiveClass(nearest);
+            syncControlButtons(nearest);
           }
         });
       }
@@ -347,12 +432,23 @@ export function createCarousel(el, opts = {}) {
     scope.on(track, 'scrollend', () => handleScrollSettled());
   }
 
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(() => {
+      if (pendingTargetIndex === null) {
+        syncControlButtons(currentIndex);
+      }
+    });
+    ro.observe(track);
+    scope.add(() => ro.disconnect());
+  }
+
   scope.add(() => {
     if (rafId && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
     clearTimeout(scrollDebounceTimer);
+    clearTimeout(pendingFallbackTimer);
   });
 
   syncSlideLabels();

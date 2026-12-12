@@ -77,21 +77,21 @@
   }
 
   .m3-checkbox__checkmark {
-    stroke-dasharray: 22;
-    stroke-dashoffset: 22;
+    stroke-dasharray: 16;
+    stroke-dashoffset: 16;
     opacity: 0;
     transition:
-      stroke-dashoffset var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects),
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      stroke-dashoffset 120ms var(--md-sys-motion-easing-fast-effects),
+      opacity 90ms var(--md-sys-motion-easing-fast-effects);
   }
 
   .m3-checkbox__indeterminate {
-    stroke-dasharray: 12;
-    stroke-dashoffset: 12;
+    stroke-dasharray: 10;
+    stroke-dashoffset: 10;
     opacity: 0;
     transition:
-      stroke-dashoffset var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      stroke-dashoffset 110ms var(--md-sys-motion-easing-fast-effects),
+      opacity 90ms var(--md-sys-motion-easing-fast-effects);
   }
 
   /* Checked & Indeterminate States */
@@ -104,11 +104,17 @@
   .m3-checkbox__input:checked:not(:indeterminate) ~ .m3-checkbox__box .m3-checkbox__checkmark {
     stroke-dashoffset: 0;
     opacity: 1;
+    transition:
+      stroke-dashoffset var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects) 25ms,
+      opacity 80ms var(--md-sys-motion-easing-fast-effects);
   }
 
   .m3-checkbox__input:indeterminate ~ .m3-checkbox__box .m3-checkbox__indeterminate {
     stroke-dashoffset: 0;
     opacity: 1;
+    transition:
+      stroke-dashoffset var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects) 20ms,
+      opacity 80ms var(--md-sys-motion-easing-fast-effects);
   }
 
   .m3-checkbox:has(.m3-checkbox__input:checked),
@@ -143,6 +149,8 @@
 
   .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled):active) .m3-checkbox__box {
     transform: scale(0.92);
+    transition-duration: var(--md-sys-motion-duration-fast-effects);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
   }
 
   /* Focus Ring */
@@ -186,6 +194,7 @@
     cursor: not-allowed;
   }
 
+  .m3-checkbox--disabled .m3-checkbox__box,
   .m3-checkbox__input:disabled ~ .m3-checkbox__box {
     border-color: color-mix(
       in srgb,
@@ -195,6 +204,8 @@
     color: var(--md-sys-color-surface);
   }
 
+  .m3-checkbox--disabled .m3-checkbox__input:checked ~ .m3-checkbox__box,
+  .m3-checkbox--disabled .m3-checkbox__input:indeterminate ~ .m3-checkbox__box,
   .m3-checkbox__input:disabled:checked ~ .m3-checkbox__box,
   .m3-checkbox__input:disabled:indeterminate ~ .m3-checkbox__box {
     border-color: transparent;
