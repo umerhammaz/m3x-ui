@@ -1,0 +1,77 @@
+<!-- Single-Thumb Discrete Slider with Floating Value Tooltip -->
+<div class="m3-slider" data-m3-slider data-discrete data-unit="%">
+  <div class="m3-slider__header">
+    <label class="m3-slider__label" for="sl-brightness">Brightness</label>
+    <span class="m3-slider__output" aria-hidden="true">60%</span>
+  </div>
+  <div class="m3-slider__control">
+    <input
+      class="m3-slider__native"
+      id="sl-brightness"
+      name="brightness"
+      type="range"
+      min="0"
+      max="100"
+      step="10"
+      value="60"
+    >
+    <div class="m3-slider__track-wrap" aria-hidden="true">
+      <div class="m3-slider__track m3-slider__active"></div>
+      <div class="m3-slider__track m3-slider__inactive--end"></div>
+      <div class="m3-slider__thumb">
+        <span class="m3-slider__handle"></span>
+        <span class="m3-slider__value-label">60%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Dual-Thumb Range Slider -->
+<div
+  class="m3-slider m3-slider--range"
+  data-m3-slider
+  data-min="0"
+  data-max="100"
+  data-step="5"
+  data-unit="$"
+>
+  <div class="m3-slider__header">
+    <span id="sl-price-label" class="m3-slider__label">Price range</span>
+    <span class="m3-slider__output" aria-hidden="true">25$ – 75$</span>
+  </div>
+  <div class="m3-slider__control">
+    <input type="hidden" name="priceMin" value="25">
+    <input type="hidden" name="priceMax" value="75">
+    <div class="m3-slider__track-wrap">
+      <div class="m3-slider__track m3-slider__inactive--start"></div>
+      <div class="m3-slider__track m3-slider__active"></div>
+      <div class="m3-slider__track m3-slider__inactive--end"></div>
+      <div
+        class="m3-slider__thumb"
+        role="slider"
+        tabindex="0"
+        data-thumb="start"
+        aria-label="Minimum price"
+        aria-valuemin="0"
+        aria-valuemax="75"
+        aria-valuenow="25"
+      >
+        <span class="m3-slider__handle"></span>
+        <span class="m3-slider__value-label">25$</span>
+      </div>
+      <div
+        class="m3-slider__thumb"
+        role="slider"
+        tabindex="0"
+        data-thumb="end"
+        aria-label="Maximum price"
+        aria-valuemin="25"
+        aria-valuemax="100"
+        aria-valuenow="75"
+      >
+        <span class="m3-slider__handle"></span>
+        <span class="m3-slider__value-label">75$</span>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,234 @@
+/* ==========================================================================
+ * Pulse Studio — Standalone Starter App Layout Styles
+ * Consumes M3X CSS tokens from ./m3x/tokens/index.css cleanly.
+ * ========================================================================== */
+
+@layer m3.base {
+  .pulse-app {
+    margin: 0;
+    min-block-size: 100dvh;
+    background-color: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    accent-color: var(--md-sys-color-primary);
+  }
+}
+
+.pulse-skip-link {
+  position: fixed;
+  inset-block-start: -100px;
+  inset-inline-start: 16px;
+  z-index: 200;
+  padding: 10px 18px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-family: var(--md-sys-typescale-label-large-font);
+  font-size: var(--md-sys-typescale-label-large-size);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pulse-skip-link:focus-visible {
+  inset-block-start: 14px;
+}
+
+.pulse-layout {
+  display: flex;
+  min-block-size: 100dvh;
+}
+
+.pulse-rail-col {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100dvh;
+  flex-shrink: 0;
+}
+
+.pulse-rail-col .m3-navigation-rail {
+  block-size: 100%;
+}
+
+.pulse-main-col {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pulse-logo-shape {
+  inline-size: 36px;
+  block-size: 36px;
+  color: var(--md-sys-color-primary);
+}
+
+.pulse-main {
+  flex: 1 1 auto;
+  inline-size: 100%;
+  max-inline-size: 1120px;
+  margin-inline: auto;
+  padding: var(--md-sys-spacing-6) var(--md-sys-spacing-6) 112px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-6);
+}
+
+.pulse-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+  gap: var(--md-sys-spacing-4);
+}
+
+.pulse-hero-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-4);
+}
+
+.pulse-hero-title {
+  margin-block: 8px 4px;
+}
+
+.pulse-hero-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+}
+
+.pulse-progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pulse-team-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--md-sys-spacing-3);
+  padding-block-start: var(--md-sys-spacing-2);
+}
+
+.pulse-controls-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+}
+
+.pulse-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--md-sys-spacing-3);
+}
+
+.pulse-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--md-sys-spacing-2);
+}
+
+.pulse-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--md-sys-spacing-3);
+  margin-block-end: var(--md-sys-spacing-4);
+}
+
+.pulse-search-field {
+  flex: 1 1 260px;
+  max-inline-size: 380px;
+}
+
+.pulse-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--md-sys-spacing-4);
+}
+
+.pulse-center-row {
+  display: flex;
+  align-items: center;
+  gap: var(--md-sys-spacing-5);
+}
+
+.pulse-shape-btn {
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-large);
+  cursor: pointer;
+}
+
+.pulse-dialog-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-5);
+  padding-block: var(--md-sys-spacing-2);
+}
+
+.pulse-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-4);
+}
+
+.pulse-sheet-note {
+  margin: 0;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.pulse-mobile-nav {
+  display: none;
+}
+
+.pulse-task-empty {
+  padding: var(--md-sys-spacing-6);
+  text-align: center;
+  border-radius: var(--md-sys-shape-corner-large);
+  background-color: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+@media (max-width: 860px) {
+  .pulse-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .pulse-rail-col {
+    display: none;
+  }
+
+  .pulse-mobile-nav {
+    display: block;
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 30;
+  }
+
+  .pulse-main {
+    padding: var(--md-sys-spacing-4) var(--md-sys-spacing-4) 96px;
+  }
+
+  .m3-fab-menu--fixed {
+    inset-block-end: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-app *,
+  .pulse-app *::before,
+  .pulse-app *::after {
+    scroll-behavior: auto;
+  }
+
+  .pulse-skip-link,
+  .pulse-shape-btn {
+    transition: none;
+  }
+}

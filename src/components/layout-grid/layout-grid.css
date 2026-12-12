@@ -1,0 +1,205 @@
+/* ==========================================================================
+ * Material 3 Expressive Layout Grid & Canonical Multi-Pane Layouts
+ * Window Size Classes: Compact (<600px), Medium (600-839px),
+ * Expanded (840-1199px), Large (1200-1599px), Extra-Large (>=1600px)
+ * ========================================================================== */
+
+@layer m3.components {
+  .m3-layout-grid {
+    --m3-grid-columns: 4;
+    --m3-grid-gutter: var(--md-sys-spacing-4);
+    --m3-grid-margin: var(--md-sys-spacing-4);
+    --m3-grid-max-width: 1440px;
+
+    display: grid;
+    grid-template-columns: repeat(var(--m3-grid-columns), minmax(0, 1fr));
+    gap: var(--m3-grid-gutter);
+    inline-size: 100%;
+    max-inline-size: var(--m3-grid-max-width);
+    margin-inline: auto;
+    padding-inline: var(--m3-grid-margin);
+  }
+
+  .m3-layout-grid--fluid {
+    --m3-grid-max-width: none;
+  }
+
+  .m3-layout-grid--container {
+    container-type: inline-size;
+    container-name: m3-grid;
+  }
+
+  .m3-layout-grid > * {
+    min-inline-size: 0;
+  }
+
+  /* Medium Window Size Class (600px - 839px): 8 columns */
+  @media (min-width: 600px) {
+    .m3-layout-grid {
+      --m3-grid-columns: 8;
+      --m3-grid-margin: var(--md-sys-spacing-6);
+      --m3-grid-gutter: var(--md-sys-spacing-4);
+    }
+  }
+
+  /* Expanded Window Size Class (840px - 1199px): 12 columns */
+  @media (min-width: 840px) {
+    .m3-layout-grid {
+      --m3-grid-columns: 12;
+      --m3-grid-margin: var(--md-sys-spacing-6);
+      --m3-grid-gutter: var(--md-sys-spacing-6);
+    }
+  }
+
+  /* Large Window Size Class (1200px - 1599px): 12 columns */
+  @media (min-width: 1200px) {
+    .m3-layout-grid {
+      --m3-grid-columns: 12;
+      --m3-grid-margin: var(--md-sys-spacing-6);
+      --m3-grid-gutter: var(--md-sys-spacing-6);
+    }
+  }
+
+  /* Extra-Large Window Size Class (>= 1600px): 12 columns */
+  @media (min-width: 1600px) {
+    .m3-layout-grid {
+      --m3-grid-columns: 12;
+      --m3-grid-margin: var(--md-sys-spacing-8);
+      --m3-grid-gutter: var(--md-sys-spacing-6);
+    }
+  }
+
+  /* Optional Container-Query Responsive Grid Mode */
+  @container m3-grid (width >= 600px) {
+    .m3-layout-grid--container {
+      --m3-grid-columns: 8;
+      --m3-grid-margin: var(--md-sys-spacing-6);
+    }
+  }
+
+  @container m3-grid (width >= 840px) {
+    .m3-layout-grid--container {
+      --m3-grid-columns: 12;
+      --m3-grid-gutter: var(--md-sys-spacing-6);
+    }
+  }
+
+  /* Column Spans (auto-clamped on narrower Window Size Classes) */
+  .m3-col-span-1 { grid-column: span 1; }
+  .m3-col-span-2 { grid-column: span 2; }
+  .m3-col-span-3 { grid-column: span 3; }
+  .m3-col-span-4 { grid-column: span 4; }
+  .m3-col-span-5,
+  .m3-col-span-6,
+  .m3-col-span-7,
+  .m3-col-span-8,
+  .m3-col-span-9,
+  .m3-col-span-10,
+  .m3-col-span-11,
+  .m3-col-span-12,
+  .m3-col-span-full {
+    grid-column: 1 / -1;
+  }
+
+  @media (min-width: 600px) {
+    .m3-col-span-5 { grid-column: span 5; }
+    .m3-col-span-6 { grid-column: span 6; }
+    .m3-col-span-7 { grid-column: span 7; }
+    .m3-col-span-8 { grid-column: span 8; }
+
+    .m3-col-span-md-2 { grid-column: span 2; }
+    .m3-col-span-md-4 { grid-column: span 4; }
+    .m3-col-span-md-6 { grid-column: span 6; }
+    .m3-col-span-md-8 { grid-column: span 8; }
+  }
+
+  @media (min-width: 840px) {
+    .m3-col-span-9 { grid-column: span 9; }
+    .m3-col-span-10 { grid-column: span 10; }
+    .m3-col-span-11 { grid-column: span 11; }
+    .m3-col-span-12 { grid-column: span 12; }
+
+    .m3-col-span-lg-3 { grid-column: span 3; }
+    .m3-col-span-lg-4 { grid-column: span 4; }
+    .m3-col-span-lg-6 { grid-column: span 6; }
+    .m3-col-span-lg-8 { grid-column: span 8; }
+    .m3-col-span-lg-9 { grid-column: span 9; }
+    .m3-col-span-lg-12 { grid-column: span 12; }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Canonical M3 Adaptive 2-Pane Layouts (List-Detail & Supporting-Pane)
+   * ------------------------------------------------------------------------ */
+  .m3-pane-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--md-sys-spacing-4);
+    inline-size: 100%;
+    align-items: stretch;
+  }
+
+  .m3-pane-layout > * {
+    min-inline-size: 0;
+  }
+
+  @media (min-width: 840px) {
+    .m3-pane-layout {
+      gap: var(--md-sys-spacing-6);
+    }
+
+    .m3-pane-layout--list-detail {
+      grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    }
+
+    .m3-pane-layout--supporting {
+      grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    }
+  }
+
+  @media (min-width: 1200px) {
+    .m3-pane-layout--list-detail {
+      grid-template-columns: minmax(320px, 412px) minmax(0, 1fr);
+    }
+
+    .m3-pane-layout--supporting {
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    }
+  }
+
+  /* Expressive Surface Pane Containers */
+  .m3-pane {
+    min-inline-size: 0;
+    padding: var(--md-sys-spacing-4);
+    border-radius: var(--md-sys-shape-corner-large);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    border: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .m3-pane--elevated {
+    background-color: var(--md-sys-color-surface-container-lowest);
+  }
+
+  .m3-pane--tonal {
+    border-color: transparent;
+    background-color: var(--md-sys-color-surface-container);
+  }
+
+  .m3-grid-cell-demo {
+    padding: var(--md-sys-spacing-4);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-family: var(--md-sys-typescale-label-large-font);
+    font-size: var(--md-sys-typescale-label-large-size);
+    font-weight: var(--md-sys-typescale-label-large-weight);
+    text-align: center;
+  }
+
+  @media (forced-colors: active) {
+    .m3-pane,
+    .m3-grid-cell-demo {
+      border: 1px solid CanvasText;
+    }
+  }
+}

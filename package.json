@@ -1,0 +1,31 @@
+{
+  "name": "m3x-ui",
+  "version": "1.0.0",
+  "description": "shadcn/ui-style copy-and-paste Material 3 Expressive component library and registry for vanilla HTML5, CSS3, and ES6+ JavaScript.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "m3x": "./cli/m3x.mjs"
+  },
+  "scripts": {
+    "springs": "bun scripts/generate-springs.mjs",
+    "build": "bun scripts/build-registry.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
+    "build:all": "bun scripts/build-registry.mjs && bun scripts/build-pages.mjs",
+    "serve": "bun scripts/serve.mjs",
+    "test": "bun test tests/registry-and-cli.test.mjs"
+  },
+  "keywords": [
+    "material-3",
+    "material-3-expressive",
+    "shadcn",
+    "vanilla-js",
+    "design-system",
+    "components",
+    "css-tokens",
+    "registry"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

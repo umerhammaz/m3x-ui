@@ -1,0 +1,91 @@
+{
+  "name": "expressive-shapes",
+  "title": "Expressive Shapes",
+  "category": "Layout and Structure",
+  "description": "Reusable Material 3 Expressive geometry library of 26 organic SVG shapes (cookies, clovers, bursts, sunny, ghostish, arch, flower, heart, etc.) with safe createElementNS DOM construction, image clipping, and [data-m3-shape] auto-hydration.",
+  "expressiveFeatures": [
+    "26 iconic M3 Expressive organic shapes normalized in a 0..100 SVG coordinate space",
+    "Auto-renders any <div class=\"m3-shape\" data-m3-shape=\"...\"> safely via createElementNS (zero innerHTML)",
+    "Supports objectBoundingBox SVG clipPath masking for nested <img> photos and avatars",
+    "Optional hover shape-swap (data-m3-shape-hover) and expressive spring rotation/scale"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "expressive-shapes.html",
+    "css": "expressive-shapes.css",
+    "js": "expressive-shapes.js"
+  },
+  "variants": [
+    {
+      "name": "Primary Container (Default)",
+      "class": "m3-shape",
+      "description": "Soft tonal container shape fill using --md-sys-color-primary-container."
+    },
+    {
+      "name": "Primary Filled",
+      "class": "m3-shape m3-shape--primary",
+      "description": "High-emphasis filled shape using --md-sys-color-primary."
+    },
+    {
+      "name": "Secondary & Tertiary",
+      "class": "m3-shape m3-shape--secondary",
+      "description": "Tonal accent variations (.m3-shape--secondary, .m3-shape--tertiary)."
+    },
+    {
+      "name": "Outlined",
+      "class": "m3-shape m3-shape--outlined",
+      "description": "Transparent center with crisp vector stroke outline."
+    },
+    {
+      "name": "Interactive Spring",
+      "class": "m3-shape m3-shape--interactive",
+      "description": "Spring-animated hover/active tilt and scale (honors prefers-reduced-motion)."
+    }
+  ],
+  "states": [
+    "rest",
+    "hover",
+    "active",
+    "reduced-motion"
+  ],
+  "accessibility": {
+    "roles": [
+      "Decorative aria-hidden=\"true\" by default; role=\"img\" + <title> when data-m3-label is provided"
+    ],
+    "attributes": [
+      "data-m3-shape",
+      "data-m3-shape-hover",
+      "data-m3-label",
+      "data-m3-src"
+    ],
+    "keyboard": [
+      "Non-interactive decorative containers by default; wrap in a native <button> with .m3-focus-ring--within when interactive"
+    ],
+    "notes": [
+      "Rejects unsafe javascript:/vbscript: URIs when rendering clipped images.",
+      "Disables spin and hover rotation under prefers-reduced-motion: reduce."
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-primary-container",
+    "--md-sys-color-on-primary-container",
+    "--md-sys-color-primary",
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-tertiary-container",
+    "--md-sys-color-surface-container-low",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial"
+  ],
+  "demos": [
+    {
+      "title": "All 24+ M3 Expressive Shapes",
+      "description": "Auto-hydrated gallery showcasing the canonical Material 3 Expressive shape vocabulary.",
+      "html": "<div class=\"m3-shape-gallery\" aria-label=\"Expressive shapes gallery\">\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"circle\"></div><span class=\"m3-shape-tile__label\">circle</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"square\"></div><span class=\"m3-shape-tile__label\">square</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"slanted\"></div><span class=\"m3-shape-tile__label\">slanted</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"arch\"></div><span class=\"m3-shape-tile__label\">arch</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"semicircle\"></div><span class=\"m3-shape-tile__label\">semicircle</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"oval\"></div><span class=\"m3-shape-tile__label\">oval</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"pill\"></div><span class=\"m3-shape-tile__label\">pill</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"triangle\"></div><span class=\"m3-shape-tile__label\">triangle</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"diamond\"></div><span class=\"m3-shape-tile__label\">diamond</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"pentagon\"></div><span class=\"m3-shape-tile__label\">pentagon</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"gem\"></div><span class=\"m3-shape-tile__label\">gem</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--tertiary m3-shape--interactive\" data-m3-shape=\"sunny\"></div><span class=\"m3-shape-tile__label\">sunny</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--tertiary m3-shape--interactive\" data-m3-shape=\"very-sunny\"></div><span class=\"m3-shape-tile__label\">very-sunny</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--secondary m3-shape--interactive\" data-m3-shape=\"cookie-4\"></div><span class=\"m3-shape-tile__label\">cookie-4</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--secondary m3-shape--interactive\" data-m3-shape=\"cookie-6\"></div><span class=\"m3-shape-tile__label\">cookie-6</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--secondary m3-shape--interactive\" data-m3-shape=\"cookie-9\"></div><span class=\"m3-shape-tile__label\">cookie-9</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--secondary m3-shape--interactive\" data-m3-shape=\"cookie-12\"></div><span class=\"m3-shape-tile__label\">cookie-12</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"ghostish\"></div><span class=\"m3-shape-tile__label\">ghostish</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"clover-4\"></div><span class=\"m3-shape-tile__label\">clover-4</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--interactive\" data-m3-shape=\"clover-8\"></div><span class=\"m3-shape-tile__label\">clover-8</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--primary m3-shape--interactive\" data-m3-shape=\"burst\"></div><span class=\"m3-shape-tile__label\">burst</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--primary m3-shape--interactive\" data-m3-shape=\"soft-burst\"></div><span class=\"m3-shape-tile__label\">soft-burst</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--tertiary m3-shape--interactive\" data-m3-shape=\"flower\"></div><span class=\"m3-shape-tile__label\">flower</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--tertiary m3-shape--interactive\" data-m3-shape=\"heart\"></div><span class=\"m3-shape-tile__label\">heart</span></div>\n</div>"
+    },
+    {
+      "title": "Outlined & Hover Morph Variants",
+      "description": "Hover over the soft-burst shape to morph smoothly into flower, or inspect outlined vector shapes.",
+      "html": "<div class=\"m3-shape-gallery\">\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--lg m3-shape--outlined\" data-m3-shape=\"cookie-9\"></div><span class=\"m3-shape-tile__label\">outlined</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--lg m3-shape--primary m3-shape--interactive\" data-m3-shape=\"soft-burst\" data-m3-shape-hover=\"flower\"></div><span class=\"m3-shape-tile__label\">hover morph</span></div>\n  <div class=\"m3-shape-tile\"><div class=\"m3-shape m3-shape--lg m3-shape--secondary m3-shape--spin\" data-m3-shape=\"sunny\"></div><span class=\"m3-shape-tile__label\">ambient spin</span></div>\n</div>"
+    }
+  ]
+}

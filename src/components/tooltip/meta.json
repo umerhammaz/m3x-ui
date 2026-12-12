@@ -1,0 +1,66 @@
+{
+  "name": "tooltip",
+  "title": "Tooltip",
+  "category": "Overlays",
+  "description": "Plain and Rich Material 3 Expressive tooltips supporting hover and keyboard focus triggers, delay timing, WCAG 1.4.13 hoverable/dismissible behavior, and viewport-aware flipping.",
+  "expressiveFeatures": [
+    "Plain (inverse-surface, 4px corners) and Rich (surface-container, 12px corners, title + body + action) tooltip variants",
+    "Shorthand [data-m3-tooltip] text attribute and explicit [data-m3-tooltip-target] binding",
+    "WCAG 1.4.13 compliant: hoverable rich content, dismissible via Escape without moving focus, persistent while active",
+    "Viewport collision flipping via positionFloating() and top-layer popover=\"manual\" promotion"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "tooltip.html",
+    "css": "tooltip.css",
+    "js": "tooltip.js"
+  },
+  "variants": [
+    {
+      "name": "Plain Tooltip",
+      "class": "m3-tooltip",
+      "description": "Compact inverse-surface label describing icon or text controls."
+    },
+    {
+      "name": "Rich Tooltip",
+      "class": "m3-tooltip m3-tooltip--rich",
+      "description": "Elevated surface-container card supporting subhead, detailed copy, and interactive action button."
+    }
+  ],
+  "states": [
+    "hidden",
+    "open",
+    "reduced-motion"
+  ],
+  "accessibility": {
+    "role": "tooltip",
+    "keyboard": [
+      "Tab / focusin displays the tooltip after a brief delay without shifting focus inside it",
+      "Escape dismisses the visible tooltip via escapeStack without moving pointer hover or keyboard focus"
+    ],
+    "aria": [
+      "role=\"tooltip\" linked via aria-describedby when tooltip text adds supplemental description",
+      "Pointer can safely enter Rich tooltip content without premature dismissal (WCAG 1.4.13)"
+    ],
+    "reducedMotion": "Removes scale animation and applies a 75ms opacity fade."
+  },
+  "tokens": [
+    "--md-sys-color-inverse-surface",
+    "--md-sys-color-inverse-on-surface",
+    "--md-sys-color-surface-container",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-primary",
+    "--md-sys-shape-corner-extra-small",
+    "--md-sys-shape-corner-medium",
+    "--md-sys-elevation-level2"
+  ],
+  "demos": [
+    {
+      "id": "plain-and-rich-tooltips",
+      "title": "Plain & Rich Tooltips",
+      "description": "Hover or focus triggers to reveal Plain inverse-surface tooltips and Rich interactive tooltips with automatic viewport flipping.",
+      "html": "<div style=\"display:flex;flex-wrap:wrap;align-items:center;gap:16px\">\n  <button type=\"button\" class=\"m3-button m3-button--outlined\" data-m3-tooltip=\"Save changes to cloud\" data-m3-tooltip-placement=\"top\">Hover or Focus (Plain Top)</button>\n  <button type=\"button\" class=\"m3-button m3-button--tonal\" data-m3-tooltip=\"Keyboard shortcut: Shift + ?\" data-m3-tooltip-placement=\"bottom\">Plain Bottom</button>\n  <button type=\"button\" class=\"m3-button m3-button--filled\" data-m3-tooltip-target=\"#demo-rich-tip\" data-m3-tooltip-placement=\"bottom-start\">Rich Tooltip</button>\n</div>\n\n<div id=\"demo-rich-tip\" class=\"m3-tooltip m3-tooltip--rich\" role=\"tooltip\" hidden>\n  <p class=\"m3-tooltip__title\">Grant permissions</p>\n  <p class=\"m3-tooltip__body\">Collaborators with edit access can manage version history and invite reviewers.</p>\n  <div class=\"m3-tooltip__actions\">\n    <button type=\"button\" class=\"m3-tooltip__action\">View policy</button>\n  </div>\n</div>"
+    }
+  ]
+}

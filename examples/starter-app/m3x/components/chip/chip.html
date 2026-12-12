@@ -1,0 +1,42 @@
+<div class="m3-chip-group" role="group" aria-label="Material 3 Expressive chip variants">
+  <!-- Assist Chip -->
+  <button type="button" class="m3-chip m3-chip--assist m3-state-layer" data-m3-ripple>
+    <span class="m3-chip__icon" aria-hidden="true">
+      <svg class="m3-icon" viewBox="0 0 24 24">
+        <path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 16H5V9h14v11Z" />
+      </svg>
+    </span>
+    <span class="m3-chip__label">Add to calendar</span>
+  </button>
+
+  <!-- Filter Chip (Unselected & Selected morphing pill) -->
+  <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="false">
+    <span class="m3-chip__check" aria-hidden="true">
+      <svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7" /></svg>
+    </span>
+    <span class="m3-chip__label">Expressive Motion</span>
+  </button>
+
+  <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="true">
+    <span class="m3-chip__check" aria-hidden="true">
+      <svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7" /></svg>
+    </span>
+    <span class="m3-chip__label">In Stock</span>
+  </button>
+
+  <!-- Input Chip (Dismissible) -->
+  <div class="m3-chip m3-chip--input" data-m3-chip="input">
+    <span class="m3-chip__avatar" aria-hidden="true">M3</span>
+    <span class="m3-chip__label">Design Tokens</span>
+    <button type="button" class="m3-chip__remove" data-m3-chip-remove aria-label="Remove Design Tokens">
+      <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.41L10.59 13.41 4.29 19.7 2.88 18.29 9.17 12 2.88 5.71 4.29 4.3l6.3 6.29 6.29-6.3 1.42 1.42Z" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Elevated Suggestion Chip -->
+  <button type="button" class="m3-chip m3-chip--suggestion m3-chip--elevated m3-state-layer" data-m3-ripple>
+    <span class="m3-chip__label">Try Berry Scheme</span>
+  </button>
+</div>

@@ -1,0 +1,268 @@
+@layer m3.components {
+  .m3-checkbox {
+    --_cb-box-color: var(--md-sys-color-primary);
+    --_cb-check-color: var(--md-sys-color-on-primary);
+    --_cb-border-color: var(--md-sys-color-on-surface-variant);
+    --_cb-state-color: var(--md-sys-color-on-surface);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--md-sys-spacing-1);
+    min-block-size: var(--md-sys-touch-target);
+    font-family: var(--md-sys-typescale-body-large-font);
+    font-size: var(--md-sys-typescale-body-large-size);
+    line-height: var(--md-sys-typescale-body-large-line-height);
+    color: var(--md-sys-color-on-surface);
+    vertical-align: middle;
+  }
+
+  .m3-checkbox__control {
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--md-sys-touch-target);
+    block-size: var(--md-sys-touch-target);
+  }
+
+  /* 40px circular M3 state layer centered inside the 48px touch target */
+  .m3-checkbox__control::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: transparent;
+    pointer-events: none;
+    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-checkbox__input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+  }
+
+  .m3-checkbox__box {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 18px;
+    block-size: 18px;
+    border-radius: 2px;
+    border: 2px solid var(--_cb-border-color);
+    background-color: transparent;
+    color: var(--_cb-check-color);
+    pointer-events: none;
+    transition:
+      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+  }
+
+  .m3-checkbox__icon {
+    inline-size: 18px;
+    block-size: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .m3-checkbox__checkmark {
+    stroke-dasharray: 22;
+    stroke-dashoffset: 22;
+    opacity: 0;
+    transition:
+      stroke-dashoffset var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects),
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-checkbox__indeterminate {
+    stroke-dasharray: 12;
+    stroke-dashoffset: 12;
+    opacity: 0;
+    transition:
+      stroke-dashoffset var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  /* Checked & Indeterminate States */
+  .m3-checkbox__input:checked ~ .m3-checkbox__box,
+  .m3-checkbox__input:indeterminate ~ .m3-checkbox__box {
+    border-color: var(--_cb-box-color);
+    background-color: var(--_cb-box-color);
+  }
+
+  .m3-checkbox__input:checked:not(:indeterminate) ~ .m3-checkbox__box .m3-checkbox__checkmark {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .m3-checkbox__input:indeterminate ~ .m3-checkbox__box .m3-checkbox__indeterminate {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .m3-checkbox:has(.m3-checkbox__input:checked),
+  .m3-checkbox:has(.m3-checkbox__input:indeterminate) {
+    --_cb-state-color: var(--_cb-box-color);
+  }
+
+  /* Hover / Focus / Pressed State Layers */
+  .m3-checkbox:has(.m3-checkbox__input:not(:disabled)):hover .m3-checkbox__control::before {
+    background-color: color-mix(
+      in srgb,
+      var(--_cb-state-color) calc(var(--md-sys-state-hover-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled):focus-visible)::before {
+    background-color: color-mix(
+      in srgb,
+      var(--_cb-state-color) calc(var(--md-sys-state-focus-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled):active)::before {
+    background-color: color-mix(
+      in srgb,
+      var(--_cb-state-color) calc(var(--md-sys-state-pressed-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled):active) .m3-checkbox__box {
+    transform: scale(0.92);
+  }
+
+  /* Focus Ring */
+  .m3-checkbox__input:focus-visible ~ .m3-checkbox__box {
+    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
+    outline-offset: var(--md-sys-focus-ring-offset);
+  }
+
+  .m3-checkbox__label {
+    cursor: pointer;
+    padding-block: var(--md-sys-spacing-2);
+    padding-inline-end: var(--md-sys-spacing-2);
+    user-select: none;
+  }
+
+  /* Error State */
+  .m3-checkbox--error,
+  .m3-checkbox[data-invalid="true"],
+  .m3-checkbox:has(.m3-checkbox__input:user-invalid) {
+    --_cb-box-color: var(--md-sys-color-error);
+    --_cb-check-color: var(--md-sys-color-on-error);
+    --_cb-border-color: var(--md-sys-color-error);
+    --_cb-state-color: var(--md-sys-color-error);
+  }
+
+  /* Disabled State */
+  .m3-checkbox--disabled,
+  .m3-checkbox:has(.m3-checkbox__input:disabled) {
+    color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
+      transparent
+    );
+    cursor: not-allowed;
+  }
+
+  .m3-checkbox--disabled .m3-checkbox__input,
+  .m3-checkbox--disabled .m3-checkbox__label,
+  .m3-checkbox__input:disabled,
+  .m3-checkbox:has(.m3-checkbox__input:disabled) .m3-checkbox__label {
+    cursor: not-allowed;
+  }
+
+  .m3-checkbox__input:disabled ~ .m3-checkbox__box {
+    border-color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
+      transparent
+    );
+    color: var(--md-sys-color-surface);
+  }
+
+  .m3-checkbox__input:disabled:checked ~ .m3-checkbox__box,
+  .m3-checkbox__input:disabled:indeterminate ~ .m3-checkbox__box {
+    border-color: transparent;
+    background-color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
+      transparent
+    );
+  }
+
+  /* Group layout helper */
+  .m3-checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .m3-checkbox-group legend {
+    padding: 0;
+    margin-block-end: var(--md-sys-spacing-1);
+    font-family: var(--md-sys-typescale-title-small-font);
+    font-size: var(--md-sys-typescale-title-small-size);
+    font-weight: var(--md-sys-typescale-title-small-weight);
+    line-height: var(--md-sys-typescale-title-small-line-height);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-checkbox-group__children {
+    display: flex;
+    flex-direction: column;
+    padding-inline-start: var(--md-sys-spacing-6);
+  }
+
+  @media (forced-colors: active) {
+    .m3-checkbox__box {
+      border-color: CanvasText;
+    }
+
+    .m3-checkbox__input:checked ~ .m3-checkbox__box,
+    .m3-checkbox__input:indeterminate ~ .m3-checkbox__box {
+      border-color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .m3-checkbox__input:disabled ~ .m3-checkbox__box {
+      border-color: GrayText;
+      color: GrayText;
+    }
+
+    .m3-checkbox__input:focus-visible ~ .m3-checkbox__box {
+      outline-color: Highlight;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-checkbox__control::before,
+    .m3-checkbox__box,
+    .m3-checkbox__checkmark,
+    .m3-checkbox__indeterminate {
+      transition-duration: 0ms;
+    }
+
+    .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled):active) .m3-checkbox__box {
+      transform: none;
+    }
+  }
+}

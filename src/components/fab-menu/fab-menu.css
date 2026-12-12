@@ -1,0 +1,305 @@
+/* ==========================================================================
+ * Material 3 Expressive — FAB Menu
+ * Composes with .m3-fab trigger -> morphs into high-contrast circular Close button
+ * 2–6 staggered spring-animated action rows + backdrop scrim
+ * Schemes: primary, secondary, tertiary
+ * ========================================================================== */
+
+@layer m3.components {
+  .m3-fab-menu {
+    --_fm-item-bg: var(--md-sys-color-primary-container);
+    --_fm-item-color: var(--md-sys-color-on-primary-container);
+    --_fm-close-bg: var(--md-sys-color-primary);
+    --_fm-close-color: var(--md-sys-color-on-primary);
+    --_fm-stagger-step: 38ms;
+
+    position: relative;
+    display: inline-flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: var(--md-sys-spacing-3, 12px);
+  }
+
+  .m3-fab-menu--fixed {
+    position: fixed;
+    inset-block-end: var(--md-sys-spacing-6, 24px);
+    inset-inline-end: var(--md-sys-spacing-6, 24px);
+    z-index: 50;
+  }
+
+  .m3-fab-menu[data-open="true"] {
+    z-index: 50;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Color Schemes (Primary, Secondary, Tertiary)
+   * ------------------------------------------------------------------------ */
+  .m3-fab-menu--primary {
+    --_fm-item-bg: var(--md-sys-color-primary-container);
+    --_fm-item-color: var(--md-sys-color-on-primary-container);
+    --_fm-close-bg: var(--md-sys-color-primary);
+    --_fm-close-color: var(--md-sys-color-on-primary);
+  }
+
+  .m3-fab-menu--secondary {
+    --_fm-item-bg: var(--md-sys-color-secondary-container);
+    --_fm-item-color: var(--md-sys-color-on-secondary-container);
+    --_fm-close-bg: var(--md-sys-color-secondary);
+    --_fm-close-color: var(--md-sys-color-on-secondary);
+  }
+
+  .m3-fab-menu--tertiary {
+    --_fm-item-bg: var(--md-sys-color-tertiary-container);
+    --_fm-item-color: var(--md-sys-color-on-tertiary-container);
+    --_fm-close-bg: var(--md-sys-color-tertiary);
+    --_fm-close-color: var(--md-sys-color-on-tertiary);
+  }
+
+  /* ------------------------------------------------------------------------
+   * Backdrop Scrim
+   * ------------------------------------------------------------------------ */
+  .m3-fab-menu__scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background-color: color-mix(in srgb, var(--md-sys-color-scrim, #000000) 32%, transparent);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
+      visibility var(--md-sys-motion-duration-default-effects, 230ms) linear;
+  }
+
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__scrim {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Main FAB Trigger & Morphing Close State
+   * ------------------------------------------------------------------------ */
+  .m3-fab-menu__trigger {
+    position: relative;
+    z-index: 2;
+  }
+
+  .m3-fab-menu--secondary .m3-fab-menu__trigger {
+    --_fab-bg: var(--md-sys-color-secondary-container);
+    --_fab-color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .m3-fab-menu--tertiary .m3-fab-menu__trigger {
+    --_fab-bg: var(--md-sys-color-tertiary-container);
+    --_fab-color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  /* Open State: Morphs FAB trigger into circular high-contrast Close button */
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__trigger,
+  .m3-fab-menu__trigger[aria-expanded="true"] {
+    width: 56px;
+    height: 56px;
+    min-width: 56px;
+    min-height: 56px;
+    padding: 0;
+    --_fab-radius: var(--md-sys-shape-corner-full, 9999px);
+    --_fab-radius-pressed: var(--md-sys-shape-corner-large, 16px);
+    --_fab-bg: var(--_fm-close-bg);
+    --_fab-color: var(--_fm-close-color);
+  }
+
+  /* Single icon (+) rotates 45deg to become Close (x) */
+  .m3-fab-menu__trigger[aria-expanded="true"] .m3-fab-menu__icon {
+    transform: rotate(45deg);
+  }
+
+  /* Optional dual-icon open/close crossfade */
+  .m3-fab-menu__icon-close {
+    display: none;
+  }
+
+  .m3-fab-menu__trigger[aria-expanded="true"] .m3-fab-menu__icon-open {
+    display: none;
+  }
+
+  .m3-fab-menu__trigger[aria-expanded="true"] .m3-fab-menu__icon-close {
+    display: block;
+  }
+
+  .m3-fab-menu__trigger[aria-expanded="true"] .m3-fab-menu__label {
+    display: none;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Staggered Action Rows Container (2–6 Items)
+   * ------------------------------------------------------------------------ */
+  .m3-fab-menu__items {
+    position: absolute;
+    inset-block-end: calc(100% + var(--md-sys-spacing-3, 12px));
+    inset-inline-end: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--md-sys-spacing-2, 8px);
+    pointer-events: none;
+    visibility: hidden;
+  }
+
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__items {
+    pointer-events: auto;
+    visibility: visible;
+  }
+
+  .m3-fab-menu__item {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--md-sys-spacing-3, 12px);
+    min-height: 56px;
+    padding-block: 0;
+    padding-inline: var(--md-sys-spacing-5, 20px) var(--md-sys-spacing-6, 24px);
+    margin: 0;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full, 9999px);
+    background-color: var(--_fm-item-bg);
+    color: var(--_fm-item-color);
+    box-shadow: var(--md-sys-elevation-level3);
+    font-family: var(--md-sys-typescale-title-medium-font);
+    font-size: var(--md-sys-typescale-title-medium-size, 16px);
+    line-height: var(--md-sys-typescale-title-medium-line-height, 24px);
+    font-weight: var(--md-sys-typescale-title-medium-weight, 500);
+    letter-spacing: var(--md-sys-typescale-title-medium-tracking, 0.15px);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    opacity: 0;
+    transform: translateY(16px) scale(0.84);
+    transform-origin: bottom right;
+    transition:
+      opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
+      transform var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out),
+      border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
+      box-shadow var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  .m3-fab-menu__item::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background-color: transparent;
+    z-index: -1;
+    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  .m3-fab-menu__item .m3-icon {
+    width: 24px;
+    height: 24px;
+    flex: none;
+    fill: currentColor;
+    display: block;
+  }
+
+  /* Bottom-to-top stagger for 2–6 action items */
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(1) { transition-delay: 0ms; }
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(2) { transition-delay: calc(var(--_fm-stagger-step) * 1); }
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(3) { transition-delay: calc(var(--_fm-stagger-step) * 2); }
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(4) { transition-delay: calc(var(--_fm-stagger-step) * 3); }
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(5) { transition-delay: calc(var(--_fm-stagger-step) * 4); }
+  .m3-fab-menu[data-open="true"] .m3-fab-menu__item:nth-last-child(6) { transition-delay: calc(var(--_fm-stagger-step) * 5); }
+
+  /* Interactive States on Action Items */
+  .m3-fab-menu__item:not(:disabled, [aria-disabled="true"]):hover {
+    box-shadow: var(--md-sys-elevation-level4);
+  }
+
+  .m3-fab-menu__item:not(:disabled, [aria-disabled="true"]):hover::after {
+    background-color: color-mix(
+      in srgb,
+      currentColor calc(var(--md-sys-state-hover-opacity, 0.08) * 100%),
+      transparent
+    );
+  }
+
+  .m3-fab-menu__item:not(:disabled, [aria-disabled="true"]):focus-visible::after {
+    background-color: color-mix(
+      in srgb,
+      currentColor calc(var(--md-sys-state-focus-opacity, 0.10) * 100%),
+      transparent
+    );
+  }
+
+  .m3-fab-menu__item:not(:disabled, [aria-disabled="true"]):active {
+    border-radius: var(--md-sys-shape-corner-large, 16px);
+    box-shadow: var(--md-sys-elevation-level3);
+  }
+
+  .m3-fab-menu__item:not(:disabled, [aria-disabled="true"]):active::after {
+    background-color: color-mix(
+      in srgb,
+      currentColor calc(var(--md-sys-state-pressed-opacity, 0.10) * 100%),
+      transparent
+    );
+  }
+
+  .m3-fab-menu__item:focus-visible {
+    outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
+    outline-offset: var(--md-sys-focus-ring-offset, 2px);
+  }
+
+  .m3-fab-menu__item:is(:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+    box-shadow: none;
+    background-color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity, 0.12) * 100%),
+      transparent
+    );
+    color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity, 0.38) * 100%),
+      transparent
+    );
+  }
+
+  /* ------------------------------------------------------------------------
+   * Accessibility: Reduced Motion & High Contrast
+   * ------------------------------------------------------------------------ */
+  @media (prefers-reduced-motion: reduce) {
+    .m3-fab-menu__scrim,
+    .m3-fab-menu__trigger,
+    .m3-fab-menu__trigger .m3-icon,
+    .m3-fab-menu__item,
+    .m3-fab-menu__item::after {
+      transition: none;
+      transition-delay: 0ms;
+    }
+
+    .m3-fab-menu__item {
+      transform: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .m3-fab-menu__item {
+      border: 1px solid ButtonBorder;
+    }
+
+    .m3-fab-menu__item:focus-visible {
+      outline: var(--md-sys-focus-ring-width, 3px) solid Highlight;
+    }
+  }
+}

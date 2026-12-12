@@ -1,0 +1,391 @@
+/* ==========================================================================
+ * Material 3 Expressive Progress Indicator (Linear, Circular, Wavy)
+ * ========================================================================== */
+
+@layer m3.components {
+  .m3-progress {
+    --m3-progress-color: var(--md-sys-color-primary);
+    --m3-progress-track-color: var(--md-sys-color-secondary-container);
+    --m3-progress-thickness: 4px;
+    --m3-progress-gap: 4px;
+    --m3-progress-size: 48px;
+    --m3-progress-wave-height: 12px;
+    --_m3-progress-pct: 0;
+
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+    inline-size: 100%;
+    min-block-size: var(--m3-progress-wave-height);
+    color: var(--m3-progress-color);
+    user-select: none;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Linear Track & Determinate State
+   * ------------------------------------------------------------------------ */
+  .m3-progress__linear {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--m3-progress-gap);
+    inline-size: 100%;
+    block-size: var(--m3-progress-wave-height);
+    overflow: hidden;
+  }
+
+  .m3-progress--zero .m3-progress__linear,
+  .m3-progress--complete .m3-progress__linear {
+    gap: 0;
+  }
+
+  .m3-progress__active {
+    position: relative;
+    flex: 0 0 auto;
+    inline-size: calc(var(--_m3-progress-pct) * 1%);
+    block-size: var(--m3-progress-thickness);
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--m3-progress-color);
+    transition:
+      inline-size var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects);
+  }
+
+  .m3-progress--zero .m3-progress__active {
+    display: none;
+  }
+
+  .m3-progress__track {
+    position: relative;
+    flex: 1 1 0;
+    min-inline-size: 0;
+    block-size: var(--m3-progress-thickness);
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--m3-progress-track-color);
+  }
+
+  .m3-progress--complete .m3-progress__track {
+    display: none;
+  }
+
+  /* M3 Expressive 4px End Stop Dot */
+  .m3-progress__stop {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: 50%;
+    inline-size: var(--m3-progress-thickness);
+    block-size: var(--m3-progress-thickness);
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--m3-progress-color);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .m3-progress--complete .m3-progress__stop,
+  .m3-progress--indeterminate .m3-progress__stop {
+    display: none;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Linear Wavy Variant (.m3-progress--wavy)
+   * ------------------------------------------------------------------------ */
+  .m3-progress__wave-svg {
+    display: none;
+  }
+
+  .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__active {
+    block-size: var(--m3-progress-wave-height);
+    background-color: transparent;
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg {
+    display: block;
+    inline-size: 1600px;
+    max-inline-size: none;
+    block-size: var(--m3-progress-wave-height);
+    fill: none;
+    stroke: var(--m3-progress-color);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg {
+      animation: m3-progress-wave-flow 1.15s linear infinite;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Linear Indeterminate (Flat & Wavy)
+   * ------------------------------------------------------------------------ */
+  .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__linear {
+    gap: 0;
+    display: block;
+  }
+
+  .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__track {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline: 0;
+    transform: translateY(-50%);
+  }
+
+  .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__active,
+  .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__active-secondary {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 0;
+    inline-size: 100%;
+    block-size: var(--m3-progress-thickness);
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--m3-progress-color);
+    transform-origin: left center;
+    transform: translateY(-50%) scaleX(0);
+  }
+
+  .m3-progress:not(.m3-progress--indeterminate) .m3-progress__active-secondary {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-progress--indeterminate:not(.m3-progress--circular):not(.m3-progress--wavy) .m3-progress__active {
+      animation: m3-progress-indeterminate-primary 2s cubic-bezier(0.2, 0, 0.4, 1) infinite;
+    }
+
+    .m3-progress--indeterminate:not(.m3-progress--circular):not(.m3-progress--wavy) .m3-progress__active-secondary {
+      animation: m3-progress-indeterminate-secondary 2s cubic-bezier(0.2, 0, 0.4, 1) infinite;
+    }
+  }
+
+  .m3-progress--indeterminate.m3-progress--wavy:not(.m3-progress--circular) .m3-progress__active {
+    display: block;
+    inline-size: 55%;
+    block-size: var(--m3-progress-wave-height);
+    background-color: transparent;
+    transform: translateY(-50%);
+  }
+
+  .m3-progress--indeterminate.m3-progress--wavy:not(.m3-progress--circular) .m3-progress__active-secondary {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-progress--indeterminate.m3-progress--wavy:not(.m3-progress--circular) .m3-progress__active {
+      animation: m3-progress-wavy-shuttle 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Circular Variant (Flat & Wavy, Determinate & Indeterminate)
+   * ------------------------------------------------------------------------ */
+  .m3-progress--circular {
+    inline-size: var(--m3-progress-size);
+    block-size: var(--m3-progress-size);
+    min-block-size: var(--m3-progress-size);
+    justify-content: center;
+    flex: 0 0 auto;
+  }
+
+  .m3-progress__circular {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+
+  .m3-progress__circle-track,
+  .m3-progress__circle-active,
+  .m3-progress__circle-wavy {
+    fill: none;
+    stroke-width: 4;
+    stroke-linecap: round;
+    transform-origin: 24px 24px;
+  }
+
+  .m3-progress__circle-track {
+    stroke: var(--m3-progress-track-color);
+    transform: rotate(-90deg);
+    transition:
+      stroke-dasharray var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects),
+      stroke-dashoffset var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects);
+  }
+
+  .m3-progress__circle-active {
+    stroke: var(--m3-progress-color);
+    transform: rotate(-90deg);
+    transition:
+      stroke-dasharray var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects),
+      stroke-dashoffset var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects);
+  }
+
+  .m3-progress__circle-wavy {
+    display: none;
+    stroke: var(--m3-progress-color);
+  }
+
+  .m3-progress--circular.m3-progress--wavy .m3-progress__circle-active {
+    display: none;
+  }
+
+  .m3-progress--circular.m3-progress--wavy .m3-progress__circle-wavy {
+    display: block;
+  }
+
+  .m3-progress--circular.m3-progress--zero .m3-progress__circle-active,
+  .m3-progress--circular.m3-progress--zero .m3-progress__circle-wavy {
+    opacity: 0;
+  }
+
+  .m3-progress--circular.m3-progress--complete .m3-progress__circle-track {
+    opacity: 0;
+  }
+
+  .m3-progress--circular.m3-progress--indeterminate .m3-progress__circle-track {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+
+  .m3-progress--circular.m3-progress--indeterminate .m3-progress__circle-active {
+    stroke-dasharray: 90 126;
+    stroke-dashoffset: -15;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-progress--circular.m3-progress--indeterminate:not(.m3-progress--wavy) .m3-progress__circular {
+      animation: m3-progress-rotate 1.4s linear infinite;
+    }
+
+    .m3-progress--circular.m3-progress--indeterminate:not(.m3-progress--wavy) .m3-progress__circle-active {
+      animation: m3-progress-circular-dash 1.4s ease-in-out infinite;
+    }
+
+    .m3-progress--circular.m3-progress--indeterminate.m3-progress--wavy .m3-progress__circle-wavy {
+      animation: m3-progress-rotate 2.4s linear infinite;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Reduced Motion Static Fallbacks
+   * ------------------------------------------------------------------------ */
+  @media (prefers-reduced-motion: reduce) {
+    .m3-progress__active,
+    .m3-progress__circle-track,
+    .m3-progress__circle-active {
+      transition-duration: 0ms;
+    }
+
+    .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__active {
+      inline-size: 45%;
+      inset-inline-start: 27.5%;
+      transform: translateY(-50%);
+      opacity: 0.9;
+    }
+
+    .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__active-secondary {
+      display: none;
+    }
+
+    .m3-progress--circular.m3-progress--indeterminate .m3-progress__circle-active {
+      stroke-dasharray: 64 126;
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .m3-progress__active,
+    .m3-progress__active-secondary,
+    .m3-progress__stop {
+      background-color: Highlight;
+    }
+
+    .m3-progress__track {
+      background-color: CanvasText;
+      opacity: 0.3;
+    }
+
+    .m3-progress__wave-svg,
+    .m3-progress__circle-active,
+    .m3-progress__circle-wavy {
+      stroke: Highlight;
+    }
+
+    .m3-progress__circle-track {
+      stroke: GrayText;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Keyframes
+   * ------------------------------------------------------------------------ */
+  @keyframes m3-progress-wave-flow {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-40px, 0, 0);
+    }
+  }
+
+  @keyframes m3-progress-indeterminate-primary {
+    0% {
+      transform: translateY(-50%) translateX(0%) scaleX(0.08);
+    }
+    25% {
+      transform: translateY(-50%) translateX(15%) scaleX(0.55);
+    }
+    55% {
+      transform: translateY(-50%) translateX(70%) scaleX(0.35);
+    }
+    75%, 100% {
+      transform: translateY(-50%) translateX(100%) scaleX(0.08);
+    }
+  }
+
+  @keyframes m3-progress-indeterminate-secondary {
+    0%, 42% {
+      transform: translateY(-50%) translateX(-10%) scaleX(0.01);
+    }
+    65% {
+      transform: translateY(-50%) translateX(20%) scaleX(0.6);
+    }
+    95%, 100% {
+      transform: translateY(-50%) translateX(102%) scaleX(0.05);
+    }
+  }
+
+  @keyframes m3-progress-wavy-shuttle {
+    0% {
+      transform: translateY(-50%) translateX(-65%);
+    }
+    50% {
+      transform: translateY(-50%) translateX(45%);
+    }
+    100% {
+      transform: translateY(-50%) translateX(185%);
+    }
+  }
+
+  @keyframes m3-progress-rotate {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes m3-progress-circular-dash {
+    0% {
+      stroke-dasharray: 6 126;
+      stroke-dashoffset: 0;
+    }
+    50% {
+      stroke-dasharray: 92 126;
+      stroke-dashoffset: -28;
+    }
+    100% {
+      stroke-dasharray: 6 126;
+      stroke-dashoffset: -125.66;
+    }
+  }
+}

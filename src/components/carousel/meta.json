@@ -1,0 +1,92 @@
+{
+  "name": "carousel",
+  "title": "Carousel",
+  "category": "Surfaces and Containers",
+  "description": "Material 3 Expressive Carousel supporting Multi-browse, Hero, Full-bleed, and Uncontained layouts built on native CSS Scroll Snap, 28px expressive corner radii, accessible Prev/Next controls, Arrow key navigation, and polite slide announcements.",
+  "expressiveFeatures": [
+    "Multi-browse asymmetrical cadence (large + medium + small peek), Hero, Full-bleed, and Uncontained layout variants",
+    "28px (--md-sys-shape-corner-extra-large) expressive card rounding",
+    "Native horizontal CSS Scroll Snap with overscroll-behavior-x containment and reduced-motion support",
+    "Accessible [data-m3-carousel-prev]/[data-m3-carousel-next] controls, pill markers, keyboard navigation, and polite live status announcements"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "carousel.html",
+    "css": "carousel.css",
+    "js": "carousel.js"
+  },
+  "variants": [
+    {
+      "name": "multi-browse",
+      "label": "Multi-Browse",
+      "class": "m3-carousel m3-carousel--multi-browse",
+      "description": "Expressive asymmetrical card rhythm displaying large, medium, and small peek cards."
+    },
+    {
+      "name": "hero",
+      "label": "Hero",
+      "class": "m3-carousel m3-carousel--hero",
+      "description": "Dominant hero slide paired with a peeking adjacent preview card."
+    },
+    {
+      "name": "uncontained",
+      "label": "Uncontained",
+      "class": "m3-carousel m3-carousel--uncontained",
+      "description": "Uniform horizontally scrollable items using proximity snap."
+    }
+  ],
+  "states": [
+    "resting",
+    "scrolling",
+    "active",
+    "hover",
+    "focus-visible",
+    "disabled"
+  ],
+  "accessibility": {
+    "role": "region (aria-roledescription=\"carousel\") with group slides (aria-roledescription=\"slide\")",
+    "keyboard": [
+      "Tab moves focus to Previous/Next buttons, scrollable track, and pagination markers",
+      "ArrowLeft / ArrowRight / Home / End navigate slides when the carousel track has focus (RTL-aware)",
+      "Focus shifts automatically to the opposite control if a boundary button becomes disabled while focused"
+    ],
+    "aria": [
+      "Each slide declares role=\"group\", aria-roledescription=\"slide\", and aria-label=\"N of M\"",
+      "Visually hidden role=\"status\" aria-live=\"polite\" element + announce() report settled slide changes",
+      "Active marker conveys state with both width expansion (pill) and primary color"
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-surface-container-high",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-primary",
+    "--md-sys-color-outline",
+    "--md-sys-color-outline-variant",
+    "--md-sys-color-scrim",
+    "--md-sys-elevation-level1",
+    "--md-sys-elevation-level2",
+    "--md-sys-shape-corner-extra-large",
+    "--md-sys-shape-corner-full",
+    "--md-sys-touch-target",
+    "--md-sys-typescale-title-medium-emphasized-weight",
+    "--md-sys-typescale-body-small-font",
+    "--md-sys-motion-duration-default-spatial",
+    "--md-sys-motion-easing-default-spatial",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial"
+  ],
+  "demos": [
+    {
+      "id": "carousel-multi-browse",
+      "title": "Multi-Browse Carousel",
+      "description": "M3 Expressive multi-browse carousel with 28px rounded slides, prev/next buttons, and pill indicators.",
+      "html": "<section class=\"m3-carousel m3-carousel--multi-browse\" role=\"region\" aria-roledescription=\"carousel\" aria-label=\"Featured themes\">\n  <div class=\"m3-carousel__viewport\">\n    <div class=\"m3-carousel__controls\">\n      <button type=\"button\" class=\"m3-carousel__btn m3-state-layer\" data-m3-carousel-prev aria-label=\"Previous slide\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z\"/></svg></button>\n      <button type=\"button\" class=\"m3-carousel__btn m3-state-layer\" data-m3-carousel-next aria-label=\"Next slide\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z\"/></svg></button>\n    </div>\n    <div class=\"m3-carousel__track\" tabindex=\"0\" role=\"group\" aria-label=\"Slides\">\n      <article class=\"m3-carousel__slide\" role=\"group\" aria-roledescription=\"slide\" aria-label=\"1 of 3\"><svg class=\"m3-carousel__media\" viewBox=\"0 0 400 240\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><rect width=\"400\" height=\"240\" fill=\"var(--md-sys-color-primary-container)\"/><circle cx=\"300\" cy=\"80\" r=\"64\" fill=\"var(--md-sys-color-primary)\" opacity=\"0.3\"/></svg><div class=\"m3-carousel__caption\"><h3 class=\"m3-carousel__slide-title\">Expressive Motion</h3><p class=\"m3-carousel__slide-subtitle\">Damped harmonic springs</p></div></article>\n      <article class=\"m3-carousel__slide\" role=\"group\" aria-roledescription=\"slide\" aria-label=\"2 of 3\"><svg class=\"m3-carousel__media\" viewBox=\"0 0 300 240\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><rect width=\"300\" height=\"240\" fill=\"var(--md-sys-color-secondary-container)\"/><circle cx=\"120\" cy=\"100\" r=\"50\" fill=\"var(--md-sys-color-secondary)\" opacity=\"0.3\"/></svg><div class=\"m3-carousel__caption\"><h3 class=\"m3-carousel__slide-title\">Surfaces</h3></div></article>\n      <article class=\"m3-carousel__slide\" role=\"group\" aria-roledescription=\"slide\" aria-label=\"3 of 3\"><svg class=\"m3-carousel__media\" viewBox=\"0 0 240 240\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><rect width=\"240\" height=\"240\" fill=\"var(--md-sys-color-tertiary-container)\"/><circle cx=\"120\" cy=\"100\" r=\"46\" fill=\"var(--md-sys-color-tertiary)\" opacity=\"0.3\"/></svg><div class=\"m3-carousel__caption\"><h3 class=\"m3-carousel__slide-title\">Tokens</h3></div></article>\n    </div>\n  </div>\n  <p class=\"m3-carousel__status\" role=\"status\" aria-live=\"polite\"></p>\n  <nav class=\"m3-carousel__markers\" aria-label=\"Choose a slide\"></nav>\n</section>"
+    },
+    {
+      "id": "carousel-hero",
+      "title": "Hero Carousel",
+      "description": "Large focal hero card with peeking next card and scroll-snap navigation.",
+      "html": "<section class=\"m3-carousel m3-carousel--hero\" role=\"region\" aria-roledescription=\"carousel\" aria-label=\"Hero showcase\">\n  <div class=\"m3-carousel__viewport\">\n    <div class=\"m3-carousel__controls\">\n      <button type=\"button\" class=\"m3-carousel__btn m3-state-layer\" data-m3-carousel-prev aria-label=\"Previous slide\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z\"/></svg></button>\n      <button type=\"button\" class=\"m3-carousel__btn m3-state-layer\" data-m3-carousel-next aria-label=\"Next slide\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z\"/></svg></button>\n    </div>\n    <div class=\"m3-carousel__track\" tabindex=\"0\" role=\"group\" aria-label=\"Hero slides\">\n      <article class=\"m3-carousel__slide\" role=\"group\" aria-roledescription=\"slide\" aria-label=\"1 of 2\"><svg class=\"m3-carousel__media\" viewBox=\"0 0 500 260\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><rect width=\"500\" height=\"260\" fill=\"var(--md-sys-color-primary-container)\"/><path d=\"M0 190 Q160 110 340 180 T500 150 L500 260 L0 260 Z\" fill=\"var(--md-sys-color-primary)\" opacity=\"0.3\"/></svg><div class=\"m3-carousel__caption\"><h3 class=\"m3-carousel__slide-title\">Hero Showcase</h3><p class=\"m3-carousel__slide-subtitle\">Large focal presentation with subtle peek</p></div></article>\n      <article class=\"m3-carousel__slide\" role=\"group\" aria-roledescription=\"slide\" aria-label=\"2 of 2\"><svg class=\"m3-carousel__media\" viewBox=\"0 0 500 260\" preserveAspectRatio=\"xMidYMid slice\" aria-hidden=\"true\"><rect width=\"500\" height=\"260\" fill=\"var(--md-sys-color-tertiary-container)\"/><circle cx=\"380\" cy=\"90\" r=\"70\" fill=\"var(--md-sys-color-tertiary)\" opacity=\"0.3\"/></svg><div class=\"m3-carousel__caption\"><h3 class=\"m3-carousel__slide-title\">Adaptive Palettes</h3><p class=\"m3-carousel__slide-subtitle\">OKLCH seed color theming</p></div></article>\n    </div>\n  </div>\n  <p class=\"m3-carousel__status\" role=\"status\" aria-live=\"polite\"></p>\n  <nav class=\"m3-carousel__markers\" aria-label=\"Choose a hero slide\"></nav>\n</section>"
+    }
+  ]
+}

@@ -1,0 +1,144 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://m3x-ui.local/schemas/registry.schema.json",
+  "title": "M3X UI Component Registry Schema",
+  "description": "Schema for M3X UI registry.json index and registry item manifests.",
+  "type": "object",
+  "required": [
+    "name",
+    "items"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generatedAt": {
+      "type": "string"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Actions",
+          "Forms and Inputs",
+          "Navigation",
+          "Surfaces and Containers",
+          "Feedback and Notifications",
+          "Overlays",
+          "Data Display",
+          "Layout and Structure",
+          "Utilities"
+        ]
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "files"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "registry:style",
+              "registry:lib",
+              "registry:component"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "Actions",
+              "Forms and Inputs",
+              "Navigation",
+              "Surfaces and Containers",
+              "Feedback and Notifications",
+              "Overlays",
+              "Data Display",
+              "Layout and Structure",
+              "Utilities"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "interactive": {
+            "type": "boolean"
+          },
+          "registryDependencies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]+$"
+            }
+          },
+          "coreDependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "target",
+                "sha256"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z0-9._/-]+$"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "registry:style",
+                    "registry:lib",
+                    "registry:component"
+                  ]
+                },
+                "content": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

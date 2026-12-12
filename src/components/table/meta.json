@@ -1,0 +1,96 @@
+{
+  "name": "table",
+  "title": "Table",
+  "category": "Data Display",
+  "description": "Material 3 Expressive data table on surface-container-lowest/low with sticky headers, real DOM row sorting via [data-m3-sort], select-all indeterminate checkbox sync, three row densities, and horizontal keyboard-scrollable wrappers.",
+  "expressiveFeatures": [
+    "Surface-container-lowest body with surface-container-low header and crisp outline-variant dividers",
+    "Sticky column headers (.m3-table--sticky-header / .m3-table-container--sticky)",
+    "Real DOM row reordering (moveBefore/appendChild) preserving checkbox & focus state with Intl.Collator + numeric/date sorting",
+    "Select-all indeterminate header checkbox synced with row selection highlight",
+    "Compact (40px), Comfortable (52px), and Spacious (64px) row densities"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "table.html",
+    "css": "table.css",
+    "js": "table.js"
+  },
+  "variants": [
+    {
+      "name": "Comfortable (Default)",
+      "class": "m3-table m3-table--comfortable",
+      "description": "Standard 52px row density for general dashboards and admin tables."
+    },
+    {
+      "name": "Compact",
+      "class": "m3-table m3-table--compact",
+      "description": "Dense 40px row height for analytics and high-volume records."
+    },
+    {
+      "name": "Spacious",
+      "class": "m3-table m3-table--spacious",
+      "description": "Generous 64px row height for rich cards, avatars, or multi-line cells."
+    },
+    {
+      "name": "Sticky Header",
+      "class": "m3-table-container m3-table-container--sticky",
+      "description": "Vertical scroll container pinning column headers cleanly during scroll."
+    }
+  ],
+  "states": [
+    "rest",
+    "hover",
+    "selected",
+    "sorted-ascending",
+    "sorted-descending",
+    "indeterminate"
+  ],
+  "accessibility": {
+    "roles": [
+      "region (on horizontally scrollable wrapper)",
+      "status (single polite live region for sort announcements)"
+    ],
+    "attributes": [
+      "scope=\"col\" / scope=\"row\"",
+      "aria-sort=\"ascending\" | \"descending\"",
+      "aria-description=\"Sortable\"",
+      "data-m3-sort",
+      "data-type",
+      "data-value"
+    ],
+    "keyboard": [
+      "Tab scrolls .m3-table-container (tabindex=\"0\") and moves across sort buttons and row checkboxes",
+      "Enter / Space toggles sorting on column header buttons or toggles row checkboxes"
+    ],
+    "notes": [
+      "Sort triggers use real <button type=\"button\"> inside <th scope=\"col\"> and set aria-sort only on the active column.",
+      "Reorders existing <tr> nodes without innerHTML re-rendering so focus and row selections remain intact."
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-surface-container-lowest",
+    "--md-sys-color-surface-container-low",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-outline-variant",
+    "--md-sys-color-primary",
+    "--md-sys-shape-corner-large",
+    "--md-sys-typescale-title-small-size",
+    "--md-sys-typescale-body-medium-size",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial"
+  ],
+  "demos": [
+    {
+      "title": "Sortable & Selectable Data Table",
+      "description": "Click column headers to sort ascending/descending; use checkboxes to select rows or toggle select-all.",
+      "html": "<div class=\"m3-table-container m3-table-container--sticky\" tabindex=\"0\" role=\"region\" aria-labelledby=\"demo-table-cap-1\">\n  <table class=\"m3-table m3-table--sticky-header\" data-m3-table>\n    <caption id=\"demo-table-cap-1\" class=\"m3-table__caption\">Quarterly Metrics</caption>\n    <thead>\n      <tr>\n        <th scope=\"col\" class=\"m3-table__cell--checkbox\"><input type=\"checkbox\" class=\"m3-table__checkbox\" data-m3-table-select-all aria-label=\"Select all metrics\"></th>\n        <th scope=\"col\" data-m3-sort data-type=\"text\" aria-sort=\"ascending\"><button type=\"button\" class=\"m3-table__sort-btn\" aria-description=\"Sortable\">Region <svg class=\"m3-table__sort-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5l6 6h-4v8h-4v-8H6l6-6z\"/></svg></button></th>\n        <th scope=\"col\" class=\"m3-table__cell--numeric\" data-m3-sort data-type=\"number\"><button type=\"button\" class=\"m3-table__sort-btn\" aria-description=\"Sortable\">Active Users <svg class=\"m3-table__sort-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5l6 6h-4v8h-4v-8H6l6-6z\"/></svg></button></th>\n        <th scope=\"col\" class=\"m3-table__cell--numeric\" data-m3-sort data-type=\"number\"><button type=\"button\" class=\"m3-table__sort-btn\" aria-description=\"Sortable\">Growth <svg class=\"m3-table__sort-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5l6 6h-4v8h-4v-8H6l6-6z\"/></svg></button></th>\n      </tr>\n    </thead>\n    <tbody>\n      <tr>\n        <td class=\"m3-table__cell--checkbox\"><input type=\"checkbox\" class=\"m3-table__checkbox\" data-m3-table-select-row aria-label=\"Select Americas\"></td>\n        <th scope=\"row\">Americas</th>\n        <td class=\"m3-table__cell--numeric\" data-value=\"48200\">48,200</td>\n        <td class=\"m3-table__cell--numeric\" data-value=\"18.4\">+18.4%</td>\n      </tr>\n      <tr>\n        <td class=\"m3-table__cell--checkbox\"><input type=\"checkbox\" class=\"m3-table__checkbox\" data-m3-table-select-row aria-label=\"Select Europe\"></td>\n        <th scope=\"row\">Europe</th>\n        <td class=\"m3-table__cell--numeric\" data-value=\"36950\">36,950</td>\n        <td class=\"m3-table__cell--numeric\" data-value=\"14.2\">+14.2%</td>\n      </tr>\n      <tr>\n        <td class=\"m3-table__cell--checkbox\"><input type=\"checkbox\" class=\"m3-table__checkbox\" data-m3-table-select-row aria-label=\"Select Asia-Pacific\"></td>\n        <th scope=\"row\">Asia-Pacific</th>\n        <td class=\"m3-table__cell--numeric\" data-value=\"54120\">54,120</td>\n        <td class=\"m3-table__cell--numeric\" data-value=\"24.7\">+24.7%</td>\n      </tr>\n    </tbody>\n  </table>\n  <div class=\"m3-table__status\" role=\"status\" aria-live=\"polite\"></div>\n</div>"
+    },
+    {
+      "title": "Compact Density Table",
+      "description": "Compact 40px row density for high-density data inspection.",
+      "html": "<div class=\"m3-table-container m3-table-container--compact\" tabindex=\"0\" role=\"region\" aria-labelledby=\"demo-table-cap-2\">\n  <table class=\"m3-table m3-table--compact\" data-m3-table>\n    <caption id=\"demo-table-cap-2\" class=\"m3-table__caption\">Token Contrast Audit</caption>\n    <thead>\n      <tr>\n        <th scope=\"col\" data-m3-sort data-type=\"text\"><button type=\"button\" class=\"m3-table__sort-btn\" aria-description=\"Sortable\">Token Pair <svg class=\"m3-table__sort-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5l6 6h-4v8h-4v-8H6l6-6z\"/></svg></button></th>\n        <th scope=\"col\" class=\"m3-table__cell--numeric\" data-m3-sort data-type=\"number\"><button type=\"button\" class=\"m3-table__sort-btn\" aria-description=\"Sortable\">Ratio <svg class=\"m3-table__sort-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5l6 6h-4v8h-4v-8H6l6-6z\"/></svg></button></th>\n        <th scope=\"col\">WCAG</th>\n      </tr>\n    </thead>\n    <tbody>\n      <tr><th scope=\"row\">on-primary / primary</th><td class=\"m3-table__cell--numeric\" data-value=\"7.1\">7.1:1</td><td>AAA</td></tr>\n      <tr><th scope=\"row\">on-surface / surface</th><td class=\"m3-table__cell--numeric\" data-value=\"15.8\">15.8:1</td><td>AAA</td></tr>\n      <tr><th scope=\"row\">on-secondary-container</th><td class=\"m3-table__cell--numeric\" data-value=\"11.4\">11.4:1</td><td>AAA</td></tr>\n    </tbody>\n  </table>\n  <div class=\"m3-table__status\" role=\"status\" aria-live=\"polite\"></div>\n</div>"
+    }
+  ]
+}

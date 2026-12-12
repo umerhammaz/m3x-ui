@@ -1,0 +1,231 @@
+@layer m3.components {
+  .m3-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .m3-radio-group legend {
+    padding: 0;
+    margin-block-end: var(--md-sys-spacing-1);
+    font-family: var(--md-sys-typescale-title-small-font);
+    font-size: var(--md-sys-typescale-title-small-size);
+    font-weight: var(--md-sys-typescale-title-small-weight);
+    line-height: var(--md-sys-typescale-title-small-line-height);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-radio-group--horizontal {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--md-sys-spacing-2);
+  }
+
+  .m3-radio {
+    --_rd-active-color: var(--md-sys-color-primary);
+    --_rd-ring-color: var(--md-sys-color-on-surface-variant);
+    --_rd-state-color: var(--md-sys-color-on-surface);
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--md-sys-spacing-1);
+    min-block-size: var(--md-sys-touch-target);
+    font-family: var(--md-sys-typescale-body-large-font);
+    font-size: var(--md-sys-typescale-body-large-size);
+    line-height: var(--md-sys-typescale-body-large-line-height);
+    color: var(--md-sys-color-on-surface);
+    vertical-align: middle;
+  }
+
+  .m3-radio__control {
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--md-sys-touch-target);
+    block-size: var(--md-sys-touch-target);
+  }
+
+  /* 40px circular M3 state layer inside 48px touch target */
+  .m3-radio__control::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: transparent;
+    pointer-events: none;
+    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-radio__input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 1;
+  }
+
+  .m3-radio__circle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 20px;
+    block-size: 20px;
+    border-radius: var(--md-sys-shape-corner-full);
+    border: 2px solid var(--_rd-ring-color);
+    pointer-events: none;
+    transition:
+      border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+  }
+
+  .m3-radio__dot {
+    inline-size: 10px;
+    block-size: 10px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--_rd-active-color);
+    transform: scale(0);
+    transition:
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-radio__input:checked ~ .m3-radio__circle {
+    border-color: var(--_rd-active-color);
+  }
+
+  .m3-radio__input:checked ~ .m3-radio__circle .m3-radio__dot {
+    transform: scale(1);
+  }
+
+  .m3-radio:has(.m3-radio__input:checked) {
+    --_rd-state-color: var(--_rd-active-color);
+  }
+
+  /* State Layers */
+  .m3-radio:has(.m3-radio__input:not(:disabled)):hover .m3-radio__control::before {
+    background-color: color-mix(
+      in srgb,
+      var(--_rd-state-color) calc(var(--md-sys-state-hover-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-radio__control:has(.m3-radio__input:not(:disabled):focus-visible)::before {
+    background-color: color-mix(
+      in srgb,
+      var(--_rd-state-color) calc(var(--md-sys-state-focus-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-radio__control:has(.m3-radio__input:not(:disabled):active)::before {
+    background-color: color-mix(
+      in srgb,
+      var(--_rd-state-color) calc(var(--md-sys-state-pressed-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-radio__control:has(.m3-radio__input:not(:disabled):active) .m3-radio__circle {
+    transform: scale(0.92);
+  }
+
+  .m3-radio__input:focus-visible ~ .m3-radio__circle {
+    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
+    outline-offset: var(--md-sys-focus-ring-offset);
+  }
+
+  .m3-radio__label {
+    cursor: pointer;
+    padding-block: var(--md-sys-spacing-2);
+    padding-inline-end: var(--md-sys-spacing-2);
+    user-select: none;
+  }
+
+  /* Error State */
+  .m3-radio--error,
+  .m3-radio-group--error .m3-radio,
+  .m3-radio[data-invalid="true"],
+  .m3-radio:has(.m3-radio__input:user-invalid) {
+    --_rd-active-color: var(--md-sys-color-error);
+    --_rd-ring-color: var(--md-sys-color-error);
+    --_rd-state-color: var(--md-sys-color-error);
+  }
+
+  /* Disabled State */
+  .m3-radio--disabled,
+  .m3-radio:has(.m3-radio__input:disabled) {
+    color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
+      transparent
+    );
+    cursor: not-allowed;
+  }
+
+  .m3-radio--disabled .m3-radio__input,
+  .m3-radio--disabled .m3-radio__label,
+  .m3-radio__input:disabled,
+  .m3-radio:has(.m3-radio__input:disabled) .m3-radio__label {
+    cursor: not-allowed;
+  }
+
+  .m3-radio__input:disabled ~ .m3-radio__circle {
+    border-color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-radio__input:disabled:checked ~ .m3-radio__circle .m3-radio__dot {
+    background-color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
+      transparent
+    );
+  }
+
+  @media (forced-colors: active) {
+    .m3-radio__circle {
+      border-color: CanvasText;
+    }
+
+    .m3-radio__input:checked ~ .m3-radio__circle {
+      border-color: Highlight;
+    }
+
+    .m3-radio__dot {
+      background-color: Highlight;
+    }
+
+    .m3-radio__input:disabled ~ .m3-radio__circle {
+      border-color: GrayText;
+    }
+
+    .m3-radio__input:disabled:checked ~ .m3-radio__circle .m3-radio__dot {
+      background-color: GrayText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-radio__control::before,
+    .m3-radio__circle,
+    .m3-radio__dot {
+      transition-duration: 0ms;
+    }
+
+    .m3-radio__control:has(.m3-radio__input:not(:disabled):active) .m3-radio__circle {
+      transform: none;
+    }
+  }
+}

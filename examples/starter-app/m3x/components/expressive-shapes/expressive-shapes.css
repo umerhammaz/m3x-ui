@@ -1,0 +1,175 @@
+/* ==========================================================================
+ * Material 3 Expressive Organic Shapes System (24+ SVG Shapes)
+ * ========================================================================== */
+
+@layer m3.components {
+  .m3-shape {
+    --m3-shape-size: 64px;
+    --m3-shape-fill: var(--md-sys-color-primary-container);
+    --m3-shape-color: var(--md-sys-color-on-primary-container);
+    --m3-shape-stroke: none;
+    --m3-shape-stroke-width: 0;
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--m3-shape-size);
+    block-size: var(--m3-shape-size);
+    flex-shrink: 0;
+    color: var(--m3-shape-color);
+    vertical-align: middle;
+    transition:
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-shape--xs { --m3-shape-size: 32px; }
+  .m3-shape--sm { --m3-shape-size: 48px; }
+  .m3-shape--md { --m3-shape-size: 64px; }
+  .m3-shape--lg { --m3-shape-size: 96px; }
+  .m3-shape--xl { --m3-shape-size: 128px; }
+
+  .m3-shape--primary {
+    --m3-shape-fill: var(--md-sys-color-primary);
+    --m3-shape-color: var(--md-sys-color-on-primary);
+  }
+
+  .m3-shape--secondary {
+    --m3-shape-fill: var(--md-sys-color-secondary-container);
+    --m3-shape-color: var(--md-sys-color-on-secondary-container);
+  }
+
+  .m3-shape--tertiary {
+    --m3-shape-fill: var(--md-sys-color-tertiary-container);
+    --m3-shape-color: var(--md-sys-color-on-tertiary-container);
+  }
+
+  .m3-shape--surface {
+    --m3-shape-fill: var(--md-sys-color-surface-container-high);
+    --m3-shape-color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-shape--outlined {
+    --m3-shape-fill: transparent;
+    --m3-shape-stroke: var(--md-sys-color-primary);
+    --m3-shape-stroke-width: 3;
+    --m3-shape-color: var(--md-sys-color-primary);
+  }
+
+  .m3-shape__svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+
+  .m3-shape__path {
+    fill: var(--m3-shape-fill);
+    stroke: var(--m3-shape-stroke);
+    stroke-width: var(--m3-shape-stroke-width);
+    vector-effect: non-scaling-stroke;
+    transition:
+      fill var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      stroke var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-shape__clip-defs {
+    position: absolute;
+    inline-size: 0;
+    block-size: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .m3-shape > img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .m3-shape__content {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .m3-shape__content ~ .m3-shape__svg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-shape--interactive:hover {
+      transform: scale(1.06) rotate(4deg);
+    }
+
+    .m3-shape--interactive:active {
+      transform: scale(0.95) rotate(-2deg);
+    }
+
+    .m3-shape--spin .m3-shape__svg {
+      animation: m3-shape-slow-spin 18s linear infinite;
+    }
+  }
+
+  @keyframes m3-shape-slow-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* Responsive Showcase Gallery Grid */
+  .m3-shape-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: var(--md-sys-spacing-3);
+  }
+
+  .m3-shape-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--md-sys-spacing-2);
+    padding: var(--md-sys-spacing-3);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .m3-shape-tile__label {
+    margin: 0;
+    color: var(--md-sys-color-on-surface-variant);
+    font-family: var(--md-sys-typescale-label-small-font);
+    font-size: var(--md-sys-typescale-label-small-size);
+    font-weight: var(--md-sys-typescale-label-small-weight);
+    letter-spacing: var(--md-sys-typescale-label-small-tracking);
+    text-align: center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-shape,
+    .m3-shape__path {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .m3-shape__path {
+      fill: Highlight;
+      stroke: CanvasText;
+      stroke-width: 1.5;
+    }
+
+    .m3-shape--outlined .m3-shape__path {
+      fill: transparent;
+      stroke: Highlight;
+    }
+  }
+}

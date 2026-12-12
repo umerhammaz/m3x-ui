@@ -1,0 +1,67 @@
+@layer m3.components {
+  .m3-divider {
+    --m3-divider-color: var(--md-sys-color-outline-variant);
+    --m3-divider-thickness: 1px;
+    --m3-divider-inset-start: 0px;
+    --m3-divider-inset-end: 0px;
+
+    display: block;
+    flex-shrink: 0;
+    inline-size: calc(100% - var(--m3-divider-inset-start) - var(--m3-divider-inset-end));
+    block-size: var(--m3-divider-thickness);
+    margin-block: var(--md-sys-spacing-2);
+    margin-inline-start: var(--m3-divider-inset-start);
+    margin-inline-end: var(--m3-divider-inset-end);
+    border: 0;
+    background-color: var(--m3-divider-color);
+  }
+
+  .m3-divider--inset {
+    --m3-divider-inset-start: var(--md-sys-spacing-4);
+    --m3-divider-inset-end: 0px;
+  }
+
+  .m3-divider--middle-inset {
+    --m3-divider-inset-start: var(--md-sys-spacing-4);
+    --m3-divider-inset-end: var(--md-sys-spacing-4);
+  }
+
+  .m3-divider--vertical {
+    display: inline-block;
+    align-self: stretch;
+    inline-size: var(--m3-divider-thickness);
+    block-size: auto;
+    min-block-size: 16px;
+    margin-block: 0;
+    margin-inline: var(--md-sys-spacing-2);
+  }
+
+  .m3-divider--vertical.m3-divider--inset {
+    margin-block-start: var(--md-sys-spacing-4);
+    margin-block-end: 0;
+    margin-inline: var(--md-sys-spacing-2);
+  }
+
+  .m3-divider--vertical.m3-divider--middle-inset {
+    margin-block: var(--md-sys-spacing-4);
+    margin-inline: var(--md-sys-spacing-2);
+  }
+
+  @media (forced-colors: active) {
+    .m3-divider {
+      background-color: transparent;
+      border-block-start: var(--m3-divider-thickness) solid CanvasText;
+    }
+
+    .m3-divider--vertical {
+      border-block-start: 0;
+      border-inline-start: var(--m3-divider-thickness) solid CanvasText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-divider {
+      transition: none;
+    }
+  }
+}

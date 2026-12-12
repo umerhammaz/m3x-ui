@@ -1,0 +1,90 @@
+{
+  "name": "layout-grid",
+  "title": "Layout Grid",
+  "category": "Layout and Structure",
+  "description": "Responsive Material 3 Expressive 4/8/12-column CSS Grid across all five Window Size Classes (compact, medium, expanded, large, extra-large) plus canonical List-Detail and Supporting-Pane 2-pane layouts.",
+  "expressiveFeatures": [
+    "All 5 canonical M3 Window Size Classes (<600px, 600-839px, 840-1199px, 1200-1599px, >=1600px)",
+    "Automatic 4/8/12 column scaling with safe mobile span clamping (prevents implicit overflow tracks)",
+    "Optional container-query responsive grid mode (.m3-layout-grid--container)",
+    "Canonical List-Detail and Supporting-Pane adaptive two-pane layouts"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "layout-grid.html",
+    "css": "layout-grid.css",
+    "js": null
+  },
+  "variants": [
+    {
+      "name": "Responsive 4/8/12 Grid",
+      "class": "m3-layout-grid",
+      "description": "Viewport-driven responsive column grid with M3 spacing margins and gutters."
+    },
+    {
+      "name": "Fluid Grid",
+      "class": "m3-layout-grid m3-layout-grid--fluid",
+      "description": "Full-bleed width grid without the 1440px max-inline-size constraint."
+    },
+    {
+      "name": "Container Grid",
+      "class": "m3-layout-grid m3-layout-grid--container",
+      "description": "Adapts column counts based on container inline-size via CSS @container queries."
+    },
+    {
+      "name": "List-Detail 2-Pane",
+      "class": "m3-pane-layout m3-pane-layout--list-detail",
+      "description": "Canonical M3 List-Detail layout with 360px-412px list pane on Expanded+ breakpoints."
+    },
+    {
+      "name": "Supporting-Pane 2-Pane",
+      "class": "m3-pane-layout m3-pane-layout--supporting",
+      "description": "Canonical M3 primary focus area paired with a trailing supporting pane."
+    }
+  ],
+  "states": [
+    "compact",
+    "medium",
+    "expanded",
+    "large",
+    "extra-large"
+  ],
+  "accessibility": {
+    "roles": [
+      "Supports standard HTML5 landmarks (<main>, <aside>, <section>)"
+    ],
+    "attributes": [],
+    "keyboard": [
+      "Preserves DOM reading and Tab order cleanly without visual-only CSS order reordering"
+    ],
+    "notes": [
+      "All grid children apply min-inline-size: 0 to prevent unbreakable content from overflowing viewports (WCAG 1.4.10 Reflow).",
+      "Uses pure CSS Grid/Flexbox rather than HTML layout tables."
+    ]
+  },
+  "tokens": [
+    "--md-sys-spacing-4",
+    "--md-sys-spacing-6",
+    "--md-sys-spacing-8",
+    "--md-sys-shape-corner-large",
+    "--md-sys-shape-corner-medium",
+    "--md-sys-color-surface-container-low",
+    "--md-sys-color-surface-container-lowest",
+    "--md-sys-color-surface-container",
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-on-secondary-container",
+    "--md-sys-color-outline-variant"
+  ],
+  "demos": [
+    {
+      "title": "12-Column Window Size Class Grid",
+      "description": "Resize the viewport to observe 4 columns (Compact), 8 columns (Medium), and 12 columns (Expanded+).",
+      "html": "<div class=\"m3-layout-grid m3-layout-grid--fluid\" aria-label=\"Column grid demo\">\n  <div class=\"m3-col-span-4 m3-col-span-md-4 m3-col-span-lg-6 m3-grid-cell-demo\">Span 6 (lg) / 4 (md/sm)</div>\n  <div class=\"m3-col-span-4 m3-col-span-md-4 m3-col-span-lg-6 m3-grid-cell-demo\">Span 6 (lg) / 4 (md/sm)</div>\n  <div class=\"m3-col-span-2 m3-col-span-lg-4 m3-grid-cell-demo\">1/3</div>\n  <div class=\"m3-col-span-2 m3-col-span-lg-4 m3-grid-cell-demo\">1/3</div>\n  <div class=\"m3-col-span-4 m3-col-span-lg-4 m3-grid-cell-demo\">1/3</div>\n</div>"
+    },
+    {
+      "title": "Canonical List-Detail & Supporting Pane",
+      "description": "Stacks cleanly below 840px and splits into canonical two-pane geometry at Expanded+.",
+      "html": "<div class=\"m3-pane-layout m3-pane-layout--supporting\">\n  <div class=\"m3-pane m3-pane--elevated\">\n    <strong class=\"m3-title-small\">Main Focus Pane</strong>\n    <p class=\"m3-body-medium\">Primary workspace content scales cleanly across breakpoints.</p>\n  </div>\n  <aside class=\"m3-pane m3-pane--tonal\">\n    <strong class=\"m3-title-small\">Supporting Pane</strong>\n    <p class=\"m3-body-medium\">Contextual inspector, metadata, or secondary controls.</p>\n  </aside>\n</div>"
+    }
+  ]
+}

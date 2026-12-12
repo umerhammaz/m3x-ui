@@ -1,0 +1,89 @@
+{
+  "name": "focus-ring",
+  "title": "Focus Ring",
+  "category": "Utilities",
+  "description": "Material 3 Expressive high-contrast 3px :focus-visible indicator utility with spring-settled outward offset animation, wrapper support for clipped targets, and Windows Forced Colors compliance.",
+  "expressiveFeatures": [
+    "3px solid :focus-visible indicator with 2px outward offset",
+    "Spring-settled outward expansion animation guarded by prefers-reduced-motion",
+    "Parent :has(:focus-visible) wrapper mode for clipped or masked children",
+    "Inward offset variant for edge-flush interactive regions",
+    "Forced Colors Mode Highlight system color fallback"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "focus-ring.html",
+    "css": "focus-ring.css",
+    "js": null
+  },
+  "variants": [
+    {
+      "name": "Outward (Default)",
+      "class": "m3-focus-ring",
+      "description": "Default 3px outward focus ring using --md-sys-color-secondary with 2px offset."
+    },
+    {
+      "name": "Primary",
+      "class": "m3-focus-ring m3-focus-ring--primary",
+      "description": "Outward focus ring tinted with --md-sys-color-primary."
+    },
+    {
+      "name": "Tertiary",
+      "class": "m3-focus-ring m3-focus-ring--tertiary",
+      "description": "Outward focus ring tinted with --md-sys-color-tertiary."
+    },
+    {
+      "name": "Inverse",
+      "class": "m3-focus-ring m3-focus-ring--inverse",
+      "description": "High-contrast inverse primary focus ring for dark or inverse surfaces."
+    },
+    {
+      "name": "Inward",
+      "class": "m3-focus-ring m3-focus-ring--inward",
+      "description": "Inset 3px focus ring for scroll containers or edge-flush cells."
+    },
+    {
+      "name": "Wrapper Within",
+      "class": "m3-focus-ring--within",
+      "description": "Draws the focus ring on an unclipped parent when a clipped descendant receives :focus-visible."
+    }
+  ],
+  "states": [
+    "rest",
+    "focus-visible",
+    "forced-colors"
+  ],
+  "accessibility": {
+    "roles": [
+      "Inherits host element role (button, link, input, etc.)"
+    ],
+    "attributes": [
+      "data-m3-focus-ring"
+    ],
+    "keyboard": [
+      "Tab / Shift+Tab triggers :focus-visible outward indicator without activating on mouse clicks"
+    ],
+    "notes": [
+      "Uses :focus-visible instead of :focus so pointer clicks stay clean while keyboard focus remains unmistakable.",
+      "Meets WCAG 2.4.7 Focus Visible and WCAG 1.4.11 Non-text Contrast (>= 3:1 against adjacent surface).",
+      "Respects prefers-reduced-motion: reduce and @media (forced-colors: active) with Highlight outline."
+    ]
+  },
+  "tokens": [
+    "--md-sys-focus-ring-width",
+    "--md-sys-focus-ring-offset",
+    "--md-sys-color-secondary",
+    "--md-sys-color-primary",
+    "--md-sys-color-tertiary",
+    "--md-sys-color-inverse-primary",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial"
+  ],
+  "demos": [
+    {
+      "title": "Outward & Inward Focus Indicators",
+      "description": "Press Tab to inspect the Material 3 Expressive 3px animated focus rings across color roles and offsets.",
+      "html": "<div class=\"m3-focus-ring-group\" aria-label=\"Focus ring variants\">\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring\">Secondary (Default)</button>\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring-surface--filled m3-focus-ring m3-focus-ring--primary\">Primary</button>\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring m3-focus-ring--tertiary\">Tertiary</button>\n  <button type=\"button\" class=\"m3-focus-ring-surface m3-focus-ring m3-focus-ring--inward\">Inward Offset</button>\n</div>"
+    }
+  ]
+}

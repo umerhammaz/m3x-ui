@@ -1,0 +1,29 @@
+<!-- Static Declarative Snackbar Markup -->
+<div class="m3-snackbar m3-snackbar--open" role="status">
+  <p class="m3-snackbar__message">Draft moved to trash.</p>
+  <div class="m3-snackbar__actions">
+    <button type="button" class="m3-snackbar__action">Undo</button>
+    <button
+      type="button"
+      class="m3-snackbar__dismiss"
+      aria-label="Dismiss notification"
+      data-m3-snackbar-dismiss
+    >
+      <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- Declarative Trigger Button -->
+<button
+  type="button"
+  class="m3-button m3-button--tonal"
+  data-m3-snackbar-trigger
+  data-m3-snackbar-message="Changes saved to cloud."
+  data-m3-snackbar-action="Undo"
+  data-m3-snackbar-dismissible="true"
+>
+  Show Snackbar
+</button>

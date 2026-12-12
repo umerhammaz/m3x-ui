@@ -1,0 +1,180 @@
+/* ==========================================================================
+ * Material 3 Expressive Tooltip (Plain & Rich Variants)
+ * ========================================================================== */
+
+@layer m3.components {
+  .m3-tooltip {
+    --m3-tooltip-bg: var(--md-sys-color-inverse-surface);
+    --m3-tooltip-fg: var(--md-sys-color-inverse-on-surface);
+
+    position: fixed;
+    z-index: 1400;
+    inset: auto;
+    margin: 0;
+    display: block;
+    max-inline-size: min(220px, calc(100vw - 16px));
+    padding: var(--md-sys-spacing-1) var(--md-sys-spacing-2);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-extra-small);
+    background-color: var(--m3-tooltip-bg);
+    color: var(--m3-tooltip-fg);
+    font-family: var(--md-sys-typescale-body-small-font);
+    font-size: var(--md-sys-typescale-body-small-size);
+    line-height: var(--md-sys-typescale-body-small-line-height);
+    letter-spacing: var(--md-sys-typescale-body-small-tracking);
+    pointer-events: none;
+    overflow: visible;
+
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: var(--md-sys-motion-duration-fast-effects);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
+    transition-behavior: allow-discrete;
+  }
+
+  .m3-tooltip[hidden] {
+    display: none;
+  }
+
+  .m3-tooltip[popover]:not(:popover-open):not(.m3-tooltip--open) {
+    display: none;
+  }
+
+  .m3-tooltip--open,
+  .m3-tooltip:popover-open {
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-tooltip {
+      transform: scale(0.92);
+    }
+
+    .m3-tooltip--open,
+    .m3-tooltip:popover-open {
+      transform: scale(1);
+    }
+
+    @starting-style {
+      .m3-tooltip--open,
+      .m3-tooltip:popover-open {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-tooltip,
+    .m3-tooltip--open,
+    .m3-tooltip:popover-open {
+      transform: none;
+      transition-duration: 75ms;
+    }
+
+    .m3-tooltip__action::after {
+      transition-duration: 0ms;
+    }
+
+    @starting-style {
+      .m3-tooltip--open,
+      .m3-tooltip:popover-open {
+        opacity: 0;
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Rich Tooltip Variant (.m3-tooltip--rich)
+   * ------------------------------------------------------------------------ */
+  .m3-tooltip--rich {
+    --m3-tooltip-bg: var(--md-sys-color-surface-container);
+    --m3-tooltip-fg: var(--md-sys-color-on-surface-variant);
+
+    pointer-events: auto;
+    min-inline-size: min(220px, calc(100vw - 24px));
+    max-inline-size: min(312px, calc(100vw - 24px));
+    padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+    border-radius: var(--md-sys-shape-corner-medium);
+    box-shadow: var(--md-sys-elevation-level2);
+    font-family: var(--md-sys-typescale-body-medium-font);
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
+    letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  }
+
+  .m3-tooltip__title {
+    margin: 0 0 var(--md-sys-spacing-1);
+    font-family: var(--md-sys-typescale-title-small-font);
+    font-size: var(--md-sys-typescale-title-small-size);
+    line-height: var(--md-sys-typescale-title-small-line-height);
+    font-weight: var(--md-sys-typescale-title-small-emphasized-weight);
+    letter-spacing: var(--md-sys-typescale-title-small-emphasized-tracking);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-tooltip__body {
+    margin: 0;
+  }
+
+  .m3-tooltip__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--md-sys-spacing-2);
+    margin-block-start: var(--md-sys-spacing-2);
+  }
+
+  .m3-tooltip__action {
+    --m3-state-color: var(--md-sys-color-primary);
+
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 36px;
+    padding-inline: var(--md-sys-spacing-2);
+    margin-inline-start: calc(var(--md-sys-spacing-2) * -1);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: var(--md-sys-color-primary);
+    font-family: var(--md-sys-typescale-label-large-font);
+    font-size: var(--md-sys-typescale-label-large-size);
+    line-height: var(--md-sys-typescale-label-large-line-height);
+    font-weight: var(--md-sys-typescale-label-large-emphasized-weight);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .m3-tooltip__action::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: -6px;
+  }
+
+  .m3-tooltip__action::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: transparent;
+    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-tooltip__action:hover::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
+  }
+
+  .m3-tooltip__action:focus-visible::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
+  }
+
+  @media (forced-colors: active) {
+    .m3-tooltip {
+      border: 1px solid CanvasText;
+    }
+  }
+}

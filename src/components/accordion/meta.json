@@ -1,0 +1,82 @@
+{
+  "name": "accordion",
+  "title": "Accordion",
+  "category": "Surfaces and Containers",
+  "description": "Material 3 Expressive segmented rounded list built from native <details> and <summary> disclosures with 20px/4px corner morphing, spring chevron rotation, and optional data-m3-accordion=\"single\" exclusive mode.",
+  "expressiveFeatures": [
+    "Segmented M3 Expressive geometry: 20px outer corners, 4px inner seams, and dynamic 20px rounding around expanded items",
+    "Fast-spatial spring rotation on the disclosure chevron icon",
+    "Smooth native ::details-content block-size transitions with allow-discrete and reduced-motion respect",
+    "Optional exclusive single-open mode via data-m3-accordion=\"single\" pairing native <details name> with JS fallback"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "accordion.html",
+    "css": "accordion.css",
+    "js": "accordion.js"
+  },
+  "variants": [
+    {
+      "name": "multi",
+      "label": "Multi-Expand (Default)",
+      "class": "m3-accordion",
+      "description": "Allows multiple accordion items to remain open simultaneously."
+    },
+    {
+      "name": "single",
+      "label": "Exclusive Single Mode",
+      "class": "m3-accordion",
+      "description": "Add data-m3-accordion=\"single\" so expanding an item collapses any other open item."
+    }
+  ],
+  "states": [
+    "collapsed",
+    "open",
+    "hover",
+    "focus-visible",
+    "pressed"
+  ],
+  "accessibility": {
+    "role": "Native <details> disclosure / <summary> button",
+    "keyboard": [
+      "Tab / Shift+Tab navigates between <summary> disclosure triggers",
+      "Enter / Space toggles the focused disclosure item"
+    ],
+    "aria": [
+      "Avoids placing headings inside <summary> so screen readers preserve native disclosure button semantics",
+      "Content stays discoverable by browser Find-in-Page via ::details-content",
+      "Decorative chevron SVG marked aria-hidden=\"true\""
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-surface-container-low",
+    "--md-sys-color-surface-container",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-primary",
+    "--md-sys-shape-corner-extra-small",
+    "--md-sys-shape-corner-large-increased",
+    "--md-sys-typescale-title-medium-font",
+    "--md-sys-typescale-title-medium-emphasized-weight",
+    "--md-sys-typescale-body-medium-font",
+    "--md-sys-typescale-body-small-font",
+    "--md-sys-motion-duration-default-spatial",
+    "--md-sys-motion-easing-default-spatial",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial"
+  ],
+  "demos": [
+    {
+      "id": "accordion-single",
+      "title": "Exclusive Segmented Accordion",
+      "description": "Single-open segmented list with 20px expanded corner separation and spring chevron rotation.",
+      "html": "<div class=\"m3-accordion\" data-m3-accordion=\"single\">\n  <details class=\"m3-accordion__item\" open>\n    <summary class=\"m3-accordion__trigger m3-state-layer\"><span class=\"m3-accordion__trigger-text\"><span class=\"m3-accordion__title\">Design Tokens</span><span class=\"m3-accordion__subtitle\">Color, typography, and motion layers</span></span><svg class=\"m3-icon m3-accordion__chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></summary>\n    <div class=\"m3-accordion__content\"><p>All M3X components read directly from CSS custom properties under @layer m3.tokens.</p></div>\n  </details>\n  <details class=\"m3-accordion__item\">\n    <summary class=\"m3-accordion__trigger m3-state-layer\"><span class=\"m3-accordion__trigger-text\"><span class=\"m3-accordion__title\">Zero Dependencies</span><span class=\"m3-accordion__subtitle\">Pure HTML5, CSS3, and ES6+ modules</span></span><svg class=\"m3-icon m3-accordion__chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></summary>\n    <div class=\"m3-accordion__content\"><p>Copy-paste directly into any static page or app without bundlers or framework runtimes.</p></div>\n  </details>\n  <details class=\"m3-accordion__item\">\n    <summary class=\"m3-accordion__trigger m3-state-layer\"><span class=\"m3-accordion__trigger-text\"><span class=\"m3-accordion__title\">Reduced Motion Safe</span><span class=\"m3-accordion__subtitle\">Automatic media query adaptation</span></span><svg class=\"m3-icon m3-accordion__chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></summary>\n    <div class=\"m3-accordion__content\"><p>All spring transitions collapse gracefully when prefers-reduced-motion: reduce is active.</p></div>\n  </details>\n</div>"
+    },
+    {
+      "id": "accordion-multi",
+      "title": "Multi-Expand Accordion",
+      "description": "Default mode allowing several panels to be inspected side-by-side.",
+      "html": "<div class=\"m3-accordion\">\n  <details class=\"m3-accordion__item\" open>\n    <summary class=\"m3-accordion__trigger m3-state-layer\"><span class=\"m3-accordion__trigger-text\"><span class=\"m3-accordion__title\">Shipping Policy</span></span><svg class=\"m3-icon m3-accordion__chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></summary>\n    <div class=\"m3-accordion__content\"><p>Orders ship within 24 hours with tracking included.</p></div>\n  </details>\n  <details class=\"m3-accordion__item\">\n    <summary class=\"m3-accordion__trigger m3-state-layer\"><span class=\"m3-accordion__trigger-text\"><span class=\"m3-accordion__title\">Returns &amp; Exchanges</span></span><svg class=\"m3-icon m3-accordion__chevron\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z\"/></svg></summary>\n    <div class=\"m3-accordion__content\"><p>30-day complimentary returns on all eligible items.</p></div>\n  </details>\n</div>"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "name": "fab",
+  "title": "Floating Action Button (FAB)",
+  "category": "Actions",
+  "description": "Material 3 Expressive Floating Action Button in Standard (56px), Medium (80px), Large (96px), and Extended variants with container and vibrant color schemes.",
+  "expressiveFeatures": [
+    "4 M3 Expressive sizes: Standard (56px), Medium (80px), Large (96px), and Extended",
+    "Container color roles (primary, secondary, tertiary, surface) plus high-contrast vibrant roles",
+    "Proportional corner radii (16px, 20px large-increased, 28px extra-large) with fast spatial press morphing",
+    "Pure CSS implementation requiring zero runtime JavaScript"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "fab.html",
+    "css": "fab.css",
+    "js": null
+  },
+  "variants": {
+    "size": ["standard", "medium", "large", "extended"],
+    "color": ["primary", "secondary", "tertiary", "surface", "primary-vibrant", "secondary-vibrant", "tertiary-vibrant"],
+    "elevation": ["default", "lowered"]
+  },
+  "states": [
+    "default",
+    "hover (elevation level 4)",
+    "focus-visible",
+    "active (corner + scale morph)",
+    "disabled"
+  ],
+  "accessibility": {
+    "role": "button",
+    "attributes": [
+      "aria-label required on icon-only FABs (Standard, Medium, Large)",
+      "Visible text label on Extended FAB"
+    ],
+    "keyboard": [
+      "Enter / Space: Triggers primary screen action",
+      "Tab: Focusable with 3px secondary focus-visible outline"
+    ],
+    "notes": "All FAB sizes exceed the 48x48px minimum touch target."
+  },
+  "tokens": [
+    "--md-sys-color-primary",
+    "--md-sys-color-on-primary",
+    "--md-sys-color-primary-container",
+    "--md-sys-color-on-primary-container",
+    "--md-sys-color-secondary",
+    "--md-sys-color-on-secondary",
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-on-secondary-container",
+    "--md-sys-color-tertiary",
+    "--md-sys-color-on-tertiary",
+    "--md-sys-color-tertiary-container",
+    "--md-sys-color-on-tertiary-container",
+    "--md-sys-color-surface-container-high",
+    "--md-sys-shape-corner-medium",
+    "--md-sys-shape-corner-large",
+    "--md-sys-shape-corner-large-increased",
+    "--md-sys-shape-corner-extra-large",
+    "--md-sys-elevation-level1",
+    "--md-sys-elevation-level2",
+    "--md-sys-elevation-level3",
+    "--md-sys-elevation-level4",
+    "--md-sys-motion-easing-fast-spatial",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-effects",
+    "--md-sys-motion-duration-fast-effects",
+    "--md-sys-focus-ring-width",
+    "--md-sys-focus-ring-offset"
+  ],
+  "demos": [
+    {
+      "id": "sizes",
+      "title": "FAB Sizes (Standard, Medium, Large, Extended)",
+      "description": "56px Standard, 80px Medium, 96px Large, and Extended FABs.",
+      "html": "<div style=\"display: flex; flex-wrap: wrap; gap: 20px; align-items: center;\"><button type=\"button\" class=\"m3-fab m3-fab--primary\" aria-label=\"Add\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z\"/></svg></button><button type=\"button\" class=\"m3-fab m3-fab--medium m3-fab--primary\" aria-label=\"Edit\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z\"/></svg></button><button type=\"button\" class=\"m3-fab m3-fab--large m3-fab--primary\" aria-label=\"Create\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z\"/></svg></button><button type=\"button\" class=\"m3-fab m3-fab--extended m3-fab--primary\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25ZM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z\"/></svg><span>Compose</span></button></div>"
+    },
+    {
+      "id": "color-variants",
+      "title": "FAB Color Variants",
+      "description": "Primary, Secondary, Tertiary, Surface, and Vibrant color roles.",
+      "html": "<div style=\"display: flex; flex-wrap: wrap; gap: 16px; align-items: center;\"><button type=\"button\" class=\"m3-fab m3-fab--primary\" aria-label=\"Primary FAB\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z\"/></svg></button><button type=\"button\" class=\"m3-fab m3-fab--secondary\" aria-label=\"Secondary FAB\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z\"/></svg></button><button type=\"button\" class=\"m3-fab m3-fab--tertiary\" aria-label=\"Tertiary FAB\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z\"/></svg></button><button type=\"button\" class=\"m3-fab m3-fab--surface\" aria-label=\"Surface FAB\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z\"/></svg></button><button type=\"button\" class=\"m3-fab m3-fab--primary-vibrant\" aria-label=\"Vibrant Primary FAB\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z\"/></svg></button></div>"
+    }
+  ]
+}

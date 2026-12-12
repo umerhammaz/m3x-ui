@@ -1,0 +1,298 @@
+@layer m3.components {
+  .m3-switch {
+    --_sw-track-bg: var(--md-sys-color-surface-container-highest);
+    --_sw-track-border: var(--md-sys-color-outline);
+    --_sw-thumb-bg: var(--md-sys-color-outline);
+    --_sw-thumb-size: 16px;
+    --_sw-icon-color: var(--md-sys-color-surface-container-highest);
+    --_sw-state-color: var(--md-sys-color-on-surface);
+    --_sw-sign: 1;
+    --_sw-offset: 0px;
+
+    display: inline-flex;
+    align-items: center;
+    gap: var(--md-sys-spacing-3);
+    min-block-size: var(--md-sys-touch-target);
+    font-family: var(--md-sys-typescale-body-large-font);
+    font-size: var(--md-sys-typescale-body-large-size);
+    line-height: var(--md-sys-typescale-body-large-line-height);
+    color: var(--md-sys-color-on-surface);
+    vertical-align: middle;
+  }
+
+  .m3-switch:dir(rtl) {
+    --_sw-sign: -1;
+  }
+
+  .m3-switch__control {
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 52px;
+    min-block-size: var(--md-sys-touch-target);
+  }
+
+  .m3-switch__input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+  }
+
+  .m3-switch__track {
+    position: relative;
+    inline-size: 52px;
+    block-size: 32px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--_sw-track-bg);
+    box-shadow: inset 0 0 0 2px var(--_sw-track-border);
+    pointer-events: none;
+    transition:
+      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      box-shadow var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  /* Thumb anchor centered at x=16px from start edge, y=50% */
+  .m3-switch__thumb-anchor {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 0;
+    block-size: 0;
+    transform: translate(calc(var(--_sw-sign) * var(--_sw-offset)), -50%);
+    transition: transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+  }
+
+  /* 40px State Layer Halo gliding with the thumb */
+  .m3-switch__halo {
+    position: absolute;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: transparent;
+    pointer-events: none;
+    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-switch__thumb {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--_sw-thumb-size);
+    block-size: var(--_sw-thumb-size);
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--_sw-thumb-bg);
+    color: var(--_sw-icon-color);
+    flex-shrink: 0;
+    transition:
+      inline-size var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      block-size var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-switch__icon {
+    position: absolute;
+    inline-size: 16px;
+    block-size: 16px;
+    fill: currentColor;
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+  }
+
+  /* Unselected with off-icon starts at 24px handle */
+  .m3-switch:has(.m3-switch__icon--off) {
+    --_sw-thumb-size: 24px;
+  }
+
+  .m3-switch:not(:has(.m3-switch__input:checked)):not([data-checked="true"]) .m3-switch__icon--off {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Selected State (works via native :checked OR [aria-checked="true"]) */
+  .m3-switch:has(.m3-switch__input:checked),
+  .m3-switch:has(.m3-switch__input[aria-checked="true"]),
+  .m3-switch[data-checked="true"] {
+    --_sw-track-bg: var(--md-sys-color-primary);
+    --_sw-track-border: var(--md-sys-color-primary);
+    --_sw-thumb-bg: var(--md-sys-color-on-primary);
+    --_sw-thumb-size: 24px;
+    --_sw-icon-color: var(--md-sys-color-on-primary-container);
+    --_sw-state-color: var(--md-sys-color-primary);
+    --_sw-offset: 20px;
+  }
+
+  .m3-switch:has(.m3-switch__input:checked) .m3-switch__icon--on,
+  .m3-switch:has(.m3-switch__input[aria-checked="true"]) .m3-switch__icon--on,
+  .m3-switch[data-checked="true"] .m3-switch__icon--on {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Hover / Focus / Pressed State Layers & Handle Morph (28px on Press) */
+  .m3-switch:has(.m3-switch__input:not(:disabled, [aria-disabled="true"])):hover .m3-switch__halo {
+    background-color: color-mix(
+      in srgb,
+      var(--_sw-state-color) calc(var(--md-sys-state-hover-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-switch:not(:has(.m3-switch__input:checked)):not([data-checked="true"]) .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"])):hover {
+    --_sw-thumb-bg: var(--md-sys-color-on-surface-variant);
+  }
+
+  .m3-switch:has(.m3-switch__input:checked) .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"])):hover,
+  .m3-switch[data-checked="true"] .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"])):hover {
+    --_sw-thumb-bg: var(--md-sys-color-primary-container);
+  }
+
+  .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"]):focus-visible) .m3-switch__halo {
+    background-color: color-mix(
+      in srgb,
+      var(--_sw-state-color) calc(var(--md-sys-state-focus-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"]):active),
+  .m3-switch[data-pressed="true"] {
+    --_sw-thumb-size: 28px;
+  }
+
+  .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"]):active) .m3-switch__halo,
+  .m3-switch[data-pressed="true"] .m3-switch__halo {
+    background-color: color-mix(
+      in srgb,
+      var(--_sw-state-color) calc(var(--md-sys-state-pressed-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-switch:has(.m3-switch__input:checked) .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"]):active),
+  .m3-switch[data-checked="true"][data-pressed="true"] {
+    --_sw-thumb-bg: var(--md-sys-color-primary-container);
+  }
+
+  /* Focus Ring */
+  .m3-switch__input:focus-visible ~ .m3-switch__track {
+    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
+    outline-offset: var(--md-sys-focus-ring-offset);
+  }
+
+  .m3-switch__label {
+    cursor: pointer;
+    padding-block: var(--md-sys-spacing-2);
+    user-select: none;
+  }
+
+  /* Disabled State */
+  .m3-switch--disabled,
+  .m3-switch:has(.m3-switch__input:disabled),
+  .m3-switch:has(.m3-switch__input[aria-disabled="true"]) {
+    color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
+      transparent
+    );
+    cursor: not-allowed;
+  }
+
+  .m3-switch--disabled .m3-switch__input,
+  .m3-switch--disabled .m3-switch__label,
+  .m3-switch__input:disabled,
+  .m3-switch:has(.m3-switch__input:disabled) .m3-switch__label {
+    cursor: not-allowed;
+  }
+
+  .m3-switch:has(.m3-switch__input:disabled):not(:has(.m3-switch__input:checked)) {
+    --_sw-track-bg: color-mix(
+      in srgb,
+      var(--md-sys-color-surface-container-highest) calc(var(--md-sys-state-disabled-container-opacity) * 100%),
+      transparent
+    );
+    --_sw-track-border: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%),
+      transparent
+    );
+    --_sw-thumb-bg: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-switch:has(.m3-switch__input:disabled:checked) {
+    --_sw-track-bg: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%),
+      transparent
+    );
+    --_sw-track-border: transparent;
+    --_sw-thumb-bg: var(--md-sys-color-surface);
+    --_sw-icon-color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
+      transparent
+    );
+  }
+
+  @media (forced-colors: active) {
+    .m3-switch__track {
+      border: 2px solid CanvasText;
+      box-shadow: none;
+    }
+
+    .m3-switch__thumb {
+      background-color: CanvasText;
+    }
+
+    .m3-switch:has(.m3-switch__input:checked) .m3-switch__track,
+    .m3-switch[data-checked="true"] .m3-switch__track {
+      border-color: Highlight;
+      background-color: Highlight;
+    }
+
+    .m3-switch:has(.m3-switch__input:checked) .m3-switch__thumb,
+    .m3-switch[data-checked="true"] .m3-switch__thumb {
+      background-color: HighlightText;
+      color: Highlight;
+    }
+
+    .m3-switch:has(.m3-switch__input:disabled) .m3-switch__track {
+      border-color: GrayText;
+    }
+
+    .m3-switch:has(.m3-switch__input:disabled) .m3-switch__thumb {
+      background-color: GrayText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-switch__track,
+    .m3-switch__thumb-anchor,
+    .m3-switch__halo,
+    .m3-switch__thumb,
+    .m3-switch__icon {
+      transition-duration: 0ms;
+    }
+  }
+}

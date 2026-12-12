@@ -1,0 +1,27 @@
+<!-- Trigger Button -->
+<button type="button" class="m3-button m3-button--filled" data-m3-dialog-open="#example-dialog">
+  Open Basic Dialog
+</button>
+
+<!-- Native Modal Dialog (Material 3 Expressive) -->
+<dialog id="example-dialog" class="m3-dialog" closedby="any" aria-labelledby="example-dialog-title">
+  <div class="m3-dialog__header">
+    <div class="m3-dialog__icon" aria-hidden="true">
+      <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+      </svg>
+    </div>
+    <h1 id="example-dialog-title" class="m3-dialog__title">Discard draft?</h1>
+  </div>
+  <div class="m3-dialog__content">
+    <p>Unsaved edits to this document will be permanently removed and cannot be recovered.</p>
+  </div>
+  <div class="m3-dialog__actions">
+    <button type="button" class="m3-dialog__action" data-m3-dialog-close data-m3-dialog-value="cancel" autofocus>
+      Cancel
+    </button>
+    <button type="button" class="m3-dialog__action m3-dialog__action--filled" data-m3-dialog-close data-m3-dialog-value="discard">
+      Discard
+    </button>
+  </div>
+</dialog>

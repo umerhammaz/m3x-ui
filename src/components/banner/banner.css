@@ -1,0 +1,161 @@
+/* ==========================================================================
+ * Material 3 Expressive Banner
+ * ========================================================================== */
+
+@layer m3.components {
+  .m3-banner {
+    --m3-banner-bg: var(--md-sys-color-surface-container-low);
+    --m3-banner-fg: var(--md-sys-color-on-surface);
+    --m3-banner-icon-bg: var(--md-sys-color-primary-container);
+    --m3-banner-icon-fg: var(--md-sys-color-on-primary-container);
+    --m3-banner-action-fg: var(--md-sys-color-primary);
+    --m3-banner-border: var(--md-sys-color-outline-variant);
+
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+    inline-size: 100%;
+    padding-block: var(--md-sys-spacing-3);
+    padding-inline: var(--md-sys-spacing-4);
+    background-color: var(--m3-banner-bg);
+    color: var(--m3-banner-fg);
+    border-block-end: 1px solid var(--m3-banner-border);
+    font-family: var(--md-sys-typescale-body-medium-font);
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
+    letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+    transition:
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+  }
+
+  .m3-banner[hidden] {
+    display: none;
+  }
+
+  .m3-banner--tonal {
+    --m3-banner-bg: var(--md-sys-color-secondary-container);
+    --m3-banner-fg: var(--md-sys-color-on-secondary-container);
+    --m3-banner-icon-bg: var(--md-sys-color-secondary);
+    --m3-banner-icon-fg: var(--md-sys-color-on-secondary);
+  }
+
+  .m3-banner--error {
+    --m3-banner-bg: var(--md-sys-color-error-container);
+    --m3-banner-fg: var(--md-sys-color-on-error-container);
+    --m3-banner-icon-bg: var(--md-sys-color-error);
+    --m3-banner-icon-fg: var(--md-sys-color-on-error);
+    --m3-banner-action-fg: var(--md-sys-color-error);
+  }
+
+  .m3-banner__leading {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--m3-banner-icon-bg);
+    color: var(--m3-banner-icon-fg);
+  }
+
+  .m3-banner__leading .m3-icon {
+    inline-size: 20px;
+    block-size: 20px;
+    fill: currentColor;
+  }
+
+  .m3-banner__content {
+    flex: 1 1 260px;
+    min-inline-size: 0;
+  }
+
+  .m3-banner__title {
+    margin: 0 0 2px;
+    font-family: var(--md-sys-typescale-title-small-font);
+    font-size: var(--md-sys-typescale-title-small-size);
+    line-height: var(--md-sys-typescale-title-small-line-height);
+    font-weight: var(--md-sys-typescale-title-small-emphasized-weight);
+    letter-spacing: var(--md-sys-typescale-title-small-emphasized-tracking);
+  }
+
+  .m3-banner__message {
+    margin: 0;
+  }
+
+  .m3-banner__actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--md-sys-spacing-2);
+    margin-inline-start: auto;
+  }
+
+  .m3-banner__action {
+    --m3-state-color: var(--m3-banner-action-fg);
+
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 40px;
+    padding-inline: var(--md-sys-spacing-3);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: var(--m3-banner-action-fg);
+    font-family: var(--md-sys-typescale-label-large-font);
+    font-size: var(--md-sys-typescale-label-large-size);
+    line-height: var(--md-sys-typescale-label-large-line-height);
+    font-weight: var(--md-sys-typescale-label-large-emphasized-weight);
+    letter-spacing: var(--md-sys-typescale-label-large-emphasized-tracking);
+    cursor: pointer;
+    text-decoration: none;
+  }
+
+  .m3-banner__action::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: -4px;
+  }
+
+  .m3-banner__action::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: transparent;
+    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-banner__action:hover::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
+  }
+
+  .m3-banner__action:focus-visible::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
+  }
+
+  .m3-banner__action:active::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-pressed-opacity) * 100%), transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-banner,
+    .m3-banner__action::after {
+      transition-duration: 0ms;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .m3-banner {
+      border: 1px solid CanvasText;
+    }
+  }
+}

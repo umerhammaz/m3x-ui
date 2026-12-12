@@ -1,0 +1,27 @@
+<!-- Plain Tooltip Shorthand -->
+<button
+  type="button"
+  class="m3-button m3-button--outlined"
+  data-m3-tooltip="Duplicate current artboard (Ctrl+D)"
+  data-m3-tooltip-placement="top"
+>
+  Duplicate
+</button>
+
+<!-- Rich Tooltip with Title, Body & Action -->
+<button
+  type="button"
+  class="m3-button m3-button--tonal"
+  data-m3-tooltip-target="#example-rich-tooltip"
+  data-m3-tooltip-placement="bottom-start"
+>
+  Rich Tooltip Info
+</button>
+
+<div id="example-rich-tooltip" class="m3-tooltip m3-tooltip--rich" role="tooltip" hidden>
+  <p class="m3-tooltip__title">Autosave version history</p>
+  <p class="m3-tooltip__body">Snapshots are stored every 5 minutes and kept for 30 days so you can restore earlier revisions.</p>
+  <div class="m3-tooltip__actions">
+    <button type="button" class="m3-tooltip__action">Learn more</button>
+  </div>
+</div>

@@ -1,0 +1,427 @@
+import {
+  createScope,
+  deleteInstance,
+  el,
+  getInstance,
+  registerComponent,
+  setInstance,
+  uid,
+} from '../../core/m3x.js';
+
+const COMPONENT_NAME = 'slider';
+const SELECTOR = '.m3-slider, [data-m3-slider]';
+
+function toNumber(val, fallback) {
+  const num = Number(val);
+  return Number.isFinite(num) ? num : fallback;
+}
+
+function clamp(val, min, max) {
+  return Math.min(max, Math.max(min, val));
+}
+
+function snapToStep(value, min, max, step) {
+  const safeStep = step > 0 ? step : 1;
+  const steps = Math.round((value - min) / safeStep);
+  const precision = (String(safeStep).split('.')[1] || '').length;
+  const snapped = Number((min + steps * safeStep).toFixed(precision));
+  return clamp(snapped, min, max);
+}
+
+/**
+ * Creates an M3 Expressive Slider controller supporting both single-thumb
+ * (`<input type="range">` backed) and dual-thumb range sliders (`[role="slider"]`
+ * with synced hidden inputs), keyboard navigation, pointer dragging, discrete
+ * stop indicator dots, and floating value tooltips.
+ *
+ * @param {HTMLElement} rootEl
+ * @param {{ min?: number, max?: number, step?: number, formatValue?: (v: number) => string }} [opts]
+ */
+export function createSlider(rootEl, opts = {}) {
+  if (!rootEl || rootEl.nodeType !== 1) return null;
+
+  const existing = getInstance(rootEl, COMPONENT_NAME);
+  if (existing) return existing;
+
+  const scope = createScope();
+  const control = rootEl.querySelector('.m3-slider__control');
+  const trackWrap = rootEl.querySelector('.m3-slider__track-wrap');
+  const nativeInput = rootEl.querySelector('.m3-slider__native, input[type="range"]');
+  const thumbNodes = Array.from(rootEl.querySelectorAll('.m3-slider__thumb[role="slider"]'));
+  const outputEl = rootEl.querySelector('.m3-slider__output');
+
+  const isRange = rootEl.classList.contains('m3-slider--range') || thumbNodes.length >= 2;
+  if (!control || !trackWrap || (!nativeInput && thumbNodes.length === 0)) {
+    return null;
+  }
+
+  const min = toNumber(opts.min ?? rootEl.dataset.min ?? nativeInput?.min ?? thumbNodes[0]?.getAttribute('aria-valuemin'), 0);
+  const max = toNumber(opts.max ?? rootEl.dataset.max ?? nativeInput?.max ?? thumbNodes[0]?.getAttribute('aria-valuemax'), 100);
+  const step = toNumber(opts.step ?? rootEl.dataset.step ?? nativeInput?.step, 1) || 1;
+  const safeMax = max > min ? max : min + 100;
+  const formatValue = typeof opts.formatValue === 'function'
+    ? opts.formatValue
+    : (v) => {
+        const unit = rootEl.dataset.unit || '';
+        return `${v}${unit}`;
+      };
+
+  const hiddenInputs = Array.from(rootEl.querySelectorAll('input[type="hidden"]'));
+  const initialValues = isRange
+    ? [
+        snapToStep(toNumber(thumbNodes[0]?.getAttribute('aria-valuenow') ?? rootEl.dataset.valueStart, min + (safeMax - min) * 0.25), min, safeMax, step),
+        snapToStep(toNumber(thumbNodes[1]?.getAttribute('aria-valuenow') ?? rootEl.dataset.valueEnd, min + (safeMax - min) * 0.75), min, safeMax, step),
+      ]
+    : [
+        snapToStep(toNumber(nativeInput?.value ?? thumbNodes[0]?.getAttribute('aria-valuenow') ?? rootEl.dataset.value, (min + safeMax) / 2), min, safeMax, step),
+      ];
+
+  let values = isRange
+    ? [Math.min(initialValues[0], initialValues[1]), Math.max(initialValues[0], initialValues[1])]
+    : [initialValues[0]];
+
+  // Build discrete stop indicator dots when requested.
+  const showStops = rootEl.hasAttribute('data-discrete') || rootEl.classList.contains('m3-slider--discrete');
+  let stopsContainer = rootEl.querySelector('.m3-slider__stops');
+  const stopDots = [];
+
+  if (showStops && !stopsContainer) {
+    stopsContainer = el('div', { class: 'm3-slider__stops', 'aria-hidden': 'true' });
+    trackWrap.appendChild(stopsContainer);
+  }
+
+  if (showStops && stopsContainer) {
+    stopsContainer.textContent = '';
+    const count = Math.floor((safeMax - min) / step);
+    if (count > 0 && count <= 40) {
+      for (let i = 0; i <= count; i++) {
+        const val = snapToStep(min + i * step, min, safeMax, step);
+        const frac = (val - min) / (safeMax - min);
+        const dot = el('span', {
+          class: 'm3-slider__stop',
+          style: { insetInlineStart: `calc(4px + ${frac} * (100% - 8px))` },
+        });
+        stopsContainer.appendChild(dot);
+        stopDots.push({ dot, frac });
+      }
+    }
+  }
+
+  // Ensure accessible labels on range thumbs if omitted.
+  if (isRange) {
+    thumbNodes.forEach((thumb, idx) => {
+      if (!thumb.id) thumb.id = uid('m3-sl-thumb');
+      thumb.setAttribute('role', 'slider');
+      if (!thumb.hasAttribute('tabindex')) thumb.setAttribute('tabindex', rootEl.classList.contains('m3-slider--disabled') ? '-1' : '0');
+      thumb.setAttribute('aria-valuemin', String(min));
+      thumb.setAttribute('aria-valuemax', String(safeMax));
+      if (!thumb.getAttribute('aria-label') && !thumb.getAttribute('aria-labelledby')) {
+        thumb.setAttribute('aria-label', idx === 0 ? 'Minimum value' : 'Maximum value');
+      }
+    });
+  }
+
+  function isDisabled() {
+    return rootEl.classList.contains('m3-slider--disabled') || Boolean(nativeInput?.disabled);
+  }
+
+  function syncVisuals() {
+    const span = safeMax - min;
+    const p1 = clamp((values[0] - min) / span, 0, 1);
+    const p2 = isRange ? clamp((values[1] - min) / span, 0, 1) : p1;
+
+    rootEl.style.setProperty('--_sl-p1', String(p1));
+    rootEl.style.setProperty('--_sl-p2', String(p2));
+
+    if (nativeInput && !isRange) {
+      if (Number(nativeInput.value) !== values[0]) {
+        nativeInput.value = String(values[0]);
+      }
+      nativeInput.setAttribute('aria-valuetext', formatValue(values[0]));
+    }
+
+    if (isRange) {
+      thumbNodes.forEach((thumb, idx) => {
+        const val = values[idx];
+        thumb.setAttribute('aria-valuenow', String(val));
+        thumb.setAttribute('aria-valuetext', formatValue(val));
+        if (idx === 0) {
+          thumb.setAttribute('aria-valuemax', String(values[1]));
+        } else {
+          thumb.setAttribute('aria-valuemin', String(values[0]));
+        }
+        const label = thumb.querySelector('.m3-slider__value-label');
+        if (label) label.textContent = formatValue(val);
+      });
+      if (hiddenInputs[0]) hiddenInputs[0].value = String(values[0]);
+      if (hiddenInputs[1]) hiddenInputs[1].value = String(values[1]);
+    } else {
+      const label = rootEl.querySelector('.m3-slider__value-label');
+      if (label) label.textContent = formatValue(values[0]);
+      if (hiddenInputs[0]) hiddenInputs[0].value = String(values[0]);
+    }
+
+    if (outputEl) {
+      outputEl.textContent = isRange
+        ? `${formatValue(values[0])} – ${formatValue(values[1])}`
+        : formatValue(values[0]);
+    }
+
+    // Update discrete stop indicator colors & hide dots covered by handle gap.
+    for (const item of stopDots) {
+      const active = isRange
+        ? item.frac >= p1 && item.frac <= p2
+        : item.frac <= p1;
+      const near = isRange
+        ? Math.abs(item.frac - p1) < 0.03 || Math.abs(item.frac - p2) < 0.03
+        : Math.abs(item.frac - p1) < 0.03;
+      item.dot.dataset.active = active ? 'true' : 'false';
+      item.dot.dataset.nearHandle = near ? 'true' : 'false';
+    }
+  }
+
+  function updateValueAt(index, nextRaw, emit = true) {
+    let nextVal = snapToStep(nextRaw, min, safeMax, step);
+    if (isRange) {
+      if (index === 0) nextVal = Math.min(nextVal, values[1]);
+      else nextVal = Math.max(nextVal, values[0]);
+    }
+
+    if (values[index] === nextVal) return false;
+    values[index] = nextVal;
+    syncVisuals();
+
+    if (emit) {
+      const detail = isRange ? { values: [...values] } : { value: values[0] };
+      rootEl.dispatchEvent(new CustomEvent('m3:input', { bubbles: true, detail }));
+      rootEl.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return true;
+  }
+
+  function commitChange() {
+    const detail = isRange ? { values: [...values] } : { value: values[0] };
+    rootEl.dispatchEvent(new CustomEvent('m3:change', { bubbles: true, detail }));
+    rootEl.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function clientXToValue(clientX) {
+    const rect = trackWrap.getBoundingClientRect();
+    if (!rect.width) return values[0];
+    const isRtl = typeof window !== 'undefined' &&
+      window.getComputedStyle?.(rootEl).direction === 'rtl';
+    let frac = (clientX - rect.left) / rect.width;
+    if (isRtl) frac = 1 - frac;
+    frac = clamp(frac, 0, 1);
+    return min + frac * (safeMax - min);
+  }
+
+  syncVisuals();
+
+  if (nativeInput && !isRange) {
+    scope.on(nativeInput, 'input', () => {
+      values[0] = snapToStep(toNumber(nativeInput.value, values[0]), min, safeMax, step);
+      syncVisuals();
+      rootEl.dispatchEvent(new CustomEvent('m3:input', { bubbles: true, detail: { value: values[0] } }));
+    });
+
+    scope.on(nativeInput, 'change', () => {
+      values[0] = snapToStep(toNumber(nativeInput.value, values[0]), min, safeMax, step);
+      syncVisuals();
+      rootEl.dispatchEvent(new CustomEvent('m3:change', { bubbles: true, detail: { value: values[0] } }));
+    });
+
+    scope.on(nativeInput, 'pointerdown', () => {
+      if (isDisabled()) return;
+      rootEl.dataset.dragging = 'true';
+    });
+
+    const stopNativeDrag = () => {
+      delete rootEl.dataset.dragging;
+    };
+    scope.on(nativeInput, 'pointerup', stopNativeDrag);
+    scope.on(nativeInput, 'pointercancel', stopNativeDrag);
+    scope.on(nativeInput, 'blur', stopNativeDrag);
+
+    if (nativeInput.form) {
+      scope.on(nativeInput.form, 'reset', () => {
+        queueMicrotask(() => {
+          values[0] = snapToStep(toNumber(nativeInput.value, initialValues[0]), min, safeMax, step);
+          syncVisuals();
+        });
+      });
+    }
+  } else {
+    // Dual-thumb range (or pure ARIA slider) pointer + keyboard controller.
+    let activeThumbIdx = -1;
+    let activePointerId = null;
+
+    scope.on(control, 'pointerdown', (event) => {
+      if (isDisabled() || event.button > 0) return;
+      event.preventDefault();
+      const targetThumb = event.target?.closest?.('.m3-slider__thumb[role="slider"]');
+      const rawVal = clientXToValue(event.clientX);
+
+      if (targetThumb) {
+        activeThumbIdx = thumbNodes.indexOf(targetThumb);
+      } else if (isRange) {
+        const d0 = Math.abs(rawVal - values[0]);
+        const d1 = Math.abs(rawVal - values[1]);
+        activeThumbIdx = d0 <= d1 ? (rawVal > values[1] ? 1 : 0) : 1;
+      } else {
+        activeThumbIdx = 0;
+      }
+
+      if (activeThumbIdx < 0) activeThumbIdx = 0;
+      activePointerId = event.pointerId;
+      rootEl.dataset.dragging = 'true';
+      thumbNodes.forEach((t, idx) => {
+        t.dataset.active = idx === activeThumbIdx ? 'true' : 'false';
+      });
+      thumbNodes[activeThumbIdx]?.focus();
+      try {
+        control.setPointerCapture(event.pointerId);
+      } catch {
+        // Ignore in environments without pointer capture support.
+      }
+      updateValueAt(activeThumbIdx, rawVal, true);
+    });
+
+    scope.on(control, 'pointermove', (event) => {
+      if (activeThumbIdx < 0 || event.pointerId !== activePointerId) return;
+      updateValueAt(activeThumbIdx, clientXToValue(event.clientX), true);
+    });
+
+    const endDrag = (event) => {
+      if (activeThumbIdx < 0) return;
+      if (event.pointerId != null && activePointerId !== null && event.pointerId !== activePointerId) {
+        return;
+      }
+      try {
+        if (activePointerId !== null && control.hasPointerCapture?.(activePointerId)) {
+          control.releasePointerCapture(activePointerId);
+        }
+      } catch {
+        // Ignore release errors.
+      }
+      activeThumbIdx = -1;
+      activePointerId = null;
+      delete rootEl.dataset.dragging;
+      thumbNodes.forEach((t) => delete t.dataset.active);
+      commitChange();
+    };
+
+    scope.on(control, 'pointerup', endDrag);
+    scope.on(control, 'pointercancel', endDrag);
+
+    thumbNodes.forEach((thumb, idx) => {
+      scope.on(thumb, 'keydown', (event) => {
+        if (isDisabled()) return;
+        const isRtl = typeof window !== 'undefined' &&
+          window.getComputedStyle?.(rootEl).direction === 'rtl';
+        const pageStep = Math.max(step, snapToStep((safeMax - min) / 10, 0, safeMax - min, step) || step * 10);
+        let next = null;
+
+        switch (event.key) {
+          case 'ArrowRight':
+            next = values[idx] + (isRtl ? -step : step);
+            break;
+          case 'ArrowLeft':
+            next = values[idx] + (isRtl ? step : -step);
+            break;
+          case 'ArrowUp':
+            next = values[idx] + step;
+            break;
+          case 'ArrowDown':
+            next = values[idx] - step;
+            break;
+          case 'PageUp':
+            next = values[idx] + pageStep;
+            break;
+          case 'PageDown':
+            next = values[idx] - pageStep;
+            break;
+          case 'Home':
+            next = idx === 1 ? values[0] : min;
+            break;
+          case 'End':
+            next = idx === 0 && isRange ? values[1] : safeMax;
+            break;
+          default:
+            return;
+        }
+
+        event.preventDefault();
+        if (updateValueAt(idx, next, true)) {
+          commitChange();
+        }
+      });
+    });
+
+    const form = rootEl.closest('form');
+    if (form) {
+      scope.on(form, 'reset', () => {
+        values = [...initialValues];
+        syncVisuals();
+      });
+    }
+  }
+
+  const instance = {
+    element: rootEl,
+    get value() {
+      return isRange ? [...values] : values[0];
+    },
+    set value(next) {
+      if (isRange && Array.isArray(next)) {
+        const a = snapToStep(toNumber(next[0], values[0]), min, safeMax, step);
+        const b = snapToStep(toNumber(next[1], values[1]), min, safeMax, step);
+        values = [Math.min(a, b), Math.max(a, b)];
+      } else if (!isRange) {
+        values[0] = snapToStep(toNumber(next, values[0]), min, safeMax, step);
+      }
+      syncVisuals();
+    },
+    setValue(next, index = 0) {
+      updateValueAt(index, toNumber(next, values[index]), false);
+    },
+    setDisabled(flag) {
+      const disabled = Boolean(flag);
+      rootEl.classList.toggle('m3-slider--disabled', disabled);
+      if (nativeInput) nativeInput.disabled = disabled;
+      for (const thumb of thumbNodes) {
+        thumb.setAttribute('tabindex', disabled ? '-1' : '0');
+        thumb.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+      }
+    },
+    refresh: syncVisuals,
+    destroy() {
+      scope.cleanup();
+      delete rootEl.dataset.dragging;
+      deleteInstance(rootEl, COMPONENT_NAME);
+    },
+  };
+
+  setInstance(rootEl, COMPONENT_NAME, instance);
+  return instance;
+}
+
+/**
+ * Initializes all M3 Slider instances within `root`.
+ * @param {ParentNode} [root=document]
+ */
+export function initSlider(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || typeof root.querySelectorAll !== 'function') return [];
+  const instances = [];
+  if (root.nodeType === 1 && root.matches(SELECTOR)) {
+    const inst = createSlider(root);
+    if (inst) instances.push(inst);
+  }
+  for (const node of root.querySelectorAll(SELECTOR)) {
+    const inst = createSlider(node);
+    if (inst) instances.push(inst);
+  }
+  return instances;
+}
+
+registerComponent(COMPONENT_NAME, initSlider);

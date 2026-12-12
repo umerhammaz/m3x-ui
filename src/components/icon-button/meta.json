@@ -1,0 +1,87 @@
+{
+  "name": "icon-button",
+  "title": "Icon Button",
+  "category": "Actions",
+  "description": "Material 3 Expressive icon-only action button with 4 variants, 5 height tiers (XS–XL), narrow/default/wide widths, and toggle Round <-> Square corner morphing.",
+  "expressiveFeatures": [
+    "4 emphasis variants: standard, filled, tonal, and outlined",
+    "5 exact height tiers (XS 32px to XL 136px) paired with narrow, default, and wide widths",
+    "Stateful toggle mode (aria-pressed) morphing between Round and Square corners",
+    "Fast spatial spring corner compression on active press",
+    "Optional dual-icon swap via unselected/selected icon slots"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "icon-button.html",
+    "css": "icon-button.css",
+    "js": "icon-button.js"
+  },
+  "variants": {
+    "emphasis": ["standard", "filled", "tonal", "outlined"],
+    "size": ["xs", "sm", "md", "lg", "xl"],
+    "width": ["narrow", "default", "wide"],
+    "shape": ["round", "square"]
+  },
+  "states": [
+    "default",
+    "hover",
+    "focus-visible",
+    "active",
+    "pressed (aria-pressed)",
+    "disabled"
+  ],
+  "accessibility": {
+    "role": "button",
+    "attributes": [
+      "aria-label required on icon-only controls",
+      "aria-pressed=\"true|false\" for toggle icon buttons",
+      "aria-disabled=\"true\" or native disabled"
+    ],
+    "keyboard": [
+      "Enter / Space: Activates or toggles selection state",
+      "Tab: Moves focus with visible 3px focus ring"
+    ],
+    "notes": "Enforces at least a 48x48px accessible hit box on XS and SM sizes without inflating visual geometry."
+  },
+  "tokens": [
+    "--md-sys-color-primary",
+    "--md-sys-color-on-primary",
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-on-secondary-container",
+    "--md-sys-color-surface-container-highest",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-outline-variant",
+    "--md-sys-color-inverse-surface",
+    "--md-sys-color-inverse-on-surface",
+    "--md-sys-shape-corner-small",
+    "--md-sys-shape-corner-medium",
+    "--md-sys-shape-corner-large",
+    "--md-sys-shape-corner-extra-large",
+    "--md-sys-shape-corner-full",
+    "--md-sys-motion-easing-fast-spatial",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-effects",
+    "--md-sys-motion-duration-fast-effects",
+    "--md-sys-state-hover-opacity",
+    "--md-sys-state-focus-opacity",
+    "--md-sys-state-pressed-opacity",
+    "--md-sys-touch-target",
+    "--md-sys-focus-ring-width",
+    "--md-sys-focus-ring-offset"
+  ],
+  "demos": [
+    {
+      "id": "variants",
+      "title": "Icon Button Variants & Widths",
+      "description": "Standard, Filled, Tonal, and Outlined icon buttons across narrow, default, and wide geometries.",
+      "html": "<div style=\"display: flex; flex-wrap: wrap; gap: 16px; align-items: center;\"><button type=\"button\" class=\"m3-icon-button m3-icon-button--standard\" aria-label=\"Settings\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.49.49 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.4.31.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z\"/></svg></button><button type=\"button\" class=\"m3-icon-button m3-icon-button--filled m3-icon-button--narrow\" aria-label=\"Favorite\" aria-pressed=\"false\" data-m3-toggle><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 21.35 10.55 20.03C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z\"/></svg></button><button type=\"button\" class=\"m3-icon-button m3-icon-button--tonal m3-icon-button--wide\" aria-label=\"Bookmark\" aria-pressed=\"true\" data-m3-toggle><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2Z\"/></svg></button><button type=\"button\" class=\"m3-icon-button m3-icon-button--outlined\" aria-label=\"Share\" aria-pressed=\"false\" data-m3-toggle><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92Z\"/></svg></button></div>"
+    },
+    {
+      "id": "sizes",
+      "title": "5-Tier Expressive Icon Button Sizes",
+      "description": "XS (32px), SM (40px), MD (56px), LG (96px), and XL (136px) icon buttons.",
+      "html": "<div style=\"display: flex; flex-wrap: wrap; gap: 16px; align-items: center;\"><button type=\"button\" class=\"m3-icon-button m3-icon-button--tonal m3-icon-button--xs\" aria-label=\"Play XS\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5v14l11-7z\"/></svg></button><button type=\"button\" class=\"m3-icon-button m3-icon-button--tonal m3-icon-button--sm\" aria-label=\"Play SM\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5v14l11-7z\"/></svg></button><button type=\"button\" class=\"m3-icon-button m3-icon-button--tonal m3-icon-button--md\" aria-label=\"Play MD\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5v14l11-7z\"/></svg></button><button type=\"button\" class=\"m3-icon-button m3-icon-button--tonal m3-icon-button--lg\" aria-label=\"Play LG\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5v14l11-7z\"/></svg></button><button type=\"button\" class=\"m3-icon-button m3-icon-button--tonal m3-icon-button--xl\" aria-label=\"Play XL\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M8 5v14l11-7z\"/></svg></button></div>"
+    }
+  ]
+}

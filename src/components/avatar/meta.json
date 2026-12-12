@@ -1,0 +1,108 @@
+{
+  "name": "avatar",
+  "title": "Avatar",
+  "category": "Data Display",
+  "description": "Material 3 Expressive avatar component spanning five sizes (24px–80px), image and initials/icon fallbacks, six organic shape silhouettes (circle, squircle, cookie, clover, arch, soft-burst), and unclipped presence indicators.",
+  "expressiveFeatures": [
+    "Five canonical sizes: XS (24px), S (32px), M (40px), L (56px), XL (80px)",
+    "Six pure-CSS M3 Expressive shapes: circle, squircle, cookie, clover, arch, soft-burst",
+    "Separate unclipped outer container keeping status dots and rings intact around clipped shapes",
+    "Tonal container fallback roles for initials and placeholder user icons"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "avatar.html",
+    "css": "avatar.css",
+    "js": null
+  },
+  "variants": [
+    {
+      "name": "Sizes (XS–XL)",
+      "class": "m3-avatar m3-avatar--xs | --sm | --md | --lg | --xl",
+      "description": "Five avatar dimensions from 24px compact chips to 80px profile headers."
+    },
+    {
+      "name": "Circle (Default)",
+      "class": "m3-avatar m3-avatar--circle",
+      "description": "Classic circular avatar silhouette."
+    },
+    {
+      "name": "Squircle",
+      "class": "m3-avatar m3-avatar--squircle",
+      "description": "Smooth superellipse squircle silhouette via CSS clip-path."
+    },
+    {
+      "name": "Cookie",
+      "class": "m3-avatar m3-avatar--cookie",
+      "description": "Nine-scallop M3 Expressive cookie silhouette."
+    },
+    {
+      "name": "Clover",
+      "class": "m3-avatar m3-avatar--clover",
+      "description": "Four-leaf M3 Expressive clover silhouette."
+    },
+    {
+      "name": "Arch",
+      "class": "m3-avatar m3-avatar--arch",
+      "description": "Rounded-top arch silhouette."
+    },
+    {
+      "name": "Soft Burst",
+      "class": "m3-avatar m3-avatar--soft-burst",
+      "description": "Ten-point organic soft-burst silhouette."
+    }
+  ],
+  "states": [
+    "image",
+    "initials",
+    "icon-fallback",
+    "online",
+    "away",
+    "busy",
+    "offline"
+  ],
+  "accessibility": {
+    "roles": [
+      "img (on informative status dots with aria-label)"
+    ],
+    "attributes": [
+      "alt (mandatory on avatar <img>)",
+      "aria-hidden=\"true\" (on decorative fallback SVG icons)"
+    ],
+    "keyboard": [
+      "Non-interactive display element; wrap in a native <button> or <a> with .m3-focus-ring--within when clickable"
+    ],
+    "notes": [
+      "Always supply descriptive alt text on photo <img> elements or aria-hidden=\"true\" when paired beside visible user names.",
+      "Status dots include role=\"img\" and explicit aria-label so status is never conveyed by color alone."
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-primary-container",
+    "--md-sys-color-on-primary-container",
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-on-secondary-container",
+    "--md-sys-color-tertiary-container",
+    "--md-sys-color-on-tertiary-container",
+    "--md-sys-color-surface",
+    "--md-sys-color-primary",
+    "--md-sys-color-tertiary",
+    "--md-sys-color-error",
+    "--md-sys-color-outline",
+    "--md-sys-shape-corner-full",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial"
+  ],
+  "demos": [
+    {
+      "title": "Sizes & Presence Indicators",
+      "description": "XS (24px) through XL (80px) avatars with image, initials, and status dots.",
+      "html": "<div class=\"m3-avatar-row\" aria-label=\"Avatar size scale\">\n  <span class=\"m3-avatar m3-avatar--xs\"><span class=\"m3-avatar__media\"><span class=\"m3-avatar__initials\">A</span></span></span>\n  <span class=\"m3-avatar m3-avatar--sm m3-avatar--secondary\"><span class=\"m3-avatar__media\"><span class=\"m3-avatar__initials\">BL</span></span></span>\n  <span class=\"m3-avatar m3-avatar--md\"><span class=\"m3-avatar__media\"><span class=\"m3-avatar__initials\">JL</span></span><span class=\"m3-avatar__status m3-avatar__status--online\" role=\"img\" aria-label=\"Online\"></span></span>\n  <span class=\"m3-avatar m3-avatar--lg m3-avatar--tertiary\"><span class=\"m3-avatar__media\"><span class=\"m3-avatar__initials\">MR</span></span><span class=\"m3-avatar__status m3-avatar__status--away\" role=\"img\" aria-label=\"Away\"></span></span>\n  <span class=\"m3-avatar m3-avatar--xl\"><span class=\"m3-avatar__media\"><span class=\"m3-avatar__initials\">EK</span></span><span class=\"m3-avatar__status m3-avatar__status--busy\" role=\"img\" aria-label=\"Busy\"></span></span>\n</div>"
+    },
+    {
+      "title": "Expressive Shape Avatars & Overlap Stack",
+      "description": "All six organic M3 Expressive avatar shapes plus stacked team avatar groups.",
+      "html": "<div class=\"m3-avatar-row\">\n  <span class=\"m3-avatar m3-avatar--lg m3-avatar--circle\"><span class=\"m3-avatar__media\"><span class=\"m3-avatar__initials\">CI</span></span></span>\n  <span class=\"m3-avatar m3-avatar--lg m3-avatar--squircle m3-avatar--secondary\"><span class=\"m3-avatar__media\"><span class=\"m3-avatar__initials\">SQ</span></span></span>\n  <span class=\"m3-avatar m3-avatar--lg m3-avatar--cookie m3-avatar--tertiary\"><span class=\"m3-avatar__media\"><span class=\"m3-avatar__initials\">CK</span></span></span>\n  <span class=\"m3-avatar m3-avatar--lg m3-avatar--clover\"><span class=\"m3-avatar__media\"><span class=\"m3-avatar__initials\">CL</span></span></span>\n  <span class=\"m3-avatar m3-avatar--lg m3-avatar--arch m3-avatar--secondary\"><span class=\"m3-avatar__media\"><span class=\"m3-avatar__initials\">AR</span></span></span>\n  <span class=\"m3-avatar m3-avatar--lg m3-avatar--soft-burst m3-avatar--tertiary\"><span class=\"m3-avatar__media\"><span class=\"m3-avatar__initials\">SB</span></span></span>\n</div>"
+    }
+  ]
+}

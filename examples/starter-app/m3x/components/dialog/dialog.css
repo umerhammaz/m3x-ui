@@ -1,0 +1,337 @@
+/* ==========================================================================
+ * Material 3 Expressive Dialog (Native <dialog> Top-Layer Modal)
+ * ========================================================================== */
+
+@layer m3.components {
+  dialog.m3-dialog {
+    --m3-dialog-bg: var(--md-sys-color-surface-container-high);
+    --m3-dialog-fg: var(--md-sys-color-on-surface);
+    --m3-dialog-body-fg: var(--md-sys-color-on-surface-variant);
+    --m3-dialog-icon-fg: var(--md-sys-color-secondary);
+
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: var(--md-sys-spacing-6);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-extra-large);
+    background-color: var(--m3-dialog-bg);
+    color: var(--m3-dialog-fg);
+    box-shadow: var(--md-sys-elevation-level3);
+    min-inline-size: min(280px, calc(100vw - 48px));
+    max-inline-size: min(560px, calc(100vw - 48px));
+    max-block-size: calc(100dvh - 48px);
+    overflow: hidden;
+
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: var(--md-sys-motion-duration-fast-effects);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.m3-dialog:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog.m3-dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  dialog.m3-dialog[open]:not([data-closing]) {
+    opacity: 1;
+    transition-duration: var(--md-sys-motion-duration-default-spatial);
+    transition-timing-function: var(--md-sys-motion-easing-default-spatial);
+  }
+
+  dialog.m3-dialog::backdrop {
+    background-color: color-mix(in srgb, var(--md-sys-color-scrim) 0%, transparent);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    transition-property: background-color, display, overlay;
+    transition-duration: var(--md-sys-motion-duration-fast-effects);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.m3-dialog[open]:not([data-closing])::backdrop {
+    background-color: color-mix(in srgb, var(--md-sys-color-scrim) 36%, transparent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.m3-dialog {
+      transform: scale(0.92) translateY(8px);
+    }
+
+    dialog.m3-dialog[open]:not([data-closing]) {
+      transform: scale(1) translateY(0);
+    }
+
+    @starting-style {
+      dialog.m3-dialog[open]:not([data-closing]) {
+        opacity: 0;
+        transform: scale(0.92) translateY(8px);
+      }
+
+      dialog.m3-dialog[open]:not([data-closing])::backdrop {
+        background-color: color-mix(in srgb, var(--md-sys-color-scrim) 0%, transparent);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog.m3-dialog,
+    dialog.m3-dialog[open]:not([data-closing]),
+    dialog.m3-dialog::backdrop {
+      transform: none;
+      transition-duration: 100ms;
+    }
+
+    .m3-dialog__action::after,
+    .m3-dialog__close::after {
+      transition-duration: 0ms;
+    }
+
+    @starting-style {
+      dialog.m3-dialog[open]:not([data-closing]) {
+        opacity: 0;
+      }
+
+      dialog.m3-dialog[open]:not([data-closing])::backdrop {
+        background-color: color-mix(in srgb, var(--md-sys-color-scrim) 0%, transparent);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+   * Dialog Anatomy
+   * ------------------------------------------------------------------------ */
+  .m3-dialog__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto var(--md-sys-spacing-4);
+    color: var(--m3-dialog-icon-fg);
+  }
+
+  .m3-dialog__icon .m3-icon {
+    inline-size: 24px;
+    block-size: 24px;
+    fill: currentColor;
+  }
+
+  .m3-dialog__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--md-sys-spacing-4);
+    flex-shrink: 0;
+  }
+
+  .m3-dialog__title {
+    margin: 0;
+    font-family: var(--md-sys-typescale-headline-small-font);
+    font-size: var(--md-sys-typescale-headline-small-size);
+    line-height: var(--md-sys-typescale-headline-small-line-height);
+    font-weight: var(--md-sys-typescale-headline-small-weight);
+    letter-spacing: var(--md-sys-typescale-headline-small-tracking);
+    color: var(--m3-dialog-fg);
+  }
+
+  .m3-dialog__icon + .m3-dialog__title,
+  .m3-dialog--centered .m3-dialog__title {
+    text-align: center;
+  }
+
+  .m3-dialog__content {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-block-start: var(--md-sys-spacing-4);
+    color: var(--m3-dialog-body-fg);
+    font-family: var(--md-sys-typescale-body-medium-font);
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
+    letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  }
+
+  .m3-dialog__content > :first-child {
+    margin-block-start: 0;
+  }
+
+  .m3-dialog__content > :last-child {
+    margin-block-end: 0;
+  }
+
+  .m3-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--md-sys-spacing-2);
+    margin-block-start: var(--md-sys-spacing-6);
+    flex-shrink: 0;
+  }
+
+  .m3-dialog__action {
+    --m3-state-color: var(--md-sys-color-primary);
+
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 40px;
+    padding-inline: var(--md-sys-spacing-4);
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: var(--md-sys-color-primary);
+    font-family: var(--md-sys-typescale-label-large-font);
+    font-size: var(--md-sys-typescale-label-large-size);
+    line-height: var(--md-sys-typescale-label-large-line-height);
+    font-weight: var(--md-sys-typescale-label-large-emphasized-weight);
+    letter-spacing: var(--md-sys-typescale-label-large-emphasized-tracking);
+    cursor: pointer;
+  }
+
+  .m3-dialog__action--filled {
+    --m3-state-color: var(--md-sys-color-on-primary);
+    background-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    padding-inline: var(--md-sys-spacing-5);
+  }
+
+  .m3-dialog__action--tonal {
+    --m3-state-color: var(--md-sys-color-on-secondary-container);
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    padding-inline: var(--md-sys-spacing-5);
+  }
+
+  .m3-dialog__action::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block: -4px;
+  }
+
+  .m3-dialog__close::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+
+  .m3-dialog__action::after,
+  .m3-dialog__close::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: transparent;
+    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-dialog__action:hover::after,
+  .m3-dialog__close:hover::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
+  }
+
+  .m3-dialog__action:focus-visible::after,
+  .m3-dialog__close:focus-visible::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
+  }
+
+  .m3-dialog__action:active::after,
+  .m3-dialog__close:active::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-pressed-opacity) * 100%), transparent);
+  }
+
+  /* ------------------------------------------------------------------------
+   * Fullscreen Variant (.m3-dialog--fullscreen)
+   * ------------------------------------------------------------------------ */
+  dialog.m3-dialog--fullscreen {
+    --m3-dialog-bg: var(--md-sys-color-surface);
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    inline-size: 100dvw;
+    block-size: 100dvh;
+    max-inline-size: none;
+    max-block-size: none;
+    border-radius: var(--md-sys-shape-corner-none);
+    box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.m3-dialog--fullscreen {
+      transform: translateY(24px);
+    }
+
+    dialog.m3-dialog--fullscreen[open]:not([data-closing]) {
+      transform: translateY(0);
+    }
+
+    @starting-style {
+      dialog.m3-dialog--fullscreen[open]:not([data-closing]) {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+    }
+  }
+
+  .m3-dialog__topbar {
+    display: flex;
+    align-items: center;
+    gap: var(--md-sys-spacing-2);
+    min-block-size: 56px;
+    padding-inline: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
+    background-color: var(--md-sys-color-surface-container-low);
+    border-block-end: 1px solid var(--md-sys-color-outline-variant);
+    flex-shrink: 0;
+  }
+
+  .m3-dialog__topbar .m3-dialog__title {
+    flex: 1 1 auto;
+    font-family: var(--md-sys-typescale-title-large-font);
+    font-size: var(--md-sys-typescale-title-large-size);
+    line-height: var(--md-sys-typescale-title-large-line-height);
+    font-weight: var(--md-sys-typescale-title-large-weight);
+  }
+
+  .m3-dialog__close {
+    --m3-state-color: var(--md-sys-color-on-surface);
+
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 40px;
+    block-size: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: var(--md-sys-color-on-surface);
+    cursor: pointer;
+  }
+
+  .m3-dialog__close .m3-icon {
+    inline-size: 24px;
+    block-size: 24px;
+    fill: currentColor;
+  }
+
+  .m3-dialog--fullscreen .m3-dialog__content {
+    margin-block-start: 0;
+    padding: var(--md-sys-spacing-6);
+  }
+
+  @media (forced-colors: active) {
+    dialog.m3-dialog {
+      border: 1px solid CanvasText;
+    }
+  }
+}

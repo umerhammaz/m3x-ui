@@ -1,0 +1,68 @@
+{
+  "name": "loading-indicator",
+  "title": "Loading Indicator",
+  "category": "Feedback and Notifications",
+  "description": "Brand-new Material 3 Expressive shape-morphing loading indicator that cycles smoothly across organic SVG geometries (soft-burst, cookie-9, pentagon, pill, sunny, clover-4) with analytical spring rhythm.",
+  "expressiveFeatures": [
+    "Continuous spring-eased SVG polygon morphing through 6 M3 Expressive shapes (soft-burst, cookie-9, pentagon, pill, sunny, clover-4)",
+    "Synchronized rhythmic rotation driven by analytical spring displacement (spring.js)",
+    "Standalone (--md-sys-color-primary) and Contained (--md-sys-color-primary-container) variants",
+    "Small (36px), Default (48px), and Large (64px) scale tiers",
+    "Reduced-motion fallback rendering a calm static soft-burst emblem"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "loading-indicator.html",
+    "css": "loading-indicator.css",
+    "js": "loading-indicator.js"
+  },
+  "variants": [
+    {
+      "name": "Standalone",
+      "class": "m3-loading",
+      "description": "48px uncontained shape-morphing emblem using primary color."
+    },
+    {
+      "name": "Contained",
+      "class": "m3-loading m3-loading--contained",
+      "description": "48px circular primary-container badge housing an on-primary-container morphing shape."
+    },
+    {
+      "name": "Small / Large",
+      "class": "m3-loading m3-loading--sm / m3-loading--lg",
+      "description": "Compact 36px and prominent 64px size variants."
+    }
+  ],
+  "states": [
+    "animating",
+    "paused",
+    "contained",
+    "reduced-motion"
+  ],
+  "accessibility": {
+    "role": "progressbar",
+    "keyboard": [],
+    "aria": [
+      "role=\"progressbar\" without aria-valuenow communicates indeterminate loading activity",
+      "Descriptive aria-label (e.g. \"Loading\" or \"Syncing files\") required",
+      "Inline SVG geometry marked aria-hidden=\"true\""
+    ],
+    "reducedMotion": "Immediately halts morphing and rotation, displaying a calm static soft-burst emblem."
+  },
+  "tokens": [
+    "--md-sys-color-primary",
+    "--md-sys-color-primary-container",
+    "--md-sys-color-on-primary-container",
+    "--md-sys-shape-corner-full",
+    "--md-sys-motion-easing-fast-effects",
+    "--md-sys-motion-duration-fast-effects"
+  ],
+  "demos": [
+    {
+      "id": "standalone-and-contained",
+      "title": "Standalone & Contained Variants",
+      "description": "Morphing Material 3 Expressive emblems in standalone, contained, and size-scaled configurations with declarative pause and shape preview controls.",
+      "html": "<div style=\"display:grid;gap:16px\">\n  <div style=\"display:flex;align-items:center;flex-wrap:wrap;gap:20px\">\n    <div id=\"demo-load-standalone\" class=\"m3-loading\" role=\"progressbar\" aria-label=\"Loading content\">\n      <svg class=\"m3-loading__svg\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path class=\"m3-loading__shape\" d=\"M 42.5 24.0 C 42.5 25.3 36.7 26.1 36.1 27.9 C 35.5 29.7 39.7 33.8 39.0 34.9 C 38.2 35.9 33.0 33.2 31.5 34.3 C 29.9 35.4 31.0 41.2 29.7 41.6 C 28.5 42.0 25.9 36.7 24.0 36.7 C 22.1 36.7 19.5 42.0 18.3 41.6 C 17.0 41.2 18.1 35.4 16.5 34.3 C 15.0 33.2 9.8 35.9 9.0 34.9 C 8.3 33.8 12.5 29.7 11.9 27.9 C 11.3 26.1 5.5 25.3 5.5 24.0 C 5.5 22.7 11.3 21.9 11.9 20.1 C 12.5 18.3 8.3 14.2 9.0 13.1 C 9.8 12.1 15.0 14.8 16.5 13.7 C 18.1 12.6 17.0 6.8 18.3 6.4 C 19.5 6.0 22.1 11.3 24.0 11.3 C 25.9 11.3 28.5 6.0 29.7 6.4 C 31.0 6.8 29.9 12.6 31.5 13.7 C 33.0 14.8 38.2 12.1 39.0 13.1 C 39.7 14.2 35.5 18.3 36.1 20.1 C 36.7 21.9 42.5 22.7 42.5 24.0 Z\" /></svg>\n    </div>\n    <div id=\"demo-load-contained\" class=\"m3-loading m3-loading--contained\" role=\"progressbar\" aria-label=\"Loading contained\">\n      <svg class=\"m3-loading__svg\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path class=\"m3-loading__shape\" d=\"M 42.5 24.0 C 42.5 25.3 36.7 26.1 36.1 27.9 C 35.5 29.7 39.7 33.8 39.0 34.9 C 38.2 35.9 33.0 33.2 31.5 34.3 C 29.9 35.4 31.0 41.2 29.7 41.6 C 28.5 42.0 25.9 36.7 24.0 36.7 C 22.1 36.7 19.5 42.0 18.3 41.6 C 17.0 41.2 18.1 35.4 16.5 34.3 C 15.0 33.2 9.8 35.9 9.0 34.9 C 8.3 33.8 12.5 29.7 11.9 27.9 C 11.3 26.1 5.5 25.3 5.5 24.0 C 5.5 22.7 11.3 21.9 11.9 20.1 C 12.5 18.3 8.3 14.2 9.0 13.1 C 9.8 12.1 15.0 14.8 16.5 13.7 C 18.1 12.6 17.0 6.8 18.3 6.4 C 19.5 6.0 22.1 11.3 24.0 11.3 C 25.9 11.3 28.5 6.0 29.7 6.4 C 31.0 6.8 29.9 12.6 31.5 13.7 C 33.0 14.8 38.2 12.1 39.0 13.1 C 39.7 14.2 35.5 18.3 36.1 20.1 C 36.7 21.9 42.5 22.7 42.5 24.0 Z\" /></svg>\n    </div>\n    <div class=\"m3-loading m3-loading--contained m3-loading--lg\" role=\"progressbar\" aria-label=\"Large contained loader\">\n      <svg class=\"m3-loading__svg\" viewBox=\"0 0 48 48\" aria-hidden=\"true\"><path class=\"m3-loading__shape\" d=\"M 42.5 24.0 C 42.5 25.3 36.7 26.1 36.1 27.9 C 35.5 29.7 39.7 33.8 39.0 34.9 C 38.2 35.9 33.0 33.2 31.5 34.3 C 29.9 35.4 31.0 41.2 29.7 41.6 C 28.5 42.0 25.9 36.7 24.0 36.7 C 22.1 36.7 19.5 42.0 18.3 41.6 C 17.0 41.2 18.1 35.4 16.5 34.3 C 15.0 33.2 9.8 35.9 9.0 34.9 C 8.3 33.8 12.5 29.7 11.9 27.9 C 11.3 26.1 5.5 25.3 5.5 24.0 C 5.5 22.7 11.3 21.9 11.9 20.1 C 12.5 18.3 8.3 14.2 9.0 13.1 C 9.8 12.1 15.0 14.8 16.5 13.7 C 18.1 12.6 17.0 6.8 18.3 6.4 C 19.5 6.0 22.1 11.3 24.0 11.3 C 25.9 11.3 28.5 6.0 29.7 6.4 C 31.0 6.8 29.9 12.6 31.5 13.7 C 33.0 14.8 38.2 12.1 39.0 13.1 C 39.7 14.2 35.5 18.3 36.1 20.1 C 36.7 21.9 42.5 22.7 42.5 24.0 Z\" /></svg>\n    </div>\n  </div>\n  <div style=\"display:flex;flex-wrap:wrap;gap:8px\">\n    <button type=\"button\" class=\"m3-button m3-button--tonal\" data-m3-loading-target=\"#demo-load-standalone, #demo-load-contained\" data-m3-loading-action=\"toggle-pause\" aria-pressed=\"false\">Pause / Resume</button>\n    <button type=\"button\" class=\"m3-button m3-button--outlined\" data-m3-loading-target=\"#demo-load-standalone\" data-m3-loading-action=\"toggle-contained\">Toggle Contained</button>\n    <button type=\"button\" class=\"m3-button m3-button--outlined\" data-m3-loading-target=\"#demo-load-standalone\" data-m3-loading-shape=\"clover-4\">Inspect Clover-4</button>\n    <button type=\"button\" class=\"m3-button m3-button--outlined\" data-m3-loading-target=\"#demo-load-standalone\" data-m3-loading-shape=\"auto\">Resume Morph Cycle</button>\n  </div>\n</div>"
+    }
+  ]
+}

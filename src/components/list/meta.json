@@ -1,0 +1,92 @@
+{
+  "name": "list",
+  "title": "List",
+  "category": "Data Display",
+  "description": "Material 3 Expressive 1-line (56px), 2-line (72px), and 3-line (88px) lists plus the signature M3 Expressive Segmented List with 3px gaps, 20px outer / 4px inner corners, and 28px pill morphing on selection.",
+  "expressiveFeatures": [
+    "Canonical 1-line (56px), 2-line (72px), and 3-line (88px) vertical density tiers",
+    "M3 Expressive Segmented List (.m3-list--segmented) with 3px item gap, 20px outer corners, and 4px inner corners",
+    "Active selected item morphs smoothly to 28px pill radius with secondary-container fill",
+    "Leading avatar/icon/checkbox and trailing metadata/icon/control slots"
+  ],
+  "registryDependencies": [
+    "ripple"
+  ],
+  "files": {
+    "html": "list.html",
+    "css": "list.css",
+    "js": "list.js"
+  },
+  "variants": [
+    {
+      "name": "Standard List",
+      "class": "m3-list",
+      "description": "Clean continuous surface list supporting 1-line, 2-line, and 3-line items."
+    },
+    {
+      "name": "Segmented List",
+      "class": "m3-list m3-list--segmented",
+      "description": "M3 Expressive card-like segmented items with 3px gaps and pill morphing when selected."
+    },
+    {
+      "name": "1-Line / 2-Line / 3-Line",
+      "class": "m3-list-item--one-line | --two-line | --three-line",
+      "description": "56px, 72px, and 88px item height tiers."
+    }
+  ],
+  "states": [
+    "rest",
+    "hover",
+    "focus-visible",
+    "pressed",
+    "selected",
+    "disabled"
+  ],
+  "accessibility": {
+    "roles": [
+      "list (explicitly preserved on <ul>)",
+      "listitem",
+      "button / checkbox / link inside <li>"
+    ],
+    "attributes": [
+      "aria-pressed",
+      "aria-current",
+      "data-m3-list",
+      "data-m3-selection"
+    ],
+    "keyboard": [
+      "Tab navigates interactive items; Enter or Space selects items; optional roving ArrowUp/ArrowDown with data-m3-roving=\"true\""
+    ],
+    "notes": [
+      "Interactive controls (<button>, <a>, <label>) live inside <li> rather than placing role=\"button\" on <li> so screen readers keep accurate item counts.",
+      "Explicit role=\"list\" restores list semantics in Safari when list-style: none is applied."
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-surface",
+    "--md-sys-color-surface-container-low",
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-on-secondary-container",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-outline-variant",
+    "--md-sys-shape-corner-extra-small",
+    "--md-sys-shape-corner-medium",
+    "--md-sys-shape-corner-large-increased",
+    "--md-sys-shape-corner-extra-large",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial"
+  ],
+  "demos": [
+    {
+      "title": "M3 Expressive Segmented List (Interactive Selection)",
+      "description": "Click items to morph corner radius to 28px pill and shift selection fill.",
+      "html": "<ul class=\"m3-list m3-list--segmented\" role=\"list\" data-m3-list data-m3-selection=\"single\" aria-label=\"Navigation segmented list\">\n  <li class=\"m3-list-item m3-list-item--one-line is-selected\" data-value=\"inbox\">\n    <button type=\"button\" class=\"m3-list-item__action\" data-m3-ripple aria-pressed=\"true\">\n      <span class=\"m3-list-item__leading\" aria-hidden=\"true\"><span class=\"m3-list-item__avatar\">IN</span></span>\n      <span class=\"m3-list-item__content\"><span class=\"m3-list-item__headline\">Primary Inbox</span></span>\n      <span class=\"m3-list-item__trailing\">14</span>\n    </button>\n  </li>\n  <li class=\"m3-list-item m3-list-item--two-line\" data-value=\"updates\">\n    <button type=\"button\" class=\"m3-list-item__action\" data-m3-ripple aria-pressed=\"false\">\n      <span class=\"m3-list-item__leading\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\"><path d=\"M12 2a2 2 0 0 0-2 2v.34A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2v-5a7 7 0 0 0-5-6.66V4a2 2 0 0 0-2-2Zm-2 18a2 2 0 0 0 4 0h-4Z\"/></svg></span>\n      <span class=\"m3-list-item__content\">\n        <span class=\"m3-list-item__headline\">Release Updates</span>\n        <span class=\"m3-list-item__supporting\">Token compiler &amp; spring physics ready</span>\n      </span>\n      <span class=\"m3-list-item__trailing\">New</span>\n    </button>\n  </li>\n  <li class=\"m3-list-item m3-list-item--three-line\" data-value=\"archive\">\n    <button type=\"button\" class=\"m3-list-item__action\" data-m3-ripple aria-pressed=\"false\">\n      <span class=\"m3-list-item__leading\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\"><path d=\"M20.54 5.23 19.15 3.5A2 2 0 0 0 17.59 3H6.41a2 2 0 0 0-1.56.5L3.46 5.23A2 2 0 0 0 3 6.5V19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.5a2 2 0 0 0-.46-1.27ZM12 17.5 6.5 12H10v-2h4v2h3.5L12 17.5ZM5.12 5l.81-1h12l.94 1H5.12Z\"/></svg></span>\n      <span class=\"m3-list-item__content\">\n        <span class=\"m3-list-item__overline\">STORAGE</span>\n        <span class=\"m3-list-item__headline\">Archived Threads</span>\n        <span class=\"m3-list-item__supporting\">Messages retained automatically for 90 days across synced devices.</span>\n      </span>\n      <span class=\"m3-list-item__trailing\">90d</span>\n    </button>\n  </li>\n</ul>"
+    },
+    {
+      "title": "Checkbox Multi-Select List",
+      "description": "Segmented items paired with native checkboxes for accessible multi-selection.",
+      "html": "<ul class=\"m3-list m3-list--segmented\" role=\"list\" data-m3-list data-m3-selection=\"multiple\" aria-label=\"Feature checklist\">\n  <li class=\"m3-list-item m3-list-item--two-line\">\n    <label class=\"m3-list-item__action\">\n      <span class=\"m3-list-item__leading\"><input class=\"m3-list-item__checkbox\" type=\"checkbox\" checked></span>\n      <span class=\"m3-list-item__content\">\n        <span class=\"m3-list-item__headline\">Expressive Springs</span>\n        <span class=\"m3-list-item__supporting\">Analytical CSS linear() oscillator curves</span>\n      </span>\n    </label>\n  </li>\n  <li class=\"m3-list-item m3-list-item--two-line\">\n    <label class=\"m3-list-item__action\">\n      <span class=\"m3-list-item__leading\"><input class=\"m3-list-item__checkbox\" type=\"checkbox\"></span>\n      <span class=\"m3-list-item__content\">\n        <span class=\"m3-list-item__headline\">High Contrast Support</span>\n        <span class=\"m3-list-item__supporting\">Windows Forced Colors outline fallback</span>\n      </span>\n    </label>\n  </li>\n</ul>"
+    }
+  ]
+}

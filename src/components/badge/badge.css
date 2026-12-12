@@ -1,0 +1,181 @@
+/* ==========================================================================
+ * Material 3 Expressive Badge
+ * Small 6px dot & Large 16px numeric pill with .m3-badge-anchor positioning
+ * ========================================================================== */
+
+@layer m3.components {
+  .m3-badge-anchor {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: middle;
+  }
+
+  .m3-badge {
+    --m3-badge-bg: var(--md-sys-color-error);
+    --m3-badge-fg: var(--md-sys-color-on-error);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--m3-badge-bg);
+    color: var(--m3-badge-fg);
+    font-family: var(--md-sys-typescale-label-small-font);
+    font-size: var(--md-sys-typescale-label-small-size);
+    font-weight: var(--md-sys-typescale-label-small-weight);
+    line-height: var(--md-sys-typescale-label-small-line-height);
+    letter-spacing: var(--md-sys-typescale-label-small-tracking);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    user-select: none;
+    transition:
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-badge[hidden] {
+    display: none;
+  }
+
+  /* 6px Small Dot Badge */
+  .m3-badge--small {
+    inline-size: 6px;
+    block-size: 6px;
+    padding: 0;
+  }
+
+  /* 16px Large Numeric / Overflow Pill Badge */
+  .m3-badge--large {
+    min-inline-size: 16px;
+    max-inline-size: 40px;
+    block-size: 16px;
+    padding-inline: var(--md-sys-spacing-1);
+  }
+
+  /* 999+ Truncation Utility */
+  .m3-badge--truncate {
+    display: inline-block;
+    max-inline-size: 38px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  /* Color Role Variants */
+  .m3-badge--primary {
+    --m3-badge-bg: var(--md-sys-color-primary);
+    --m3-badge-fg: var(--md-sys-color-on-primary);
+  }
+
+  .m3-badge--secondary {
+    --m3-badge-bg: var(--md-sys-color-secondary);
+    --m3-badge-fg: var(--md-sys-color-on-secondary);
+  }
+
+  .m3-badge--tertiary {
+    --m3-badge-bg: var(--md-sys-color-tertiary);
+    --m3-badge-fg: var(--md-sys-color-on-tertiary);
+  }
+
+  .m3-badge--tonal {
+    --m3-badge-bg: var(--md-sys-color-error-container);
+    --m3-badge-fg: var(--md-sys-color-on-error-container);
+  }
+
+  /* Anchored Corner Placement */
+  .m3-badge-anchor > .m3-badge {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    outline: 2px solid var(--m3-badge-ring-color, var(--md-sys-color-surface));
+  }
+
+  .m3-badge-anchor > .m3-badge--small {
+    inset-block-start: 4px;
+    inset-inline-end: 4px;
+  }
+
+  .m3-badge-anchor > .m3-badge--large {
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    translate: 35% -25%;
+  }
+
+  :dir(rtl) .m3-badge-anchor > .m3-badge--large {
+    translate: -35% -25%;
+  }
+
+  /* Demo Row & Icon Button Host Helper */
+  .m3-badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--md-sys-spacing-6);
+  }
+
+  .m3-badge-icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 40px;
+    block-size: 40px;
+    padding: 0;
+    border: none;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface-variant);
+    cursor: pointer;
+  }
+
+  .m3-badge-icon-btn::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+
+  .m3-badge-icon-btn .m3-icon {
+    inline-size: 24px;
+    block-size: 24px;
+    fill: currentColor;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-badge {
+      animation: m3-badge-pop var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial) both;
+    }
+  }
+
+  @keyframes m3-badge-pop {
+    from {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-badge {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .m3-badge {
+      background-color: Highlight;
+      color: HighlightText;
+      border: 1px solid CanvasText;
+    }
+
+    .m3-badge-anchor > .m3-badge {
+      outline-color: Canvas;
+    }
+  }
+}

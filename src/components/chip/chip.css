@@ -1,0 +1,303 @@
+/* ==========================================================================
+ * Material 3 Expressive Chip
+ * Assist, Filter (animated check + morphing radius), Input (dismissible),
+ * and Suggestion chips in Flat & Elevated variants
+ * ========================================================================== */
+
+@layer m3.components {
+  .m3-chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--md-sys-spacing-2);
+  }
+
+  .m3-chip {
+    --m3-chip-bg: transparent;
+    --m3-chip-fg: var(--md-sys-color-on-surface);
+    --m3-chip-border: var(--md-sys-color-outline);
+    --m3-chip-icon-color: var(--md-sys-color-primary);
+    --m3-chip-radius: var(--md-sys-shape-corner-small);
+
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--md-sys-spacing-2);
+    min-block-size: 32px;
+    padding-inline: var(--md-sys-spacing-4);
+    padding-block: 6px;
+    border: 1px solid var(--m3-chip-border);
+    border-radius: var(--m3-chip-radius);
+    background-color: var(--m3-chip-bg);
+    color: var(--m3-chip-fg);
+    font-family: var(--md-sys-typescale-label-large-font);
+    font-size: var(--md-sys-typescale-label-large-size);
+    font-weight: var(--md-sys-typescale-label-large-weight);
+    line-height: var(--md-sys-typescale-label-large-line-height);
+    letter-spacing: var(--md-sys-typescale-label-large-tracking);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    isolation: isolate;
+    transition:
+      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      border-radius var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      box-shadow var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  /* 48px accessible touch target extender without altering 32px visual chip height */
+  .m3-chip::before {
+    content: "";
+    position: absolute;
+    inset-block: -8px;
+    inset-inline: 0;
+  }
+
+  .m3-chip--assist {
+    --m3-chip-fg: var(--md-sys-color-on-surface);
+    --m3-chip-border: var(--md-sys-color-outline-variant);
+    --m3-chip-icon-color: var(--md-sys-color-primary);
+  }
+
+  .m3-chip--filter,
+  .m3-chip--suggestion {
+    --m3-chip-fg: var(--md-sys-color-on-surface-variant);
+    --m3-chip-border: var(--md-sys-color-outline);
+  }
+
+  .m3-chip--input {
+    --m3-chip-fg: var(--md-sys-color-on-surface-variant);
+    --m3-chip-border: var(--md-sys-color-outline);
+    padding-inline-end: var(--md-sys-spacing-2);
+    cursor: default;
+  }
+
+  /* Has leading icon/avatar or trailing remove */
+  .m3-chip--has-leading,
+  .m3-chip:has(> .m3-chip__icon, > .m3-chip__check, > .m3-chip__avatar) {
+    padding-inline-start: var(--md-sys-spacing-2);
+  }
+
+  /* Elevated Variant */
+  .m3-chip--elevated {
+    --m3-chip-bg: var(--md-sys-color-surface-container-low);
+    --m3-chip-border: transparent;
+    box-shadow: var(--md-sys-elevation-level1);
+  }
+
+  .m3-chip--elevated:where(:not(:disabled, [aria-disabled="true"])):hover {
+    box-shadow: var(--md-sys-elevation-level2);
+  }
+
+  /* Hover / Active / Press Morph */
+  .m3-chip:where(:not(:disabled, [aria-disabled="true"], .m3-chip--input)):hover {
+    background-color: color-mix(
+      in srgb,
+      var(--m3-chip-fg) calc(var(--md-sys-state-hover-opacity) * 100%),
+      var(--m3-chip-bg)
+    );
+  }
+
+  .m3-chip:where(:not(:disabled, [aria-disabled="true"], .m3-chip--input)):active {
+    border-radius: var(--md-sys-shape-corner-medium);
+  }
+
+  /* Filter Selected State: Tonal Fill + Morphing Full Pill Radius + Checkmark */
+  .m3-chip--filter:is([aria-pressed="true"], .is-selected),
+  .m3-chip--input.is-selected {
+    --m3-chip-bg: var(--md-sys-color-secondary-container);
+    --m3-chip-fg: var(--md-sys-color-on-secondary-container);
+    --m3-chip-border: transparent;
+    --m3-chip-icon-color: var(--md-sys-color-on-secondary-container);
+    --m3-chip-radius: var(--md-sys-shape-corner-full);
+  }
+
+  .m3-chip--filter:is([aria-pressed="true"], .is-selected):hover {
+    background-color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-secondary-container) calc(var(--md-sys-state-hover-opacity) * 100%),
+      var(--md-sys-color-secondary-container)
+    );
+  }
+
+  .m3-chip--elevated:is([aria-pressed="true"], .is-selected) {
+    --m3-chip-bg: var(--md-sys-color-secondary-container);
+    --m3-chip-fg: var(--md-sys-color-on-secondary-container);
+  }
+
+  /* Icons & Checkmark */
+  .m3-chip__icon,
+  .m3-chip__check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    inline-size: 18px;
+    block-size: 18px;
+    color: var(--m3-chip-icon-color);
+  }
+
+  .m3-chip__icon .m3-icon,
+  .m3-chip__check .m3-icon,
+  .m3-chip__remove .m3-icon {
+    inline-size: 18px;
+    block-size: 18px;
+    fill: currentColor;
+  }
+
+  .m3-chip__check {
+    inline-size: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: scale(0.5);
+    margin-inline-end: calc(var(--md-sys-spacing-2) * -1);
+    transition:
+      inline-size var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      margin-inline-end var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+  }
+
+  .m3-chip__check path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    transition: stroke-dashoffset var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+  }
+
+  .m3-chip:is([aria-pressed="true"], .is-selected) > .m3-chip__check {
+    inline-size: 18px;
+    margin-inline-end: 0;
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .m3-chip:is([aria-pressed="true"], .is-selected) > .m3-chip__check path {
+    stroke-dashoffset: 0;
+  }
+
+  .m3-chip:is([aria-pressed="true"], .is-selected) > .m3-chip__check ~ .m3-chip__icon {
+    display: none;
+  }
+
+  .m3-chip__avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 24px;
+    block-size: 24px;
+    border-radius: var(--md-sys-shape-corner-full);
+    overflow: hidden;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .m3-chip__avatar img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .m3-chip__label {
+    line-height: 1.25;
+  }
+
+  /* Input Chip Dismiss Button */
+  .m3-chip__remove {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 24px;
+    block-size: 24px;
+    padding: 0;
+    border: none;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    cursor: pointer;
+    transition:
+      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
+      color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-chip__remove::before {
+    content: "";
+    position: absolute;
+    inset: -12px;
+  }
+
+  .m3-chip__remove:hover {
+    background-color: color-mix(
+      in srgb,
+      var(--md-sys-color-on-surface-variant) calc(var(--md-sys-state-hover-opacity) * 100%),
+      transparent
+    );
+    color: var(--md-sys-color-on-surface);
+  }
+
+  /* Removing exit animation */
+  .m3-chip.is-removing {
+    opacity: 0;
+    transform: scale(0.85);
+    pointer-events: none;
+  }
+
+  /* Disabled State */
+  .m3-chip:where(:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+    opacity: var(--md-sys-state-disabled-content-opacity);
+    box-shadow: none;
+  }
+
+  .m3-chip:where(:disabled, [aria-disabled="true"]) .m3-chip__remove {
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-chip,
+    .m3-chip__check,
+    .m3-chip__check path,
+    .m3-chip__remove {
+      transition: none;
+    }
+
+    .m3-chip.is-removing {
+      transform: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .m3-chip {
+      border-color: ButtonText;
+    }
+
+    .m3-chip--filter:is([aria-pressed="true"], .is-selected),
+    .m3-chip--input.is-selected {
+      border-color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .m3-chip:where(:disabled, [aria-disabled="true"]) {
+      opacity: 1;
+      border-color: GrayText;
+      color: GrayText;
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "name": "chip",
+  "title": "Chip",
+  "category": "Data Display",
+  "description": "Material 3 Expressive assist, filter, dismissible input, and suggestion chips in flat and elevated styles, featuring tonal selection fills, stroke-animated checkmarks, and spring-driven corner radius morphing.",
+  "expressiveFeatures": [
+    "Filter chip shape morphs smoothly from 8px small corners to full pill (9999px) when selected",
+    "Animated SVG checkmark path reveal paired with tonal secondary-container fill",
+    "Dismissible input chip ([data-m3-chip-remove]) with cancelable m3-chip:remove event and focus transfer",
+    "Accessible 48px vertical hit target extending cleanly around the 32px visual chip"
+  ],
+  "registryDependencies": [
+    "ripple"
+  ],
+  "files": {
+    "html": "chip.html",
+    "css": "chip.css",
+    "js": "chip.js"
+  },
+  "variants": [
+    {
+      "name": "Assist",
+      "class": "m3-chip m3-chip--assist",
+      "description": "Action trigger chip paired with a primary-tinted leading icon."
+    },
+    {
+      "name": "Filter",
+      "class": "m3-chip m3-chip--filter",
+      "description": "Toggleable filter pill with animated checkmark and radius morphing."
+    },
+    {
+      "name": "Input",
+      "class": "m3-chip m3-chip--input",
+      "description": "Dismissible tag/entity chip with optional avatar and [data-m3-chip-remove] button."
+    },
+    {
+      "name": "Suggestion",
+      "class": "m3-chip m3-chip--suggestion",
+      "description": "Dynamic prompt or quick-reply suggestion chip."
+    },
+    {
+      "name": "Elevated",
+      "class": "m3-chip m3-chip--elevated",
+      "description": "Surface-container-low fill with elevation-level1 shadow across any chip type."
+    }
+  ],
+  "states": [
+    "rest",
+    "hover",
+    "focus-visible",
+    "pressed",
+    "selected",
+    "disabled"
+  ],
+  "accessibility": {
+    "roles": [
+      "button (assist, filter, suggestion)",
+      "group (chip group wrapper)"
+    ],
+    "attributes": [
+      "aria-pressed",
+      "aria-label (on dismiss button)",
+      "data-m3-chip",
+      "data-m3-chip-remove"
+    ],
+    "keyboard": [
+      "Enter / Space toggles filter chips or activates assist/suggestion chips",
+      "Tab reaches dismiss button on input chips; Delete/Backspace removes when focused"
+    ],
+    "notes": [
+      "Input chips avoid nested interactive <button> inside <button> by placing the dismiss button as a sibling inside .m3-chip--input.",
+      "On dismissal, focus automatically transfers to an adjacent sibling chip and announces removal politely."
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-on-secondary-container",
+    "--md-sys-color-surface-container-low",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-outline",
+    "--md-sys-color-outline-variant",
+    "--md-sys-color-primary",
+    "--md-sys-shape-corner-small",
+    "--md-sys-shape-corner-medium",
+    "--md-sys-shape-corner-full",
+    "--md-sys-elevation-level1",
+    "--md-sys-elevation-level2",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial"
+  ],
+  "demos": [
+    {
+      "title": "All Chip Variants (Assist, Filter, Input, Suggestion)",
+      "description": "Click filter chips to morph corner radius and reveal checkmarks; click × to dismiss input chips.",
+      "html": "<div class=\"m3-chip-group\" role=\"group\" aria-label=\"Chip variants\">\n  <button type=\"button\" class=\"m3-chip m3-chip--assist m3-state-layer\" data-m3-ripple>\n    <span class=\"m3-chip__icon\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\"><path d=\"M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 16H5V9h14v11Z\"/></svg></span>\n    <span class=\"m3-chip__label\">Schedule</span>\n  </button>\n  <button type=\"button\" class=\"m3-chip m3-chip--filter m3-state-layer\" data-m3-chip=\"filter\" data-m3-ripple aria-pressed=\"false\">\n    <span class=\"m3-chip__check\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\"><path d=\"M5 12.5 9.5 17 19 7\"/></svg></span>\n    <span class=\"m3-chip__label\">Color Roles</span>\n  </button>\n  <button type=\"button\" class=\"m3-chip m3-chip--filter is-selected m3-state-layer\" data-m3-chip=\"filter\" data-m3-ripple aria-pressed=\"true\">\n    <span class=\"m3-chip__check\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\"><path d=\"M5 12.5 9.5 17 19 7\"/></svg></span>\n    <span class=\"m3-chip__label\">Spring Motion</span>\n  </button>\n  <div class=\"m3-chip m3-chip--input\" data-m3-chip=\"input\">\n    <span class=\"m3-chip__avatar\" aria-hidden=\"true\">JS</span>\n    <span class=\"m3-chip__label\">Vanilla ES6</span>\n    <button type=\"button\" class=\"m3-chip__remove\" data-m3-chip-remove aria-label=\"Remove Vanilla ES6\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M18.3 5.71 12 12l6.3 6.29-1.41 1.41L10.59 13.41 4.29 19.7 2.88 18.29 9.17 12 2.88 5.71 4.29 4.3l6.3 6.29 6.29-6.3 1.42 1.42Z\"/></svg></button>\n  </div>\n  <button type=\"button\" class=\"m3-chip m3-chip--suggestion m3-chip--elevated m3-state-layer\" data-m3-ripple>\n    <span class=\"m3-chip__label\">Elevated Suggestion</span>\n  </button>\n</div>"
+    },
+    {
+      "title": "Elevated Filter Chips",
+      "description": "Elevated filter pills resting on surface-container-low with elevation-level1 shadows.",
+      "html": "<div class=\"m3-chip-group\" role=\"group\" aria-label=\"Elevated filter chips\">\n  <button type=\"button\" class=\"m3-chip m3-chip--filter m3-chip--elevated m3-state-layer\" data-m3-chip=\"filter\" data-m3-ripple aria-pressed=\"false\">\n    <span class=\"m3-chip__check\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\"><path d=\"M5 12.5 9.5 17 19 7\"/></svg></span>\n    <span class=\"m3-chip__label\">Nearby</span>\n  </button>\n  <button type=\"button\" class=\"m3-chip m3-chip--filter m3-chip--elevated is-selected m3-state-layer\" data-m3-chip=\"filter\" data-m3-ripple aria-pressed=\"true\">\n    <span class=\"m3-chip__check\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\"><path d=\"M5 12.5 9.5 17 19 7\"/></svg></span>\n    <span class=\"m3-chip__label\">Open Now</span>\n  </button>\n</div>"
+    }
+  ]
+}

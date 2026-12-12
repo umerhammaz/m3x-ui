@@ -1,0 +1,213 @@
+import {
+  announce,
+  createScope,
+  deleteInstance,
+  getInstance,
+  prefersReducedMotion,
+  registerComponent,
+  setInstance,
+} from '../../core/m3x.js';
+
+const COMPONENT_NAME = 'chip';
+const REMOVE_DELAY_MS = 180;
+
+function isDisabledChip(element) {
+  return (
+    element.hasAttribute('disabled') ||
+    element.getAttribute('aria-disabled') === 'true'
+  );
+}
+
+function getChipLabel(element) {
+  const labelNode = element.querySelector('.m3-chip__label');
+  return (labelNode ? labelNode.textContent : element.textContent).trim();
+}
+
+function findNextFocusTarget(chip) {
+  const parent = chip.parentElement;
+  if (!parent) return null;
+  const siblings = Array.from(parent.querySelectorAll('.m3-chip')).filter(
+    (node) => node !== chip && !isDisabledChip(node),
+  );
+  if (siblings.length === 0) return parent;
+  const all = Array.from(parent.querySelectorAll('.m3-chip'));
+  const idx = all.indexOf(chip);
+  const after = all.slice(idx + 1).find((n) => !isDisabledChip(n));
+  if (after) return after;
+  const before = all.slice(0, idx).reverse().find((n) => !isDisabledChip(n));
+  return before || siblings[0];
+}
+
+function focusElementSafe(target) {
+  if (!target) return;
+  const focusable = target.matches('button, a[href], [tabindex]')
+    ? target
+    : target.querySelector('button, a[href], [tabindex]');
+  if (focusable && typeof focusable.focus === 'function') {
+    focusable.focus();
+  }
+}
+
+/**
+ * Enhances a Material 3 Expressive chip for filter toggle selection or input dismissal.
+ *
+ * @param {HTMLElement} element
+ * @param {{ onChange?: (detail: { selected: boolean, value: string, chip: HTMLElement }) => void, onRemove?: (detail: { value: string, chip: HTMLElement }) => void }} [options]
+ */
+export function createChip(element, options = {}) {
+  if (!element || element.nodeType !== 1) return null;
+
+  const existing = getInstance(element, COMPONENT_NAME);
+  if (existing) return existing;
+
+  const scope = createScope();
+  const isFilter =
+    element.classList.contains('m3-chip--filter') ||
+    element.hasAttribute('aria-pressed') ||
+    element.dataset.m3Chip === 'filter';
+  const removeBtn = element.querySelector('[data-m3-chip-remove]');
+  let removeTimer = null;
+
+  function isSelected() {
+    return (
+      element.getAttribute('aria-pressed') === 'true' ||
+      element.classList.contains('is-selected')
+    );
+  }
+
+  function setSelected(nextSelected, { emit = true } = {}) {
+    if (isDisabledChip(element)) return isSelected();
+    const selected = Boolean(nextSelected);
+    if (isFilter) {
+      element.setAttribute('aria-pressed', String(selected));
+    }
+    element.classList.toggle('is-selected', selected);
+
+    if (emit) {
+      const detail = {
+        selected,
+        value: element.dataset.value || getChipLabel(element),
+        chip: element,
+      };
+      options.onChange?.(detail);
+      element.dispatchEvent(
+        new CustomEvent('m3-chip:change', { bubbles: true, detail }),
+      );
+    }
+    return selected;
+  }
+
+  function remove() {
+    if (isDisabledChip(element) || element.classList.contains('is-removing')) return false;
+
+    const label = getChipLabel(element);
+    const detail = {
+      value: element.dataset.value || label,
+      chip: element,
+    };
+
+    const evt = new CustomEvent('m3-chip:remove', {
+      bubbles: true,
+      cancelable: true,
+      detail,
+    });
+    element.dispatchEvent(evt);
+    if (evt.defaultPrevented) return false;
+
+    options.onRemove?.(detail);
+
+    const nextFocus = findNextFocusTarget(element);
+    const finalize = () => {
+      if (scope.aborted) return;
+      element.remove();
+      announce(`${label} removed`);
+      if (nextFocus && nextFocus.isConnected) {
+        focusElementSafe(nextFocus);
+      }
+      instance.destroy();
+    };
+
+    if (prefersReducedMotion()) {
+      finalize();
+      return true;
+    }
+
+    element.classList.add('is-removing');
+    removeTimer = setTimeout(finalize, REMOVE_DELAY_MS);
+    return true;
+  }
+
+  if (isFilter) {
+    if (!element.hasAttribute('aria-pressed')) {
+      element.setAttribute(
+        'aria-pressed',
+        String(element.classList.contains('is-selected')),
+      );
+    } else if (element.getAttribute('aria-pressed') === 'true') {
+      element.classList.add('is-selected');
+    }
+
+    scope.on(element, 'click', (event) => {
+      if (isDisabledChip(element)) {
+        event.preventDefault();
+        return;
+      }
+      if (removeBtn && removeBtn.contains(event.target)) return;
+      setSelected(!isSelected(), { emit: true });
+    });
+  }
+
+  if (removeBtn) {
+    scope.on(removeBtn, 'click', (event) => {
+      event.stopPropagation();
+      remove();
+    });
+
+    scope.on(element, 'keydown', (event) => {
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        if (event.target === removeBtn || event.target === element) {
+          event.preventDefault();
+          remove();
+        }
+      }
+    });
+  }
+
+  scope.add(() => {
+    if (removeTimer) {
+      clearTimeout(removeTimer);
+      removeTimer = null;
+    }
+  });
+
+  const instance = {
+    element,
+    isSelected,
+    setSelected: (selected) => setSelected(selected, { emit: true }),
+    toggle: () => setSelected(!isSelected(), { emit: true }),
+    remove,
+    destroy() {
+      scope.cleanup();
+      deleteInstance(element, COMPONENT_NAME);
+    },
+  };
+
+  return setInstance(element, COMPONENT_NAME, instance);
+}
+
+/**
+ * Initializes all interactive chips (`[data-m3-chip]`, `.m3-chip--filter`, and dismissible chips) within `root`.
+ * @param {ParentNode} [root=document]
+ */
+export function initChip(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || typeof root.querySelectorAll !== 'function') return [];
+  const selector = '[data-m3-chip], .m3-chip--filter, .m3-chip:has([data-m3-chip-remove])';
+  const targets = [];
+  if (root.nodeType === 1 && root.matches?.(selector)) {
+    targets.push(root);
+  }
+  targets.push(...root.querySelectorAll(selector));
+  return targets.map((node) => createChip(node)).filter(Boolean);
+}
+
+registerComponent(COMPONENT_NAME, initChip);

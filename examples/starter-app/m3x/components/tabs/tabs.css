@@ -1,0 +1,164 @@
+@layer m3.components {
+  .m3-tabs {
+    --m3-tabs-bg: var(--md-sys-color-surface);
+    --m3-tabs-fg: var(--md-sys-color-on-surface-variant);
+    --m3-tabs-active-fg: var(--md-sys-color-primary);
+    --m3-tabs-indicator-color: var(--md-sys-color-primary);
+    --m3-tabs-divider: var(--md-sys-color-surface-container-highest);
+
+    display: block;
+    inline-size: 100%;
+    background-color: var(--m3-tabs-bg);
+  }
+
+  .m3-tabs__tablist {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    inline-size: 100%;
+    border-block-end: 1px solid var(--m3-tabs-divider);
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding-inline: var(--md-sys-spacing-6);
+  }
+
+  .m3-tabs__tablist::-webkit-scrollbar {
+    display: none;
+  }
+
+  .m3-tabs__tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0;
+    min-inline-size: 90px;
+    min-block-size: 48px;
+    padding: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
+    border: 0;
+    background: transparent;
+    color: var(--m3-tabs-fg);
+    font-family: var(--md-sys-typescale-title-small-font);
+    font-size: var(--md-sys-typescale-title-small-size);
+    line-height: var(--md-sys-typescale-title-small-line-height);
+    font-weight: var(--md-sys-typescale-title-small-weight);
+    letter-spacing: var(--md-sys-typescale-title-small-tracking);
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    --m3-state-color: var(--md-sys-color-primary);
+    transition: color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  .m3-tabs--scrollable .m3-tabs__tab {
+    flex: 0 0 auto;
+    padding-inline: var(--md-sys-spacing-5);
+  }
+
+  .m3-tabs__tab:hover:not(:disabled, [aria-disabled="true"]) {
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-tabs__tab:disabled,
+  .m3-tabs__tab[aria-disabled="true"] {
+    opacity: var(--md-sys-state-disabled-content-opacity, 0.38);
+    cursor: not-allowed;
+  }
+
+  .m3-tabs__content {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--md-sys-spacing-1);
+    min-block-size: 24px;
+  }
+
+  .m3-tabs__tab:has(.m3-icon) .m3-tabs__content {
+    padding-block: var(--md-sys-spacing-1);
+  }
+
+  .m3-tabs__tab .m3-icon {
+    inline-size: 24px;
+    block-size: 24px;
+    fill: currentColor;
+    flex-shrink: 0;
+  }
+
+  .m3-tabs__tab.is-active,
+  .m3-tabs__tab[aria-selected="true"] {
+    color: var(--m3-tabs-active-fg);
+    font-weight: var(--md-sys-typescale-title-small-emphasized-weight);
+  }
+
+  /* Sliding Expressive Spring Indicator */
+  .m3-tabs__indicator {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    block-size: 3px;
+    width: 0;
+    border-start-start-radius: 3px;
+    border-start-end-radius: 3px;
+    background-color: var(--m3-tabs-indicator-color);
+    pointer-events: none;
+    transform-origin: left center;
+    transition:
+      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
+      width var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
+  }
+
+  /* Secondary Tabs Variant */
+  .m3-tabs--secondary {
+    --m3-tabs-active-fg: var(--md-sys-color-on-surface);
+  }
+
+  .m3-tabs--secondary .m3-tabs__tab {
+    --m3-state-color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-tabs--secondary .m3-tabs__content {
+    flex-direction: row;
+    gap: var(--md-sys-spacing-2);
+  }
+
+  .m3-tabs--secondary .m3-tabs__indicator {
+    block-size: 2px;
+    border-radius: 0;
+  }
+
+  /* Tab Panels */
+  .m3-tabs__panels {
+    padding-block: var(--md-sys-spacing-4);
+  }
+
+  .m3-tabs__panel {
+    color: var(--md-sys-color-on-surface);
+    font-family: var(--md-sys-typescale-body-medium-font);
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
+    letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  }
+
+  .m3-tabs__panel[hidden] {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    .m3-tabs__indicator {
+      background-color: Highlight;
+    }
+
+    .m3-tabs__tab[aria-selected="true"] {
+      color: HighlightText;
+      background-color: Highlight;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-tabs__tab,
+    .m3-tabs__indicator {
+      transition: none;
+    }
+  }
+}

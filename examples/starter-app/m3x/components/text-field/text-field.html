@@ -1,0 +1,64 @@
+<!-- Filled Text Field with Clear Button & Character Counter -->
+<div class="m3-text-field m3-text-field--filled" data-m3-text-field>
+  <div class="m3-text-field__container">
+    <span class="m3-text-field__leading" aria-hidden="true">
+      <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+      </svg>
+    </span>
+    <div class="m3-text-field__field">
+      <input
+        class="m3-text-field__input"
+        id="tf-display-name"
+        name="displayName"
+        type="text"
+        maxlength="40"
+        placeholder=" "
+        autocomplete="name"
+        aria-describedby="tf-display-name-support"
+      >
+      <label class="m3-text-field__label" for="tf-display-name">Display name</label>
+    </div>
+    <button
+      class="m3-text-field__trailing m3-text-field__clear"
+      type="button"
+      data-m3-clear
+      aria-label="Clear display name"
+      hidden
+    >
+      <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+      </svg>
+    </button>
+  </div>
+  <div class="m3-text-field__supporting">
+    <span id="tf-display-name-support" class="m3-text-field__supporting-text">Visible to collaborators</span>
+    <span class="m3-text-field__counter" aria-live="off">0 / 40</span>
+  </div>
+</div>
+
+<!-- Outlined Text Field with Prefix, Suffix & Error Feedback -->
+<div class="m3-text-field m3-text-field--outlined" data-m3-text-field>
+  <div class="m3-text-field__container">
+    <div class="m3-text-field__field">
+      <span class="m3-text-field__prefix" aria-hidden="true">$</span>
+      <input
+        class="m3-text-field__input"
+        id="tf-budget"
+        name="budget"
+        type="text"
+        inputmode="decimal"
+        pattern="\d+(\.\d{1,2})?"
+        placeholder=" "
+        required
+        aria-describedby="tf-budget-support"
+      >
+      <label class="m3-text-field__label" for="tf-budget">Monthly budget</label>
+      <span class="m3-text-field__suffix" aria-hidden="true">USD</span>
+    </div>
+  </div>
+  <div class="m3-text-field__supporting">
+    <span id="tf-budget-support" class="m3-text-field__supporting-text">Enter an amount in USD</span>
+    <span class="m3-text-field__error-text">Please enter a valid dollar amount.</span>
+  </div>
+</div>

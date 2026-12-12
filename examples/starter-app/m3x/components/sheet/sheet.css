@@ -1,0 +1,254 @@
+/* ==========================================================================
+ * Material 3 Expressive Sheet (Modal Bottom Sheet & Leading/Trailing Side Sheets)
+ * ========================================================================== */
+
+@layer m3.components {
+  .m3-sheet {
+    --m3-sheet-bg: var(--md-sys-color-surface-container-low);
+    --m3-sheet-fg: var(--md-sys-color-on-surface);
+    --m3-sheet-scrim: color-mix(in srgb, var(--md-sys-color-scrim) 36%, transparent);
+    --m3-sheet-max-width: 640px;
+    --m3-sheet-side-width: min(400px, calc(100vw - 48px));
+
+    position: fixed;
+    inset: 0;
+    z-index: 1300;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    max-block-size: none;
+    border: 0;
+    background: transparent;
+    color: var(--m3-sheet-fg);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .m3-sheet[hidden] {
+    display: none;
+  }
+
+  .m3-sheet[popover]:not(:popover-open):not(.m3-sheet--open) {
+    display: none;
+  }
+
+  .m3-sheet__scrim {
+    position: fixed;
+    inset: 0;
+    background-color: var(--m3-sheet-scrim);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    touch-action: none;
+  }
+
+  .m3-sheet__panel {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    max-inline-size: var(--m3-sheet-max-width);
+    max-block-size: calc(100dvh - 56px);
+    background-color: var(--m3-sheet-bg);
+    color: var(--m3-sheet-fg);
+    border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;
+    box-shadow: var(--md-sys-elevation-level1);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    will-change: transform;
+  }
+
+  /* Drag Handle (32px x 4px pill inside 48px accessible drag zone) */
+  .m3-sheet__drag-area {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-block: var(--md-sys-spacing-4) var(--md-sys-spacing-2);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .m3-sheet__drag-area[data-state="dragged"] {
+    cursor: grabbing;
+  }
+
+  .m3-sheet__handle {
+    display: block;
+    inline-size: 32px;
+    block-size: 4px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 40%, transparent);
+    transition:
+      inline-size var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
+      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-sheet__drag-area:hover .m3-sheet__handle,
+  .m3-sheet__drag-area[data-state="dragged"] .m3-sheet__handle {
+    inline-size: 40px;
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 65%, transparent);
+  }
+
+  /* Header, Body & Footer */
+  .m3-sheet__header {
+    display: flex;
+    align-items: center;
+    gap: var(--md-sys-spacing-3);
+    padding-block: var(--md-sys-spacing-2) var(--md-sys-spacing-3);
+    padding-inline: var(--md-sys-spacing-6) var(--md-sys-spacing-4);
+    flex-shrink: 0;
+    touch-action: pan-x;
+  }
+
+  .m3-sheet__title {
+    margin: 0;
+    flex: 1 1 auto;
+    font-family: var(--md-sys-typescale-title-large-font);
+    font-size: var(--md-sys-typescale-title-large-size);
+    line-height: var(--md-sys-typescale-title-large-line-height);
+    font-weight: var(--md-sys-typescale-title-large-weight);
+    color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-sheet__close {
+    --m3-state-color: var(--md-sys-color-on-surface-variant);
+
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 40px;
+    block-size: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .m3-sheet__close::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+
+  .m3-sheet__close::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: transparent;
+    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  }
+
+  .m3-sheet__close:hover::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
+  }
+
+  .m3-sheet__close:focus-visible::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
+  }
+
+  .m3-sheet__close:active::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-pressed-opacity) * 100%), transparent);
+  }
+
+  .m3-sheet__close .m3-icon {
+    inline-size: 24px;
+    block-size: 24px;
+    fill: currentColor;
+  }
+
+  .m3-sheet__body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-block: var(--md-sys-spacing-2) var(--md-sys-spacing-6);
+    padding-inline: var(--md-sys-spacing-6);
+    color: var(--md-sys-color-on-surface-variant);
+    font-family: var(--md-sys-typescale-body-medium-font);
+    font-size: var(--md-sys-typescale-body-medium-size);
+    line-height: var(--md-sys-typescale-body-medium-line-height);
+  }
+
+  .m3-sheet__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--md-sys-spacing-2);
+    padding: var(--md-sys-spacing-4) var(--md-sys-spacing-6);
+    border-block-start: 1px solid var(--md-sys-color-outline-variant);
+    flex-shrink: 0;
+  }
+
+  /* ------------------------------------------------------------------------
+   * Side Sheet Variants (Trailing & Leading)
+   * ------------------------------------------------------------------------ */
+  .m3-sheet--side,
+  .m3-sheet--trailing {
+    align-items: stretch;
+    justify-content: flex-end;
+  }
+
+  .m3-sheet--leading {
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+
+  .m3-sheet--side .m3-sheet__panel,
+  .m3-sheet--trailing .m3-sheet__panel {
+    inline-size: var(--m3-sheet-side-width);
+    max-inline-size: var(--m3-sheet-side-width);
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    border-radius: 0;
+    border-start-start-radius: var(--md-sys-shape-corner-extra-large);
+    border-end-start-radius: var(--md-sys-shape-corner-extra-large);
+  }
+
+  .m3-sheet--leading .m3-sheet__panel {
+    inline-size: var(--m3-sheet-side-width);
+    max-inline-size: var(--m3-sheet-side-width);
+    block-size: 100dvh;
+    max-block-size: 100dvh;
+    border-radius: 0;
+    border-start-end-radius: var(--md-sys-shape-corner-extra-large);
+    border-end-end-radius: var(--md-sys-shape-corner-extra-large);
+  }
+
+  .m3-sheet--side .m3-sheet__header,
+  .m3-sheet--trailing .m3-sheet__header,
+  .m3-sheet--leading .m3-sheet__header {
+    padding-block: var(--md-sys-spacing-5) var(--md-sys-spacing-3);
+    touch-action: pan-y;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-sheet__handle,
+    .m3-sheet__close::after {
+      transition-duration: 0ms;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .m3-sheet__panel {
+      border: 1px solid CanvasText;
+    }
+
+    .m3-sheet__handle {
+      background-color: ButtonText;
+    }
+  }
+}

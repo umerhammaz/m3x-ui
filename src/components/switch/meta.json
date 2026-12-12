@@ -1,0 +1,48 @@
+{
+  "name": "switch",
+  "title": "Switch",
+  "category": "Forms and Inputs",
+  "description": "Material 3 Expressive toggle switch backed by native <input type=\"checkbox\" role=\"switch\"> with authentic 16px->24px->28px handle morphing, spring thumb glide, state-layer halo, and optional check/close icons.",
+  "expressiveFeatures": [
+    "Authentic handle-size morphing: 16px unselected (24px with off-icon), 24px selected, 28px pressed",
+    "Fast-spatial spring thumb glide and 40px halo tracking across a 52x32px pill track",
+    "Supports both pointer tap/click and horizontal swipe-to-toggle gestures"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "switch.html",
+    "css": "switch.css",
+    "js": "switch.js"
+  },
+  "variants": ["default", "with-icons"],
+  "states": ["unselected", "selected", "hover", "focus", "pressed", "disabled"],
+  "accessibility": {
+    "role": "switch",
+    "keyboard": ["Tab", "Shift+Tab", "Space"],
+    "aria": [
+      "role=\"switch\" with synchronized aria-checked=\"true|false\"",
+      "Explicit <label for> association and 48px touch target"
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-primary",
+    "--md-sys-color-on-primary",
+    "--md-sys-color-primary-container",
+    "--md-sys-color-on-primary-container",
+    "--md-sys-color-surface-container-highest",
+    "--md-sys-color-outline",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-shape-corner-full",
+    "--md-sys-touch-target",
+    "--md-sys-motion-easing-fast-spatial",
+    "--md-sys-motion-duration-fast-spatial"
+  ],
+  "demos": [
+    {
+      "id": "variants-and-states",
+      "title": "Switch Variants & States",
+      "description": "Standard switches without off-icon (16px->24px morph), switches with check/close icons (24px->24px), and disabled states.",
+      "html": "<div style=\"display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 420px;\">\n  <div class=\"m3-switch\" data-m3-switch>\n    <span class=\"m3-switch__control\">\n      <input class=\"m3-switch__input\" type=\"checkbox\" role=\"switch\" id=\"demo-sw-1\" name=\"sw1\" aria-checked=\"false\">\n      <span class=\"m3-switch__track\" aria-hidden=\"true\">\n        <span class=\"m3-switch__thumb-anchor\">\n          <span class=\"m3-switch__halo\"></span>\n          <span class=\"m3-switch__thumb\">\n            <svg class=\"m3-icon m3-switch__icon m3-switch__icon--on\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z\"/></svg>\n          </span>\n        </span>\n      </span>\n    </span>\n    <label class=\"m3-switch__label\" for=\"demo-sw-1\">Adaptive brightness</label>\n  </div>\n\n  <div class=\"m3-switch\" data-m3-switch>\n    <span class=\"m3-switch__control\">\n      <input class=\"m3-switch__input\" type=\"checkbox\" role=\"switch\" id=\"demo-sw-2\" name=\"sw2\" checked aria-checked=\"true\">\n      <span class=\"m3-switch__track\" aria-hidden=\"true\">\n        <span class=\"m3-switch__thumb-anchor\">\n          <span class=\"m3-switch__halo\"></span>\n          <span class=\"m3-switch__thumb\">\n            <svg class=\"m3-icon m3-switch__icon m3-switch__icon--on\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z\"/></svg>\n            <svg class=\"m3-icon m3-switch__icon m3-switch__icon--off\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z\"/></svg>\n          </span>\n        </span>\n      </span>\n    </span>\n    <label class=\"m3-switch__label\" for=\"demo-sw-2\">Bluetooth (with icons)</label>\n  </div>\n\n  <div class=\"m3-switch m3-switch--disabled\" data-m3-switch>\n    <span class=\"m3-switch__control\">\n      <input class=\"m3-switch__input\" type=\"checkbox\" role=\"switch\" id=\"demo-sw-3\" name=\"sw3\" checked disabled aria-checked=\"true\">\n      <span class=\"m3-switch__track\" aria-hidden=\"true\">\n        <span class=\"m3-switch__thumb-anchor\">\n          <span class=\"m3-switch__halo\"></span>\n          <span class=\"m3-switch__thumb\">\n            <svg class=\"m3-icon m3-switch__icon m3-switch__icon--on\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z\"/></svg>\n          </span>\n        </span>\n      </span>\n    </span>\n    <label class=\"m3-switch__label\" for=\"demo-sw-3\">Disabled selected</label>\n  </div>\n</div>"
+    }
+  ]
+}

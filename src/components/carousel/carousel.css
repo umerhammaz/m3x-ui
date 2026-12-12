@@ -1,0 +1,284 @@
+@layer m3.components {
+  .m3-carousel {
+    --m3-carousel-radius: var(--md-sys-shape-corner-extra-large, 28px);
+    --m3-carousel-gap: var(--md-sys-spacing-2);
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--md-sys-spacing-3);
+    inline-size: 100%;
+  }
+
+  .m3-carousel__viewport {
+    position: relative;
+    inline-size: 100%;
+  }
+
+  .m3-carousel__controls {
+    position: absolute;
+    inset-inline: var(--md-sys-spacing-3);
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .m3-carousel__btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--md-sys-touch-target, 48px);
+    block-size: var(--md-sys-touch-target, 48px);
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-high) 92%, transparent);
+    color: var(--md-sys-color-on-surface);
+    box-shadow: var(--md-sys-elevation-level1);
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+    backdrop-filter: blur(8px);
+    --m3-state-color: var(--md-sys-color-on-surface);
+    transition:
+      opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
+      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
+      box-shadow var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  .m3-carousel__btn:hover:not(:disabled) {
+    box-shadow: var(--md-sys-elevation-level2);
+    transform: scale(1.04);
+  }
+
+  .m3-carousel__btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  .m3-carousel__btn:disabled {
+    opacity: 0.35;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .m3-carousel__btn .m3-icon {
+    inline-size: 24px;
+    block-size: 24px;
+    fill: currentColor;
+  }
+
+  .m3-carousel__btn:dir(rtl) .m3-icon {
+    transform: scaleX(-1);
+  }
+
+  /* Native Scroll-Snap Track */
+  .m3-carousel__track {
+    display: flex;
+    align-items: stretch;
+    gap: var(--m3-carousel-gap);
+    inline-size: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    touch-action: manipulation;
+    border-radius: var(--m3-carousel-radius);
+  }
+
+  .m3-carousel__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-carousel__track {
+      scroll-behavior: smooth;
+    }
+  }
+
+  .m3-carousel__slide {
+    position: relative;
+    flex: 0 0 clamp(220px, 60%, 380px);
+    min-block-size: 220px;
+    scroll-snap-align: start;
+    border-radius: var(--m3-carousel-radius);
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    transition: transform var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out);
+  }
+
+  /* Multi-browse M3 Expressive alternating cadence */
+  .m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n + 1),
+  .m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n + 1) {
+    flex: 0 0 clamp(220px, 58%, 380px);
+  }
+
+  .m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n + 2),
+  .m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n + 2) {
+    flex: 0 0 clamp(148px, 32%, 220px);
+  }
+
+  .m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n),
+  .m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n) {
+    flex: 0 0 clamp(96px, 22%, 150px);
+  }
+
+  /* Hero Variant (Large focus + peek) */
+  .m3-carousel--hero .m3-carousel__slide {
+    flex: 0 0 calc(100% - 72px);
+    min-block-size: 260px;
+    scroll-snap-align: start;
+  }
+
+  /* Full-Width Hero Variant */
+  .m3-carousel--full .m3-carousel__slide {
+    flex: 0 0 100%;
+    min-block-size: 260px;
+    scroll-snap-align: center;
+  }
+
+  /* Uncontained Variant (Scrollable equal cards) */
+  .m3-carousel--uncontained .m3-carousel__track {
+    scroll-snap-type: x proximity;
+  }
+
+  .m3-carousel--uncontained .m3-carousel__slide {
+    flex: 0 0 clamp(200px, 44%, 280px);
+    min-block-size: 220px;
+  }
+
+  .m3-carousel__media {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .m3-carousel__caption {
+    position: relative;
+    z-index: 1;
+    padding: var(--md-sys-spacing-4);
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--md-sys-color-scrim) 68%, transparent),
+      color-mix(in srgb, var(--md-sys-color-scrim) 18%, transparent) 70%,
+      transparent
+    );
+    color: #FFFFFF;
+  }
+
+  .m3-carousel__slide-title {
+    margin: 0;
+    font-family: var(--md-sys-typescale-title-medium-font);
+    font-size: var(--md-sys-typescale-title-medium-size);
+    line-height: var(--md-sys-typescale-title-medium-line-height);
+    font-weight: var(--md-sys-typescale-title-medium-emphasized-weight);
+  }
+
+  .m3-carousel__slide-subtitle {
+    margin: 2px 0 0;
+    font-family: var(--md-sys-typescale-body-small-font);
+    font-size: var(--md-sys-typescale-body-small-size);
+    line-height: var(--md-sys-typescale-body-small-line-height);
+    opacity: 0.9;
+  }
+
+  /* Pagination Dot / Pill Markers */
+  .m3-carousel__markers {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--md-sys-spacing-1);
+    padding-block: var(--md-sys-spacing-1);
+  }
+
+  .m3-carousel__marker {
+    position: relative;
+    inline-size: 24px;
+    block-size: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .m3-carousel__marker::after {
+    content: "";
+    position: absolute;
+    inset-block: -12px;
+    inset-inline: 0;
+  }
+
+  .m3-carousel__marker::before {
+    content: "";
+    inline-size: 8px;
+    block-size: 8px;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--md-sys-color-outline-variant);
+    border: 1px solid var(--md-sys-color-outline);
+    transition:
+      inline-size var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
+      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  .m3-carousel__marker[aria-current="true"]::before {
+    inline-size: 22px;
+    background-color: var(--md-sys-color-primary);
+    border-color: var(--md-sys-color-primary);
+  }
+
+  .m3-carousel__status {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (forced-colors: active) {
+    .m3-carousel__slide {
+      border: 1px solid CanvasText;
+    }
+
+    .m3-carousel__btn {
+      border: 2px solid ButtonText;
+    }
+
+    .m3-carousel__marker[aria-current="true"]::before {
+      background-color: Highlight;
+      border-color: Highlight;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-carousel__btn,
+    .m3-carousel__slide,
+    .m3-carousel__marker::before {
+      transition: none;
+    }
+
+    .m3-carousel__btn:hover:not(:disabled),
+    .m3-carousel__btn:active:not(:disabled) {
+      transform: none;
+    }
+  }
+}

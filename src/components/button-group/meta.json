@@ -1,0 +1,93 @@
+{
+  "name": "button-group",
+  "title": "Button Group",
+  "category": "Actions",
+  "description": "Material 3 Expressive standard and connected button groups with single/multi-select, roving arrow-key navigation, spring press width expansion, and selected pill corner morphing.",
+  "expressiveFeatures": [
+    "Standard group: separated buttons with dynamic spring width expansion + neighbor compression on press",
+    "Connected group: tight 2px gap, outer full-pill corners, inner small corners, and full-pill selected morph",
+    "Single-select (radiogroup) and multi-select (toggle group) modes",
+    "5 exact height tiers (XS 32px to XL 136px) and horizontal/vertical orientations",
+    "Roving tabindex with RTL-aware arrow-key navigation"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "button-group.html",
+    "css": "button-group.css",
+    "js": "button-group.js"
+  },
+  "variants": {
+    "layout": ["standard", "connected"],
+    "emphasis": ["tonal", "filled", "outlined"],
+    "selection": ["single", "multi", "none"],
+    "size": ["xs", "sm", "md", "lg", "xl"],
+    "orientation": ["horizontal", "vertical"]
+  },
+  "states": [
+    "default",
+    "hover",
+    "focus-visible",
+    "active (spring expand / corner morph)",
+    "selected (aria-checked / aria-pressed)",
+    "disabled"
+  ],
+  "accessibility": {
+    "role": "radiogroup (single-select) or group (multi-select / actions)",
+    "attributes": [
+      "aria-label or aria-labelledby on the group container",
+      "role=\"radio\" + aria-checked for single-select radiogroups",
+      "aria-pressed=\"true|false\" for multi-select toggle items",
+      "Roving tabindex (0 on active item, -1 on siblings)"
+    ],
+    "keyboard": [
+      "ArrowLeft / ArrowRight (or ArrowUp / ArrowDown in vertical): Moves focus across items (and selects in radiogroup)",
+      "Home / End: Jumps to first or last enabled item",
+      "Enter / Space: Activates or toggles focused button with press feedback"
+    ],
+    "notes": "Automatically adapts arrow direction in RTL contexts via createRovingTabindex() and maintains 48px touch targets on XS/SM sizes."
+  },
+  "tokens": [
+    "--md-sys-color-primary",
+    "--md-sys-color-on-primary",
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-on-secondary-container",
+    "--md-sys-color-surface-container",
+    "--md-sys-color-surface-container-highest",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-outline-variant",
+    "--md-sys-shape-corner-extra-small",
+    "--md-sys-shape-corner-small",
+    "--md-sys-shape-corner-medium",
+    "--md-sys-shape-corner-large",
+    "--md-sys-shape-corner-extra-large",
+    "--md-sys-shape-corner-full",
+    "--md-sys-motion-easing-fast-spatial",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-effects",
+    "--md-sys-motion-duration-fast-effects",
+    "--md-sys-touch-target",
+    "--md-sys-focus-ring-width",
+    "--md-sys-focus-ring-offset"
+  ],
+  "demos": [
+    {
+      "id": "standard-single",
+      "title": "Standard Single-Select Button Group",
+      "description": "Pressing an item expands it with fast spatial spring physics while subtly compressing adjacent items.",
+      "html": "<div class=\"m3-button-group\" role=\"radiogroup\" aria-label=\"Time range\" data-selection=\"single\"><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"true\" data-value=\"day\">Day</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\" data-value=\"week\">Week</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\" data-value=\"month\">Month</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\" data-value=\"year\">Year</button></div>"
+    },
+    {
+      "id": "connected-multi",
+      "title": "Connected Multi-Select Button Group",
+      "description": "Tight 2px gap with outer pill geometry, tight inner corners, and selected segments morphing into full pills.",
+      "html": "<div class=\"m3-button-group m3-button-group--connected m3-button-group--filled\" role=\"group\" aria-label=\"Formatting\" data-selection=\"multi\"><button type=\"button\" class=\"m3-button-group__item\" aria-pressed=\"true\" data-value=\"bold\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15.6 10.79c.97-.67 1.65-1.77 1.65-2.79 0-2.26-1.75-4-4-4H7v14h7.04c2.09 0 3.71-1.7 3.71-3.79 0-1.52-.86-2.82-2.15-3.42ZM10 6.5h3c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5h-3v-3Zm3.5 9H10v-3h3.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5Z\"/></svg><span>Bold</span></button><button type=\"button\" class=\"m3-button-group__item\" aria-pressed=\"false\" data-value=\"italic\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M10 4v3h2.21l-3.42 8H6v3h8v-3h-2.21l3.42-8H18V4h-8Z\"/></svg><span>Italic</span></button><button type=\"button\" class=\"m3-button-group__item\" aria-pressed=\"true\" data-value=\"underline\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 17c3.31 0 6-2.69 6-6V3h-2.5v8c0 1.93-1.57 3.5-3.5 3.5S8.5 12.93 8.5 11V3H6v8c0 3.31 2.69 6 6 6Zm-7 2v2h14v-2H5Z\"/></svg><span>Underline</span></button></div>"
+    },
+    {
+      "id": "connected-sizes",
+      "title": "Connected Group Sizes (XS to MD)",
+      "description": "Proportional inner corners and height tiers across XS (32px), SM (40px), and MD (56px).",
+      "html": "<div style=\"display: flex; flex-direction: column; gap: 16px; align-items: flex-start;\"><div class=\"m3-button-group m3-button-group--connected m3-button-group--xs\" role=\"radiogroup\" aria-label=\"XS options\" data-selection=\"single\"><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"true\">XS 1</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">XS 2</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">XS 3</button></div><div class=\"m3-button-group m3-button-group--connected m3-button-group--md m3-button-group--outlined\" role=\"radiogroup\" aria-label=\"MD options\" data-selection=\"single\"><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">List</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"true\">Grid</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">Board</button></div></div>"
+    }
+  ]
+}

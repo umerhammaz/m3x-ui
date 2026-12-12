@@ -1,0 +1,212 @@
+import {
+  createRovingTabindex,
+  createScope,
+  deleteInstance,
+  getInstance,
+  registerComponent,
+  setInstance,
+} from '../../core/m3x.js';
+
+const COMPONENT_NAME = 'list';
+
+function getListItems(listEl) {
+  return Array.from(listEl.querySelectorAll(':scope > .m3-list-item'));
+}
+
+function getActionControl(itemEl) {
+  return itemEl.querySelector(':scope > .m3-list-item__action');
+}
+
+function isDisabledItem(itemEl) {
+  const action = getActionControl(itemEl);
+  return (
+    itemEl.getAttribute('aria-disabled') === 'true' ||
+    Boolean(action?.hasAttribute('disabled')) ||
+    action?.getAttribute('aria-disabled') === 'true'
+  );
+}
+
+/**
+ * Enhances a Material 3 list or M3 Expressive Segmented List with optional single/multi
+ * selection state, checkbox/radio synchronization, and optional roving keyboard focus.
+ *
+ * @param {HTMLElement} element
+ * @param {{
+ *   selection?: 'none' | 'single' | 'multiple',
+ *   roving?: boolean,
+ *   onChange?: (detail: { selectedItems: HTMLElement[], selectedValues: string[], lastItem: HTMLElement | null }) => void,
+ * }} [options]
+ */
+export function createList(element, options = {}) {
+  if (!element || element.nodeType !== 1) return null;
+
+  const existing = getInstance(element, COMPONENT_NAME);
+  if (existing) return existing;
+
+  const scope = createScope();
+  const selectionMode =
+    options.selection ||
+    element.dataset.m3Selection ||
+    (element.getAttribute('aria-multiselectable') === 'true'
+      ? 'multiple'
+      : 'single');
+  const useRoving =
+    Boolean(options.roving) ||
+    element.dataset.m3Roving === 'true' ||
+    element.getAttribute('role') === 'listbox';
+
+  let rovingController = null;
+  if (useRoving) {
+    rovingController = createRovingTabindex(element, '.m3-list-item__action', {
+      orientation: 'vertical',
+      wrap: true,
+    });
+    scope.add(() => rovingController.destroy());
+  }
+
+  function syncItemVisualState(itemEl, selected) {
+    itemEl.classList.toggle('is-selected', selected);
+    const action = getActionControl(itemEl);
+    if (action) {
+      if (action.getAttribute('role') === 'option') {
+        action.setAttribute('aria-selected', String(selected));
+      } else if (action.tagName === 'BUTTON') {
+        action.setAttribute('aria-pressed', String(selected));
+      } else if (action.tagName === 'A') {
+        if (selected) action.setAttribute('aria-current', 'true');
+        else action.removeAttribute('aria-current');
+      }
+    }
+    const input = itemEl.querySelector('input[type="checkbox"], input[type="radio"]');
+    if (input && input.checked !== selected) {
+      input.checked = selected;
+    }
+  }
+
+  function getSelectedItems() {
+    return getListItems(element).filter((item) => {
+      const action = getActionControl(item);
+      const input = item.querySelector('input[type="checkbox"], input[type="radio"]');
+      return (
+        item.classList.contains('is-selected') ||
+        action?.getAttribute('aria-pressed') === 'true' ||
+        action?.getAttribute('aria-selected') === 'true' ||
+        action?.getAttribute('aria-current') === 'true' ||
+        Boolean(input?.checked)
+      );
+    });
+  }
+
+  function emitChange(lastItem = null) {
+    const selectedItems = getSelectedItems();
+    const selectedValues = selectedItems.map(
+      (item) =>
+        item.dataset.value ||
+        item.querySelector('.m3-list-item__headline')?.textContent.trim() ||
+        item.textContent.trim(),
+    );
+    const detail = { selectedItems, selectedValues, lastItem };
+    options.onChange?.(detail);
+    element.dispatchEvent(
+      new CustomEvent('m3-list:change', { bubbles: true, detail }),
+    );
+  }
+
+  // Initial sync from HTML attributes/classes
+  for (const item of getListItems(element)) {
+    const action = getActionControl(item);
+    const input = item.querySelector('input[type="checkbox"], input[type="radio"]');
+    const initialSelected =
+      item.classList.contains('is-selected') ||
+      action?.getAttribute('aria-pressed') === 'true' ||
+      action?.getAttribute('aria-selected') === 'true' ||
+      action?.getAttribute('aria-current') === 'true' ||
+      Boolean(input?.checked);
+    if (action || input || item.classList.contains('is-selected')) {
+      syncItemVisualState(item, initialSelected);
+    }
+  }
+
+  scope.on(element, 'click', (event) => {
+    const action = event.target?.closest?.('.m3-list-item__action');
+    if (!action || !element.contains(action)) return;
+    if (action.tagName === 'LABEL') return; // Handled cleanly by native input change event
+
+    const item = action.closest('.m3-list-item');
+    if (!item || isDisabledItem(item)) return;
+    if (selectionMode === 'none') return;
+
+    const currentlySelected = item.classList.contains('is-selected');
+    if (selectionMode === 'single') {
+      for (const sibling of getListItems(element)) {
+        syncItemVisualState(sibling, sibling === item);
+      }
+    } else {
+      syncItemVisualState(item, !currentlySelected);
+    }
+
+    emitChange(item);
+  });
+
+  scope.on(element, 'change', (event) => {
+    const input = event.target?.closest?.('input[type="checkbox"], input[type="radio"]');
+    if (!input || !element.contains(input)) return;
+    const item = input.closest('.m3-list-item');
+    if (!item) return;
+
+    if (input.type === 'radio') {
+      for (const sibling of getListItems(element)) {
+        const sibInput = sibling.querySelector('input[type="radio"]');
+        syncItemVisualState(sibling, Boolean(sibInput?.checked));
+      }
+    } else {
+      syncItemVisualState(item, input.checked);
+    }
+    emitChange(item);
+  });
+
+  const instance = {
+    element,
+    getSelectedItems,
+    selectItem(itemOrIndex) {
+      const items = getListItems(element);
+      const target =
+        typeof itemOrIndex === 'number' ? items[itemOrIndex] : itemOrIndex;
+      if (!target || !items.includes(target) || isDisabledItem(target)) return;
+      if (selectionMode === 'single') {
+        for (const sibling of items) {
+          syncItemVisualState(sibling, sibling === target);
+        }
+      } else {
+        syncItemVisualState(target, true);
+      }
+      emitChange(target);
+    },
+    refresh() {
+      rovingController?.refresh();
+    },
+    destroy() {
+      scope.cleanup();
+      deleteInstance(element, COMPONENT_NAME);
+    },
+  };
+
+  return setInstance(element, COMPONENT_NAME, instance);
+}
+
+/**
+ * Initializes all `[data-m3-list]` lists within `root`.
+ * @param {ParentNode} [root=document]
+ */
+export function initList(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || typeof root.querySelectorAll !== 'function') return [];
+  const selector = '[data-m3-list]';
+  const targets = [];
+  if (root.nodeType === 1 && root.matches?.(selector)) {
+    targets.push(root);
+  }
+  targets.push(...root.querySelectorAll(selector));
+  return targets.map((node) => createList(node)).filter(Boolean);
+}
+
+registerComponent(COMPONENT_NAME, initList);

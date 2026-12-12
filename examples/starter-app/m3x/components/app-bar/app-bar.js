@@ -1,0 +1,181 @@
+import {
+  createScope,
+  deleteInstance,
+  getInstance,
+  registerComponent,
+  setInstance,
+} from '../../core/m3x.js';
+
+const COMPONENT_NAME = 'app-bar';
+
+/**
+ * Resolves the scroll container or window watched by an app bar.
+ * @param {HTMLElement} el
+ * @param {Window | Element | string | null | undefined} explicitTarget
+ */
+function resolveScrollTarget(el, explicitTarget) {
+  const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+
+  if (explicitTarget && typeof explicitTarget !== 'string') {
+    return explicitTarget;
+  }
+
+  const selector =
+    typeof explicitTarget === 'string'
+      ? explicitTarget
+      : el.getAttribute('data-m3-app-bar-scroll');
+
+  if (selector && doc) {
+    const matched = doc.querySelector(selector);
+    if (matched) return matched;
+  }
+
+  return win;
+}
+
+/**
+ * Enhances a Material 3 Expressive Top App Bar with scroll-triggered
+ * `--md-sys-color-surface-container` background elevation.
+ *
+ * @param {HTMLElement} el
+ * @param {{
+ *   scrollTarget?: Window | HTMLElement | string | null,
+ *   sentinel?: HTMLElement | string | null,
+ *   threshold?: number,
+ *   onScrollChange?: (scrolled: boolean) => void,
+ * }} [opts]
+ */
+export function createAppBar(el, opts = {}) {
+  if (!el || el.nodeType !== 1) {
+    throw new TypeError('[m3x/app-bar] createAppBar requires an HTMLElement.');
+  }
+
+  const existing = getInstance(el, COMPONENT_NAME);
+  if (existing) return existing;
+
+  const {
+    scrollTarget: explicitTarget = null,
+    sentinel: explicitSentinel = null,
+    threshold = 4,
+    onScrollChange = null,
+  } = opts;
+
+  const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+  const scope = createScope();
+  const scrollTarget = resolveScrollTarget(el, explicitTarget);
+  const parsedThreshold = Number.isFinite(Number(el.dataset.m3ScrollThreshold))
+    ? Number(el.dataset.m3ScrollThreshold)
+    : threshold;
+
+  let scrolled = el.classList.contains('m3-app-bar--scrolled') || el.getAttribute('data-scrolled') === 'true';
+  let rafId = 0;
+
+  function setScrolled(next) {
+    const value = Boolean(next);
+    if (value === scrolled && el.classList.contains('m3-app-bar--scrolled') === value) {
+      return;
+    }
+    scrolled = value;
+    el.classList.toggle('m3-app-bar--scrolled', value);
+    if (value) {
+      el.setAttribute('data-scrolled', 'true');
+    } else {
+      el.removeAttribute('data-scrolled');
+    }
+
+    if (typeof onScrollChange === 'function') {
+      onScrollChange(value);
+    }
+
+    el.dispatchEvent(
+      new CustomEvent('m3:app-bar-scroll', {
+        bubbles: true,
+        detail: { scrolled: value },
+      }),
+    );
+  }
+
+  function readScrollOffset() {
+    if (!scrollTarget) return 0;
+    if (scrollTarget === win) {
+      return win.scrollY ?? doc?.documentElement?.scrollTop ?? 0;
+    }
+    return scrollTarget.scrollTop ?? 0;
+  }
+
+  function syncFromScroll() {
+    rafId = 0;
+    setScrolled(readScrollOffset() > parsedThreshold);
+  }
+
+  function handleScroll() {
+    if (rafId || typeof requestAnimationFrame !== 'function') {
+      if (typeof requestAnimationFrame !== 'function') {
+        syncFromScroll();
+      }
+      return;
+    }
+    rafId = requestAnimationFrame(syncFromScroll);
+  }
+
+  const sentinelEl =
+    explicitSentinel && typeof explicitSentinel !== 'string'
+      ? explicitSentinel
+      : typeof explicitSentinel === 'string' && doc
+        ? doc.querySelector(explicitSentinel)
+        : el.dataset.m3AppBarSentinel && doc
+          ? doc.querySelector(el.dataset.m3AppBarSentinel)
+          : null;
+
+  if (sentinelEl && typeof IntersectionObserver === 'function') {
+    const observerRoot = scrollTarget && scrollTarget !== win ? scrollTarget : null;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const latest = entries.at(-1);
+        if (!latest) return;
+        setScrolled(!latest.isIntersecting);
+      },
+      { root: observerRoot, threshold: [0] },
+    );
+    observer.observe(sentinelEl);
+    scope.add(() => observer.disconnect());
+  } else if (scrollTarget) {
+    scope.on(scrollTarget, 'scroll', handleScroll, { passive: true });
+    syncFromScroll();
+  }
+
+  scope.add(() => {
+    if (rafId && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  });
+
+  const instance = {
+    el,
+    isScrolled: () => scrolled,
+    setScrolled,
+    refresh: syncFromScroll,
+    destroy() {
+      scope.cleanup();
+      deleteInstance(el, COMPONENT_NAME);
+    },
+  };
+
+  setInstance(el, COMPONENT_NAME, instance);
+  return instance;
+}
+
+/**
+ * Initializes all `.m3-app-bar` elements within `root`.
+ * @param {ParentNode | null} [root=document]
+ */
+export function initAppBar(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || typeof root.querySelectorAll !== 'function') return [];
+  const elements = Array.from(root.querySelectorAll('.m3-app-bar'));
+  return elements.map((el) => createAppBar(el));
+}
+
+registerComponent(COMPONENT_NAME, initAppBar);

@@ -1,0 +1,85 @@
+{
+  "name": "badge",
+  "title": "Badge",
+  "category": "Data Display",
+  "description": "Material 3 Expressive 6px dot and 16px numeric pill badges with 999+ overflow truncation, logical corner anchoring via .m3-badge-anchor, and surface cutout ring contrast.",
+  "expressiveFeatures": [
+    "Exact 6px small dot and 16px large numeric pill geometry with tabular-nums",
+    "Spring-settled pop entrance guarded by prefers-reduced-motion",
+    "Logical RTL-aware corner anchoring via .m3-badge-anchor with surface cutout ring",
+    "Supports 999+ truncation utility and primary/secondary/tertiary/tonal color roles"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "badge.html",
+    "css": "badge.css",
+    "js": null
+  },
+  "variants": [
+    {
+      "name": "Small Dot",
+      "class": "m3-badge m3-badge--small",
+      "description": "6px status indicator dot for unread or active signals."
+    },
+    {
+      "name": "Large Numeric Pill",
+      "class": "m3-badge m3-badge--large",
+      "description": "16px pill badge displaying numeric counts up to 999+."
+    },
+    {
+      "name": "Truncated Overflow",
+      "class": "m3-badge m3-badge--large m3-badge--truncate",
+      "description": "Applies max-inline-size ellipsis guard for overflow counts."
+    },
+    {
+      "name": "Tonal / Accent Roles",
+      "class": "m3-badge m3-badge--large m3-badge--primary",
+      "description": "Supports --primary, --secondary, --tertiary, and --tonal color roles."
+    }
+  ],
+  "states": [
+    "visible",
+    "hidden"
+  ],
+  "accessibility": {
+    "roles": [
+      "status (for standalone live/count badges)"
+    ],
+    "attributes": [
+      "aria-hidden=\"true\" (when anchored inside an already-labeled button)",
+      "aria-label (on parent trigger button including the unread count)"
+    ],
+    "keyboard": [
+      "Non-focusable status indicator; parent interactive controls remain focusable"
+    ],
+    "notes": [
+      "Include unread counts inside the host button's aria-label and mark decorative anchored badges aria-hidden=\"true\" to prevent duplicate announcements.",
+      "High-contrast Highlight fill and Canvas border applied in Forced Colors Mode."
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-error",
+    "--md-sys-color-on-error",
+    "--md-sys-color-error-container",
+    "--md-sys-color-on-error-container",
+    "--md-sys-color-primary",
+    "--md-sys-color-on-primary",
+    "--md-sys-color-surface",
+    "--md-sys-shape-corner-full",
+    "--md-sys-typescale-label-small-size",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial"
+  ],
+  "demos": [
+    {
+      "title": "Anchored Icon Badges (Dot, Count, 999+)",
+      "description": "Badges positioned cleanly over icon buttons using .m3-badge-anchor.",
+      "html": "<div class=\"m3-badge-row\" aria-label=\"Anchored badge examples\">\n  <span class=\"m3-badge-anchor\">\n    <button type=\"button\" class=\"m3-badge-icon-btn\" aria-label=\"Inbox, unread activity\">\n      <svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 4v10h16V8l-8 5-8-5Zm8 3 8-5H4l8 5Z\"/></svg>\n    </button>\n    <span class=\"m3-badge m3-badge--small\" aria-hidden=\"true\"></span>\n  </span>\n  <span class=\"m3-badge-anchor\">\n    <button type=\"button\" class=\"m3-badge-icon-btn\" aria-label=\"Alerts, 8 unread\">\n      <svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2a2 2 0 0 0-2 2v.34A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2v-5a7 7 0 0 0-5-6.66V4a2 2 0 0 0-2-2Zm-2 18a2 2 0 0 0 4 0h-4Z\"/></svg>\n    </button>\n    <span class=\"m3-badge m3-badge--large\" aria-hidden=\"true\">8</span>\n  </span>\n  <span class=\"m3-badge-anchor\">\n    <button type=\"button\" class=\"m3-badge-icon-btn\" aria-label=\"Chat, 999 plus unread\">\n      <svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7l-5 4V5a2 2 0 0 1 2-2Zm0 2v12.17L6.17 16H20V5H4Z\"/></svg>\n    </button>\n    <span class=\"m3-badge m3-badge--large m3-badge--truncate\" aria-hidden=\"true\">999+</span>\n  </span>\n</div>"
+    },
+    {
+      "title": "Standalone & Tonal Variants",
+      "description": "Inline numeric and label badges across semantic color roles.",
+      "html": "<div class=\"m3-badge-row\">\n  <span class=\"m3-badge m3-badge--large\" role=\"status\">12</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--tonal\" role=\"status\">99+</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--primary\" role=\"status\">New</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--tertiary\" role=\"status\">Beta</span>\n</div>"
+    }
+  ]
+}

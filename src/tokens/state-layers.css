@@ -1,0 +1,70 @@
+/* ==========================================================================
+ * Material 3 Expressive State Layer Tokens & Pure-CSS color-mix() Helper
+ * ========================================================================== */
+
+@layer m3.tokens {
+  :root {
+    --md-sys-state-hover-opacity: 0.08;
+    --md-sys-state-focus-opacity: 0.10;
+    --md-sys-state-pressed-opacity: 0.10;
+    --md-sys-state-dragged-opacity: 0.16;
+    --md-sys-state-disabled-container-opacity: 0.12;
+    --md-sys-state-disabled-content-opacity: 0.38;
+  }
+}
+
+@layer m3.utilities {
+  .m3-state-layer {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .m3-state-layer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background-color: transparent;
+    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+  }
+
+  .m3-state-layer:where(:not(:disabled, [aria-disabled="true"])):hover::after {
+    background-color: color-mix(
+      in srgb,
+      var(--m3-state-color, currentColor) calc(var(--md-sys-state-hover-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-state-layer:where(:not(:disabled, [aria-disabled="true"])):focus-visible::after {
+    background-color: color-mix(
+      in srgb,
+      var(--m3-state-color, currentColor) calc(var(--md-sys-state-focus-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-state-layer:where(:not(:disabled, [aria-disabled="true"])):active::after {
+    background-color: color-mix(
+      in srgb,
+      var(--m3-state-color, currentColor) calc(var(--md-sys-state-pressed-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .m3-state-layer:where(:not(:disabled, [aria-disabled="true"])[data-state="dragged"])::after {
+    background-color: color-mix(
+      in srgb,
+      var(--m3-state-color, currentColor) calc(var(--md-sys-state-dragged-opacity) * 100%),
+      transparent
+    );
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-state-layer::after {
+      transition: none;
+    }
+  }
+}

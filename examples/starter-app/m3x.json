@@ -1,0 +1,16 @@
+{
+  "$schema": "./registry/m3x.schema.json",
+  "name": "m3x-ui-project",
+  "registry": "../../registry",
+  "output": {
+    "tokensDir": "./m3x/tokens",
+    "coreDir": "./m3x/core",
+    "componentsDir": "./m3x/components"
+  },
+  "theme": {
+    "mode": "light",
+    "scheme": "baseline",
+    "seedColor": "#6750A4",
+    "motion": "expressive"
+  }
+}

@@ -1,0 +1,34 @@
+<!-- Popover Trigger -->
+<button
+  type="button"
+  class="m3-button m3-button--tonal"
+  data-m3-popover-target="#example-popover"
+  data-m3-popover-placement="bottom-start"
+  aria-expanded="false"
+>
+  Share Access
+</button>
+
+<!-- Expressive Floating Popover -->
+<div
+  id="example-popover"
+  class="m3-popover"
+  popover="auto"
+  role="dialog"
+  aria-labelledby="example-popover-title"
+>
+  <div class="m3-popover__header">
+    <h2 id="example-popover-title" class="m3-popover__title">Link sharing</h2>
+    <button type="button" class="m3-popover__close" aria-label="Close popover" data-m3-popover-close>
+      <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+      </svg>
+    </button>
+  </div>
+  <div class="m3-popover__body">
+    <p>Anyone inside your workspace organization with this link can view and comment on components.</p>
+  </div>
+  <div class="m3-popover__footer">
+    <button type="button" class="m3-popover__action" data-m3-popover-close>Copy link</button>
+  </div>
+</div>

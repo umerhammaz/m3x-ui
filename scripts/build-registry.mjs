@@ -1,0 +1,1082 @@
+#!/usr/bin/env node
+/**
+ * M3X UI Registry Compiler & Bundle Generator
+ *
+ * Validates all tokens, core modules, and components under `src/`, verifies
+ * security invariants (zero <script>, zero inline on* handlers, valid dependency
+ * graph with zero cycles), normalizes documentation metadata, and generates:
+ *   - registry/registry.schema.json
+ *   - registry/m3x.schema.json
+ *   - registry/registry.json
+ *   - registry/items/{tokens,core,<component>}.json
+ *   - docs/site/data/catalog.json
+ *   - docs/site/css/m3x-all.css
+ *   - docs/site/js/m3x-all.js
+ *
+ * Zero npm dependencies: uses only node:* standard built-ins.
+ */
+
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, posix, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const ROOT_DIR = resolve(__dirname, '..');
+
+const SRC_DIR = resolve(ROOT_DIR, 'src');
+const TOKENS_DIR = resolve(SRC_DIR, 'tokens');
+const CORE_DIR = resolve(SRC_DIR, 'core');
+const COMPONENTS_DIR = resolve(SRC_DIR, 'components');
+
+const REGISTRY_DIR = resolve(ROOT_DIR, 'registry');
+const REGISTRY_ITEMS_DIR = resolve(REGISTRY_DIR, 'items');
+const DOCS_SITE_DIR = resolve(ROOT_DIR, 'docs', 'site');
+
+export const OFFICIAL_CATEGORIES = Object.freeze([
+  'Actions',
+  'Forms and Inputs',
+  'Navigation',
+  'Surfaces and Containers',
+  'Feedback and Notifications',
+  'Overlays',
+  'Data Display',
+  'Layout and Structure',
+  'Utilities',
+]);
+
+const CATEGORY_SET = new Set(OFFICIAL_CATEGORIES);
+
+const TOKEN_INLINE_ORDER = [
+  'colors.css',
+  'typography.css',
+  'shapes.css',
+  'motion.css',
+  'elevation.css',
+  'state-layers.css',
+  'spacing.css',
+];
+
+const CORE_FILES_ORDER = ['m3x.js', 'spring.js', 'theme.js'];
+
+const COMPONENT_ID_RE = /^[a-z0-9-]+$/;
+const SAFE_FILENAME_RE = /^[a-z0-9.-]+$/;
+const SCRIPT_TAG_RE = /<\s*script\b/i;
+const INLINE_EVENT_RE = /\bon[a-z]{2,}\s*=/i;
+const UNSAFE_URI_ATTR_RE = /\b(?:href|src|action|formaction)\s*=\s*['"]?\s*(?:javascript|vbscript):/i;
+const CORE_IMPORT_RE = /from\s+['"]\.\.\/\.\.\/core\/([a-zA-Z0-9._-]+)['"]/g;
+const EXPORTED_IDENT_RE = /export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)/g;
+
+function sha256(content) {
+  return createHash('sha256').update(content, 'utf8').digest('hex');
+}
+
+function assertSafeInside(baseDir, targetPath) {
+  const resolvedBase = resolve(baseDir);
+  const resolvedTarget = resolve(targetPath);
+  const prefix = resolvedBase.endsWith(sep) ? resolvedBase : resolvedBase + sep;
+  if (resolvedTarget !== resolvedBase && !resolvedTarget.startsWith(prefix)) {
+    throw new Error(`Security boundary violation: "${resolvedTarget}" escapes "${resolvedBase}".`);
+  }
+}
+
+function writeTextSafe(baseDir, targetPath, text) {
+  assertSafeInside(baseDir, targetPath);
+  mkdirSync(dirname(targetPath), { recursive: true });
+  writeFileSync(targetPath, text, 'utf8');
+}
+
+function writeJsonSafe(baseDir, targetPath, data) {
+  writeTextSafe(baseDir, targetPath, `${JSON.stringify(data, null, 2)}\n`);
+}
+
+function slugify(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'demo';
+}
+
+function validateHtmlSafety(html, label) {
+  if (typeof html !== 'string') {
+    throw new Error(`[validate] ${label}: HTML content must be a string.`);
+  }
+  if (SCRIPT_TAG_RE.test(html)) {
+    throw new Error(`[security] ${label}: Forbidden <script> tag detected.`);
+  }
+  if (INLINE_EVENT_RE.test(html)) {
+    throw new Error(`[security] ${label}: Forbidden inline event handler (on*=) detected.`);
+  }
+  if (UNSAFE_URI_ATTR_RE.test(html)) {
+    throw new Error(`[security] ${label}: Forbidden unsafe URI (javascript:/vbscript:) detected.`);
+  }
+}
+
+function parseExportedNames(jsText) {
+  const names = new Set();
+  for (const match of jsText.matchAll(EXPORTED_IDENT_RE)) {
+    names.add(match[1]);
+  }
+  return names;
+}
+
+function detectCoreDependencies(jsText, availableCoreFiles, compName) {
+  const deps = new Set();
+  for (const match of jsText.matchAll(CORE_IMPORT_RE)) {
+    const coreFile = match[1];
+    if (!availableCoreFiles.has(coreFile)) {
+      throw new Error(`[validate] Component "${compName}" imports unknown core file "../../core/${coreFile}".`);
+    }
+    deps.add(coreFile);
+  }
+  return Array.from(deps).sort();
+}
+
+function resolveVariantSelector(compName, variantName, cssText, htmlText) {
+  const candidates = [
+    `.m3-${compName}--${variantName}`,
+    `.m3-${compName}-${variantName}`,
+    `.m3-${compName}-group--${variantName}`,
+    `.m3-${compName}__${variantName}`,
+  ];
+
+  for (const sel of candidates) {
+    if (cssText.includes(sel)) {
+      return sel;
+    }
+  }
+
+  if (variantName === 'large-expressive' && cssText.includes(`.m3-${compName}--large`)) {
+    return `.m3-${compName}--large`;
+  }
+  if (variantName === 'with-icons' && cssText.includes(`.m3-${compName}__icon`)) {
+    return `.m3-${compName}__icon`;
+  }
+  if (variantName === 'expandable-view' && cssText.includes(`.m3-${compName}__view`)) {
+    return `.m3-${compName}__view`;
+  }
+  if (variantName === 'pill-bar' && cssText.includes(`.m3-${compName}__bar`)) {
+    return `.m3-${compName}__bar`;
+  }
+  if (variantName === 'textarea' && htmlText.includes(`<textarea`)) {
+    return `textarea.m3-${compName}__field`;
+  }
+
+  const baseDefaults = new Set([
+    'default',
+    'standard',
+    'filled',
+    'inline',
+    'continuous',
+    'vertical',
+    'none',
+    'horizontal',
+  ]);
+  if (baseDefaults.has(variantName) && cssText.includes(`.m3-${compName}`)) {
+    return `.m3-${compName}`;
+  }
+
+  return `.m3-${compName}--${variantName}`;
+}
+
+function normalizeVariants(compName, rawVariants, cssText, htmlText) {
+  const normalized = [];
+
+  if (Array.isArray(rawVariants)) {
+    for (const entry of rawVariants) {
+      if (typeof entry === 'string') {
+        const name = entry.trim();
+        normalized.push({
+          group: 'variant',
+          name,
+          label: name,
+          selector: resolveVariantSelector(compName, name, cssText, htmlText),
+          description: '',
+        });
+      } else if (entry && typeof entry === 'object') {
+        const name = String(entry.name ?? entry.label ?? '').trim();
+        const label = String(entry.label ?? entry.name ?? '').trim();
+        const explicitSelector = entry.selector ?? entry.class ?? entry.classOrAttr ?? '';
+        const selector = String(explicitSelector).trim() || resolveVariantSelector(compName, name, cssText, htmlText);
+        normalized.push({
+          group: String(entry.group ?? 'variant').trim() || 'variant',
+          name,
+          label: label || name,
+          selector,
+          description: String(entry.description ?? '').trim(),
+        });
+      }
+    }
+    return normalized;
+  }
+
+  if (rawVariants && typeof rawVariants === 'object') {
+    for (const [group, values] of Object.entries(rawVariants)) {
+      const list = Array.isArray(values) ? values : [values];
+      for (const rawVal of list) {
+        const name = String(rawVal).trim();
+        normalized.push({
+          group: String(group).trim(),
+          name,
+          label: name,
+          selector: resolveVariantSelector(compName, name, cssText, htmlText),
+          description: `${group} variant`,
+        });
+      }
+    }
+  }
+
+  return normalized;
+}
+
+function normalizeStates(rawStates) {
+  if (!Array.isArray(rawStates)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const state of rawStates) {
+    const val = String(state ?? '').trim();
+    if (val && !seen.has(val)) {
+      seen.add(val);
+      out.push(val);
+    }
+  }
+  return out;
+}
+
+function normalizeTokens(rawTokens) {
+  if (!Array.isArray(rawTokens)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const tok of rawTokens) {
+    const val = String(tok ?? '').trim();
+    if (val && !seen.has(val)) {
+      seen.add(val);
+      out.push(val);
+    }
+  }
+  return out;
+}
+
+function normalizeAccessibility(rawA11y) {
+  const a = rawA11y && typeof rawA11y === 'object' ? rawA11y : {};
+
+  const roles = Array.isArray(a.roles)
+    ? a.roles.map((r) => String(r).trim()).filter(Boolean)
+    : typeof a.role === 'string' && a.role.trim()
+      ? [a.role.trim()]
+      : [];
+
+  const role =
+    typeof a.role === 'string' && a.role.trim()
+      ? a.role.trim()
+      : roles.join('; ');
+
+  const keyboard = Array.isArray(a.keyboard)
+    ? a.keyboard.map((k) => String(k).trim()).filter(Boolean)
+    : [];
+
+  const aria = [
+    ...(Array.isArray(a.aria) ? a.aria.map((x) => String(x).trim()).filter(Boolean) : []),
+    ...(Array.isArray(a.attributes) ? a.attributes.map((x) => String(x).trim()).filter(Boolean) : []),
+  ];
+
+  const notes = [
+    ...(typeof a.notes === 'string' && a.notes.trim() ? [a.notes.trim()] : []),
+    ...(Array.isArray(a.notes) ? a.notes.map((n) => String(n).trim()).filter(Boolean) : []),
+    ...(typeof a.reducedMotion === 'string' && a.reducedMotion.trim()
+      ? [`Reduced motion: ${a.reducedMotion.trim()}`]
+      : []),
+  ];
+
+  const reducedMotion =
+    typeof a.reducedMotion === 'string' && a.reducedMotion.trim()
+      ? a.reducedMotion.trim()
+      : null;
+
+  return {
+    role,
+    roles,
+    keyboard,
+    aria,
+    notes,
+    reducedMotion,
+  };
+}
+
+function normalizeDemos(compName, rawDemos) {
+  if (!Array.isArray(rawDemos)) return [];
+  return rawDemos.map((demo, idx) => {
+    if (!demo || typeof demo !== 'object') {
+      throw new Error(`[validate] Component "${compName}" demo[${idx}] must be an object.`);
+    }
+    const title = String(demo.title ?? `Demo ${idx + 1}`).trim();
+    const id = String(demo.id ?? `${compName}-${slugify(title)}`).trim();
+    const description = String(demo.description ?? '').trim();
+    const html = String(demo.html ?? '');
+    validateHtmlSafety(html, `src/components/${compName}/meta.json demos[${idx}] (${id})`);
+    return { id, title, description, html };
+  });
+}
+
+function validateNoCircularDependencies(componentMap) {
+  const state = new Map(); // 0/undefined = unvisited, 1 = visiting, 2 = visited
+  const stack = [];
+
+  function dfs(name) {
+    const s = state.get(name) ?? 0;
+    if (s === 2) return;
+    if (s === 1) {
+      const cycleStart = stack.indexOf(name);
+      const cyclePath = [...stack.slice(cycleStart), name].join(' -> ');
+      throw new Error(`[validate] Circular registryDependencies detected: ${cyclePath}`);
+    }
+
+    state.set(name, 1);
+    stack.push(name);
+
+    const comp = componentMap.get(name);
+    for (const dep of comp.registryDependencies) {
+      if (!componentMap.has(dep)) {
+        throw new Error(`[validate] Component "${name}" references unknown registryDependency "${dep}".`);
+      }
+      dfs(dep);
+    }
+
+    stack.pop();
+    state.set(name, 2);
+  }
+
+  for (const name of componentMap.keys()) {
+    dfs(name);
+  }
+}
+
+function buildRegistrySchema() {
+  return {
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    $id: 'https://m3x-ui.local/schemas/registry.schema.json',
+    title: 'M3X UI Component Registry Schema',
+    description: 'Schema for M3X UI registry.json index and registry item manifests.',
+    type: 'object',
+    required: ['name', 'items'],
+    properties: {
+      $schema: { type: 'string' },
+      name: { type: 'string', minLength: 1 },
+      version: { type: 'string', minLength: 1 },
+      generatedAt: { type: 'string' },
+      categories: {
+        type: 'array',
+        items: { type: 'string', enum: OFFICIAL_CATEGORIES },
+      },
+      items: {
+        type: 'array',
+        items: {
+          type: 'object',
+          required: ['name', 'type', 'files'],
+          properties: {
+            name: { type: 'string', pattern: '^[a-z0-9-]+$' },
+            type: { type: 'string', enum: ['registry:style', 'registry:lib', 'registry:component'] },
+            title: { type: 'string' },
+            category: { type: 'string', enum: OFFICIAL_CATEGORIES },
+            description: { type: 'string' },
+            interactive: { type: 'boolean' },
+            registryDependencies: {
+              type: 'array',
+              items: { type: 'string', pattern: '^[a-z0-9-]+$' },
+            },
+            coreDependencies: {
+              type: 'array',
+              items: { type: 'string' },
+            },
+            sha256: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+            files: {
+              type: 'array',
+              items: {
+                type: 'object',
+                required: ['path', 'target', 'sha256'],
+                properties: {
+                  path: { type: 'string' },
+                  target: { type: 'string', pattern: '^[a-zA-Z0-9._/-]+$' },
+                  type: { type: 'string', enum: ['registry:style', 'registry:lib', 'registry:component'] },
+                  content: { type: 'string' },
+                  sha256: { type: 'string', pattern: '^[a-f0-9]{64}$' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+function buildM3xConfigSchema() {
+  return {
+    $schema: 'http://json-schema.org/draft-07/schema#',
+    $id: 'https://m3x-ui.local/schemas/m3x.schema.json',
+    title: 'M3X UI Project Configuration Schema',
+    description: 'Schema for m3x.json project configuration files.',
+    type: 'object',
+    required: ['name', 'registry', 'output'],
+    properties: {
+      $schema: { type: 'string' },
+      name: { type: 'string', minLength: 1 },
+      registry: { type: 'string', minLength: 1 },
+      output: {
+        type: 'object',
+        required: ['tokensDir', 'coreDir', 'componentsDir'],
+        properties: {
+          tokensDir: { type: 'string', minLength: 1 },
+          coreDir: { type: 'string', minLength: 1 },
+          componentsDir: { type: 'string', minLength: 1 },
+        },
+      },
+      theme: {
+        type: 'object',
+        properties: {
+          mode: { type: 'string', enum: ['light', 'dark', 'system'] },
+          scheme: { type: 'string', enum: ['baseline', 'berry', 'ocean', 'forest', 'custom'] },
+          seedColor: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
+          motion: { type: 'string', enum: ['expressive', 'standard'] },
+        },
+      },
+    },
+  };
+}
+
+function collectTokenFiles() {
+  if (!existsSync(TOKENS_DIR)) {
+    throw new Error(`[validate] Missing tokens directory: ${TOKENS_DIR}`);
+  }
+  const actual = readdirSync(TOKENS_DIR).filter((f) => f.endsWith('.css')).sort();
+  const ordered = [];
+  for (const name of TOKEN_INLINE_ORDER) {
+    if (!actual.includes(name)) {
+      throw new Error(`[validate] Missing required token CSS file: src/tokens/${name}`);
+    }
+    ordered.push(name);
+  }
+  if (!actual.includes('index.css')) {
+    throw new Error('[validate] Missing required token entry file: src/tokens/index.css');
+  }
+  ordered.push('index.css');
+  for (const name of actual) {
+    if (!ordered.includes(name)) ordered.push(name);
+  }
+
+  return ordered.map((file) => {
+    const absPath = resolve(TOKENS_DIR, file);
+    const content = readFileSync(absPath, 'utf8');
+    if (!content.trim()) {
+      throw new Error(`[validate] Token file src/tokens/${file} is empty.`);
+    }
+    return {
+      file,
+      path: posix.join('src', 'tokens', file),
+      target: posix.join('tokens', file),
+      type: 'registry:style',
+      content,
+      sha256: sha256(content),
+    };
+  });
+}
+
+function collectCoreFiles() {
+  if (!existsSync(CORE_DIR)) {
+    throw new Error(`[validate] Missing core directory: ${CORE_DIR}`);
+  }
+  const actual = readdirSync(CORE_DIR).filter((f) => f.endsWith('.js')).sort();
+  for (const required of CORE_FILES_ORDER) {
+    if (!actual.includes(required)) {
+      throw new Error(`[validate] Missing required core file: src/core/${required}`);
+    }
+  }
+
+  return actual.map((file) => {
+    const absPath = resolve(CORE_DIR, file);
+    const content = readFileSync(absPath, 'utf8');
+    if (!content.trim()) {
+      throw new Error(`[validate] Core file src/core/${file} is empty.`);
+    }
+    return {
+      file,
+      path: posix.join('src', 'core', file),
+      target: posix.join('core', file),
+      type: 'registry:lib',
+      content,
+      sha256: sha256(content),
+      exports: parseExportedNames(content),
+    };
+  });
+}
+
+function collectComponents(availableCoreSet) {
+  if (!existsSync(COMPONENTS_DIR)) {
+    throw new Error(`[validate] Missing components directory: ${COMPONENTS_DIR}`);
+  }
+  const dirs = readdirSync(COMPONENTS_DIR)
+    .filter((entry) => statSync(resolve(COMPONENTS_DIR, entry)).isDirectory())
+    .sort();
+
+  if (dirs.length === 0) {
+    throw new Error('[validate] No components found under src/components/.');
+  }
+
+  const componentMap = new Map();
+
+  for (const dirName of dirs) {
+    if (!COMPONENT_ID_RE.test(dirName)) {
+      throw new Error(`[validate] Invalid component directory name "${dirName}" (must match /^[a-z0-9-]+$/).`);
+    }
+
+    const compDir = resolve(COMPONENTS_DIR, dirName);
+    const metaPath = resolve(compDir, 'meta.json');
+    if (!existsSync(metaPath)) {
+      throw new Error(`[validate] Component "${dirName}" is missing meta.json.`);
+    }
+
+    let meta;
+    try {
+      meta = JSON.parse(readFileSync(metaPath, 'utf8'));
+    } catch (err) {
+      throw new Error(`[validate] Component "${dirName}" has invalid meta.json: ${err.message}`);
+    }
+
+    if (!meta || typeof meta !== 'object') {
+      throw new Error(`[validate] Component "${dirName}" meta.json must be a JSON object.`);
+    }
+    if (meta.name !== dirName) {
+      throw new Error(`[validate] Component "${dirName}" meta.name "${meta.name}" does not match folder name.`);
+    }
+    if (!CATEGORY_SET.has(meta.category)) {
+      throw new Error(
+        `[validate] Component "${dirName}" has invalid category "${meta.category}". Expected one of: ${OFFICIAL_CATEGORIES.join(', ')}`,
+      );
+    }
+    if (typeof meta.title !== 'string' || !meta.title.trim()) {
+      throw new Error(`[validate] Component "${dirName}" is missing non-empty meta.title.`);
+    }
+    if (typeof meta.description !== 'string' || !meta.description.trim()) {
+      throw new Error(`[validate] Component "${dirName}" is missing non-empty meta.description.`);
+    }
+    if (!meta.files || typeof meta.files !== 'object') {
+      throw new Error(`[validate] Component "${dirName}" is missing meta.files object.`);
+    }
+
+    const htmlFile = meta.files.html;
+    const cssFile = meta.files.css;
+    const jsFile = meta.files.js ?? null;
+
+    if (typeof htmlFile !== 'string' || !SAFE_FILENAME_RE.test(htmlFile)) {
+      throw new Error(`[validate] Component "${dirName}" invalid meta.files.html "${htmlFile}".`);
+    }
+    if (typeof cssFile !== 'string' || !SAFE_FILENAME_RE.test(cssFile)) {
+      throw new Error(`[validate] Component "${dirName}" invalid meta.files.css "${cssFile}".`);
+    }
+    if (jsFile !== null && (typeof jsFile !== 'string' || !SAFE_FILENAME_RE.test(jsFile))) {
+      throw new Error(`[validate] Component "${dirName}" invalid meta.files.js "${jsFile}".`);
+    }
+
+    const htmlPath = resolve(compDir, htmlFile);
+    const cssPath = resolve(compDir, cssFile);
+    assertSafeInside(compDir, htmlPath);
+    assertSafeInside(compDir, cssPath);
+
+    if (!existsSync(htmlPath)) {
+      throw new Error(`[validate] Component "${dirName}" referenced HTML missing: ${htmlFile}`);
+    }
+    if (!existsSync(cssPath)) {
+      throw new Error(`[validate] Component "${dirName}" referenced CSS missing: ${cssFile}`);
+    }
+
+    const htmlContent = readFileSync(htmlPath, 'utf8');
+    const cssContent = readFileSync(cssPath, 'utf8');
+    validateHtmlSafety(htmlContent, `src/components/${dirName}/${htmlFile}`);
+
+    let jsContent = null;
+    let jsExports = new Set();
+    let coreDependencies = [];
+    if (jsFile) {
+      const jsPath = resolve(compDir, jsFile);
+      assertSafeInside(compDir, jsPath);
+      if (!existsSync(jsPath)) {
+        throw new Error(`[validate] Component "${dirName}" referenced JS missing: ${jsFile}`);
+      }
+      jsContent = readFileSync(jsPath, 'utf8');
+      jsExports = parseExportedNames(jsContent);
+      coreDependencies = detectCoreDependencies(jsContent, availableCoreSet, dirName);
+    }
+
+    const rawRegDeps = meta.registryDependencies ?? [];
+    if (!Array.isArray(rawRegDeps)) {
+      throw new Error(`[validate] Component "${dirName}" registryDependencies must be an array.`);
+    }
+    const registryDependencies = rawRegDeps.map((dep) => {
+      const id = String(dep);
+      if (!COMPONENT_ID_RE.test(id)) {
+        throw new Error(`[validate] Component "${dirName}" has invalid dependency name "${id}".`);
+      }
+      return id;
+    });
+
+    const files = [
+      {
+        file: htmlFile,
+        path: posix.join('src', 'components', dirName, htmlFile),
+        target: posix.join('components', dirName, htmlFile),
+        type: 'registry:component',
+        content: htmlContent,
+        sha256: sha256(htmlContent),
+      },
+      {
+        file: cssFile,
+        path: posix.join('src', 'components', dirName, cssFile),
+        target: posix.join('components', dirName, cssFile),
+        type: 'registry:component',
+        content: cssContent,
+        sha256: sha256(cssContent),
+      },
+    ];
+    if (jsFile && jsContent !== null) {
+      files.push({
+        file: jsFile,
+        path: posix.join('src', 'components', dirName, jsFile),
+        target: posix.join('components', dirName, jsFile),
+        type: 'registry:component',
+        content: jsContent,
+        sha256: sha256(jsContent),
+      });
+    }
+
+    const itemHash = sha256(files.map((f) => `${f.target}:${f.sha256}`).join('\n'));
+    const normalizedVariants = normalizeVariants(dirName, meta.variants, cssContent, htmlContent);
+    const normalizedStates = normalizeStates(meta.states);
+    const normalizedTokens = normalizeTokens(meta.tokens);
+    const normalizedA11y = normalizeAccessibility(meta.accessibility);
+    const normalizedDemos = normalizeDemos(dirName, meta.demos);
+
+    componentMap.set(dirName, {
+      name: dirName,
+      title: meta.title.trim(),
+      category: meta.category,
+      description: meta.description.trim(),
+      interactive: Boolean(jsFile),
+      expressiveFeatures: Array.isArray(meta.expressiveFeatures)
+        ? meta.expressiveFeatures.map((x) => String(x).trim()).filter(Boolean)
+        : [],
+      registryDependencies,
+      coreDependencies,
+      variants: normalizedVariants,
+      states: normalizedStates,
+      accessibility: normalizedA11y,
+      tokens: normalizedTokens,
+      demos: normalizedDemos,
+      fileNames: { html: htmlFile, css: cssFile, js: jsFile },
+      files,
+      code: {
+        html: htmlContent,
+        css: cssContent,
+        js: jsContent,
+      },
+      jsExports,
+      sha256: itemHash,
+    });
+  }
+
+  validateNoCircularDependencies(componentMap);
+  return componentMap;
+}
+
+function buildBundledCss(tokenFiles, components) {
+  const tokenMap = new Map(tokenFiles.map((t) => [t.file, t.content]));
+  const chunks = [
+    '/* ==========================================================================',
+    ' * M3X UI Complete CSS Bundle (Tokens + Base + All Components)',
+    ' * AUTO-GENERATED by scripts/build-registry.mjs — DO NOT EDIT MANUALLY',
+    ' * ========================================================================== */',
+    '',
+    '@layer m3.tokens, m3.base, m3.components, m3.utilities;',
+    '',
+  ];
+
+  for (const fileName of TOKEN_INLINE_ORDER) {
+    chunks.push(`/* --- Tokens: src/tokens/${fileName} --- */`);
+    chunks.push(tokenMap.get(fileName).trimEnd());
+    chunks.push('');
+  }
+
+  // Strip @import lines and duplicate @layer order declaration from src/tokens/index.css
+  const indexCssRaw = tokenMap.get('index.css');
+  const indexCssBody = indexCssRaw
+    .split(/\r?\n/)
+    .filter((line) => {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('@import ')) return false;
+      if (/^@layer\s+m3\.tokens\s*,\s*m3\.base\s*,\s*m3\.components\s*,\s*m3\.utilities\s*;$/i.test(trimmed)) {
+        return false;
+      }
+      return true;
+    })
+    .join('\n')
+    .trim();
+
+  if (indexCssBody) {
+    chunks.push('/* --- Base Layer: src/tokens/index.css --- */');
+    chunks.push(indexCssBody);
+    chunks.push('');
+  }
+
+  for (const comp of components) {
+    chunks.push(`/* === Component: ${comp.name} (${comp.category}) === */`);
+    chunks.push(comp.code.css.trimEnd());
+    chunks.push('');
+  }
+
+  return `${chunks.join('\n')}\n`;
+}
+
+function buildBundledJs(coreFiles, components) {
+  const coreByName = new Map(coreFiles.map((c) => [c.file, c]));
+  const m3xExports = coreByName.get('m3x.js')?.exports ?? new Set();
+  const springExports = coreByName.get('spring.js')?.exports ?? new Set();
+  const themeExports = coreByName.get('theme.js')?.exports ?? new Set();
+
+  const desiredM3x = [
+    'registerComponent',
+    'getRegisteredComponents',
+    'initAll',
+    'getInstance',
+    'setInstance',
+    'deleteInstance',
+    'createScope',
+    'trapFocus',
+    'createRovingTabindex',
+    'positionFloating',
+    'escapeStack',
+    'announce',
+    'uid',
+    'el',
+    'prefersReducedMotion',
+  ].filter((sym) => m3xExports.has(sym));
+
+  const desiredSpring = [
+    'M3_SPRINGS',
+    'solveSpringDisplacement',
+    'animateSpring',
+  ].filter((sym) => springExports.has(sym));
+
+  const desiredTheme = [
+    'M3_COLOR_ROLES',
+    'normalizeHex',
+    'contrastRatio',
+    'wcagLevel',
+    'generateThemeFromSeed',
+    'updateCustomSeedStyle',
+    'setTheme',
+    'setScheme',
+    'setMotion',
+    'applySeedColor',
+    'clearSeedColor',
+    'initTheme',
+  ].filter((sym) => themeExports.has(sym));
+
+  const lines = [
+    '/**',
+    ' * M3X UI Complete ES6+ Bundle (Core Runtime + All Interactive Components)',
+    ' * AUTO-GENERATED by scripts/build-registry.mjs — DO NOT EDIT MANUALLY',
+    ' */',
+    '',
+    `import { initAll } from '../../../src/core/m3x.js';`,
+    '',
+    'export {',
+    ...desiredM3x.map((s) => `  ${s},`),
+    `} from '../../../src/core/m3x.js';`,
+    '',
+    'export {',
+    ...desiredSpring.map((s) => `  ${s},`),
+    `} from '../../../src/core/spring.js';`,
+    '',
+    'export {',
+    ...desiredTheme.map((s) => `  ${s},`),
+    `} from '../../../src/core/theme.js';`,
+    '',
+  ];
+
+  const interactiveComponents = components.filter((c) => c.interactive && c.fileNames.js);
+
+  for (const comp of interactiveComponents) {
+    const relImport = `../../../src/components/${comp.name}/${comp.fileNames.js}`;
+    if (comp.name === 'snackbar') {
+      const snackbarNamed = ['showSnackbar', 'dismissSnackbar', 'clearSnackbarQueue'].filter((sym) =>
+        comp.jsExports.has(sym),
+      );
+      if (snackbarNamed.length > 0) {
+        lines.push(`export { ${snackbarNamed.join(', ')} } from '${relImport}';`);
+        continue;
+      }
+    }
+    if (comp.name === 'expressive-shapes') {
+      const shapeNamed = ['M3_SHAPES', 'M3_SHAPE_NAMES', 'createShapeSvg'].filter((sym) =>
+        comp.jsExports.has(sym),
+      );
+      if (shapeNamed.length > 0) {
+        lines.push(`export { ${shapeNamed.join(', ')} } from '${relImport}';`);
+        continue;
+      }
+    }
+    lines.push(`import '${relImport}';`);
+  }
+
+  lines.push('');
+  lines.push('/**');
+  lines.push(' * Initializes all registered M3X components inside `root`.');
+  lines.push(' * @param {ParentNode} [root=document]');
+  lines.push(' */');
+  lines.push('export function initAllComponents(root = typeof document !== "undefined" ? document : null) {');
+  lines.push('  return initAll(root);');
+  lines.push('}');
+  lines.push('');
+
+  return lines.join('\n');
+}
+
+export function buildRegistry() {
+  const pkg = JSON.parse(readFileSync(resolve(ROOT_DIR, 'package.json'), 'utf8'));
+  const version = String(pkg.version || '1.0.0');
+  const generatedAt = new Date().toISOString();
+
+  const tokenFiles = collectTokenFiles();
+  const coreFiles = collectCoreFiles();
+  const availableCoreSet = new Set(coreFiles.map((f) => f.file));
+  const componentMap = collectComponents(availableCoreSet);
+  const components = Array.from(componentMap.values());
+
+  // Schemas
+  writeJsonSafe(REGISTRY_DIR, resolve(REGISTRY_DIR, 'registry.schema.json'), buildRegistrySchema());
+  writeJsonSafe(REGISTRY_DIR, resolve(REGISTRY_DIR, 'm3x.schema.json'), buildM3xConfigSchema());
+
+  // Tokens item
+  const tokensSha = sha256(tokenFiles.map((f) => `${f.target}:${f.sha256}`).join('\n'));
+  const tokensItem = {
+    $schema: '../registry.schema.json',
+    name: 'tokens',
+    type: 'registry:style',
+    title: 'M3X Design Tokens',
+    description:
+      'Material 3 Expressive design tokens (colors, typography, shapes, analytical spring motion, elevation, state layers, spacing, and base layer).',
+    registryDependencies: [],
+    sha256: tokensSha,
+    files: tokenFiles.map(({ path, target, type, content, sha256: hash }) => ({
+      path,
+      target,
+      type,
+      content,
+      sha256: hash,
+    })),
+  };
+  writeJsonSafe(REGISTRY_DIR, resolve(REGISTRY_ITEMS_DIR, 'tokens.json'), tokensItem);
+
+  // Core item
+  const coreSha = sha256(coreFiles.map((f) => `${f.target}:${f.sha256}`).join('\n'));
+  const coreItem = {
+    $schema: '../registry.schema.json',
+    name: 'core',
+    type: 'registry:lib',
+    title: 'M3X Core Runtime',
+    description:
+      'Zero-dependency vanilla ES6+ runtime utilities (component lifecycle, focus trap, roving tabindex, floating positioning, spring solver, OKLCH theme & WCAG contrast engine).',
+    registryDependencies: [],
+    sha256: coreSha,
+    files: coreFiles.map(({ path, target, type, content, sha256: hash }) => ({
+      path,
+      target,
+      type,
+      content,
+      sha256: hash,
+    })),
+  };
+  writeJsonSafe(REGISTRY_DIR, resolve(REGISTRY_ITEMS_DIR, 'core.json'), coreItem);
+
+  // Component items
+  for (const comp of components) {
+    const compItem = {
+      $schema: '../registry.schema.json',
+      name: comp.name,
+      type: 'registry:component',
+      title: comp.title,
+      category: comp.category,
+      description: comp.description,
+      interactive: comp.interactive,
+      registryDependencies: comp.registryDependencies,
+      coreDependencies: comp.coreDependencies,
+      sha256: comp.sha256,
+      files: comp.files.map(({ path, target, type, content, sha256: hash }) => ({
+        path,
+        target,
+        type,
+        content,
+        sha256: hash,
+      })),
+    };
+    writeJsonSafe(REGISTRY_DIR, resolve(REGISTRY_ITEMS_DIR, `${comp.name}.json`), compItem);
+  }
+
+  // Registry index
+  const registryIndex = {
+    $schema: './registry.schema.json',
+    name: 'm3x-ui',
+    version,
+    generatedAt,
+    categories: OFFICIAL_CATEGORIES,
+    items: [
+      {
+        name: tokensItem.name,
+        type: tokensItem.type,
+        title: tokensItem.title,
+        description: tokensItem.description,
+        registryDependencies: [],
+        sha256: tokensItem.sha256,
+        files: tokenFiles.map(({ path, target, type, sha256: hash }) => ({
+          path,
+          target,
+          type,
+          sha256: hash,
+        })),
+      },
+      {
+        name: coreItem.name,
+        type: coreItem.type,
+        title: coreItem.title,
+        description: coreItem.description,
+        registryDependencies: [],
+        sha256: coreItem.sha256,
+        files: coreFiles.map(({ path, target, type, sha256: hash }) => ({
+          path,
+          target,
+          type,
+          sha256: hash,
+        })),
+      },
+      ...components.map((comp) => ({
+        name: comp.name,
+        type: 'registry:component',
+        title: comp.title,
+        category: comp.category,
+        description: comp.description,
+        interactive: comp.interactive,
+        registryDependencies: comp.registryDependencies,
+        coreDependencies: comp.coreDependencies,
+        sha256: comp.sha256,
+        files: comp.files.map(({ path, target, type, sha256: hash }) => ({
+          path,
+          target,
+          type,
+          sha256: hash,
+        })),
+      })),
+    ],
+  };
+  writeJsonSafe(REGISTRY_DIR, resolve(REGISTRY_DIR, 'registry.json'), registryIndex);
+
+  // Catalog for docs/site/data/catalog.json
+  const interactiveCount = components.filter((c) => c.interactive).length;
+  const pureCssCount = components.length - interactiveCount;
+  const totalDemos = components.reduce((sum, c) => sum + c.demos.length, 0);
+  const uniqueTokens = new Set(components.flatMap((c) => c.tokens));
+  const catalogHash = sha256(
+    [tokensSha, coreSha, ...components.map((c) => `${c.name}:${c.sha256}`)].join('\n'),
+  );
+
+  const categorySummary = OFFICIAL_CATEGORIES.map((category) => {
+    const matching = components.filter((c) => c.category === category);
+    return {
+      name: category,
+      slug: slugify(category),
+      count: matching.length,
+      components: matching.map((c) => c.name),
+    };
+  });
+
+  const catalog = {
+    name: 'm3x-ui',
+    version,
+    generatedAt,
+    hash: catalogHash,
+    categories: OFFICIAL_CATEGORIES,
+    categorySummary,
+    stats: {
+      totalComponents: components.length,
+      totalCategories: OFFICIAL_CATEGORIES.length,
+      interactiveCount,
+      pureCssCount,
+      totalDemos,
+      uniqueTokensReferenced: uniqueTokens.size,
+      tokenFilesCount: tokenFiles.length,
+      coreFilesCount: coreFiles.length,
+      generatedAt,
+      hash: catalogHash,
+    },
+    tokens: tokenFiles.map(({ file, path, sha256: hash }) => ({ file, path, sha256: hash })),
+    core: coreFiles.map(({ file, path, sha256: hash }) => ({ file, path, sha256: hash })),
+    components: components.map((comp) => ({
+      name: comp.name,
+      title: comp.title,
+      category: comp.category,
+      description: comp.description,
+      interactive: comp.interactive,
+      expressiveFeatures: comp.expressiveFeatures,
+      registryDependencies: comp.registryDependencies,
+      coreDependencies: comp.coreDependencies,
+      variants: comp.variants,
+      states: comp.states,
+      accessibility: comp.accessibility,
+      tokens: comp.tokens,
+      demos: comp.demos,
+      files: comp.fileNames,
+      code: comp.code,
+      sha256: comp.sha256,
+    })),
+  };
+
+  writeJsonSafe(DOCS_SITE_DIR, resolve(DOCS_SITE_DIR, 'data', 'catalog.json'), catalog);
+
+  // CSS & JS bundles
+  const bundledCss = buildBundledCss(tokenFiles, components);
+  writeTextSafe(DOCS_SITE_DIR, resolve(DOCS_SITE_DIR, 'css', 'm3x-all.css'), bundledCss);
+
+  const bundledJs = buildBundledJs(coreFiles, components);
+  writeTextSafe(DOCS_SITE_DIR, resolve(DOCS_SITE_DIR, 'js', 'm3x-all.js'), bundledJs);
+
+  return {
+    version,
+    componentsCount: components.length,
+    interactiveCount,
+    pureCssCount,
+    totalDemos,
+    categoriesCount: OFFICIAL_CATEGORIES.length,
+    tokenFilesCount: tokenFiles.length,
+    coreFilesCount: coreFiles.length,
+    catalogHash,
+  };
+}
+
+const isDirectRun =
+  process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
+
+if (isDirectRun) {
+  try {
+    const summary = buildRegistry();
+    console.log(
+      `[m3x build-registry] Built ${summary.componentsCount} components ` +
+        `(${summary.interactiveCount} interactive, ${summary.pureCssCount} pure CSS), ` +
+        `${summary.totalDemos} demos across ${summary.categoriesCount} categories.`,
+    );
+    console.log(
+      `[m3x build-registry] Generated registry/ (${summary.componentsCount + 2} items + 2 schemas + index) ` +
+        `and docs/site/{data/catalog.json,css/m3x-all.css,js/m3x-all.js} [${summary.catalogHash.slice(0, 12)}].`,
+    );
+  } catch (err) {
+    console.error(`[m3x build-registry] ERROR: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  }
+}

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>M3X UI — Material 3 Expressive Vanilla Components &amp; Token Studio</title>
+  <meta name="description" content="Zero-dependency Material 3 Expressive vanilla HTML5, CSS3, and ES6+ copy-and-paste UI component ecosystem with live playground and OKLCH Token Studio.">
+  <link rel="stylesheet" href="./css/m3x-all.css">
+  <link rel="stylesheet" href="./css/docs.css">
+</head>
+<body class="docs-body">
+  <a href="#docs-main-heading" class="docs-skip-link">Skip to main content</a>
+
+  <!-- Persistent Top App Bar -->
+  <header class="docs-topbar" id="docs-topbar">
+    <div class="docs-topbar__inner">
+      <div class="docs-topbar__leading">
+        <button
+          type="button"
+          id="mobile-menu-btn"
+          class="docs-icon-btn docs-mobile-only m3-state-layer"
+          data-m3-drawer-open="#mobile-nav-drawer"
+          aria-controls="mobile-nav-drawer"
+          aria-expanded="false"
+          aria-label="Open navigation menu"
+        >
+          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" />
+          </svg>
+        </button>
+
+        <a href="#overview" class="docs-brand" aria-label="M3X UI Home">
+          <span class="docs-brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 100 100" width="28" height="28" aria-hidden="true">
+              <path class="docs-brand__shape" d="M 60.99 7.21 C 65.97 5.97, 78.46 12, 83.23 16.77 C 88 21.54, 94.03 34.03, 92.79 39.01 C 91.56 44, 75 46.7, 75 50 C 75 53.3, 91.56 56, 92.79 60.99 C 94.03 65.97, 88 78.46, 83.23 83.23 C 78.46 88, 65.97 94.03, 60.99 92.79 C 56 91.56, 53.3 75, 50 75 C 46.7 75, 44 91.56, 39.01 92.79 C 34.03 94.03, 21.54 88, 16.77 83.23 C 12 78.46, 5.97 65.97, 7.21 60.99 C 8.44 56, 25 53.3, 25 50 C 25 46.7, 8.44 44, 7.21 39.01 C 5.97 34.03, 12 21.54, 16.77 16.77 C 21.54 12, 34.03 5.97, 39.01 7.21 C 44 8.44, 46.7 25, 50 25 C 53.3 25, 56 8.44, 60.99 7.21 Z" />
+            </svg>
+          </span>
+          <span class="docs-brand__text">M3X UI</span>
+          <span class="docs-brand__badge">v1.0</span>
+        </a>
+
+        <nav class="docs-topnav docs-desktop-only" aria-label="Quick sections">
+          <a href="#overview" class="docs-topnav__link" data-nav-route="overview">Overview</a>
+          <a href="#installation" class="docs-topnav__link" data-nav-route="installation">CLI &amp; Install</a>
+          <a href="#tokens" class="docs-topnav__link" data-nav-route="tokens">Token Studio</a>
+        </nav>
+      </div>
+
+      <div class="docs-topbar__center">
+        <button
+          type="button"
+          id="cmd-open-btn"
+          class="docs-search-trigger m3-state-layer"
+          aria-haspopup="dialog"
+          aria-controls="cmd-dialog"
+        >
+          <svg class="m3-icon docs-search-trigger__icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+          </svg>
+          <span class="docs-search-trigger__label">Search components &amp; tokens...</span>
+          <kbd class="docs-kbd" aria-hidden="true">Ctrl K</kbd>
+        </button>
+      </div>
+
+      <div class="docs-topbar__trailing">
+        <div class="docs-scheme-control">
+          <label for="scheme-select" class="docs-sr-only">Color scheme</label>
+          <span class="docs-scheme-dot" id="scheme-dot" aria-hidden="true"></span>
+          <select id="scheme-select" class="docs-scheme-select" aria-label="Color scheme">
+            <option value="baseline">Baseline</option>
+            <option value="berry">Berry</option>
+            <option value="ocean">Ocean</option>
+            <option value="forest">Forest</option>
+            <option value="custom">Custom</option>
+          </select>
+          <input
+            type="color"
+            id="topbar-seed-input"
+            class="docs-topbar-seed"
+            value="#6750A4"
+            aria-label="Custom seed color"
+            title="Pick custom seed hex"
+          >
+        </div>
+
+        <button
+          type="button"
+          id="motion-toggle-btn"
+          class="docs-motion-btn m3-state-layer"
+          aria-pressed="true"
+          title="Toggle Expressive vs Standard spring physics"
+        >
+          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 2.05v2.02c3.95.49 7 3.85 7 7.93 0 3.21-1.92 6-4.72 7.28L13 17v5l5-5-1.28-.64C19.86 14.9 22 11.71 22 8c0-4.96-3.79-9.04-8.65-9.95H13zM11 2.05C6.05 2.55 2 6.81 2 12c0 3.71 1.94 6.96 4.86 8.8L8 19.16C5.63 17.68 4 15.03 4 12c0-4.08 3.05-7.44 7-7.93V2.05z" />
+          </svg>
+          <span id="motion-toggle-label">Expressive</span>
+        </button>
+
+        <div class="docs-theme-group" role="group" aria-label="Theme mode">
+          <button type="button" class="docs-theme-btn m3-state-layer" data-docs-theme="light" aria-pressed="false" aria-label="Light theme" title="Light theme">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1Zm0 17a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1ZM4.22 4.22a1 1 0 0 1 1.42 0l1.41 1.42a1 1 0 1 1-1.41 1.41L4.22 5.64a1 1 0 0 1 0-1.42Zm12.73 12.73a1 1 0 0 1 1.41 0l1.42 1.41a1 1 0 1 1-1.42 1.42l-1.41-1.42a1 1 0 0 1 0-1.41ZM2 12a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2H3a1 1 0 0 1-1-1Zm17 0a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1ZM7.05 16.95a1 1 0 0 1 0 1.41l-1.41 1.42a1 1 0 1 1-1.42-1.42l1.42-1.41a1 1 0 0 1 1.41 0Zm12.73-12.73a1 1 0 0 1 0 1.42l-1.42 1.41a1 1 0 1 1-1.41-1.41l1.41-1.42a1 1 0 0 1 1.42 0Z" />
+            </svg>
+          </button>
+          <button type="button" class="docs-theme-btn m3-state-layer" data-docs-theme="dark" aria-pressed="false" aria-label="Dark theme" title="Dark theme">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12.34 2.02A9.99 9.99 0 0 0 2 12a10 10 0 0 0 10 10 9.99 9.99 0 0 0 9.58-7.14 1 1 0 0 0-1.31-1.22A7.96 7.96 0 0 1 17 14.33 8 8 0 0 1 9.67 7c0-1.15.24-2.25.69-3.27a1 1 0 0 0-1.02-1.71Z" />
+            </svg>
+          </button>
+          <button type="button" class="docs-theme-btn m3-state-layer" data-docs-theme="system" aria-pressed="true" aria-label="System theme" title="System theme">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h6v2H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-2v-2h6a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H4Zm0 2h16v9H4V7Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Shell Layout: Left Sidebar + Main Content -->
+  <div class="docs-shell">
+    <aside class="docs-sidebar" id="docs-sidebar" aria-label="Component catalog sidebar">
+      <div class="docs-sidebar__search">
+        <label for="sidebar-filter" class="docs-sr-only">Filter components</label>
+        <input
+          type="search"
+          id="sidebar-filter"
+          class="docs-sidebar__filter"
+          placeholder="Filter 43 components..."
+          autocomplete="off"
+        >
+      </div>
+      <nav id="sidebar-nav" class="docs-sidebar__nav" aria-label="Documentation and components"></nav>
+    </aside>
+
+    <div class="docs-content-column">
+      <main id="docs-main" class="docs-main">
+        <div id="docs-view" class="docs-view">
+          <div class="docs-loading-state">
+            <div class="m3-loading" role="progressbar" aria-label="Loading M3X catalog">
+              <svg class="m3-loading__svg" viewBox="0 0 48 48" aria-hidden="true">
+                <path class="m3-loading__shape" d="M24 4 C29 4, 33 11, 38 14 C43 17, 45 24, 42 30 C39 36, 31 44, 24 44 C17 44, 9 36, 6 30 C3 24, 5 17, 10 14 C15 11, 19 4, 24 4 Z" />
+              </svg>
+            </div>
+            <p class="m3-body-medium">Loading M3X UI Component Catalog...</p>
+          </div>
+        </div>
+      </main>
+
+      <footer class="docs-footer">
+        <div class="docs-footer__inner">
+          <p class="docs-footer__disclaimer">
+            <strong>Disclaimer:</strong> M3X UI is an independent open-source community library faithful to Google's Material 3 Expressive specifications. It is not an official Google library.
+          </p>
+          <div class="docs-footer__links">
+            <a href="#overview">Overview</a>
+            <a href="#installation">CLI &amp; Install</a>
+            <a href="#architecture">Architecture</a>
+            <a href="#tokens">Token Studio</a>
+            <a href="../../examples/starter-app/index.html">Starter App</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Mobile Navigation Drawer (M3 Expressive Modal Drawer) -->
+  <dialog
+    id="mobile-nav-drawer"
+    class="m3-navigation-drawer m3-navigation-drawer--modal docs-mobile-drawer"
+    closedby="any"
+    aria-labelledby="mobile-drawer-title"
+  >
+    <div class="m3-navigation-drawer__header">
+      <h2 id="mobile-drawer-title" class="m3-navigation-drawer__title">M3X UI</h2>
+      <button
+        type="button"
+        class="m3-navigation-drawer__close m3-state-layer"
+        data-m3-drawer-close
+        aria-label="Close navigation menu"
+        autofocus
+      >
+        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+        </svg>
+      </button>
+    </div>
+    <nav id="mobile-drawer-nav" aria-label="Mobile documentation navigation"></nav>
+  </dialog>
+
+  <!-- Quick Search / Command Palette Modal Dialog -->
+  <dialog
+    id="cmd-dialog"
+    class="m3-dialog docs-cmd-dialog"
+    closedby="any"
+    aria-labelledby="cmd-dialog-title"
+  >
+    <h2 id="cmd-dialog-title" class="docs-sr-only">Quick Search Components and Documentation</h2>
+    <div class="docs-cmd__header">
+      <svg class="m3-icon docs-cmd__search-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+      </svg>
+      <input
+        type="search"
+        id="cmd-input"
+        class="docs-cmd__input"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="false"
+        aria-controls="cmd-results"
+        placeholder="Search 43 components, variants, tokens, or guides..."
+        autocomplete="off"
+        autofocus
+      >
+      <button type="button" id="cmd-close-btn" class="docs-cmd__esc" aria-label="Close search">Esc</button>
+    </div>
+    <ul id="cmd-results" class="docs-cmd__results" role="listbox" aria-label="Search results"></ul>
+    <div class="docs-cmd__footer">
+      <span><kbd class="docs-kbd">↑</kbd> <kbd class="docs-kbd">↓</kbd> Navigate</span>
+      <span><kbd class="docs-kbd">↵</kbd> Open</span>
+      <span><kbd class="docs-kbd">Esc</kbd> Close</span>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

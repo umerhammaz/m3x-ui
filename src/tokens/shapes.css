@@ -1,0 +1,31 @@
+/* ==========================================================================
+ * Material 3 Expressive Shape Corner Scale (10 Levels)
+ * ========================================================================== */
+
+@layer m3.tokens {
+  :root {
+    --md-sys-shape-corner-none: 0px;
+    --md-sys-shape-corner-extra-small: 4px;
+    --md-sys-shape-corner-small: 8px;
+    --md-sys-shape-corner-medium: 12px;
+    --md-sys-shape-corner-large: 16px;
+    --md-sys-shape-corner-large-increased: 20px;
+    --md-sys-shape-corner-extra-large: 28px;
+    --md-sys-shape-corner-extra-large-increased: 32px;
+    --md-sys-shape-corner-extra-extra-large: 48px;
+    --md-sys-shape-corner-full: 9999px;
+  }
+}
+
+@layer m3.utilities {
+  .m3-shape-none { border-radius: var(--md-sys-shape-corner-none); }
+  .m3-shape-extra-small { border-radius: var(--md-sys-shape-corner-extra-small); }
+  .m3-shape-small { border-radius: var(--md-sys-shape-corner-small); }
+  .m3-shape-medium { border-radius: var(--md-sys-shape-corner-medium); }
+  .m3-shape-large { border-radius: var(--md-sys-shape-corner-large); }
+  .m3-shape-large-increased { border-radius: var(--md-sys-shape-corner-large-increased); }
+  .m3-shape-extra-large { border-radius: var(--md-sys-shape-corner-extra-large); }
+  .m3-shape-extra-large-increased { border-radius: var(--md-sys-shape-corner-extra-large-increased); }
+  .m3-shape-extra-extra-large { border-radius: var(--md-sys-shape-corner-extra-extra-large); }
+  .m3-shape-full { border-radius: var(--md-sys-shape-corner-full); }
+}

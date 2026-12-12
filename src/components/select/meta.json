@@ -1,0 +1,55 @@
+{
+  "name": "select",
+  "title": "Select",
+  "category": "Forms and Inputs",
+  "description": "Material 3 Expressive filled and outlined select menu with floating notched label, viewport-aware floating listbox popup, roving-tabindex keyboard navigation, typeahead, checkmark indicators, and hidden input form synchronization.",
+  "expressiveFeatures": [
+    "Filled and outlined notched-label triggers matching Text Field anatomy",
+    "Viewport-aware floating listbox with spring scale reveal and rotating chevron indicator",
+    "Typeahead character buffering, roving tabindex navigation, Escape stack dismissal, and native form hidden-input sync"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "select.html",
+    "css": "select.css",
+    "js": "select.js"
+  },
+  "variants": ["filled", "outlined"],
+  "states": ["closed", "open", "populated", "hover", "focus", "error", "disabled"],
+  "accessibility": {
+    "role": "combobox / listbox / option",
+    "keyboard": ["Tab", "Shift+Tab", "Enter", "Space", "ArrowDown", "ArrowUp", "Home", "End", "Escape", "Typeahead characters"],
+    "aria": [
+      "Trigger role=\"combobox\" with aria-haspopup=\"listbox\", aria-expanded, and aria-controls",
+      "Options role=\"option\" with aria-selected and roving tabindex",
+      "Hidden <input> synced for native HTML form submission and reset"
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-primary",
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-on-secondary-container",
+    "--md-sys-color-surface-container",
+    "--md-sys-color-surface-container-highest",
+    "--md-sys-color-outline",
+    "--md-sys-color-error",
+    "--md-sys-elevation-level2",
+    "--md-sys-shape-corner-extra-small",
+    "--md-sys-touch-target",
+    "--md-sys-motion-easing-fast-spatial"
+  ],
+  "demos": [
+    {
+      "id": "filled-and-outlined",
+      "title": "Filled & Outlined Select Menus",
+      "description": "Interactive filled and outlined select dropdowns with keyboard navigation, typeahead, and checkmarks.",
+      "html": "<div style=\"display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 420px;\">\n  <div class=\"m3-select m3-select--filled\" data-m3-select>\n    <input type=\"hidden\" name=\"demoRole\" value=\"engineer\">\n    <div class=\"m3-select__control\">\n      <button class=\"m3-select__trigger\" type=\"button\" id=\"demo-sel-filled\" role=\"combobox\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-controls=\"demo-sel-filled-list\" aria-labelledby=\"demo-sel-filled-label demo-sel-filled-val\">\n        <span class=\"m3-select__field\">\n          <span id=\"demo-sel-filled-val\" class=\"m3-select__value\">Engineer</span>\n          <label id=\"demo-sel-filled-label\" class=\"m3-select__label\" for=\"demo-sel-filled\">Role</label>\n        </span>\n        <span class=\"m3-select__arrow\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 10l5 5 5-5z\"/></svg></span>\n      </button>\n    </div>\n    <ul id=\"demo-sel-filled-list\" class=\"m3-select__listbox\" role=\"listbox\" aria-labelledby=\"demo-sel-filled-label\" hidden>\n      <li class=\"m3-select__option\" role=\"option\" data-value=\"designer\" aria-selected=\"false\"><span class=\"m3-select__option-text\">Designer</span></li>\n      <li class=\"m3-select__option\" role=\"option\" data-value=\"engineer\" aria-selected=\"true\"><span class=\"m3-select__option-text\">Engineer</span></li>\n      <li class=\"m3-select__option\" role=\"option\" data-value=\"pm\" aria-selected=\"false\"><span class=\"m3-select__option-text\">Product Manager</span></li>\n      <li class=\"m3-select__option\" role=\"option\" data-value=\"research\" aria-disabled=\"true\" aria-selected=\"false\"><span class=\"m3-select__option-text\">Researcher (Unavailable)</span></li>\n    </ul>\n  </div>\n\n  <div class=\"m3-select m3-select--outlined\" data-m3-select>\n    <input type=\"hidden\" name=\"demoPriority\" value=\"\">\n    <div class=\"m3-select__control\">\n      <button class=\"m3-select__trigger\" type=\"button\" id=\"demo-sel-out\" role=\"combobox\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-controls=\"demo-sel-out-list\" aria-labelledby=\"demo-sel-out-label demo-sel-out-val\">\n        <span class=\"m3-select__leading\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z\"/></svg></span>\n        <span class=\"m3-select__field\">\n          <span id=\"demo-sel-out-val\" class=\"m3-select__value\"></span>\n          <label id=\"demo-sel-out-label\" class=\"m3-select__label\" for=\"demo-sel-out\">Priority</label>\n        </span>\n        <span class=\"m3-select__arrow\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 10l5 5 5-5z\"/></svg></span>\n      </button>\n    </div>\n    <ul id=\"demo-sel-out-list\" class=\"m3-select__listbox\" role=\"listbox\" aria-labelledby=\"demo-sel-out-label\" hidden>\n      <li class=\"m3-select__option\" role=\"option\" data-value=\"low\" aria-selected=\"false\"><span class=\"m3-select__option-text\">Low</span></li>\n      <li class=\"m3-select__option\" role=\"option\" data-value=\"medium\" aria-selected=\"false\"><span class=\"m3-select__option-text\">Medium</span></li>\n      <li class=\"m3-select__option\" role=\"option\" data-value=\"high\" aria-selected=\"false\"><span class=\"m3-select__option-text\">High</span></li>\n    </ul>\n  </div>\n</div>"
+    },
+    {
+      "id": "error-and-disabled",
+      "title": "Error & Disabled States",
+      "description": "Select validation error state with supporting message alongside a disabled select control.",
+      "html": "<div style=\"display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 420px;\">\n  <div class=\"m3-select m3-select--outlined m3-select--error\" data-m3-select data-required>\n    <input type=\"hidden\" name=\"demoRegion\" value=\"\">\n    <div class=\"m3-select__control\">\n      <button class=\"m3-select__trigger\" type=\"button\" id=\"demo-sel-err\" role=\"combobox\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-controls=\"demo-sel-err-list\" aria-invalid=\"true\" aria-describedby=\"demo-sel-err-msg\" aria-labelledby=\"demo-sel-err-label demo-sel-err-val\">\n        <span class=\"m3-select__field\">\n          <span id=\"demo-sel-err-val\" class=\"m3-select__value\"></span>\n          <label id=\"demo-sel-err-label\" class=\"m3-select__label\" for=\"demo-sel-err\">Billing region</label>\n        </span>\n        <span class=\"m3-select__arrow\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 10l5 5 5-5z\"/></svg></span>\n      </button>\n    </div>\n    <ul id=\"demo-sel-err-list\" class=\"m3-select__listbox\" role=\"listbox\" aria-labelledby=\"demo-sel-err-label\" hidden>\n      <li class=\"m3-select__option\" role=\"option\" data-value=\"na\" aria-selected=\"false\"><span class=\"m3-select__option-text\">North America</span></li>\n      <li class=\"m3-select__option\" role=\"option\" data-value=\"eu\" aria-selected=\"false\"><span class=\"m3-select__option-text\">Europe</span></li>\n    </ul>\n    <div class=\"m3-select__supporting\">\n      <span id=\"demo-sel-err-msg\" class=\"m3-select__error-text\">Please choose a billing region.</span>\n    </div>\n  </div>\n\n  <div class=\"m3-select m3-select--filled m3-select--disabled\" data-m3-select>\n    <input type=\"hidden\" name=\"demoLocked\" value=\"locked\">\n    <div class=\"m3-select__control\">\n      <button class=\"m3-select__trigger\" type=\"button\" id=\"demo-sel-dis\" role=\"combobox\" aria-haspopup=\"listbox\" aria-expanded=\"false\" aria-controls=\"demo-sel-dis-list\" aria-labelledby=\"demo-sel-dis-label demo-sel-dis-val\" disabled>\n        <span class=\"m3-select__field\">\n          <span id=\"demo-sel-dis-val\" class=\"m3-select__value\">Enterprise Plan</span>\n          <label id=\"demo-sel-dis-label\" class=\"m3-select__label\" for=\"demo-sel-dis\">Subscription tier</label>\n        </span>\n        <span class=\"m3-select__arrow\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 10l5 5 5-5z\"/></svg></span>\n      </button>\n    </div>\n    <ul id=\"demo-sel-dis-list\" class=\"m3-select__listbox\" role=\"listbox\" aria-labelledby=\"demo-sel-dis-label\" hidden>\n      <li class=\"m3-select__option\" role=\"option\" data-value=\"locked\" aria-selected=\"true\"><span class=\"m3-select__option-text\">Enterprise Plan</span></li>\n    </ul>\n  </div>\n</div>"
+    }
+  ]
+}

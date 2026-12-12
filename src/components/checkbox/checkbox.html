@@ -1,0 +1,44 @@
+<fieldset class="m3-checkbox-group" data-m3-checkbox-group>
+  <legend>Notification channels</legend>
+
+  <div class="m3-checkbox" data-m3-checkbox data-m3-select-all data-indeterminate="true">
+    <span class="m3-checkbox__control">
+      <input class="m3-checkbox__input" type="checkbox" id="cb-select-all">
+      <span class="m3-checkbox__box" aria-hidden="true">
+        <svg class="m3-checkbox__icon" viewBox="0 0 18 18" aria-hidden="true">
+          <path class="m3-checkbox__checkmark" d="M3.75 9.25L7.25 12.75L14.25 5.75"/>
+          <path class="m3-checkbox__indeterminate" d="M4.5 9H13.5"/>
+        </svg>
+      </span>
+    </span>
+    <label class="m3-checkbox__label" for="cb-select-all">All updates</label>
+  </div>
+
+  <div class="m3-checkbox-group__children">
+    <div class="m3-checkbox" data-m3-checkbox>
+      <span class="m3-checkbox__control">
+        <input class="m3-checkbox__input" type="checkbox" id="cb-email" name="channels" value="email" checked>
+        <span class="m3-checkbox__box" aria-hidden="true">
+          <svg class="m3-checkbox__icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path class="m3-checkbox__checkmark" d="M3.75 9.25L7.25 12.75L14.25 5.75"/>
+            <path class="m3-checkbox__indeterminate" d="M4.5 9H13.5"/>
+          </svg>
+        </span>
+      </span>
+      <label class="m3-checkbox__label" for="cb-email">Email alerts</label>
+    </div>
+
+    <div class="m3-checkbox" data-m3-checkbox>
+      <span class="m3-checkbox__control">
+        <input class="m3-checkbox__input" type="checkbox" id="cb-push" name="channels" value="push">
+        <span class="m3-checkbox__box" aria-hidden="true">
+          <svg class="m3-checkbox__icon" viewBox="0 0 18 18" aria-hidden="true">
+            <path class="m3-checkbox__checkmark" d="M3.75 9.25L7.25 12.75L14.25 5.75"/>
+            <path class="m3-checkbox__indeterminate" d="M4.5 9H13.5"/>
+          </svg>
+        </span>
+      </span>
+      <label class="m3-checkbox__label" for="cb-push">Push notifications</label>
+    </div>
+  </div>
+</fieldset>

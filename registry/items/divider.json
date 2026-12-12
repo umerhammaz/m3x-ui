@@ -1,0 +1,28 @@
+{
+  "$schema": "../registry.schema.json",
+  "name": "divider",
+  "type": "registry:component",
+  "title": "Divider",
+  "category": "Surfaces and Containers",
+  "description": "Material 3 Expressive 1px thin-line Divider separating content groups across full-bleed, 16px inset, 16px middle-inset, and vertical orientations.",
+  "interactive": false,
+  "registryDependencies": [],
+  "coreDependencies": [],
+  "sha256": "42f8991947ffdd778614e0d23e0ecf825672552108ae35d80d630938cb5c3dd8",
+  "files": [
+    {
+      "path": "src/components/divider/divider.html",
+      "target": "components/divider/divider.html",
+      "type": "registry:component",
+      "content": "<hr class=\"m3-divider\" />\n\n<hr class=\"m3-divider m3-divider--inset\" />\n\n<hr class=\"m3-divider m3-divider--middle-inset\" />\n\n<div style=\"display: flex; align-items: center; min-block-size: 32px;\">\n  <span>Left</span>\n  <div class=\"m3-divider m3-divider--vertical\" role=\"separator\" aria-orientation=\"vertical\"></div>\n  <span>Right</span>\n</div>\n",
+      "sha256": "6272b1bcbfbc7b53e382c02a522161ec3e9959d34cbf1cfa0875c8e0c0daae16"
+    },
+    {
+      "path": "src/components/divider/divider.css",
+      "target": "components/divider/divider.css",
+      "type": "registry:component",
+      "content": "@layer m3.components {\n  .m3-divider {\n    --m3-divider-color: var(--md-sys-color-outline-variant);\n    --m3-divider-thickness: 1px;\n    --m3-divider-inset-start: 0px;\n    --m3-divider-inset-end: 0px;\n\n    display: block;\n    flex-shrink: 0;\n    inline-size: calc(100% - var(--m3-divider-inset-start) - var(--m3-divider-inset-end));\n    block-size: var(--m3-divider-thickness);\n    margin-block: var(--md-sys-spacing-2);\n    margin-inline-start: var(--m3-divider-inset-start);\n    margin-inline-end: var(--m3-divider-inset-end);\n    border: 0;\n    background-color: var(--m3-divider-color);\n  }\n\n  .m3-divider--inset {\n    --m3-divider-inset-start: var(--md-sys-spacing-4);\n    --m3-divider-inset-end: 0px;\n  }\n\n  .m3-divider--middle-inset {\n    --m3-divider-inset-start: var(--md-sys-spacing-4);\n    --m3-divider-inset-end: var(--md-sys-spacing-4);\n  }\n\n  .m3-divider--vertical {\n    display: inline-block;\n    align-self: stretch;\n    inline-size: var(--m3-divider-thickness);\n    block-size: auto;\n    min-block-size: 16px;\n    margin-block: 0;\n    margin-inline: var(--md-sys-spacing-2);\n  }\n\n  .m3-divider--vertical.m3-divider--inset {\n    margin-block-start: var(--md-sys-spacing-4);\n    margin-block-end: 0;\n    margin-inline: var(--md-sys-spacing-2);\n  }\n\n  .m3-divider--vertical.m3-divider--middle-inset {\n    margin-block: var(--md-sys-spacing-4);\n    margin-inline: var(--md-sys-spacing-2);\n  }\n\n  @media (forced-colors: active) {\n    .m3-divider {\n      background-color: transparent;\n      border-block-start: var(--m3-divider-thickness) solid CanvasText;\n    }\n\n    .m3-divider--vertical {\n      border-block-start: 0;\n      border-inline-start: var(--m3-divider-thickness) solid CanvasText;\n    }\n  }\n\n  @media (prefers-reduced-motion: reduce) {\n    .m3-divider {\n      transition: none;\n    }\n  }\n}\n",
+      "sha256": "2ff0d4e5724bbe46f4bf7dfb42f0da757f946554c942db6f541d3716fb7061f8"
+    }
+  ]
+}

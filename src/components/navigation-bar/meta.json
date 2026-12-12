@@ -1,0 +1,89 @@
+{
+  "name": "navigation-bar",
+  "title": "Navigation Bar",
+  "category": "Navigation",
+  "description": "Material 3 Expressive bottom Navigation Bar (64px–80px) with spring scale-X active pill indicator, adaptive vertical/horizontal icon+label layouts, and dot or numeric badge slots.",
+  "expressiveFeatures": [
+    "Adaptive 80px vertical compact layout shifting to 64px horizontal icon+label capsule layout at 600px+",
+    "Expressive fast-spatial spring scale-X entrance animation on active pill indicators",
+    "Supports dot (6px) and numeric count (16px) notification badge slots",
+    "Preserves native link semantics and Tab navigation order with aria-current=\"page\""
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "navigation-bar.html",
+    "css": "navigation-bar.css",
+    "js": "navigation-bar.js"
+  },
+  "variants": [
+    {
+      "name": "vertical",
+      "label": "Compact Vertical (80px)",
+      "class": "m3-navigation-bar",
+      "description": "Standard bottom bar with stacked icon, 56x32px pill indicator, and label."
+    },
+    {
+      "name": "horizontal",
+      "label": "Medium Horizontal (64px)",
+      "class": "m3-navigation-bar m3-navigation-bar--horizontal",
+      "description": "M3 Expressive horizontal icon+label capsule mode ideal for medium viewports."
+    },
+    {
+      "name": "adaptive",
+      "label": "Responsive Adaptive",
+      "class": "m3-navigation-bar m3-navigation-bar--adaptive",
+      "description": "Automatically switches between 80px vertical and 64px horizontal layout via container query at 600px."
+    }
+  ],
+  "states": [
+    "resting",
+    "active",
+    "hover",
+    "focus-visible",
+    "pressed"
+  ],
+  "accessibility": {
+    "role": "navigation (via <nav>)",
+    "keyboard": [
+      "Tab / Shift+Tab navigates linearly across destination links or buttons",
+      "Enter (and Space on buttons) activates the focused destination"
+    ],
+    "aria": [
+      "Uses <nav aria-label=\"...\"> landmark and semantic <ul>/<li> list structure",
+      "Active destination exposes aria-current=\"page\" plus non-color pill & bold weight affordance",
+      "Minimum 48x48px touch targets on all destinations"
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-surface-container",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-on-secondary-container",
+    "--md-sys-color-error",
+    "--md-sys-color-on-error",
+    "--md-sys-color-outline-variant",
+    "--md-sys-typescale-label-medium-font",
+    "--md-sys-typescale-label-medium-emphasized-weight",
+    "--md-sys-typescale-label-small-emphasized-weight",
+    "--md-sys-shape-corner-full",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial",
+    "--md-sys-motion-duration-fast-effects",
+    "--md-sys-motion-easing-fast-effects"
+  ],
+  "demos": [
+    {
+      "id": "navigation-bar-compact",
+      "title": "Compact Bottom Bar with Badges",
+      "description": "80px compact vertical navigation bar with dot and numeric count badges.",
+      "html": "<nav class=\"m3-navigation-bar\" aria-label=\"Primary compact navigation\">\n  <ul class=\"m3-navigation-bar__list\">\n    <li class=\"m3-navigation-bar__entry\">\n      <button type=\"button\" class=\"m3-navigation-bar__item is-active\" aria-current=\"page\" data-value=\"home\">\n        <span class=\"m3-navigation-bar__icon-wrap\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z\"/></svg></span>\n        <span class=\"m3-navigation-bar__label\">Home</span>\n      </button>\n    </li>\n    <li class=\"m3-navigation-bar__entry\">\n      <button type=\"button\" class=\"m3-navigation-bar__item\" data-value=\"inbox\">\n        <span class=\"m3-navigation-bar__icon-wrap\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 3H4.99c-1.11 0-1.98.89-1.98 2L3 19c0 1.1.88 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.11-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H4.99V5H19v10z\"/></svg><span class=\"m3-navigation-bar__badge\" aria-label=\"4 unread messages\">4</span></span>\n        <span class=\"m3-navigation-bar__label\">Inbox</span>\n      </button>\n    </li>\n    <li class=\"m3-navigation-bar__entry\">\n      <button type=\"button\" class=\"m3-navigation-bar__item\" data-value=\"alerts\">\n        <span class=\"m3-navigation-bar__icon-wrap\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z\"/></svg><span class=\"m3-navigation-bar__badge\" aria-label=\"New alerts\"></span></span>\n        <span class=\"m3-navigation-bar__label\">Alerts</span>\n      </button>\n    </li>\n  </ul>\n</nav>"
+    },
+    {
+      "id": "navigation-bar-horizontal",
+      "title": "Expressive Horizontal Mode (64px)",
+      "description": "Medium-screen inline icon+label pill mode.",
+      "html": "<nav class=\"m3-navigation-bar m3-navigation-bar--horizontal\" aria-label=\"Tablet navigation\">\n  <ul class=\"m3-navigation-bar__list\">\n    <li class=\"m3-navigation-bar__entry\">\n      <button type=\"button\" class=\"m3-navigation-bar__item is-active\" aria-current=\"page\" data-value=\"discover\">\n        <span class=\"m3-navigation-bar__icon-wrap\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 10.9c-.61 0-1.1.49-1.1 1.1s.49 1.1 1.1 1.1c.61 0 1.1-.49 1.1-1.1s-.49-1.1-1.1-1.1zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm2.19 12.19L6 18l3.81-8.19L18 6l-3.81 8.19z\"/></svg></span>\n        <span class=\"m3-navigation-bar__label\">Discover</span>\n      </button>\n    </li>\n    <li class=\"m3-navigation-bar__entry\">\n      <button type=\"button\" class=\"m3-navigation-bar__item\" data-value=\"library\">\n        <span class=\"m3-navigation-bar__icon-wrap\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z\"/></svg></span>\n        <span class=\"m3-navigation-bar__label\">Library</span>\n      </button>\n    </li>\n  </ul>\n</nav>"
+    }
+  ]
+}

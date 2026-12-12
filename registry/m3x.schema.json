@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://m3x-ui.local/schemas/m3x.schema.json",
+  "title": "M3X UI Project Configuration Schema",
+  "description": "Schema for m3x.json project configuration files.",
+  "type": "object",
+  "required": [
+    "name",
+    "registry",
+    "output"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "registry": {
+      "type": "string",
+      "minLength": 1
+    },
+    "output": {
+      "type": "object",
+      "required": [
+        "tokensDir",
+        "coreDir",
+        "componentsDir"
+      ],
+      "properties": {
+        "tokensDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "coreDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "componentsDir": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "theme": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "light",
+            "dark",
+            "system"
+          ]
+        },
+        "scheme": {
+          "type": "string",
+          "enum": [
+            "baseline",
+            "berry",
+            "ocean",
+            "forest",
+            "custom"
+          ]
+        },
+        "seedColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "motion": {
+          "type": "string",
+          "enum": [
+            "expressive",
+            "standard"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "name": "popover",
+  "title": "Popover",
+  "category": "Overlays",
+  "description": "Expressive floating popover supporting the native HTML popover Top-Layer API paired with viewport-aware positionFloating() placement, LIFO escapeStack, and JS fallback support.",
+  "expressiveFeatures": [
+    "Native HTML [popover] Top-Layer promotion with automatic fallback to fixed layering in legacy engines",
+    "20px (--md-sys-shape-corner-large-increased) floating card in surface-container-high and vibrant secondary-container variants",
+    "Viewport-aware axis flipping via positionFloating() gated cleanly with [data-m3-positioned=\"true\"]",
+    "Spring entrance and exit animations with @starting-style, overlay, allow-discrete, and data-closing fallback",
+    "Declarative [data-m3-popover-target], [data-m3-popover-close], and native popovertarget support"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "popover.html",
+    "css": "popover.css",
+    "js": "popover.js"
+  },
+  "variants": [
+    {
+      "name": "Surface Popover",
+      "class": "m3-popover",
+      "description": "Elevated surface-container-high floating card with 20px corners."
+    },
+    {
+      "name": "Vibrant Tonal Popover",
+      "class": "m3-popover m3-popover--vibrant",
+      "description": "Secondary-container expressive surface for highlighted tips and quick settings."
+    }
+  ],
+  "states": [
+    "closed",
+    "open",
+    "closing",
+    "reduced-motion"
+  ],
+  "accessibility": {
+    "role": "dialog / region",
+    "keyboard": [
+      "Enter / Space / click on trigger toggles the popover and updates aria-expanded",
+      "Escape closes the topmost popover via native light-dismiss or escapeStack and restores focus on explicit close"
+    ],
+    "aria": [
+      "Trigger maintains synced aria-expanded and aria-controls",
+      "Header close button exposes aria-label=\"Close popover\"",
+      "Uses overscroll-behavior: contain inside scrollable popover content"
+    ],
+    "reducedMotion": "Removes scale/translate transform and shortens opacity transition to 90ms."
+  },
+  "tokens": [
+    "--md-sys-color-surface-container-high",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-on-secondary-container",
+    "--md-sys-color-primary",
+    "--md-sys-shape-corner-large-increased",
+    "--md-sys-shape-corner-full",
+    "--md-sys-elevation-level3",
+    "--md-sys-motion-easing-default-spatial",
+    "--md-sys-motion-duration-default-spatial"
+  ],
+  "demos": [
+    {
+      "id": "anchored-and-vibrant-popovers",
+      "title": "Anchored & Vibrant Popovers",
+      "description": "Toggle standard and vibrant expressive popovers tethered to triggers via data-m3-popover-target or native popovertarget.",
+      "html": "<div style=\"display:flex;flex-wrap:wrap;gap:12px\">\n  <button type=\"button\" class=\"m3-button m3-button--filled\" data-m3-popover-target=\"#demo-pop-standard\" data-m3-popover-placement=\"bottom-start\" aria-expanded=\"false\">Standard Popover</button>\n  <button type=\"button\" class=\"m3-button m3-button--tonal\" data-m3-popover-target=\"#demo-pop-vibrant\" data-m3-popover-placement=\"top-start\" aria-expanded=\"false\">Vibrant Popover</button>\n</div>\n\n<div id=\"demo-pop-standard\" class=\"m3-popover\" popover=\"auto\" role=\"dialog\" aria-labelledby=\"demo-pop-std-title\">\n  <div class=\"m3-popover__header\">\n    <h2 id=\"demo-pop-std-title\" class=\"m3-popover__title\">Workspace Tokens</h2>\n    <button type=\"button\" class=\"m3-popover__close\" aria-label=\"Close popover\" data-m3-popover-close><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z\" /></svg></button>\n  </div>\n  <div class=\"m3-popover__body\">\n    <p>Theme overrides update color-scheme and elevation tint roles immediately across every light-DOM layer.</p>\n  </div>\n  <div class=\"m3-popover__footer\">\n    <button type=\"button\" class=\"m3-popover__action\" data-m3-popover-close>Got it</button>\n  </div>\n</div>\n\n<div id=\"demo-pop-vibrant\" class=\"m3-popover m3-popover--vibrant\" popover=\"auto\" role=\"dialog\" aria-labelledby=\"demo-pop-vib-title\">\n  <div class=\"m3-popover__header\">\n    <h2 id=\"demo-pop-vib-title\" class=\"m3-popover__title\">Expressive Motion</h2>\n    <button type=\"button\" class=\"m3-popover__close\" aria-label=\"Close vibrant popover\" data-m3-popover-close><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z\" /></svg></button>\n  </div>\n  <div class=\"m3-popover__body\">\n    <p>Uses analytical spring curves (stiffness 380, damping 0.8) with subtle overshoot and top-layer placement.</p>\n  </div>\n</div>"
+    }
+  ]
+}

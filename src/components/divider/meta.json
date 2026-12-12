@@ -1,0 +1,77 @@
+{
+  "name": "divider",
+  "title": "Divider",
+  "category": "Surfaces and Containers",
+  "description": "Material 3 Expressive 1px thin-line Divider separating content groups across full-bleed, 16px inset, 16px middle-inset, and vertical orientations.",
+  "expressiveFeatures": [
+    "1px subtle outline-variant separation preserving clean surface hierarchy",
+    "Full-bleed, 16px start-inset, 16px middle-inset, and vertical stretch layouts",
+    "RTL-aware logical margin-inline-start and border-inline-start rules",
+    "Forced-colors mode border fallback ensuring visibility in high-contrast themes"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "divider.html",
+    "css": "divider.css",
+    "js": null
+  },
+  "variants": [
+    {
+      "name": "full-bleed",
+      "label": "Full-Bleed",
+      "class": "m3-divider",
+      "description": "Edge-to-edge 1px horizontal separator."
+    },
+    {
+      "name": "inset",
+      "label": "Inset (16px Start)",
+      "class": "m3-divider m3-divider--inset",
+      "description": "Horizontal separator inset by 16px from the inline start edge."
+    },
+    {
+      "name": "middle-inset",
+      "label": "Middle-Inset (16px Both)",
+      "class": "m3-divider m3-divider--middle-inset",
+      "description": "Horizontal separator inset by 16px on both inline edges."
+    },
+    {
+      "name": "vertical",
+      "label": "Vertical",
+      "class": "m3-divider m3-divider--vertical",
+      "description": "1px vertical separator stretching across row flex or grid tracks."
+    }
+  ],
+  "states": [
+    "default"
+  ],
+  "accessibility": {
+    "role": "separator (implicit on <hr>, explicit role=\"separator\" aria-orientation=\"vertical\" for vertical)",
+    "keyboard": [
+      "Non-focusable structural separator"
+    ],
+    "aria": [
+      "Use <hr class=\"m3-divider\"> for thematic horizontal breaks",
+      "Use role=\"separator\" aria-orientation=\"vertical\" on vertical divider elements",
+      "Add aria-hidden=\"true\" if purely decorative inside dense toolbars"
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-outline-variant",
+    "--md-sys-spacing-2",
+    "--md-sys-spacing-4"
+  ],
+  "demos": [
+    {
+      "id": "divider-horizontal",
+      "title": "Horizontal Variants",
+      "description": "Full-bleed, 16px start-inset, and 16px middle-inset dividers.",
+      "html": "<div style=\"display:flex;flex-direction:column;gap:8px;padding:16px;background:var(--md-sys-color-surface-container-low);border-radius:12px;\">\n  <span style=\"font-size:14px;\">Full-bleed</span>\n  <hr class=\"m3-divider\" />\n  <span style=\"font-size:14px;\">Inset (16px start)</span>\n  <hr class=\"m3-divider m3-divider--inset\" />\n  <span style=\"font-size:14px;\">Middle-inset (16px both)</span>\n  <hr class=\"m3-divider m3-divider--middle-inset\" />\n</div>"
+    },
+    {
+      "id": "divider-vertical",
+      "title": "Vertical Divider",
+      "description": "1px vertical separator between inline action items.",
+      "html": "<div style=\"display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;background:var(--md-sys-color-surface-container-low);border-radius:12px;\">\n  <span>Drafts</span>\n  <div class=\"m3-divider m3-divider--vertical\" role=\"separator\" aria-orientation=\"vertical\"></div>\n  <span>Scheduled</span>\n  <div class=\"m3-divider m3-divider--vertical\" role=\"separator\" aria-orientation=\"vertical\"></div>\n  <span>Sent</span>\n</div>"
+    }
+  ]
+}

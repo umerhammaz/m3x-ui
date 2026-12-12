@@ -1,0 +1,68 @@
+<div class="m3-tabs">
+  <div class="m3-tabs__tablist" role="tablist" aria-label="Account sections">
+    <button
+      type="button"
+      id="tab-overview"
+      class="m3-tabs__tab m3-state-layer is-active"
+      role="tab"
+      aria-selected="true"
+      aria-controls="panel-overview"
+      tabindex="0"
+    >
+      <span class="m3-tabs__content">
+        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+        </svg>
+        <span>Overview</span>
+      </span>
+    </button>
+
+    <button
+      type="button"
+      id="tab-explore"
+      class="m3-tabs__tab m3-state-layer"
+      role="tab"
+      aria-selected="false"
+      aria-controls="panel-explore"
+      tabindex="-1"
+    >
+      <span class="m3-tabs__content">
+        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 10.9c-.61 0-1.1.49-1.1 1.1s.49 1.1 1.1 1.1c.61 0 1.1-.49 1.1-1.1s-.49-1.1-1.1-1.1zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm2.19 12.19L6 18l3.81-8.19L18 6l-3.81 8.19z" />
+        </svg>
+        <span>Explore</span>
+      </span>
+    </button>
+
+    <button
+      type="button"
+      id="tab-saved"
+      class="m3-tabs__tab m3-state-layer"
+      role="tab"
+      aria-selected="false"
+      aria-controls="panel-saved"
+      tabindex="-1"
+    >
+      <span class="m3-tabs__content">
+        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z" />
+        </svg>
+        <span>Saved</span>
+      </span>
+    </button>
+
+    <span class="m3-tabs__indicator" aria-hidden="true"></span>
+  </div>
+
+  <div class="m3-tabs__panels">
+    <div id="panel-overview" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-overview">
+      Overview content highlights recent activity and pinned metrics.
+    </div>
+    <div id="panel-explore" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-explore" hidden>
+      Explore curated collections and expressive layouts.
+    </div>
+    <div id="panel-saved" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-saved" hidden>
+      Saved items appear here for quick access across devices.
+    </div>
+  </div>
+</div>

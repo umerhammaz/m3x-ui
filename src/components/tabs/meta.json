@@ -1,0 +1,87 @@
+{
+  "name": "tabs",
+  "title": "Tabs",
+  "category": "Navigation",
+  "description": "Material 3 Expressive Primary and Secondary Tabs with spring-animated sliding active indicator bar, roving tabindex Arrow/Home/End navigation, and automatic tabpanel switching.",
+  "expressiveFeatures": [
+    "Primary (3px pill-capped content-width bar + stacked icons) and Secondary (2px full-width bar + inline icons) tab variants",
+    "Expressive fast-spatial spring sliding active indicator driven via ResizeObserver and CSS transforms",
+    "Scrollable overflow mode centering the newly selected tab cleanly inside the tablist",
+    "WAI-ARIA roving tabindex supporting ArrowLeft, ArrowRight, Home, End, and RTL layouts"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "tabs.html",
+    "css": "tabs.css",
+    "js": "tabs.js"
+  },
+  "variants": [
+    {
+      "name": "primary",
+      "label": "Primary Tabs",
+      "class": "m3-tabs",
+      "description": "Top-level navigation tabs with 3px pill-capped indicator matched to content width."
+    },
+    {
+      "name": "secondary",
+      "label": "Secondary Tabs",
+      "class": "m3-tabs m3-tabs--secondary",
+      "description": "Sub-section tabs with 2px full-tab indicator and inline icon+label alignment."
+    },
+    {
+      "name": "scrollable",
+      "label": "Scrollable Tabs",
+      "class": "m3-tabs m3-tabs--scrollable",
+      "description": "Horizontally scrollable tablist for larger collections of tab destinations."
+    }
+  ],
+  "states": [
+    "resting",
+    "selected",
+    "hover",
+    "focus-visible",
+    "disabled"
+  ],
+  "accessibility": {
+    "role": "tablist / tab / tabpanel",
+    "keyboard": [
+      "ArrowLeft / ArrowRight moves focus and activates adjacent enabled tabs (RTL-aware)",
+      "Home / End jumps to the first or last enabled tab",
+      "Tab moves focus out of the tablist into the active tabpanel"
+    ],
+    "aria": [
+      "Tabs expose role=\"tab\", aria-selected, and aria-controls pointing to their panel ID",
+      "Panels expose role=\"tabpanel\", aria-labelledby, and hidden state synchronization",
+      "Supports beforematch auto-activation when panels use hidden=\"until-found\""
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-surface",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-primary",
+    "--md-sys-color-surface-container-highest",
+    "--md-sys-typescale-title-small-font",
+    "--md-sys-typescale-title-small-emphasized-weight",
+    "--md-sys-typescale-body-medium-font",
+    "--md-sys-state-disabled-content-opacity",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial",
+    "--md-sys-motion-duration-fast-effects",
+    "--md-sys-motion-easing-fast-effects"
+  ],
+  "demos": [
+    {
+      "id": "tabs-primary",
+      "title": "Primary Tabs with Icons",
+      "description": "Primary tabs featuring stacked icons, spring sliding 3px pill indicator, and automatic panel switching.",
+      "html": "<div class=\"m3-tabs\">\n  <div class=\"m3-tabs__tablist\" role=\"tablist\" aria-label=\"Media categories\">\n    <button type=\"button\" id=\"demo-p-tab-1\" class=\"m3-tabs__tab m3-state-layer is-active\" role=\"tab\" aria-selected=\"true\" aria-controls=\"demo-p-panel-1\" tabindex=\"0\"><span class=\"m3-tabs__content\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z\"/></svg><span>For you</span></span></button>\n    <button type=\"button\" id=\"demo-p-tab-2\" class=\"m3-tabs__tab m3-state-layer\" role=\"tab\" aria-selected=\"false\" aria-controls=\"demo-p-panel-2\" tabindex=\"-1\"><span class=\"m3-tabs__content\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z\"/></svg><span>Trending</span></span></button>\n    <button type=\"button\" id=\"demo-p-tab-3\" class=\"m3-tabs__tab m3-state-layer\" role=\"tab\" aria-selected=\"false\" aria-controls=\"demo-p-panel-3\" tabindex=\"-1\"><span class=\"m3-tabs__content\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z\"/></svg><span>Saved</span></span></button>\n    <span class=\"m3-tabs__indicator\" aria-hidden=\"true\"></span>\n  </div>\n  <div class=\"m3-tabs__panels\">\n    <div id=\"demo-p-panel-1\" class=\"m3-tabs__panel\" role=\"tabpanel\" aria-labelledby=\"demo-p-tab-1\">Personalized recommendations tailored to your recent design explorations.</div>\n    <div id=\"demo-p-panel-2\" class=\"m3-tabs__panel\" role=\"tabpanel\" aria-labelledby=\"demo-p-tab-2\" hidden>Popular Material 3 Expressive patterns trending across teams today.</div>\n    <div id=\"demo-p-panel-3\" class=\"m3-tabs__panel\" role=\"tabpanel\" aria-labelledby=\"demo-p-tab-3\" hidden>Your bookmarked tokens, palettes, and component layouts.</div>\n  </div>\n</div>"
+    },
+    {
+      "id": "tabs-secondary",
+      "title": "Secondary Tabs",
+      "description": "Sub-navigation tabs with 2px full-tab indicator and inline labels.",
+      "html": "<div class=\"m3-tabs m3-tabs--secondary\">\n  <div class=\"m3-tabs__tablist\" role=\"tablist\" aria-label=\"Details views\">\n    <button type=\"button\" id=\"demo-s-tab-1\" class=\"m3-tabs__tab m3-state-layer is-active\" role=\"tab\" aria-selected=\"true\" aria-controls=\"demo-s-panel-1\" tabindex=\"0\"><span class=\"m3-tabs__content\"><span>Specs</span></span></button>\n    <button type=\"button\" id=\"demo-s-tab-2\" class=\"m3-tabs__tab m3-state-layer\" role=\"tab\" aria-selected=\"false\" aria-controls=\"demo-s-panel-2\" tabindex=\"-1\"><span class=\"m3-tabs__content\"><span>Tokens</span></span></button>\n    <button type=\"button\" id=\"demo-s-tab-3\" class=\"m3-tabs__tab m3-state-layer\" role=\"tab\" aria-selected=\"false\" aria-controls=\"demo-s-panel-3\" tabindex=\"-1\"><span class=\"m3-tabs__content\"><span>Accessibility</span></span></button>\n    <span class=\"m3-tabs__indicator\" aria-hidden=\"true\"></span>\n  </div>\n  <div class=\"m3-tabs__panels\">\n    <div id=\"demo-s-panel-1\" class=\"m3-tabs__panel\" role=\"tabpanel\" aria-labelledby=\"demo-s-tab-1\">Component anatomy, spacing metrics, and interaction specifications.</div>\n    <div id=\"demo-s-panel-2\" class=\"m3-tabs__panel\" role=\"tabpanel\" aria-labelledby=\"demo-s-tab-2\" hidden>System color, typography, shape, and spring motion custom properties.</div>\n    <div id=\"demo-s-panel-3\" class=\"m3-tabs__panel\" role=\"tabpanel\" aria-labelledby=\"demo-s-tab-3\" hidden>Keyboard navigation, focus visibility, and ARIA contract details.</div>\n  </div>\n</div>"
+    }
+  ]
+}

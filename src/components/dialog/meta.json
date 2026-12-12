@@ -1,0 +1,74 @@
+{
+  "name": "dialog",
+  "title": "Dialog",
+  "category": "Overlays",
+  "description": "Native top-layer modal dialog supporting basic 28px rounded dialogs and fullscreen dialogs with spring entrance/exit transitions, backdrop light-dismiss, focus return, and scroll containment.",
+  "expressiveFeatures": [
+    "Native <dialog> top-layer modality with 28px (--md-sys-shape-corner-extra-large) surface-container-high card",
+    "Spring entrance and exit animations via @starting-style, overlay, transition-behavior: allow-discrete, and data-closing fallback",
+    "Basic centered icon+title dialog and edge-to-edge Fullscreen dialog variant",
+    "Cross-browser light-dismiss via closedby=\"any\" plus pointerdown/pointerup bounding-box fallback",
+    "Declarative [data-m3-dialog-open] and [data-m3-dialog-close] hooks requiring zero inline scripts"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "dialog.html",
+    "css": "dialog.css",
+    "js": "dialog.js"
+  },
+  "variants": [
+    {
+      "name": "Basic Dialog",
+      "class": "m3-dialog",
+      "description": "Centered modal dialog with optional leading icon, headline, scrollable body, and trailing actions."
+    },
+    {
+      "name": "Fullscreen Dialog",
+      "class": "m3-dialog m3-dialog--fullscreen",
+      "description": "Full-viewport dialog with sticky 56px top app bar, close button, and primary save action."
+    }
+  ],
+  "states": [
+    "closed",
+    "open",
+    "closing",
+    "persistent",
+    "reduced-motion"
+  ],
+  "accessibility": {
+    "role": "dialog (native <dialog> modal)",
+    "keyboard": [
+      "Escape triggers cancel and animated dismissal (unless persistent)",
+      "Tab cycles exclusively inside the modal dialog while background page is inert",
+      "Focus automatically returns to the invoking trigger upon close"
+    ],
+    "aria": [
+      "Uses native <dialog> via showModal() (omits redundant role=\"dialog\" / aria-modal)",
+      "Requires aria-labelledby pointing at dialog title or aria-label",
+      "Safe/cancel button receives autofocus on destructive confirmations",
+      "Prevents background scrolling cleanly via overscroll-behavior: contain on dialog and ::backdrop"
+    ],
+    "reducedMotion": "Disables scale/translate motion and shortens backdrop and surface fade to 100ms."
+  },
+  "tokens": [
+    "--md-sys-color-surface-container-high",
+    "--md-sys-color-surface",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-primary",
+    "--md-sys-color-secondary",
+    "--md-sys-color-scrim",
+    "--md-sys-shape-corner-extra-large",
+    "--md-sys-elevation-level3",
+    "--md-sys-motion-easing-default-spatial",
+    "--md-sys-motion-duration-default-spatial"
+  ],
+  "demos": [
+    {
+      "id": "basic-and-fullscreen",
+      "title": "Basic & Fullscreen Modal Dialogs",
+      "description": "Open native modal dialogs declaratively with data-m3-dialog-open and dismiss via action buttons, Escape, or backdrop click.",
+      "html": "<div style=\"display:flex;flex-wrap:wrap;gap:12px\">\n  <button type=\"button\" class=\"m3-button m3-button--filled\" data-m3-dialog-open=\"#demo-basic-dialog\">Open Basic Dialog</button>\n  <button type=\"button\" class=\"m3-button m3-button--tonal\" data-m3-dialog-open=\"#demo-full-dialog\">Open Fullscreen Dialog</button>\n</div>\n\n<dialog id=\"demo-basic-dialog\" class=\"m3-dialog\" closedby=\"any\" aria-labelledby=\"demo-basic-dialog-title\">\n  <div class=\"m3-dialog__header\">\n    <div class=\"m3-dialog__icon\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z\" /></svg></div>\n    <h1 id=\"demo-basic-dialog-title\" class=\"m3-dialog__title\">Reset workspace theme?</h1>\n  </div>\n  <div class=\"m3-dialog__content\">\n    <p>This restores all surface, primary, and motion tokens back to baseline Material 3 Expressive defaults.</p>\n  </div>\n  <div class=\"m3-dialog__actions\">\n    <button type=\"button\" class=\"m3-dialog__action\" data-m3-dialog-close data-m3-dialog-value=\"cancel\" autofocus>Cancel</button>\n    <button type=\"button\" class=\"m3-dialog__action m3-dialog__action--filled\" data-m3-dialog-close data-m3-dialog-value=\"reset\">Reset</button>\n  </div>\n</dialog>\n\n<dialog id=\"demo-full-dialog\" class=\"m3-dialog m3-dialog--fullscreen\" aria-labelledby=\"demo-full-dialog-title\">\n  <div class=\"m3-dialog__topbar\">\n    <button type=\"button\" class=\"m3-dialog__close\" aria-label=\"Close dialog\" data-m3-dialog-close>\n      <svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z\" /></svg>\n    </button>\n    <h1 id=\"demo-full-dialog-title\" class=\"m3-dialog__title\">Create New Event</h1>\n    <button type=\"button\" class=\"m3-dialog__action\" data-m3-dialog-close data-m3-dialog-value=\"save\">Save</button>\n  </div>\n  <div class=\"m3-dialog__content\">\n    <p>Fullscreen dialogs provide ample canvas for rich multi-field forms, calendar pickers, and collaborative notes while keeping a sticky action bar pinned at the top.</p>\n  </div>\n</dialog>"
+    }
+  ]
+}

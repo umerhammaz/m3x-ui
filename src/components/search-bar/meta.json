@@ -1,0 +1,49 @@
+{
+  "name": "search-bar",
+  "title": "Search Bar",
+  "category": "Forms and Inputs",
+  "description": "Material 3 Expressive 56px full-pill search bar inside a semantic <search> landmark that morphs into an elevated expandable Search View with leading back transition, trailing clear/avatar actions, live item filtering, and Escape close.",
+  "expressiveFeatures": [
+    "56px full-pill surface-container-high bar morphing to 28px corner radius and level-3 elevation when open",
+    "Seamless leading search-to-back icon transition and dynamic clear button",
+    "Live filtering of [data-m3-search-item] entries with debounced polite announcements and Escape stack dismissal"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "search-bar.html",
+    "css": "search-bar.css",
+    "js": "search-bar.js"
+  },
+  "variants": ["pill-bar", "expandable-view"],
+  "states": ["collapsed", "hover", "focus", "open", "filtered", "empty"],
+  "accessibility": {
+    "role": "search landmark",
+    "keyboard": ["Tab", "Shift+Tab", "ArrowDown", "ArrowUp", "Enter", "Escape"],
+    "aria": [
+      "Semantic <search> landmark container",
+      "aria-controls and aria-expanded linking input to expandable search view",
+      "Debounced polite live region announcements for result counts"
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-surface-container-high",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-outline-variant",
+    "--md-sys-color-primary-container",
+    "--md-sys-color-on-primary-container",
+    "--md-sys-shape-corner-full",
+    "--md-sys-shape-corner-extra-large",
+    "--md-sys-elevation-level3",
+    "--md-sys-touch-target",
+    "--md-sys-motion-easing-default-spatial"
+  ],
+  "demos": [
+    {
+      "id": "pill-with-expandable-view",
+      "title": "Search Bar with Expandable Search View",
+      "description": "Click or type inside the 56px pill search bar to expand live-filtered suggestions, navigate via arrow keys, or dismiss with Escape.",
+      "html": "<search class=\"m3-search-bar\" data-m3-search-bar>\n  <div class=\"m3-search-bar__bar\">\n    <button class=\"m3-search-bar__leading\" type=\"button\" aria-label=\"Search\">\n      <svg class=\"m3-icon m3-search-bar__icon-search\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z\"/></svg>\n      <svg class=\"m3-icon m3-search-bar__icon-back\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z\"/></svg>\n    </button>\n    <input class=\"m3-search-bar__input\" type=\"search\" name=\"demoQuery\" placeholder=\"Search M3X components\" aria-label=\"Search M3X components\" autocomplete=\"off\" autocorrect=\"off\" autocapitalize=\"none\" spellcheck=\"false\" enterkeyhint=\"search\">\n    <button class=\"m3-search-bar__clear\" type=\"button\" data-m3-clear aria-label=\"Clear search\" hidden>\n      <svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z\"/></svg>\n    </button>\n    <button class=\"m3-search-bar__trailing\" type=\"button\" aria-label=\"Profile\">\n      <span class=\"m3-search-bar__avatar\" aria-hidden=\"true\">UX</span>\n    </button>\n  </div>\n  <div class=\"m3-search-bar__view\" data-m3-search-view hidden>\n    <div class=\"m3-search-bar__list\" role=\"list\">\n      <button type=\"button\" class=\"m3-search-bar__item\" data-m3-search-item data-value=\"Text Field\">\n        <span class=\"m3-search-bar__item-icon\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z\"/></svg></span>\n        <span class=\"m3-search-bar__item-body\">\n          <span class=\"m3-search-bar__item-title\">Text Field</span>\n          <span class=\"m3-search-bar__item-subtitle\">Filled, outlined &amp; textarea inputs</span>\n        </span>\n      </button>\n      <button type=\"button\" class=\"m3-search-bar__item\" data-m3-search-item data-value=\"Slider\">\n        <span class=\"m3-search-bar__item-icon\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z\"/></svg></span>\n        <span class=\"m3-search-bar__item-body\">\n          <span class=\"m3-search-bar__item-title\">Slider</span>\n          <span class=\"m3-search-bar__item-subtitle\">16px &amp; 44px expressive range tracks</span>\n        </span>\n      </button>\n      <button type=\"button\" class=\"m3-search-bar__item\" data-m3-search-item data-value=\"Select Menu\">\n        <span class=\"m3-search-bar__item-icon\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 10l5 5 5-5z\"/></svg></span>\n        <span class=\"m3-search-bar__item-body\">\n          <span class=\"m3-search-bar__item-title\">Select Menu</span>\n          <span class=\"m3-search-bar__item-subtitle\">Accessible combobox &amp; floating listbox</span>\n        </span>\n      </button>\n      <button type=\"button\" class=\"m3-search-bar__item\" data-m3-search-item data-value=\"Switch\">\n        <span class=\"m3-search-bar__item-icon\" aria-hidden=\"true\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M17 7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h10c2.76 0 5-2.24 5-5s-2.24-5-5-5zm0 8c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z\"/></svg></span>\n        <span class=\"m3-search-bar__item-body\">\n          <span class=\"m3-search-bar__item-title\">Switch</span>\n          <span class=\"m3-search-bar__item-subtitle\">Morphing handle &amp; spring glide</span>\n        </span>\n      </button>\n    </div>\n    <div class=\"m3-search-bar__empty\" data-m3-search-empty hidden>No matching results.</div>\n  </div>\n</search>"
+    }
+  ]
+}

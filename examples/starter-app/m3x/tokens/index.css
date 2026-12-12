@@ -1,0 +1,41 @@
+/* ==========================================================================
+ * Material 3 Expressive Design System Token & Base Layer Entry Point
+ * ========================================================================== */
+
+@layer m3.tokens, m3.base, m3.components, m3.utilities;
+
+@import './colors.css';
+@import './typography.css';
+@import './shapes.css';
+@import './motion.css';
+@import './elevation.css';
+@import './state-layers.css';
+@import './spacing.css';
+
+@layer m3.base {
+  :where([class^="m3-"], [class*=" m3-"]),
+  :where([class^="m3-"], [class*=" m3-"])::before,
+  :where([class^="m3-"], [class*=" m3-"])::after {
+    box-sizing: border-box;
+  }
+
+  :where(body) {
+    background-color: var(--md-sys-color-surface);
+    color: var(--md-sys-color-on-surface);
+    font-family: var(--md-sys-typescale-body-large-font);
+    font-size: var(--md-sys-typescale-body-large-size);
+    line-height: var(--md-sys-typescale-body-large-line-height);
+    letter-spacing: var(--md-sys-typescale-body-large-tracking);
+  }
+
+  :where([class^="m3-"], [class*=" m3-"]):focus-visible {
+    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
+    outline-offset: var(--md-sys-focus-ring-offset);
+  }
+
+  @media (forced-colors: active) {
+    :where([class^="m3-"], [class*=" m3-"]):focus-visible {
+      outline: var(--md-sys-focus-ring-width) solid Highlight;
+    }
+  }
+}

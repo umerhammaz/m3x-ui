@@ -1,0 +1,88 @@
+{
+  "name": "fab-menu",
+  "title": "FAB Menu",
+  "category": "Actions",
+  "description": "Material 3 Expressive FAB Menu pairing an anchored .m3-fab trigger that morphs into a high-contrast circular close button with 2–6 staggered spring action rows and backdrop scrim.",
+  "expressiveFeatures": [
+    "Composes directly with .m3-fab as the main trigger",
+    "Trigger morphs into a 56px circular high-contrast Close button with 45deg spring rotation",
+    "2–6 action rows animate upward in staggered bottom-to-top spring cadence",
+    "Primary, secondary, and tertiary color schemes",
+    "Backdrop scrim with light-dismiss, roving arrow keys, and escapeStack support"
+  ],
+  "registryDependencies": ["fab"],
+  "files": {
+    "html": "fab-menu.html",
+    "css": "fab-menu.css",
+    "js": "fab-menu.js"
+  },
+  "variants": {
+    "scheme": ["primary", "secondary", "tertiary"],
+    "positioning": ["inline", "fixed"]
+  },
+  "states": [
+    "closed",
+    "open (data-open=\"true\", aria-expanded=\"true\")",
+    "hover",
+    "focus-visible",
+    "active"
+  ],
+  "accessibility": {
+    "role": "button trigger (aria-haspopup=\"menu\") + menu (role=\"menu\")",
+    "attributes": [
+      "aria-haspopup=\"menu\", aria-expanded=\"false|true\", and aria-controls on .m3-fab trigger",
+      "Dynamic aria-label updates between open and close labels",
+      "inert and aria-hidden=\"true\" applied to closed menu items to prevent hidden focus leaks",
+      "role=\"menuitem\" on each action row"
+    ],
+    "keyboard": [
+      "Enter / Space / ArrowUp on trigger: Opens menu and focuses nearest bottom action item",
+      "ArrowDown on trigger: Opens menu and focuses first top action item",
+      "ArrowUp / ArrowDown / Home / End inside menu: Moves focus between items",
+      "Escape: Closes menu via escapeStack and restores focus to trigger",
+      "Tab: Dismisses menu and moves focus naturally"
+    ],
+    "notes": "Designed for 2–6 high-frequency primary actions; respects prefers-reduced-motion: reduce by removing stagger delays and transform animations."
+  },
+  "tokens": [
+    "--md-sys-color-primary",
+    "--md-sys-color-on-primary",
+    "--md-sys-color-primary-container",
+    "--md-sys-color-on-primary-container",
+    "--md-sys-color-secondary",
+    "--md-sys-color-on-secondary",
+    "--md-sys-color-secondary-container",
+    "--md-sys-color-on-secondary-container",
+    "--md-sys-color-tertiary",
+    "--md-sys-color-on-tertiary",
+    "--md-sys-color-tertiary-container",
+    "--md-sys-color-on-tertiary-container",
+    "--md-sys-color-scrim",
+    "--md-sys-shape-corner-large",
+    "--md-sys-shape-corner-full",
+    "--md-sys-elevation-level3",
+    "--md-sys-elevation-level4",
+    "--md-sys-motion-easing-default-spatial",
+    "--md-sys-motion-duration-default-spatial",
+    "--md-sys-motion-easing-fast-spatial",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-default-effects",
+    "--md-sys-motion-duration-default-effects",
+    "--md-sys-focus-ring-width",
+    "--md-sys-focus-ring-offset"
+  ],
+  "demos": [
+    {
+      "id": "primary-fab-menu",
+      "title": "Primary FAB Menu (4 Actions)",
+      "description": "Click the FAB to reveal 4 staggered pill action rows above a morphing circular close button.",
+      "html": "<div style=\"min-height: 320px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 16px;\"><div class=\"m3-fab-menu m3-fab-menu--primary\"><div class=\"m3-fab-menu__scrim\" aria-hidden=\"true\"></div><div class=\"m3-fab-menu__items\" role=\"menu\" aria-label=\"Create actions\" inert aria-hidden=\"true\"><button type=\"button\" class=\"m3-fab-menu__item\" role=\"menuitem\" data-value=\"upload\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 16h6v-6h4l-7-7-7 7h4v6Zm-4 2h14v2H5v-2Z\"/></svg><span class=\"m3-fab-menu__item-label\">Upload</span></button><button type=\"button\" class=\"m3-fab-menu__item\" role=\"menuitem\" data-value=\"folder\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2Z\"/></svg><span class=\"m3-fab-menu__item-label\">Folder</span></button><button type=\"button\" class=\"m3-fab-menu__item\" role=\"menuitem\" data-value=\"scan\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9.5 6.5v3h-3v-3h3M11 5H5v6h6V5Zm-1.5 9.5v3h-3v-3h3M11 13H5v6h6v-6Zm6.5-6.5v3h-3v-3h3M19 5h-6v6h6V5Z\"/></svg><span class=\"m3-fab-menu__item-label\">Scan</span></button><button type=\"button\" class=\"m3-fab-menu__item\" role=\"menuitem\" data-value=\"note\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25Z\"/></svg><span class=\"m3-fab-menu__item-label\">Note</span></button></div><button type=\"button\" class=\"m3-fab m3-fab--primary m3-fab-menu__trigger\" aria-label=\"Open actions menu\" data-open-label=\"Open actions menu\" data-close-label=\"Close actions menu\" aria-haspopup=\"menu\" aria-expanded=\"false\"><svg class=\"m3-icon m3-fab-menu__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z\"/></svg></button></div></div>"
+    },
+    {
+      "id": "tertiary-fab-menu",
+      "title": "Tertiary Scheme FAB Menu (3 Actions)",
+      "description": "Tertiary container action rows paired with a tertiary vibrant close trigger.",
+      "html": "<div style=\"min-height: 260px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 16px;\"><div class=\"m3-fab-menu m3-fab-menu--tertiary\"><div class=\"m3-fab-menu__scrim\" aria-hidden=\"true\"></div><div class=\"m3-fab-menu__items\" role=\"menu\" aria-label=\"Share actions\" inert aria-hidden=\"true\"><button type=\"button\" class=\"m3-fab-menu__item\" role=\"menuitem\" data-value=\"link\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1ZM8 13h8v-2H8v2Zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5Z\"/></svg><span class=\"m3-fab-menu__item-label\">Copy link</span></button><button type=\"button\" class=\"m3-fab-menu__item\" role=\"menuitem\" data-value=\"invite\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4Zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6Zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4Z\"/></svg><span class=\"m3-fab-menu__item-label\">Invite member</span></button><button type=\"button\" class=\"m3-fab-menu__item\" role=\"menuitem\" data-value=\"export\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 9h-4V3H9v6H5l7 7 7-7ZM5 18v2h14v-2H5Z\"/></svg><span class=\"m3-fab-menu__item-label\">Export</span></button></div><button type=\"button\" class=\"m3-fab m3-fab--tertiary m3-fab-menu__trigger\" aria-label=\"Open share menu\" data-open-label=\"Open share menu\" data-close-label=\"Close share menu\" aria-haspopup=\"menu\" aria-expanded=\"false\"><svg class=\"m3-icon m3-fab-menu__icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z\"/></svg></button></div></div>"
+    }
+  ]
+}

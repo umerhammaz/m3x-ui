@@ -1,0 +1,99 @@
+{
+  "name": "card",
+  "title": "Card",
+  "category": "Surfaces and Containers",
+  "description": "Material 3 Expressive Card container supporting elevated, filled, outlined, and interactive clickable variants with medium/large expressive corners and media, header, body, and actions slots.",
+  "expressiveFeatures": [
+    "Elevated (surface-container-low + level1), Filled (surface-container-highest), and Outlined (1px outline-variant) surface tiers",
+    "Medium (12px) and Large (16px) expressive corner radii with matching nested media rounding",
+    "Interactive clickable variant featuring state layers, hover elevation lift (level2), and gentle spring press scale",
+    "Structured media, header, body, and trailing actions slots"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "card.html",
+    "css": "card.css",
+    "js": null
+  },
+  "variants": [
+    {
+      "name": "elevated",
+      "label": "Elevated",
+      "class": "m3-card m3-card--elevated",
+      "description": "Surface container low with level 1 shadow separation."
+    },
+    {
+      "name": "filled",
+      "label": "Filled",
+      "class": "m3-card m3-card--filled",
+      "description": "High-contrast tonal surface container highest without drop shadow."
+    },
+    {
+      "name": "outlined",
+      "label": "Outlined",
+      "class": "m3-card m3-card--outlined",
+      "description": "Surface card framed by a 1px outline-variant border."
+    },
+    {
+      "name": "interactive",
+      "label": "Interactive",
+      "class": "m3-card m3-card--elevated m3-card--interactive m3-state-layer",
+      "description": "Clickable anchor or button card with hover level 2 lift and state layer."
+    }
+  ],
+  "states": [
+    "resting",
+    "hover",
+    "focus-visible",
+    "pressed",
+    "disabled"
+  ],
+  "accessibility": {
+    "role": "article (static card), link (<a>), or button (<button>)",
+    "keyboard": [
+      "Tab / Shift+Tab focuses interactive card links or nested action buttons",
+      "Enter / Space activates clickable cards or action buttons"
+    ],
+    "aria": [
+      "Media images/SVGs provide descriptive alt/aria-label or aria-hidden=\"true\" when decorative",
+      "Interactive cards use native <a> or <button> semantics rather than clickable <div> elements",
+      "High-contrast Forced Colors Mode fallback border"
+    ]
+  },
+  "tokens": [
+    "--md-sys-color-surface",
+    "--md-sys-color-surface-container",
+    "--md-sys-color-surface-container-low",
+    "--md-sys-color-surface-container-highest",
+    "--md-sys-color-on-surface",
+    "--md-sys-color-on-surface-variant",
+    "--md-sys-color-primary",
+    "--md-sys-color-on-primary",
+    "--md-sys-color-outline",
+    "--md-sys-color-outline-variant",
+    "--md-sys-elevation-level0",
+    "--md-sys-elevation-level1",
+    "--md-sys-elevation-level2",
+    "--md-sys-shape-corner-medium",
+    "--md-sys-shape-corner-large",
+    "--md-sys-shape-corner-full",
+    "--md-sys-typescale-title-large-emphasized-weight",
+    "--md-sys-typescale-body-medium-font",
+    "--md-sys-motion-duration-fast-spatial",
+    "--md-sys-motion-easing-fast-spatial"
+  ],
+  "demos": [
+    {
+      "id": "card-variants",
+      "title": "Elevated, Filled & Outlined Cards",
+      "description": "All three Material 3 surface tiers side by side.",
+      "html": "<div style=\"display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;\">\n  <article class=\"m3-card m3-card--elevated m3-card--large\">\n    <header class=\"m3-card__header\"><h3 class=\"m3-card__title\">Elevated</h3><p class=\"m3-card__subtitle\">Level 1 shadow</p></header>\n    <div class=\"m3-card__body\"><p>Subtle tonal separation over background surfaces.</p></div>\n  </article>\n  <article class=\"m3-card m3-card--filled m3-card--large\">\n    <header class=\"m3-card__header\"><h3 class=\"m3-card__title\">Filled</h3><p class=\"m3-card__subtitle\">Surface highest</p></header>\n    <div class=\"m3-card__body\"><p>Solid surface container fill without drop shadow.</p></div>\n  </article>\n  <article class=\"m3-card m3-card--outlined m3-card--large\">\n    <header class=\"m3-card__header\"><h3 class=\"m3-card__title\">Outlined</h3><p class=\"m3-card__subtitle\">1px outline-variant</p></header>\n    <div class=\"m3-card__body\"><p>Crisp hairline boundary on clean surface background.</p></div>\n  </article>\n</div>"
+    },
+    {
+      "id": "card-interactive",
+      "title": "Interactive Card with Media",
+      "description": "Clickable card anchor featuring expressive 16px corners, SVG artwork, and hover elevation lift.",
+      "html": "<a href=\"#card-details\" class=\"m3-card m3-card--elevated m3-card--large m3-card--interactive m3-state-layer\">\n  <div class=\"m3-card__media\">\n    <svg viewBox=\"0 0 400 225\" role=\"img\" aria-label=\"Decorative wave composition\">\n      <rect width=\"400\" height=\"225\" fill=\"var(--md-sys-color-secondary-container)\"/>\n      <circle cx=\"95\" cy=\"80\" r=\"36\" fill=\"var(--md-sys-color-primary)\" opacity=\"0.25\"/>\n      <path d=\"M0 165 C120 110 240 205 400 135 L400 225 L0 225 Z\" fill=\"var(--md-sys-color-primary)\" opacity=\"0.3\"/>\n    </svg>\n  </div>\n  <header class=\"m3-card__header\"><h3 class=\"m3-card__title\">Interactive Surface</h3><p class=\"m3-card__subtitle\">Click or focus to preview</p></header>\n  <div class=\"m3-card__body\"><p>Elevates to level 2 on hover and shows a tactile state layer.</p></div>\n</a>"
+    }
+  ]
+}

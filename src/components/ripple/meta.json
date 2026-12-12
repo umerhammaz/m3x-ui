@@ -1,0 +1,65 @@
+{
+  "name": "ripple",
+  "title": "Ripple",
+  "category": "Utilities",
+  "description": "Opt-in Material 3 Expressive radial ink wave utility triggered from pointer coordinates or keyboard activation with automatic Web Animations cleanup and reduced-motion bypass.",
+  "expressiveFeatures": [
+    "Originates radially from exact pointerdown coordinates or centered keyboard triggers",
+    "Waits for both expansion and pointer release before fading opacity smoothly",
+    "Strict prefers-reduced-motion: reduce bypass falling back to static M3 state layers",
+    "Zero-leak AbortController listener scope and WeakMap idempotency"
+  ],
+  "registryDependencies": [],
+  "files": {
+    "html": "ripple.html",
+    "css": "ripple.css",
+    "js": "ripple.js"
+  },
+  "variants": [
+    {
+      "name": "Pointer Origin",
+      "class": "m3-ripple-surface",
+      "description": "Default radial press wave expanding from pointerdown coordinates via [data-m3-ripple]."
+    },
+    {
+      "name": "Centered Wave",
+      "class": "m3-ripple-surface",
+      "description": "Centered expansion triggered by [data-m3-ripple-centered=\"true\"] or keyboard Space/Enter."
+    }
+  ],
+  "states": [
+    "rest",
+    "pressed",
+    "disabled",
+    "reduced-motion"
+  ],
+  "accessibility": {
+    "roles": [
+      "Preserves host semantic role; injected wave uses aria-hidden=\"true\""
+    ],
+    "attributes": [
+      "data-m3-ripple",
+      "data-m3-ripple-centered"
+    ],
+    "keyboard": [
+      "Enter / Space spawns a centered press wave when focused unless disabled"
+    ],
+    "notes": [
+      "Strictly skips wave creation when prefersReducedMotion() returns true.",
+      "Disabled ([disabled] or [aria-disabled=\"true\"]) hosts never emit press waves."
+    ]
+  },
+  "tokens": [
+    "--md-sys-shape-corner-full",
+    "--md-sys-state-pressed-opacity",
+    "--md-sys-color-primary-container",
+    "--md-sys-color-on-primary-container"
+  ],
+  "demos": [
+    {
+      "title": "Interactive Ripple Surfaces",
+      "description": "Click or press Space/Enter on any tile to trigger pointer-tracked or centered M3 press waves.",
+      "html": "<div class=\"m3-ripple-demo-grid\" aria-label=\"Interactive ripple demos\">\n  <button type=\"button\" class=\"m3-ripple-demo-tile m3-state-layer\" data-m3-ripple>Pointer Origin</button>\n  <button type=\"button\" class=\"m3-ripple-demo-tile m3-ripple-demo-tile--primary m3-state-layer\" data-m3-ripple>Tonal Ripple</button>\n  <button type=\"button\" class=\"m3-ripple-demo-tile m3-state-layer\" data-m3-ripple data-m3-ripple-centered=\"true\">Centered Wave</button>\n</div>"
+    }
+  ]
+}
