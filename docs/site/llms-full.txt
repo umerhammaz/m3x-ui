@@ -1332,7 +1332,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Standard text entry (`filled` default or `--outlined`), multi-line prose (`--textarea`), prefixed/suffixed inputs, clearable fields (`data-m3-clear`), character counters, and inline validation.
 - **Avoid when:** Global search with live suggestion view (`search-bar`) or choosing from a fixed closed list (`select` / `radio`). (Alternatives: `search-bar`, `select`, `slider`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/text-field.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/text-field.min.js`
-- **CSS Classes:** Root `.m3-text-field` | Modifiers `.m3-text-field--disabled`, `.m3-text-field--error`, `.m3-text-field--outlined`, `.m3-text-field--textarea` | Elements `.m3-text-field__clear`, `.m3-text-field__container`, `.m3-text-field__counter`, `.m3-text-field__error-text`, `.m3-text-field__field`, `.m3-text-field__input`, `.m3-text-field__label`, `.m3-text-field__leading`, `.m3-text-field__outline`, `.m3-text-field__outline-leading`, `.m3-text-field__outline-notch`, `.m3-text-field__outline-spacer`, `.m3-text-field__outline-trailing`, `.m3-text-field__prefix`, `.m3-text-field__suffix`, `.m3-text-field__supporting`, `.m3-text-field__supporting-text`, `.m3-text-field__trailing`, `.m3-text-field__trailing--error`
+- **CSS Classes:** Root `.m3-text-field` | Modifiers `.m3-text-field--disabled`, `.m3-text-field--error`, `.m3-text-field--outlined`, `.m3-text-field--textarea` | Elements `.m3-text-field__clear`, `.m3-text-field__container`, `.m3-text-field__counter`, `.m3-text-field__error-text`, `.m3-text-field__field`, `.m3-text-field__icon--error`, `.m3-text-field__input`, `.m3-text-field__label`, `.m3-text-field__leading`, `.m3-text-field__outline`, `.m3-text-field__outline-leading`, `.m3-text-field__outline-notch`, `.m3-text-field__outline-spacer`, `.m3-text-field__outline-trailing`, `.m3-text-field__prefix`, `.m3-text-field__suffix`, `.m3-text-field__supporting`, `.m3-text-field__supporting-text`, `.m3-text-field__trailing`, `.m3-text-field__trailing--error`
 - **Attributes:** `data-m3-*`: `data-m3-clear`, `data-m3-count`, `data-m3-text-field` | other: `data-invalid`, `data-maxlength`
 - **JS API:** Exports `createTextField(rootEl, opts = {})`, `initTextField(root = document)` | Instance (`M3X.getInstance(el, 'text-field')`): `element`, `input`, `get value`, `set value`, `clear()`, `setError()`, `setDisabled()`, `setLabel()`, `refresh()`, `destroy()` | Events: native DOM events
 - **Accessibility:** Roles: textbox | Keys: Tab; Shift+Tab
@@ -1890,30 +1890,32 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Accessibility:** Roles: article (static card), link (<a>), or button (<button>) | Keys: Tab / Shift+Tab focuses interactive card links or nested action buttons; Enter / Space activates clickable cards or action buttons
 
 ```html
-<article class="m3-card m3-card--elevated m3-card--large">
-  <div class="m3-card__media">
-    <svg viewBox="0 0 400 225" role="img" aria-label="Abstract tonal landscape">
-      <rect width="400" height="225" fill="var(--md-sys-color-primary-container)" />
-      <circle cx="310" cy="70" r="46" fill="var(--md-sys-color-tertiary-container)" />
-      <path d="M0 175 Q110 115 220 165 T400 140 L400 225 L0 225 Z" fill="var(--md-sys-color-primary)" opacity="0.24" />
-      <path d="M0 195 Q150 150 280 185 T400 170 L400 225 L0 225 Z" fill="var(--md-sys-color-secondary)" opacity="0.32" />
-    </svg>
-  </div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+  <article class="m3-card m3-card--elevated m3-card--large">
+    <div class="m3-card__media">
+      <svg viewBox="0 0 400 225" role="img" aria-label="Abstract tonal landscape">
+        <rect width="400" height="225" fill="var(--md-sys-color-primary-container)" />
+        <circle cx="310" cy="70" r="46" fill="var(--md-sys-color-tertiary-container)" />
+        <path d="M0 175 Q110 115 220 165 T400 140 L400 225 L0 225 Z" fill="var(--md-sys-color-primary)" opacity="0.24" />
+        <path d="M0 195 Q150 150 280 185 T400 170 L400 225 L0 225 Z" fill="var(--md-sys-color-secondary)" opacity="0.32" />
+      </svg>
+    </div>
 
-  <header class="m3-card__header">
-    <h2 class="m3-card__title">Expressive Surfaces</h2>
-    <p class="m3-card__subtitle">Tonal containers &amp; spatial motion</p>
-  </header>
+    <header class="m3-card__header">
+      <h2 class="m3-card__title">Expressive Surfaces</h2>
+      <p class="m3-card__subtitle">Tonal containers &amp; spatial motion</p>
+    </header>
 
-  <div class="m3-card__body">
-    <p>Cards group related content and actions with clear surface hierarchy across elevated, filled, and outlined variants.</p>
-  </div>
+    <div class="m3-card__body">
+      <p>Cards group related content and actions with clear surface hierarchy across elevated, filled, and outlined variants.</p>
+    </div>
 
-  <div class="m3-card__actions">
-    <button type="button" class="m3-card__action m3-state-layer">Learn more</button>
-    <button type="button" class="m3-card__action m3-card__action--filled m3-state-layer">Get started</button>
-  </div>
-</article>
+    <div class="m3-card__actions">
+      <button type="button" class="m3-card__action m3-state-layer">Learn more</button>
+      <button type="button" class="m3-card__action m3-card__action--filled m3-state-layer">Get started</button>
+    </div>
+  </article>
+</div>
 ```
 
 ### Carousel (`carousel`)
@@ -2399,31 +2401,53 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Short hover/focus labels on icon buttons (`data-m3-tooltip="Duplicate"`) or rich multi-line feature explanations with optional learn-more link (`--rich`, `data-m3-tooltip-target`).
 - **Avoid when:** Interactive controls/forms (`popover`), critical validation messages (`text-field` supporting/error text), or action menus (`menu`). (Alternatives: `popover`, `menu`, `banner`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/tooltip.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/tooltip.min.js`
-- **CSS Classes:** Root `.m3-tooltip` | Modifiers `.m3-tooltip--open`, `.m3-tooltip--rich` | Elements `.m3-tooltip__action`, `.m3-tooltip__actions`, `.m3-tooltip__body`, `.m3-tooltip__title`
+- **CSS Classes:** Root `.m3-tooltip` | Modifiers `.m3-tooltip--open`, `.m3-tooltip--plain`, `.m3-tooltip--rich` | Elements `.m3-tooltip__action`, `.m3-tooltip__actions`, `.m3-tooltip__body`, `.m3-tooltip__title`
 - **Attributes:** `data-m3-*`: `data-m3-keep-open`, `data-m3-measuring`, `data-m3-tooltip`, `data-m3-tooltip-close`, `data-m3-tooltip-delay`, `data-m3-tooltip-placement`, `data-m3-tooltip-target` | other: `data-entering`, `data-placement`
 - **JS API:** Exports `createTooltip(tooltipEl, options = {})`, `initTooltip(root = document)` | Instance (`M3X.getInstance(el, 'tooltip')`): `el`, `show()`, `hide()`, `isOpen()`, `attachTrigger()`, `destroy()` | Events: `m3x:tooltip-open`, `m3x:tooltip-close`, `m3x:tooltip-action` ({ label: actionEl.textContent?.trim() || '', action: actionEl })
 - **Accessibility:** Roles: tooltip | Keys: Tab / focusin displays the tooltip after a brief delay without shifting focus inside it; Escape dismisses the visible tooltip via escapeStack without moving pointer hover or keyboard focus | Reduced motion: Removes scale animation and applies a 75ms opacity fade.
 
 ```html
-<!-- Plain Tooltip Shorthand -->
-<button
-  type="button"
-  class="m3-button m3-button--outlined"
-  data-m3-tooltip="Duplicate current artboard (Ctrl+D)"
-  data-m3-tooltip-placement="top"
->
-  Duplicate
-</button>
+<!-- Plain Tooltips (Plain Right placed last so it opens into clear space) -->
+<div style="display:flex;flex-direction:column;align-items:flex-start;gap:44px">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+    <button
+      type="button"
+      class="m3-button m3-button--outlined"
+      data-m3-tooltip="Duplicate current artboard (Ctrl+D)"
+      data-m3-tooltip-placement="top"
+    >
+      Plain Top
+    </button>
+    <button
+      type="button"
+      class="m3-button m3-button--tonal"
+      data-m3-tooltip="Keyboard shortcut: Shift + ?"
+      data-m3-tooltip-placement="bottom"
+    >
+      Plain Bottom
+    </button>
+    <button
+      type="button"
+      class="m3-button m3-button--outlined"
+      data-m3-tooltip="Opens into clear space on the right"
+      data-m3-tooltip-placement="right"
+    >
+      Plain Right
+    </button>
+  </div>
 
-<!-- Rich Tooltip with Title, Body & Action -->
-<button
-  type="button"
-  class="m3-button m3-button--tonal"
-  data-m3-tooltip-target="#example-rich-tooltip"
-  data-m3-tooltip-placement="bottom-start"
->
-  Rich Tooltip Info
-</button>
+  <!-- Rich Tooltip with Title, Body & Action on its own row -->
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+    <button
+      type="button"
+      class="m3-button m3-button--filled"
+      data-m3-tooltip-target="#example-rich-tooltip"
+      data-m3-tooltip-placement="bottom-start"
+    >
+      Rich Tooltip
+    </button>
+  </div>
+</div>
 
 <div id="example-rich-tooltip" class="m3-tooltip m3-tooltip--rich" role="tooltip" hidden>
   <p class="m3-tooltip__title">Autosave version history</p>
@@ -2514,7 +2538,8 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Status dot (`--small`) or compact count/tag (`--large`, `--primary`, `--tonal`) anchored via `.m3-badge-anchor` on icon buttons or navigation items.
 - **Avoid when:** Clickable filters, removable tags, or interactive actions (`chip`). (Alternatives: `chip`, `avatar`, `banner`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/badge.min.css` | CSS-only
-- **CSS Classes:** Root `.m3-badge`, `.m3-badge-anchor`, `.m3-badge-icon-btn`, `.m3-badge-row` | Modifiers `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--tonal`, `.m3-badge--truncate` | Elements None
+- **CSS Classes:** Root `.m3-badge`, `.m3-badge-anchor`, `.m3-badge-icon-btn`, `.m3-badge-row` | Modifiers `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--tonal`, `.m3-badge--truncate` | Elements `.m3-navigation-bar__badge`, `.m3-navigation-rail__badge`
+- **Attributes:** `data-m3-*`: `data-m3-badge-count`
 - **Accessibility:** Roles: status (for standalone live/count badges) | Keys: Non-focusable status indicator; parent interactive controls remain focusable | Include unread counts inside the host button's aria-label and mark decorative anchored badges aria-hidden="true" to prevent duplicate announcements.
 
 ```html
@@ -2561,7 +2586,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Compact interactive pills: `--filter` (toggleable search/table filters), `--input` (removable tags/recipients with `data-m3-chip-remove`), `--assist` (smart contextual actions), `--suggestion` (quick replies).
 - **Avoid when:** Primary page CTAs (`button`), static status counts (`badge`), or connected toolbar segments (`button-group`). (Alternatives: `badge`, `button-group`, `button`, `select`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/chip.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/chip.min.js` | Deps: `ripple`
-- **CSS Classes:** Root `.m3-chip`, `.m3-chip-group` | Modifiers `.m3-chip--assist`, `.m3-chip--elevated`, `.m3-chip--filter`, `.m3-chip--has-leading`, `.m3-chip--input`, `.m3-chip--suggestion` | Elements `.m3-chip__avatar`, `.m3-chip__check`, `.m3-chip__icon`, `.m3-chip__label`, `.m3-chip__remove` | States `.is-removing`, `.is-selected`
+- **CSS Classes:** Root `.m3-chip`, `.m3-chip-group` | Modifiers `.m3-chip--assist`, `.m3-chip--elevated`, `.m3-chip--filter`, `.m3-chip--has-leading`, `.m3-chip--input`, `.m3-chip--selected`, `.m3-chip--suggestion` | Elements `.m3-chip__avatar`, `.m3-chip__check`, `.m3-chip__checkmark`, `.m3-chip__icon`, `.m3-chip__label`, `.m3-chip__remove` | States `.is-removing`, `.is-selected`
 - **Attributes:** `data-m3-*`: `data-m3-chip`, `data-m3-chip-remove`, `data-m3-ripple` | other: `data-value`
 - **JS API:** Exports `createChip(element, options = {})`, `initChip(root = document)` | Instance (`M3X.getInstance(el, 'chip')`): `element`, `isSelected()`, `setSelected()`, `toggle()`, `remove()`, `destroy()` | Events: `m3-chip:change` ({ selected, value: element.dataset.value || getChipLabel(element), chip: element, }), `m3-chip:remove` ({ value: element.dataset.value || label, chip: element, })
 - **Accessibility:** Roles: button (assist, filter, suggestion), group (chip group wrapper) | Keys: Enter / Space toggles filter chips or activates assist/suggestion chips; Tab reaches dismiss button on input chips; Delete/Backspace removes when focused | Input chips avoid nested interactive <button> inside <button> by placing the dismiss button as a sibling inside .m3-chip--input.
@@ -2800,7 +2825,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Structuring responsive pages using official M3 breakpoints (4 cols <600px, 8 cols 600–839px, 12 cols ≥840px), container-query grids (`--container`), or canonical `.m3-pane-layout--list-detail` / `--supporting` layouts.
 - **Avoid when:** Simple single-row button clusters (use standard CSS flexbox with `--md-sys-spacing-*` tokens). (Alternatives: `card`, `divider`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/layout-grid.min.css` | CSS-only
-- **CSS Classes:** Root `.m3-col-span-1`, `.m3-col-span-10`, `.m3-col-span-11`, `.m3-col-span-12`, `.m3-col-span-2`, `.m3-col-span-3`, `.m3-col-span-4`, `.m3-col-span-5`, `.m3-col-span-6`, `.m3-col-span-7`, `.m3-col-span-8`, `.m3-col-span-9`, `.m3-col-span-full`, `.m3-col-span-lg-12`, `.m3-col-span-lg-3`, `.m3-col-span-lg-4`, `.m3-col-span-lg-6`, `.m3-col-span-lg-8`, `.m3-col-span-lg-9`, `.m3-col-span-md-2`, `.m3-col-span-md-4`, `.m3-col-span-md-6`, `.m3-col-span-md-8`, `.m3-grid-bp-bar`, `.m3-grid-bp-chip`, `.m3-layout-container`, `.m3-layout-grid`, `.m3-pane`, `.m3-pane-layout` | Modifiers `.m3-grid-cell-demo--primary`, `.m3-grid-cell-demo--tertiary`, `.m3-grid-cell-demo--track`, `.m3-layout-grid--container`, `.m3-layout-grid--fluid`, `.m3-pane--elevated`, `.m3-pane--tonal`, `.m3-pane-layout--container`, `.m3-pane-layout--list-detail`, `.m3-pane-layout--supporting` | Elements `.m3-grid-bp-chip__compact`, `.m3-grid-bp-chip__expanded`, `.m3-grid-bp-chip__medium`
+- **CSS Classes:** Root `.m3-col-span-1`, `.m3-col-span-10`, `.m3-col-span-11`, `.m3-col-span-12`, `.m3-col-span-2`, `.m3-col-span-3`, `.m3-col-span-4`, `.m3-col-span-5`, `.m3-col-span-6`, `.m3-col-span-7`, `.m3-col-span-8`, `.m3-col-span-9`, `.m3-col-span-full`, `.m3-col-span-lg-12`, `.m3-col-span-lg-3`, `.m3-col-span-lg-4`, `.m3-col-span-lg-6`, `.m3-col-span-lg-8`, `.m3-col-span-lg-9`, `.m3-col-span-md-2`, `.m3-col-span-md-4`, `.m3-col-span-md-6`, `.m3-col-span-md-8`, `.m3-grid-bp-bar`, `.m3-grid-bp-chip`, `.m3-grid-ruler`, `.m3-layout-container`, `.m3-layout-grid`, `.m3-pane`, `.m3-pane-layout` | Modifiers `.m3-grid-cell-demo--primary`, `.m3-grid-cell-demo--tertiary`, `.m3-grid-cell-demo--track`, `.m3-layout-grid--container`, `.m3-layout-grid--fluid`, `.m3-pane--elevated`, `.m3-pane--tonal`, `.m3-pane-layout--container`, `.m3-pane-layout--list-detail`, `.m3-pane-layout--supporting` | Elements `.m3-grid-bp-chip__compact`, `.m3-grid-bp-chip__expanded`, `.m3-grid-bp-chip__medium`
 - **Accessibility:** Roles: Supports standard HTML5 landmarks (<main>, <aside>, <section>) | Keys: Preserves DOM reading and Tab order cleanly without visual-only CSS order reordering | All grid children apply min-inline-size: 0 to prevent unbreakable content from overflowing viewports (WCAG 1.4.10 Reflow).
 
 ```html

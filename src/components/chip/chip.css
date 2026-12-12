@@ -82,7 +82,7 @@
   /* Tighter 8px start padding ONLY when a leading visual (icon/avatar/active checkmark) is visible */
   .m3-chip--has-leading,
   .m3-chip:has(> .m3-chip__icon, > .m3-chip__avatar),
-  .m3-chip:is([aria-pressed="true"], .is-selected):has(> .m3-chip__check) {
+  .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected):has(> :is(.m3-chip__check, .m3-chip__checkmark)) {
     padding-inline-start: var(--md-sys-spacing-2);
   }
 
@@ -119,8 +119,8 @@
   }
 
   /* Filter Selected State: Tonal Fill + Exact 16px Pill Morph (avoids 9999px snap) + Checkmark */
-  .m3-chip--filter:is([aria-pressed="true"], .is-selected),
-  .m3-chip--input.is-selected {
+  .m3-chip--filter:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected),
+  .m3-chip--input:is(.is-selected, .m3-chip--selected) {
     --m3-chip-bg: var(--md-sys-color-secondary-container);
     --m3-chip-fg: var(--md-sys-color-on-secondary-container);
     --m3-chip-border: transparent;
@@ -128,7 +128,7 @@
     --m3-chip-radius: 16px;
   }
 
-  .m3-chip--filter:is([aria-pressed="true"], .is-selected):hover {
+  .m3-chip--filter:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected):hover {
     background-color: color-mix(
       in srgb,
       var(--md-sys-color-on-secondary-container) calc(var(--md-sys-state-hover-opacity) * 100%),
@@ -136,14 +136,18 @@
     );
   }
 
-  .m3-chip--elevated:is([aria-pressed="true"], .is-selected) {
+  .m3-chip--elevated:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) {
     --m3-chip-bg: var(--md-sys-color-secondary-container);
     --m3-chip-fg: var(--md-sys-color-on-secondary-container);
+    --m3-chip-icon-color: var(--md-sys-color-on-secondary-container);
   }
 
   /* Icons & Checkmark (critically damped width reveal prevents sibling wobble!) */
   .m3-chip__icon,
-  .m3-chip__check {
+  .m3-chip__check,
+  .m3-chip__checkmark {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -163,18 +167,22 @@
   }
 
   .m3-chip__icon .m3-icon,
-  .m3-chip__check .m3-icon,
+  .m3-chip__check svg,
+  .m3-chip__checkmark svg,
   .m3-chip__remove .m3-icon {
+    display: block;
+    flex-shrink: 0;
     inline-size: 18px;
     block-size: 18px;
     fill: currentColor;
   }
 
-  .m3-chip__check {
+  .m3-chip__check,
+  .m3-chip__checkmark {
     inline-size: 0;
     overflow: hidden;
     opacity: 0;
-    transform: scale(0.6);
+    transform: scale(0.75);
     margin-inline-end: calc(var(--md-sys-spacing-2) * -1);
     transition:
       inline-size var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
@@ -183,18 +191,19 @@
       transform var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
   }
 
-  .m3-chip__check path {
+  .m3-chip__check path,
+  .m3-chip__checkmark path {
     fill: none;
     stroke: currentColor;
-    stroke-width: 2.2;
+    stroke-width: 2.25;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-dasharray: 21;
-    stroke-dashoffset: 21;
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
     transition: stroke-dashoffset var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
   }
 
-  .m3-chip:is([aria-pressed="true"], .is-selected) > .m3-chip__check {
+  .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) > :is(.m3-chip__check, .m3-chip__checkmark) {
     inline-size: 18px;
     margin-inline-end: 0;
     opacity: 1;
@@ -206,12 +215,12 @@
       transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
   }
 
-  .m3-chip:is([aria-pressed="true"], .is-selected) > .m3-chip__check path {
+  .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) > :is(.m3-chip__check, .m3-chip__checkmark) path {
     stroke-dashoffset: 0;
-    transition: stroke-dashoffset var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects) 20ms;
+    transition: stroke-dashoffset var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
   }
 
-  .m3-chip:is([aria-pressed="true"], .is-selected) > .m3-chip__check ~ .m3-chip__icon {
+  .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) > :is(.m3-chip__check, .m3-chip__checkmark) ~ .m3-chip__icon {
     inline-size: 0;
     margin-inline-end: calc(var(--md-sys-spacing-2) * -1);
     opacity: 0;
@@ -219,6 +228,8 @@
   }
 
   .m3-chip__avatar {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -240,6 +251,8 @@
   }
 
   .m3-chip__label {
+    position: relative;
+    z-index: 1;
     line-height: 1.25;
   }
 
@@ -319,7 +332,9 @@
     .m3-chip,
     .m3-chip__icon,
     .m3-chip__check,
+    .m3-chip__checkmark,
     .m3-chip__check path,
+    .m3-chip__checkmark path,
     .m3-chip__remove {
       transition: none;
     }
@@ -334,8 +349,8 @@
       border-color: ButtonText;
     }
 
-    .m3-chip--filter:is([aria-pressed="true"], .is-selected),
-    .m3-chip--input.is-selected {
+    .m3-chip--filter:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected),
+    .m3-chip--input:is(.is-selected, .m3-chip--selected) {
       border-color: Highlight;
       background-color: Highlight;
       color: HighlightText;

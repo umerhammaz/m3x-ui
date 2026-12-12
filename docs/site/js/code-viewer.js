@@ -1123,7 +1123,7 @@ export function createTabbedCodeViewer(component) {
       b.setAttribute('tabindex', selected ? '0' : '-1');
       if (selected && typeof b.scrollIntoView === 'function') {
         try {
-          b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          b.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
         } catch {
           // ignore in non-browser envs
         }

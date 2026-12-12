@@ -112,7 +112,14 @@
       <header class="m3-app-bar m3-app-bar--sticky" id="pulse-app-bar">
         <div class="m3-app-bar__row">
           <div class="m3-app-bar__leading">
-            <div class="m3-shape pulse-logo-shape" data-m3-shape="clover-4" data-m3-shape-hover="sunny" aria-hidden="true"></div>
+            <div
+              class="m3-shape m3-shape--primary m3-shape--interactive pulse-logo-shape"
+              data-m3-shape="clover-4"
+              data-m3-shape-hover="sunny"
+              aria-hidden="true"
+            >
+              <span class="m3-shape__content pulse-logo-mark" aria-hidden="true"></span>
+            </div>
           </div>
 
           <h1 class="m3-app-bar__title">Pulse Studio</h1>
@@ -149,6 +156,7 @@
         </div>
       </header>
 
+      <div class="pulse-workspace">
       <main id="workspace-main" class="pulse-main">
         <!-- Hero Row -->
         <section class="pulse-hero-grid" aria-label="Sprint summary">
@@ -237,13 +245,28 @@
             </div>
           </article>
 
-          <article class="m3-card m3-card--filled m3-card--large pulse-controls-card">
+          <article class="m3-card m3-card--outlined m3-card--large pulse-controls-card">
             <header class="m3-card__header">
               <h2 class="m3-card__title">Quick Controls</h2>
-              <p class="m3-card__subtitle">Connected Button Group &amp; live toggles</p>
+              <p class="m3-card__subtitle">Filter scope, sprint telemetry &amp; shortcuts</p>
             </header>
             <div class="m3-card__body pulse-controls-body">
-              <div class="m3-button-group" id="view-scope-group" role="radiogroup" aria-label="Task scope" data-selection="single">
+              <div class="pulse-stats-strip" aria-label="Sprint task counts">
+                <div class="pulse-stat-tile">
+                  <span class="pulse-stat-tile__value" id="stat-open-count">2</span>
+                  <span class="pulse-stat-tile__label">Active</span>
+                </div>
+                <div class="pulse-stat-tile">
+                  <span class="pulse-stat-tile__value" id="stat-done-count">2</span>
+                  <span class="pulse-stat-tile__label">Completed</span>
+                </div>
+                <div class="pulse-stat-tile">
+                  <span class="pulse-stat-tile__value" id="stat-total-points">13 pts</span>
+                  <span class="pulse-stat-tile__label">Sprint Effort</span>
+                </div>
+              </div>
+
+              <div class="m3-button-group m3-button-group--connected pulse-scope-group" id="view-scope-group" role="radiogroup" aria-label="Task scope" data-selection="single">
                 <button type="button" class="m3-button-group__item" role="radio" aria-checked="true" data-value="all">All</button>
                 <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="open">Active</button>
                 <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="done">Done</button>
@@ -367,9 +390,9 @@
                       <h3 class="m3-card__title">Bundle Footprint</h3>
                       <p class="m3-card__subtitle">Independent ./m3x/ CLI source files</p>
                     </header>
-                    <div class="m3-card__body">
+                    <div class="m3-card__body pulse-bundle-body">
                       <p class="m3-body-medium">Zero frameworks, zero node_modules, pure Light-DOM CSS cascade layers.</p>
-                      <div class="m3-badge-row">
+                      <div class="m3-badge-row pulse-badge-row">
                         <span class="m3-badge m3-badge--large m3-badge--primary">25+ Components</span>
                         <span class="m3-badge m3-badge--large">0 Deps</span>
                       </div>
@@ -380,8 +403,8 @@
 
               <!-- Panel 3: Expressive Shapes Kit -->
               <div id="ppanel-assets" class="m3-tabs__panel" role="tabpanel" aria-labelledby="ptab-assets" hidden>
-                <p class="m3-body-medium" style="margin-top:0;">Hover any organic Expressive shape below to watch it morph, or click to copy its attribute:</p>
-                <div class="m3-shape-gallery" id="pulse-shape-kit">
+                <p class="m3-body-medium pulse-panel-intro">Hover any organic Expressive shape below to watch it morph, or click to copy its attribute:</p>
+                <div class="m3-shape-gallery pulse-shape-grid" id="pulse-shape-kit">
                   <button type="button" class="m3-shape-tile pulse-shape-btn" data-shape-copy="sunny"><span class="m3-shape m3-shape--interactive" data-m3-shape="sunny" data-m3-shape-hover="very-sunny"></span><span class="m3-shape-tile__label">sunny</span></button>
                   <button type="button" class="m3-shape-tile pulse-shape-btn" data-shape-copy="cookie-6"><span class="m3-shape m3-shape--interactive" data-m3-shape="cookie-6" data-m3-shape-hover="cookie-12"></span><span class="m3-shape-tile__label">cookie-6</span></button>
                   <button type="button" class="m3-shape-tile pulse-shape-btn" data-shape-copy="clover-4"><span class="m3-shape m3-shape--interactive" data-m3-shape="clover-4" data-m3-shape-hover="clover-8"></span><span class="m3-shape-tile__label">clover-4</span></button>
@@ -394,6 +417,16 @@
           </div>
         </section>
       </main>
+
+      <footer class="pulse-footer">
+        <p class="pulse-footer__disclaimer m3-body-small">
+          Independent M3X UI community starter app — not an official Google library.
+        </p>
+        <p class="pulse-footer__meta m3-label-small">
+          Pure vanilla HTML5 · CSS3 · ES6+ · Local ./m3x/ source modules
+        </p>
+      </footer>
+      </div>
     </div>
   </div>
 

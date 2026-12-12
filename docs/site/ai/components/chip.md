@@ -20,8 +20,8 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-chip`, `.m3-chip-group`
-- **Modifiers:** `.m3-chip--assist`, `.m3-chip--elevated`, `.m3-chip--filter`, `.m3-chip--has-leading`, `.m3-chip--input`, `.m3-chip--suggestion`
-- **Elements:** `.m3-chip__avatar`, `.m3-chip__check`, `.m3-chip__icon`, `.m3-chip__label`, `.m3-chip__remove`
+- **Modifiers:** `.m3-chip--assist`, `.m3-chip--elevated`, `.m3-chip--filter`, `.m3-chip--has-leading`, `.m3-chip--input`, `.m3-chip--selected`, `.m3-chip--suggestion`
+- **Elements:** `.m3-chip__avatar`, `.m3-chip__check`, `.m3-chip__checkmark`, `.m3-chip__icon`, `.m3-chip__label`, `.m3-chip__remove`
 - **State Classes:** `.is-removing`, `.is-selected`
 
 ## Attributes (`data-m3-*` & `data-*`)

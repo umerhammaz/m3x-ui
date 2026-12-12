@@ -1,7 +1,7 @@
 {
   "name": "m3x-ui",
   "version": "1.0.0",
-  "generatedAt": "2026-12-12T22:35:14.985Z",
+  "generatedAt": "2026-12-12T23:53:19.447Z",
   "baseUrl": "https://m3x.umer.ai",
   "cdnBaseUrl": "https://m3x.umer.ai/cdn/v1",
   "llmsTxtUrl": "https://m3x.umer.ai/llms.txt",
@@ -27,12 +27,12 @@
     "tokensCss": "https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css",
     "coreJs": "https://m3x.umer.ai/cdn/v1/core/m3x.min.js",
     "sizes": {
-      "cssBytes": 394444,
-      "cssGzipBytes": 44292,
-      "jsClassicBytes": 226017,
-      "jsClassicGzipBytes": 65350,
-      "jsEsmBytes": 228029,
-      "jsEsmGzipBytes": 65884
+      "cssBytes": 402589,
+      "cssGzipBytes": 45374,
+      "jsClassicBytes": 228379,
+      "jsClassicGzipBytes": 66007,
+      "jsEsmBytes": 230392,
+      "jsEsmGzipBytes": 66551
     }
   },
   "globalApi": {
@@ -1118,11 +1118,16 @@
           ".m3-badge--tonal",
           ".m3-badge--truncate"
         ],
-        "elements": [],
+        "elements": [
+          ".m3-navigation-bar__badge",
+          ".m3-navigation-rail__badge"
+        ],
         "states": []
       },
       "dataAttributes": {
-        "m3": [],
+        "m3": [
+          "data-m3-badge-count"
+        ],
         "other": []
       },
       "exports": [],
@@ -1991,11 +1996,13 @@
           ".m3-chip--filter",
           ".m3-chip--has-leading",
           ".m3-chip--input",
+          ".m3-chip--selected",
           ".m3-chip--suggestion"
         ],
         "elements": [
           ".m3-chip__avatar",
           ".m3-chip__check",
+          ".m3-chip__checkmark",
           ".m3-chip__icon",
           ".m3-chip__label",
           ".m3-chip__remove"
@@ -3001,6 +3008,7 @@
           ".m3-col-span-md-8",
           ".m3-grid-bp-bar",
           ".m3-grid-bp-chip",
+          ".m3-grid-ruler",
           ".m3-layout-container",
           ".m3-layout-grid",
           ".m3-pane",
@@ -5309,6 +5317,7 @@
           ".m3-text-field__counter",
           ".m3-text-field__error-text",
           ".m3-text-field__field",
+          ".m3-text-field__icon--error",
           ".m3-text-field__input",
           ".m3-text-field__label",
           ".m3-text-field__leading",
@@ -5539,6 +5548,7 @@
         ],
         "modifiers": [
           ".m3-tooltip--open",
+          ".m3-tooltip--plain",
           ".m3-tooltip--rich"
         ],
         "elements": [

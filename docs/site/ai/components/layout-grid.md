@@ -17,7 +17,7 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-col-span-1`, `.m3-col-span-10`, `.m3-col-span-11`, `.m3-col-span-12`, `.m3-col-span-2`, `.m3-col-span-3`, `.m3-col-span-4`, `.m3-col-span-5`, `.m3-col-span-6`, `.m3-col-span-7`, `.m3-col-span-8`, `.m3-col-span-9`, `.m3-col-span-full`, `.m3-col-span-lg-12`, `.m3-col-span-lg-3`, `.m3-col-span-lg-4`, `.m3-col-span-lg-6`, `.m3-col-span-lg-8`, `.m3-col-span-lg-9`, `.m3-col-span-md-2`, `.m3-col-span-md-4`, `.m3-col-span-md-6`, `.m3-col-span-md-8`, `.m3-grid-bp-bar`, `.m3-grid-bp-chip`, `.m3-layout-container`, `.m3-layout-grid`, `.m3-pane`, `.m3-pane-layout`
+- **Root / Containers:** `.m3-col-span-1`, `.m3-col-span-10`, `.m3-col-span-11`, `.m3-col-span-12`, `.m3-col-span-2`, `.m3-col-span-3`, `.m3-col-span-4`, `.m3-col-span-5`, `.m3-col-span-6`, `.m3-col-span-7`, `.m3-col-span-8`, `.m3-col-span-9`, `.m3-col-span-full`, `.m3-col-span-lg-12`, `.m3-col-span-lg-3`, `.m3-col-span-lg-4`, `.m3-col-span-lg-6`, `.m3-col-span-lg-8`, `.m3-col-span-lg-9`, `.m3-col-span-md-2`, `.m3-col-span-md-4`, `.m3-col-span-md-6`, `.m3-col-span-md-8`, `.m3-grid-bp-bar`, `.m3-grid-bp-chip`, `.m3-grid-ruler`, `.m3-layout-container`, `.m3-layout-grid`, `.m3-pane`, `.m3-pane-layout`
 - **Modifiers:** `.m3-grid-cell-demo--primary`, `.m3-grid-cell-demo--tertiary`, `.m3-grid-cell-demo--track`, `.m3-layout-grid--container`, `.m3-layout-grid--fluid`, `.m3-pane--elevated`, `.m3-pane--tonal`, `.m3-pane-layout--container`, `.m3-pane-layout--list-detail`, `.m3-pane-layout--supporting`
 - **Elements:** `.m3-grid-bp-chip__compact`, `.m3-grid-bp-chip__expanded`, `.m3-grid-bp-chip__medium`
 

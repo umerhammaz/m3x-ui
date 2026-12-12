@@ -10,6 +10,23 @@ import {
 
 const COMPONENT_NAME = 'chip';
 const REMOVE_DELAY_MS = 200;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function ensureFilterCheckmark(element) {
+  if (element.querySelector('.m3-chip__check, .m3-chip__checkmark')) return;
+  const doc = element.ownerDocument || document;
+  const check = doc.createElement('span');
+  check.className = 'm3-chip__check';
+  check.setAttribute('aria-hidden', 'true');
+  const svg = doc.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'm3-icon');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  const path = doc.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', 'M5 12.5 9.5 17 19 7');
+  svg.appendChild(path);
+  check.appendChild(svg);
+  element.prepend(check);
+}
 
 function isDisabledChip(element) {
   return (
@@ -64,6 +81,7 @@ export function createChip(element, options = {}) {
   const isFilter =
     element.classList.contains('m3-chip--filter') ||
     element.hasAttribute('aria-pressed') ||
+    element.hasAttribute('aria-selected') ||
     element.dataset.m3Chip === 'filter';
   const removeBtn = element.querySelector('[data-m3-chip-remove]');
   let removeTimer = null;
@@ -71,7 +89,9 @@ export function createChip(element, options = {}) {
   function isSelected() {
     return (
       element.getAttribute('aria-pressed') === 'true' ||
-      element.classList.contains('is-selected')
+      element.getAttribute('aria-selected') === 'true' ||
+      element.classList.contains('is-selected') ||
+      element.classList.contains('m3-chip--selected')
     );
   }
 
@@ -79,9 +99,16 @@ export function createChip(element, options = {}) {
     if (isDisabledChip(element)) return isSelected();
     const selected = Boolean(nextSelected);
     if (isFilter) {
-      element.setAttribute('aria-pressed', String(selected));
+      if (element.hasAttribute('aria-selected') && !element.hasAttribute('aria-pressed')) {
+        element.setAttribute('aria-selected', String(selected));
+      } else {
+        element.setAttribute('aria-pressed', String(selected));
+      }
     }
     element.classList.toggle('is-selected', selected);
+    if (!selected) {
+      element.classList.remove('m3-chip--selected');
+    }
 
     if (emit) {
       const detail = {
@@ -151,14 +178,12 @@ export function createChip(element, options = {}) {
   }
 
   if (isFilter) {
-    if (!element.hasAttribute('aria-pressed')) {
-      element.setAttribute(
-        'aria-pressed',
-        String(element.classList.contains('is-selected')),
-      );
-    } else if (element.getAttribute('aria-pressed') === 'true') {
-      element.classList.add('is-selected');
+    ensureFilterCheckmark(element);
+    const initiallySelected = isSelected();
+    if (!element.hasAttribute('aria-pressed') && !element.hasAttribute('aria-selected')) {
+      element.setAttribute('aria-pressed', String(initiallySelected));
     }
+    element.classList.toggle('is-selected', initiallySelected);
 
     scope.on(element, 'click', (event) => {
       if (isDisabledChip(element)) {

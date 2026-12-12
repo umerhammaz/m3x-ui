@@ -298,6 +298,40 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Responsive Column Track Ruler: always 1 aligned row matching active 4 / 8 / 12 columns */
+  .m3-grid-ruler > .m3-grid-cell-demo--track:nth-child(n + 5),
+  .m3-layout-grid:has(> .m3-grid-cell-demo--track) > .m3-grid-cell-demo--track:nth-child(n + 5) {
+    display: none;
+  }
+
+  @media (min-width: 600px) {
+    .m3-grid-ruler:not(.m3-layout-grid--container) > .m3-grid-cell-demo--track:nth-child(n + 5):nth-child(-n + 8),
+    .m3-layout-grid:not(.m3-layout-grid--container):has(> .m3-grid-cell-demo--track) > .m3-grid-cell-demo--track:nth-child(n + 5):nth-child(-n + 8) {
+      display: block;
+    }
+  }
+
+  @media (min-width: 840px) {
+    .m3-grid-ruler:not(.m3-layout-grid--container) > .m3-grid-cell-demo--track:nth-child(n + 9),
+    .m3-layout-grid:not(.m3-layout-grid--container):has(> .m3-grid-cell-demo--track) > .m3-grid-cell-demo--track:nth-child(n + 9) {
+      display: block;
+    }
+  }
+
+  @container m3-grid (width >= 600px) {
+    .m3-grid-ruler.m3-layout-grid--container > .m3-grid-cell-demo--track:nth-child(n + 5):nth-child(-n + 8),
+    .m3-layout-grid--container:has(> .m3-grid-cell-demo--track) > .m3-grid-cell-demo--track:nth-child(n + 5):nth-child(-n + 8) {
+      display: block;
+    }
+  }
+
+  @container m3-grid (width >= 800px) {
+    .m3-grid-ruler.m3-layout-grid--container > .m3-grid-cell-demo--track:nth-child(n + 9),
+    .m3-layout-grid--container:has(> .m3-grid-cell-demo--track) > .m3-grid-cell-demo--track:nth-child(n + 9) {
+      display: block;
+    }
+  }
+
   @media (forced-colors: active) {
     .m3-pane,
     .m3-grid-cell-demo {

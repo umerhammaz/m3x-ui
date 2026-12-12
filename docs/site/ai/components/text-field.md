@@ -20,7 +20,7 @@
 
 - **Root / Containers:** `.m3-text-field`
 - **Modifiers:** `.m3-text-field--disabled`, `.m3-text-field--error`, `.m3-text-field--outlined`, `.m3-text-field--textarea`
-- **Elements:** `.m3-text-field__clear`, `.m3-text-field__container`, `.m3-text-field__counter`, `.m3-text-field__error-text`, `.m3-text-field__field`, `.m3-text-field__input`, `.m3-text-field__label`, `.m3-text-field__leading`, `.m3-text-field__outline`, `.m3-text-field__outline-leading`, `.m3-text-field__outline-notch`, `.m3-text-field__outline-spacer`, `.m3-text-field__outline-trailing`, `.m3-text-field__prefix`, `.m3-text-field__suffix`, `.m3-text-field__supporting`, `.m3-text-field__supporting-text`, `.m3-text-field__trailing`, `.m3-text-field__trailing--error`
+- **Elements:** `.m3-text-field__clear`, `.m3-text-field__container`, `.m3-text-field__counter`, `.m3-text-field__error-text`, `.m3-text-field__field`, `.m3-text-field__icon--error`, `.m3-text-field__input`, `.m3-text-field__label`, `.m3-text-field__leading`, `.m3-text-field__outline`, `.m3-text-field__outline-leading`, `.m3-text-field__outline-notch`, `.m3-text-field__outline-spacer`, `.m3-text-field__outline-trailing`, `.m3-text-field__prefix`, `.m3-text-field__suffix`, `.m3-text-field__supporting`, `.m3-text-field__supporting-text`, `.m3-text-field__trailing`, `.m3-text-field__trailing--error`
 
 ## Attributes (`data-m3-*` & `data-*`)
 

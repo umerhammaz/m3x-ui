@@ -70,7 +70,7 @@
     );
   }
 
-  .m3-text-field:not(.m3-text-field--outlined):not(.m3-text-field--disabled):hover .m3-text-field__container {
+  .m3-text-field:not(.m3-text-field--outlined):not(.m3-text-field--disabled):not(.m3-text-field--error):not([data-invalid="true"]):hover .m3-text-field__container {
     --_tf-indicator-color: var(--md-sys-color-on-surface);
   }
 
@@ -102,7 +102,7 @@
     border: 1px solid var(--_tf-outline-color);
   }
 
-  .m3-text-field--outlined:not(.m3-text-field--disabled):hover .m3-text-field__container:not([data-m3-notched="true"]) {
+  .m3-text-field--outlined:not(.m3-text-field--disabled):not(.m3-text-field--error):not([data-invalid="true"]):hover .m3-text-field__container:not([data-m3-notched="true"]) {
     border-color: var(--md-sys-color-on-surface);
   }
 
@@ -121,7 +121,7 @@
     border-radius: var(--md-sys-shape-corner-extra-small);
   }
 
-  .m3-text-field--outlined:not(.m3-text-field--disabled):hover .m3-text-field__outline {
+  .m3-text-field--outlined:not(.m3-text-field--disabled):not(.m3-text-field--error):not([data-invalid="true"]):hover .m3-text-field__outline {
     --_tf-outline-color: var(--md-sys-color-on-surface);
   }
 
@@ -483,10 +483,18 @@
     margin-inline-start: auto;
   }
 
-  /* Error State (Explicit class OR :user-invalid) */
-  .m3-text-field--error,
-  .m3-text-field[data-invalid="true"],
-  .m3-text-field:has(.m3-text-field__input:user-invalid) {
+  /* Trailing error icons remain hidden unless the field is actively in an error state */
+  .m3-text-field__trailing--error,
+  .m3-text-field__icon--error {
+    display: none;
+  }
+
+  /* Error State (Explicit class, JS data-invalid, OR native :user-invalid — wrapped in forgiving :is()) */
+  :is(
+    .m3-text-field--error,
+    .m3-text-field[data-invalid="true"],
+    .m3-text-field:has(.m3-text-field__input:user-invalid)
+  ) {
     --_tf-outline-color: var(--md-sys-color-error);
     --_tf-label-color: var(--md-sys-color-error);
     --_tf-supporting-color: var(--md-sys-color-error);
@@ -495,21 +503,37 @@
     --_tf-caret-color: var(--md-sys-color-error);
   }
 
-  .m3-text-field--error .m3-text-field__trailing--error,
-  .m3-text-field[data-invalid="true"] .m3-text-field__trailing--error,
-  .m3-text-field:has(.m3-text-field__input:user-invalid) .m3-text-field__trailing--error {
+  :is(
+    .m3-text-field--error,
+    .m3-text-field[data-invalid="true"],
+    .m3-text-field:has(.m3-text-field__input:user-invalid)
+  ) :is(.m3-text-field__container, .m3-text-field__outline) {
+    --_tf-indicator-color: var(--md-sys-color-error);
+    --_tf-outline-color: var(--md-sys-color-error);
+  }
+
+  :is(
+    .m3-text-field--error,
+    .m3-text-field[data-invalid="true"],
+    .m3-text-field:has(.m3-text-field__input:user-invalid)
+  ) :is(.m3-text-field__trailing--error, .m3-text-field__icon--error):not([hidden]) {
+    display: inline-flex;
     color: var(--md-sys-color-error);
   }
 
-  .m3-text-field--error:has(.m3-text-field__error-text) .m3-text-field__supporting-text,
-  .m3-text-field[data-invalid="true"]:has(.m3-text-field__error-text) .m3-text-field__supporting-text,
-  .m3-text-field:has(.m3-text-field__input:user-invalid):has(.m3-text-field__error-text) .m3-text-field__supporting-text {
+  :is(
+    .m3-text-field--error,
+    .m3-text-field[data-invalid="true"],
+    .m3-text-field:has(.m3-text-field__input:user-invalid)
+  ):has(.m3-text-field__error-text) .m3-text-field__supporting-text {
     display: none;
   }
 
-  .m3-text-field--error .m3-text-field__error-text,
-  .m3-text-field[data-invalid="true"] .m3-text-field__error-text,
-  .m3-text-field:has(.m3-text-field__input:user-invalid) .m3-text-field__error-text {
+  :is(
+    .m3-text-field--error,
+    .m3-text-field[data-invalid="true"],
+    .m3-text-field:has(.m3-text-field__input:user-invalid)
+  ) .m3-text-field__error-text {
     display: block;
   }
 

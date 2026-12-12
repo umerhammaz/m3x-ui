@@ -28,9 +28,22 @@
 
     opacity: 0;
     transition-property: opacity, transform, display, overlay;
-    transition-duration: var(--md-sys-motion-duration-fast-effects);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
+    transition-duration:
+      85ms,
+      var(--md-sys-motion-duration-fast-effects),
+      var(--md-sys-motion-duration-fast-effects),
+      var(--md-sys-motion-duration-fast-effects);
+    transition-timing-function:
+      ease-out,
+      var(--md-sys-motion-easing-fast-effects),
+      linear,
+      linear;
     transition-behavior: allow-discrete;
+  }
+
+  .m3-tooltip--plain,
+  .m3-tooltip:not(.m3-tooltip--rich) {
+    pointer-events: none;
   }
 
   .m3-tooltip[hidden] {
@@ -55,6 +68,20 @@
   .m3-tooltip--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
   .m3-tooltip:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
     opacity: 1;
+    transition-duration:
+      110ms,
+      var(--md-sys-motion-duration-fast-effects),
+      var(--md-sys-motion-duration-fast-effects),
+      var(--md-sys-motion-duration-fast-effects);
+    transition-timing-function:
+      ease-out,
+      var(--md-sys-motion-easing-fast-effects),
+      linear,
+      linear;
+  }
+
+  .m3-tooltip--rich.m3-tooltip--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
+  .m3-tooltip--rich:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
     pointer-events: auto;
   }
 
@@ -121,8 +148,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     .m3-tooltip,
-    .m3-tooltip--open,
-    .m3-tooltip:popover-open {
+    .m3-tooltip--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
+    .m3-tooltip:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
       transform: none;
       transition-duration: 75ms;
     }
@@ -139,7 +166,6 @@
     --m3-tooltip-bg: var(--md-sys-color-surface-container);
     --m3-tooltip-fg: var(--md-sys-color-on-surface-variant);
 
-    pointer-events: auto;
     min-inline-size: min(220px, calc(100vw - 24px));
     max-inline-size: min(312px, calc(100vw - 24px));
     padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);

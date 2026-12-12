@@ -19,7 +19,7 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-tooltip`
-- **Modifiers:** `.m3-tooltip--open`, `.m3-tooltip--rich`
+- **Modifiers:** `.m3-tooltip--open`, `.m3-tooltip--plain`, `.m3-tooltip--rich`
 - **Elements:** `.m3-tooltip__action`, `.m3-tooltip__actions`, `.m3-tooltip__body`, `.m3-tooltip__title`
 
 ## Attributes (`data-m3-*` & `data-*`)
@@ -37,25 +37,47 @@
 ## Minimal Working HTML
 
 ```html
-<!-- Plain Tooltip Shorthand -->
-<button
-  type="button"
-  class="m3-button m3-button--outlined"
-  data-m3-tooltip="Duplicate current artboard (Ctrl+D)"
-  data-m3-tooltip-placement="top"
->
-  Duplicate
-</button>
+<!-- Plain Tooltips (Plain Right placed last so it opens into clear space) -->
+<div style="display:flex;flex-direction:column;align-items:flex-start;gap:44px">
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+    <button
+      type="button"
+      class="m3-button m3-button--outlined"
+      data-m3-tooltip="Duplicate current artboard (Ctrl+D)"
+      data-m3-tooltip-placement="top"
+    >
+      Plain Top
+    </button>
+    <button
+      type="button"
+      class="m3-button m3-button--tonal"
+      data-m3-tooltip="Keyboard shortcut: Shift + ?"
+      data-m3-tooltip-placement="bottom"
+    >
+      Plain Bottom
+    </button>
+    <button
+      type="button"
+      class="m3-button m3-button--outlined"
+      data-m3-tooltip="Opens into clear space on the right"
+      data-m3-tooltip-placement="right"
+    >
+      Plain Right
+    </button>
+  </div>
 
-<!-- Rich Tooltip with Title, Body & Action -->
-<button
-  type="button"
-  class="m3-button m3-button--tonal"
-  data-m3-tooltip-target="#example-rich-tooltip"
-  data-m3-tooltip-placement="bottom-start"
->
-  Rich Tooltip Info
-</button>
+  <!-- Rich Tooltip with Title, Body & Action on its own row -->
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+    <button
+      type="button"
+      class="m3-button m3-button--filled"
+      data-m3-tooltip-target="#example-rich-tooltip"
+      data-m3-tooltip-placement="bottom-start"
+    >
+      Rich Tooltip
+    </button>
+  </div>
+</div>
 
 <div id="example-rich-tooltip" class="m3-tooltip m3-tooltip--rich" role="tooltip" hidden>
   <p class="m3-tooltip__title">Autosave version history</p>

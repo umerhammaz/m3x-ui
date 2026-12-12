@@ -12,7 +12,8 @@ import {
 
 const COMPONENT_NAME = 'search-bar';
 const SELECTOR = '.m3-search-bar, [data-m3-search-bar]';
-const VIEW_ANIM_TIMEOUT_MS = 460;
+const VIEW_OPEN_TIMEOUT_MS = 420;
+const VIEW_CLOSE_TIMEOUT_MS = 180;
 
 /**
  * Creates an M3 Expressive Search Bar controller with expandable Search View,
@@ -158,7 +159,7 @@ export function createSearchBar(rootEl, opts = {}) {
           Promise.race([
             Promise.allSettled(anims.map((a) => a.finished)),
             new Promise((r) => {
-              viewAnimTimer = setTimeout(r, VIEW_ANIM_TIMEOUT_MS);
+              viewAnimTimer = setTimeout(r, VIEW_OPEN_TIMEOUT_MS);
             }),
           ]).then(finishOpen);
         } else {
@@ -193,8 +194,10 @@ export function createSearchBar(rootEl, opts = {}) {
     removeEscape = null;
 
     if (restoreFocus && input.isConnected) {
-      suppressFocusOpen = true;
-      input.focus();
+      if (doc.activeElement !== input) {
+        suppressFocusOpen = true;
+        input.focus();
+      }
     }
 
     if (!view) return;
@@ -229,7 +232,7 @@ export function createSearchBar(rootEl, opts = {}) {
       Promise.race([
         Promise.allSettled(anims.map((a) => a.finished)),
         new Promise((r) => {
-          viewAnimTimer = setTimeout(r, VIEW_ANIM_TIMEOUT_MS);
+          viewAnimTimer = setTimeout(r, VIEW_CLOSE_TIMEOUT_MS);
         }),
       ]).then(finishClose);
     } else {
@@ -263,7 +266,11 @@ export function createSearchBar(rootEl, opts = {}) {
 
   syncClearButton();
   filterItems({ announceMatches: false });
-  rootEl.dataset.open = view && !view.hidden ? 'true' : 'false';
+  isOpen = Boolean(view && !view.hidden);
+  rootEl.dataset.open = isOpen ? 'true' : 'false';
+  if (leadingBtn) {
+    leadingBtn.setAttribute('aria-label', isOpen ? 'Close search' : 'Search');
+  }
 
   scope.on(input, 'focus', () => {
     if (suppressFocusOpen) {

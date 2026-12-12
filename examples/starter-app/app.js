@@ -66,6 +66,10 @@ function main() {
   const sprintPctLabel = document.getElementById('sprint-pct-label');
   const metricsVelText = document.getElementById('metrics-velocity-text');
   const railTaskBadge = document.getElementById('rail-task-badge');
+  const statOpenEl = document.getElementById('stat-open-count');
+  const statDoneEl = document.getElementById('stat-done-count');
+  const statPointsEl = document.getElementById('stat-total-points');
+  const telemetrySwitchEl = document.getElementById('telemetry-switch');
 
   const railEl = document.getElementById('pulse-rail');
   const bottomNavEl = document.getElementById('pulse-bottom-nav');
@@ -82,10 +86,14 @@ function main() {
     const total = tasks.length;
     const completed = tasks.filter((t) => t.done).length;
     const openCount = total - completed;
+    const totalPoints = tasks.reduce((sum, t) => sum + (Number(t.points) || 0), 0);
     const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
 
     if (sprintPctLabel) sprintPctLabel.textContent = `${pct}%`;
     if (metricsVelText) metricsVelText.textContent = `${pct}%`;
+    if (statOpenEl) statOpenEl.textContent = String(openCount);
+    if (statDoneEl) statDoneEl.textContent = String(completed);
+    if (statPointsEl) statPointsEl.textContent = `${totalPoints} pts`;
     if (railTaskBadge) {
       railTaskBadge.textContent = String(openCount);
       railTaskBadge.setAttribute('aria-label', `${openCount} active tasks`);
@@ -180,6 +188,15 @@ function main() {
   }
 
   // Filter & Search Wiring
+  telemetrySwitchEl?.addEventListener('change', () => {
+    showSnackbar({
+      message: telemetrySwitchEl.checked
+        ? 'Auto-sync spring telemetry enabled'
+        : 'Auto-sync spring telemetry paused',
+      duration: 2200,
+    });
+  });
+
   searchInputEl?.addEventListener('input', () => {
     searchQuery = searchInputEl.value;
     renderTasks();

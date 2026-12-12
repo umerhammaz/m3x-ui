@@ -65,6 +65,9 @@ export function createTextField(rootEl, opts = {}) {
   const clearBtn = rootEl.querySelector('.m3-text-field__clear, [data-m3-clear]');
   const counterEl = rootEl.querySelector('.m3-text-field__counter');
   const errorEl = rootEl.querySelector('.m3-text-field__error-text');
+  const errorIcons = Array.from(
+    rootEl.querySelectorAll('.m3-text-field__trailing--error, .m3-text-field__icon--error'),
+  );
 
   if (!input) return null;
 
@@ -137,10 +140,8 @@ export function createTextField(rootEl, opts = {}) {
   }
 
   function computeNativeInvalid() {
-    if (supportsUserInvalid()) {
-      return input.matches(':user-invalid');
-    }
-    return hasInteracted && hasBlurred && !input.validity.valid;
+    const userInvalid = supportsUserInvalid() && input.matches(':user-invalid');
+    return userInvalid || (hasInteracted && hasBlurred && !input.validity.valid);
   }
 
   function syncValidation() {
@@ -152,6 +153,9 @@ export function createTextField(rootEl, opts = {}) {
     rootEl.dataset.invalid = isInvalid ? 'true' : 'false';
     rootEl.classList.toggle('m3-text-field--error', isInvalid);
     input.setAttribute('aria-invalid', isInvalid ? 'true' : 'false');
+    for (const icon of errorIcons) {
+      icon.hidden = !isInvalid;
+    }
     if (errorEl?.id) {
       linkDescribedBy(input, errorEl.id, isInvalid);
     }
@@ -183,6 +187,7 @@ export function createTextField(rootEl, opts = {}) {
 
   scope.on(input, 'change', () => {
     hasInteracted = true;
+    hasBlurred = true;
     syncAll();
   });
 

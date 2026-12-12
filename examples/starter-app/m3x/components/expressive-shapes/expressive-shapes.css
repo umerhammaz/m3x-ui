@@ -142,8 +142,14 @@
   /* Responsive Showcase Gallery Grid */
   .m3-shape-gallery {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(108px, 100%), 1fr));
     gap: var(--md-sys-spacing-3);
+    inline-size: 100%;
+    box-sizing: border-box;
+  }
+
+  .m3-shape-gallery:has(.m3-shape--lg, .m3-shape--xl) {
+    grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
   }
 
   .m3-shape-tile {
@@ -152,21 +158,38 @@
     align-items: center;
     justify-content: center;
     gap: var(--md-sys-spacing-2);
-    min-block-size: 112px;
+    min-inline-size: 0;
+    min-block-size: 116px;
     padding: var(--md-sys-spacing-3);
     border-radius: var(--md-sys-shape-corner-medium);
     background-color: var(--md-sys-color-surface-container-low);
     border: 1px solid var(--md-sys-color-outline-variant);
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+
+  .m3-shape-tile:has(.m3-shape--lg, .m3-shape--xl) {
+    gap: var(--md-sys-spacing-5);
+    min-block-size: 176px;
+    padding: var(--md-sys-spacing-6) var(--md-sys-spacing-4) var(--md-sys-spacing-4);
+  }
+
+  .m3-shape-tile > .m3-shape {
+    max-inline-size: 100%;
+    aspect-ratio: 1;
   }
 
   .m3-shape-tile__label {
     margin: 0;
+    max-inline-size: 100%;
     color: var(--md-sys-color-on-surface-variant);
     font-family: var(--md-sys-typescale-label-small-font);
     font-size: var(--md-sys-typescale-label-small-size);
     font-weight: var(--md-sys-typescale-label-small-weight);
+    line-height: var(--md-sys-typescale-label-small-line-height);
     letter-spacing: var(--md-sys-typescale-label-small-tracking);
     text-align: center;
+    overflow-wrap: break-word;
   }
 
   @media (prefers-reduced-motion: reduce) {

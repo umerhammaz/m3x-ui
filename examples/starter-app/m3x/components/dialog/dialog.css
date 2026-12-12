@@ -20,16 +20,25 @@
     background-color: var(--m3-dialog-bg);
     color: var(--m3-dialog-fg);
     box-shadow: var(--md-sys-elevation-level3);
-    min-inline-size: min(280px, calc(100vw - 48px));
-    max-inline-size: min(560px, calc(100vw - 48px));
+    min-inline-size: min(320px, calc(100vw - 32px));
+    inline-size: min(440px, calc(100vw - 32px));
+    max-inline-size: min(560px, calc(100vw - 32px));
     max-block-size: calc(100dvh - 48px);
     overflow: hidden;
     pointer-events: none;
 
     opacity: 0;
     transition-property: opacity, transform, display, overlay;
-    transition-duration: var(--md-sys-motion-duration-fast-effects);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
+    transition-duration:
+      var(--md-sys-motion-duration-fast-effects),
+      var(--md-sys-motion-duration-fast-effects),
+      var(--md-sys-motion-duration-fast-effects),
+      var(--md-sys-motion-duration-fast-effects);
+    transition-timing-function:
+      var(--md-sys-motion-easing-fast-effects),
+      var(--md-sys-motion-easing-fast-effects),
+      linear,
+      linear;
     transition-behavior: allow-discrete;
   }
 
@@ -44,8 +53,16 @@
   dialog.m3-dialog[open]:not([data-closing]) {
     opacity: 1;
     pointer-events: auto;
-    transition-duration: var(--md-sys-motion-duration-default-spatial);
-    transition-timing-function: var(--md-sys-motion-easing-default-spatial);
+    transition-duration:
+      100ms,
+      var(--md-sys-motion-duration-default-spatial),
+      var(--md-sys-motion-duration-default-spatial),
+      var(--md-sys-motion-duration-default-spatial);
+    transition-timing-function:
+      ease-out,
+      var(--md-sys-motion-easing-default-spatial),
+      linear,
+      linear;
   }
 
   dialog.m3-dialog::backdrop {
@@ -60,8 +77,8 @@
 
   dialog.m3-dialog[open]:not([data-closing])::backdrop {
     background-color: color-mix(in srgb, var(--md-sys-color-scrim) 36%, transparent);
-    transition-duration: var(--md-sys-motion-duration-default-effects);
-    transition-timing-function: var(--md-sys-motion-easing-default-effects);
+    transition-duration: 100ms, var(--md-sys-motion-duration-fast-effects), var(--md-sys-motion-duration-fast-effects);
+    transition-timing-function: ease-out, linear, linear;
   }
 
   @starting-style {
@@ -265,22 +282,43 @@
   /* ------------------------------------------------------------------------
    * Fullscreen Variant (.m3-dialog--fullscreen)
    * ------------------------------------------------------------------------ */
-  dialog.m3-dialog--fullscreen {
+  dialog.m3-dialog--fullscreen,
+  dialog.m3-dialog--fullscreen[open] {
     --m3-dialog-bg: var(--md-sys-color-surface);
+    position: fixed;
     inset: 0;
     margin: 0;
     padding: 0;
-    inline-size: 100dvw;
-    block-size: 100dvh;
-    max-inline-size: none;
-    max-block-size: none;
+    min-inline-size: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: 100vw;
+    max-block-size: 100dvh;
     border-radius: var(--md-sys-shape-corner-none);
     box-shadow: none;
+    overscroll-behavior: contain;
+  }
+
+  dialog.m3-dialog--fullscreen[open]:not([data-closing]) {
+    transition-duration:
+      100ms,
+      var(--md-sys-motion-duration-standard-fast-spatial, 149ms),
+      var(--md-sys-motion-duration-standard-fast-spatial, 149ms),
+      var(--md-sys-motion-duration-standard-fast-spatial, 149ms);
+    transition-timing-function:
+      ease-out,
+      var(--md-sys-motion-easing-standard-fast-spatial),
+      linear,
+      linear;
+  }
+
+  dialog.m3-dialog--fullscreen[open]:not([data-closing])::backdrop {
+    background-color: var(--m3-dialog-bg);
   }
 
   @media (prefers-reduced-motion: no-preference) {
     dialog.m3-dialog--fullscreen {
-      transform: translateY(24px);
+      transform: translateY(12px);
     }
 
     dialog.m3-dialog--fullscreen[open]:not([data-closing]) {
@@ -290,8 +328,14 @@
     @starting-style {
       dialog.m3-dialog--fullscreen[open]:not([data-closing]) {
         opacity: 0;
-        transform: translateY(24px);
+        transform: translateY(12px);
       }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog.m3-dialog--fullscreen[open]:not([data-closing]) {
+      transition-duration: 100ms;
     }
   }
 

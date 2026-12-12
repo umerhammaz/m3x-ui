@@ -20,6 +20,47 @@ const OPEN_TRIGGER_KEY = 'sheet-open-trigger';
 const CLOSE_TRIGGER_KEY = 'sheet-close-trigger';
 
 const INTERACTIVE_EXCLUDE = 'button, a, input, select, textarea, [contenteditable]';
+const SHEET_SPRING_OPEN = Object.freeze({ stiffness: 560, damping: 0.92 });
+const SHEET_SPRING_CLOSE_DRAG = Object.freeze({ stiffness: 640, damping: 0.94 });
+const SHEET_OPEN_SETTLE_MAX_MS = 420;
+const SHEET_CLOSE_SETTLE_MAX_MS = 300;
+
+let scrollLockCount = 0;
+let savedDocOverflow = '';
+let savedDocPaddingInlineEnd = '';
+
+function acquireDocumentScrollLock(doc) {
+  const docEl = doc?.documentElement;
+  if (!docEl) return;
+  if (scrollLockCount === 0) {
+    const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+    const sbWidth = win ? Math.max(0, win.innerWidth - docEl.clientWidth) : 0;
+    savedDocOverflow = docEl.style.overflow;
+    savedDocPaddingInlineEnd = docEl.style.paddingInlineEnd;
+
+    if (sbWidth > 0 && win && typeof win.getComputedStyle === 'function') {
+      const computed = win.getComputedStyle(docEl);
+      const gutter = computed.scrollbarGutter || '';
+      if (!gutter.includes('stable')) {
+        const basePad = Number.parseFloat(computed.paddingInlineEnd) || 0;
+        docEl.style.paddingInlineEnd = `${basePad + sbWidth}px`;
+      }
+    }
+    docEl.style.overflow = 'hidden';
+  }
+  scrollLockCount += 1;
+}
+
+function releaseDocumentScrollLock(doc) {
+  if (scrollLockCount <= 0) return;
+  scrollLockCount -= 1;
+  if (scrollLockCount === 0) {
+    const docEl = doc?.documentElement;
+    if (!docEl) return;
+    docEl.style.overflow = savedDocOverflow;
+    docEl.style.paddingInlineEnd = savedDocPaddingInlineEnd;
+  }
+}
 
 /**
  * Enhances a `.m3-sheet` element with modal focus trapping, escape handling,
@@ -46,16 +87,57 @@ export function createSheet(el) {
   }
   el.setAttribute('aria-modal', 'true');
 
-  if (Object.hasOwn(HTMLElement.prototype, 'popover') && !el.hasAttribute('popover')) {
+  if (
+    typeof HTMLElement !== 'undefined' &&
+    Object.hasOwn(HTMLElement.prototype, 'popover') &&
+    !el.hasAttribute('popover')
+  ) {
     el.setAttribute('popover', 'manual');
   }
 
   let state = 'closed'; // 'closed' | 'opening' | 'open' | 'closing'
   let activeSpring = null;
+  let settleTimer = 0;
+  let hasScrollLock = false;
   let currentProgress = 1; // 0 = open, 1 = off-screen dismissed
   let focusTrap = null;
   let removeEscape = null;
   let invokerEl = null;
+
+  const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
+
+  function lockScroll() {
+    if (hasScrollLock || !doc) return;
+    hasScrollLock = true;
+    acquireDocumentScrollLock(doc);
+  }
+
+  function unlockScroll() {
+    if (!hasScrollLock || !doc) return;
+    hasScrollLock = false;
+    releaseDocumentScrollLock(doc);
+  }
+
+  function clearSettleTimer() {
+    if (settleTimer) {
+      clearTimeout(settleTimer);
+      settleTimer = 0;
+    }
+  }
+
+  function getSpringPrecision() {
+    return Math.max(0.002, 0.75 / getExtentPx());
+  }
+
+  function settleOpenState() {
+    clearSettleTimer();
+    activeSpring = null;
+    state = 'open';
+    currentProgress = 0;
+    setAnimating(false);
+    panel.style.transform = '';
+    if (scrim) scrim.style.opacity = '';
+  }
 
   function setAnimating(flag) {
     if (flag) {
@@ -126,6 +208,7 @@ export function createSheet(el) {
   }
 
   function cancelSpring() {
+    clearSettleTimer();
     if (activeSpring) {
       activeSpring.cancel();
       activeSpring = null;
@@ -134,6 +217,7 @@ export function createSheet(el) {
   }
 
   function finishClose() {
+    clearSettleTimer();
     state = 'closed';
     currentProgress = 1;
     setAnimating(false);
@@ -157,6 +241,7 @@ export function createSheet(el) {
       }
     }
     el.hidden = true;
+    unlockScroll();
 
     focusTrap?.release();
     focusTrap = null;
@@ -178,6 +263,7 @@ export function createSheet(el) {
           ? document.activeElement
           : null);
 
+      lockScroll();
       el.hidden = false;
       el.classList.add('m3-sheet--open');
 
@@ -208,16 +294,19 @@ export function createSheet(el) {
       from: currentProgress,
       to: 0,
       velocity: 0,
-      preset: 'expressiveDefaultSpatial',
+      stiffness: SHEET_SPRING_OPEN.stiffness,
+      damping: SHEET_SPRING_OPEN.damping,
+      precision: getSpringPrecision(),
       onUpdate: applyProgress,
-      onComplete: () => {
-        activeSpring = null;
-        state = 'open';
-        setAnimating(false);
-        panel.style.transform = '';
-        if (scrim) scrim.style.opacity = '';
-      },
+      onComplete: settleOpenState,
     });
+    if (state === 'opening') {
+      settleTimer = setTimeout(() => {
+        if (state !== 'opening') return;
+        cancelSpring();
+        settleOpenState();
+      }, SHEET_OPEN_SETTLE_MAX_MS);
+    }
 
     if (!resumingFromClose) {
       el.dispatchEvent(new CustomEvent('m3x:sheet-open', { bubbles: true }));
@@ -236,17 +325,33 @@ export function createSheet(el) {
     }
 
     setAnimating(true);
+    const closeSpringCfg =
+      velocityNorm !== 0
+        ? {
+            stiffness: SHEET_SPRING_CLOSE_DRAG.stiffness,
+            damping: SHEET_SPRING_CLOSE_DRAG.damping,
+          }
+        : { preset: 'fastEffects' };
     activeSpring = animateSpring({
       from: currentProgress,
       to: 1,
       velocity: velocityNorm,
-      preset: velocityNorm !== 0 ? 'expressiveDefaultSpatial' : 'fastEffects',
+      ...closeSpringCfg,
+      precision: getSpringPrecision(),
       onUpdate: applyProgress,
       onComplete: () => {
+        clearSettleTimer();
         activeSpring = null;
         finishClose();
       },
     });
+    if (state === 'closing') {
+      settleTimer = setTimeout(() => {
+        if (state !== 'closing') return;
+        cancelSpring();
+        finishClose();
+      }, SHEET_CLOSE_SETTLE_MAX_MS);
+    }
   }
 
   // Scrim click dismisses
@@ -406,20 +511,24 @@ export function createSheet(el) {
       close(Math.max(0, velocityNorm));
     } else {
       setAnimating(true);
+      state = 'opening';
       activeSpring = animateSpring({
         from: currentProgress,
         to: 0,
         velocity: velocityNorm,
-        preset: 'expressiveDefaultSpatial',
+        stiffness: SHEET_SPRING_OPEN.stiffness,
+        damping: SHEET_SPRING_OPEN.damping,
+        precision: getSpringPrecision(),
         onUpdate: applyProgress,
-        onComplete: () => {
-          activeSpring = null;
-          state = 'open';
-          setAnimating(false);
-          panel.style.transform = '';
-          if (scrim) scrim.style.opacity = '';
-        },
+        onComplete: settleOpenState,
       });
+      if (state === 'opening') {
+        settleTimer = setTimeout(() => {
+          if (state !== 'opening') return;
+          cancelSpring();
+          settleOpenState();
+        }, SHEET_OPEN_SETTLE_MAX_MS);
+      }
     }
   }
 
@@ -429,6 +538,7 @@ export function createSheet(el) {
   scope.add(() => {
     cancelSpring();
     setDragging(false);
+    unlockScroll();
     focusTrap?.release();
     removeEscape?.();
   });

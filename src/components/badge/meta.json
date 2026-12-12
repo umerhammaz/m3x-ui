@@ -80,8 +80,8 @@
     {
       "id": "badge-standalone",
       "title": "Standalone & Tonal Variants",
-      "description": "Inline numeric and label badges across semantic color roles.",
-      "html": "<div class=\"m3-badge-row\">\n  <span class=\"m3-badge m3-badge--large\" role=\"status\">12</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--tonal\" role=\"status\">99+</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--primary\" role=\"status\">New</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--tertiary\" role=\"status\">Beta</span>\n</div>"
+      "description": "Inline numeric and multi-word status pill badges across semantic color roles with natural pill width and mobile-safe ellipsis.",
+      "html": "<div class=\"m3-badge-row\">\n  <span class=\"m3-badge m3-badge--large\" data-m3-badge-count role=\"status\">12</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--tonal\" data-m3-badge-count role=\"status\">99+</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--primary\" role=\"status\">Sprint 14</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--tertiary\" role=\"status\">25+ Components</span>\n</div>"
     }
   ]
 }

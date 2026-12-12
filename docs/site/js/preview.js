@@ -249,16 +249,18 @@ export function createPreviewWorkbench(component) {
     mountTrustedDemoHtml(stage, demo.html, { init: false });
     stageEntries.push({ demo, stage });
 
-    const card = el('section', { class: 'docs-demo-card', 'aria-label': demo.title || component.title }, [
-      el('div', { class: 'docs-demo-card__head' }, [
-        el('div', {}, [
-          el('h3', { class: 'docs-demo-card__title' }, [demo.title || 'Live Demo']),
-          ...(demo.description
-            ? [el('p', { class: 'docs-demo-card__desc' }, [demo.description])]
-            : []),
-        ]),
-        el('span', { class: 'docs-pill docs-pill--outline' }, [demo.id]),
+    const headChildren = [
+      el('div', { class: 'docs-demo-card__title-row' }, [
+        el('h3', { class: 'docs-demo-card__title' }, [demo.title || 'Live Demo']),
+        el('span', { class: 'docs-pill docs-pill--outline docs-demo-card__slug' }, [demo.id]),
       ]),
+    ];
+    if (demo.description) {
+      headChildren.push(el('p', { class: 'docs-demo-card__desc' }, [demo.description]));
+    }
+
+    const card = el('section', { class: 'docs-demo-card', 'aria-label': demo.title || component.title }, [
+      el('div', { class: 'docs-demo-card__head' }, headChildren),
       el('div', { class: 'docs-preview-frame' }, [stage]),
     ]);
 

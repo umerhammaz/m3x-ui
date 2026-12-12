@@ -79,15 +79,15 @@ const CORNER_SCALE = [
 ];
 
 const SPRING_SPECS = [
-  { key: 'expressiveFastSpatial', label: 'Expressive Fast Spatial', cssVar: '--md-sys-motion-spring-expressive-fast-spatial', dur: '359ms', kind: 'Expressive' },
-  { key: 'expressiveDefaultSpatial', label: 'Expressive Default Spatial', cssVar: '--md-sys-motion-spring-expressive-default-spatial', dur: '434ms', kind: 'Expressive' },
-  { key: 'expressiveSlowSpatial', label: 'Expressive Slow Spatial', cssVar: '--md-sys-motion-spring-expressive-slow-spatial', dur: '599ms', kind: 'Expressive' },
-  { key: 'standardFastSpatial', label: 'Standard Fast Spatial', cssVar: '--md-sys-motion-spring-standard-fast-spatial', dur: '223ms', kind: 'Standard' },
-  { key: 'standardDefaultSpatial', label: 'Standard Default Spatial', cssVar: '--md-sys-motion-spring-standard-default-spatial', dur: '316ms', kind: 'Standard' },
-  { key: 'standardSlowSpatial', label: 'Standard Slow Spatial', cssVar: '--md-sys-motion-spring-standard-slow-spatial', dur: '483ms', kind: 'Standard' },
-  { key: 'fastEffects', label: 'Fast Effects (Shared)', cssVar: '--md-sys-motion-spring-fast-effects', dur: '149ms', kind: 'Effects' },
-  { key: 'defaultEffects', label: 'Default Effects (Shared)', cssVar: '--md-sys-motion-spring-default-effects', dur: '230ms', kind: 'Effects' },
-  { key: 'slowEffects', label: 'Slow Effects (Shared)', cssVar: '--md-sys-motion-spring-slow-effects', dur: '326ms', kind: 'Effects' },
+  { key: 'expressiveFastSpatial', label: 'Expressive Fast Spatial', cssVar: '--md-sys-motion-spring-expressive-fast-spatial', dur: '330ms', kind: 'Expressive' },
+  { key: 'expressiveDefaultSpatial', label: 'Expressive Default Spatial', cssVar: '--md-sys-motion-spring-expressive-default-spatial', dur: '382ms', kind: 'Expressive' },
+  { key: 'expressiveSlowSpatial', label: 'Expressive Slow Spatial', cssVar: '--md-sys-motion-spring-expressive-slow-spatial', dur: '526ms', kind: 'Expressive' },
+  { key: 'standardFastSpatial', label: 'Standard Fast Spatial', cssVar: '--md-sys-motion-spring-standard-fast-spatial', dur: '149ms', kind: 'Standard' },
+  { key: 'standardDefaultSpatial', label: 'Standard Default Spatial', cssVar: '--md-sys-motion-spring-standard-default-spatial', dur: '210ms', kind: 'Standard' },
+  { key: 'standardSlowSpatial', label: 'Standard Slow Spatial', cssVar: '--md-sys-motion-spring-standard-slow-spatial', dur: '321ms', kind: 'Standard' },
+  { key: 'fastEffects', label: 'Fast Effects (Shared)', cssVar: '--md-sys-motion-spring-fast-effects', dur: '125ms', kind: 'Effects' },
+  { key: 'defaultEffects', label: 'Default Effects (Shared)', cssVar: '--md-sys-motion-spring-default-effects', dur: '192ms', kind: 'Effects' },
+  { key: 'slowEffects', label: 'Slow Effects (Shared)', cssVar: '--md-sys-motion-spring-slow-effects', dur: '272ms', kind: 'Effects' },
 ];
 
 function buildSpringCurveSvg(springConfig) {
@@ -219,12 +219,13 @@ export function renderTokenStudio(container, { themeApi, onThemeSync }) {
   }
 
   const seedControls = el('div', { class: 'docs-seed-controls' }, [
-    colorInput,
-    hexInput,
-    applySeedBtn,
-    resetSeedBtn,
-    copyCssBtn,
-    toggleCssBtn,
+    el('div', { class: 'docs-seed-inputs' }, [colorInput, hexInput]),
+    el('div', { class: 'docs-seed-actions' }, [
+      applySeedBtn,
+      resetSeedBtn,
+      copyCssBtn,
+      toggleCssBtn,
+    ]),
   ]);
 
   const paletteModeGroup = el('div', { class: 'docs-seg-group', role: 'group', 'aria-label': 'Swatch preview mode' });
@@ -339,9 +340,12 @@ export function renderTokenStudio(container, { themeApi, onThemeSync }) {
       const hex = modeMap[role];
       const refs = swatchNodes.get(role);
       if (!refs) continue;
+      const tokenText = `${hex} · --md-sys-color-${role}`;
       refs.tile.dataset.hex = hex;
+      refs.tile.title = `Click to copy var(--md-sys-color-${role}) (${hex})`;
       refs.colorEl.style.backgroundColor = hex;
-      refs.hexEl.textContent = `${hex} · --md-sys-color-${role}`;
+      refs.hexEl.textContent = tokenText;
+      refs.hexEl.title = tokenText;
     }
 
     for (const row of auditRows) {
@@ -709,7 +713,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync }) {
         triggerRaceBtn,
       ]),
     ]),
-    springGrid,
+    el('div', { class: 'docs-spring-wrap' }, [springGrid]),
   );
   root.appendChild(springSection);
 
@@ -723,8 +727,9 @@ export function renderTokenStudio(container, { themeApi, onThemeSync }) {
     elevGrid.appendChild(
       el('div', { class: `docs-elevation-card m3-elevation-${lvl} m3-elevation-tint-${lvl}` }, [
         el('strong', { style: 'font-size:14px;' }, [`Level ${lvl}`]),
-        el('span', { style: 'font-size:12px;color:var(--md-sys-color-on-surface-variant);' }, [
-          `Tint ${tint}% · .m3-elevation-${lvl}`,
+        el('div', { class: 'docs-elevation-card__meta' }, [
+          el('span', {}, [`Tint ${tint}%`]),
+          el('code', { class: 'docs-elevation-code' }, [`.m3-elevation-${lvl}`]),
         ]),
       ]),
     );

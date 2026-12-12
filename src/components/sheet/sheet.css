@@ -8,7 +8,7 @@
     --m3-sheet-fg: var(--md-sys-color-on-surface);
     --m3-sheet-scrim: color-mix(in srgb, var(--md-sys-color-scrim) 36%, transparent);
     --m3-sheet-max-width: 640px;
-    --m3-sheet-side-width: min(400px, calc(100vw - 48px));
+    --m3-sheet-side-width: min(400px, calc(100% - 48px));
 
     box-sizing: border-box;
     position: fixed;

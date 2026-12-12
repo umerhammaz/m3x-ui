@@ -54,6 +54,9 @@ export function createTooltip(tooltipEl, options = {}) {
 
   const scope = createScope();
   const isRich = tooltipEl.classList.contains('m3-tooltip--rich');
+  if (!isRich && !tooltipEl.classList.contains('m3-tooltip--plain')) {
+    tooltipEl.classList.add('m3-tooltip--plain');
+  }
 
   if (!tooltipEl.id) {
     tooltipEl.id = uid('m3-tooltip');
@@ -61,7 +64,11 @@ export function createTooltip(tooltipEl, options = {}) {
   if (!tooltipEl.hasAttribute('role')) {
     tooltipEl.setAttribute('role', 'tooltip');
   }
-  if (Object.hasOwn(HTMLElement.prototype, 'popover') && !tooltipEl.hasAttribute('popover')) {
+  if (
+    typeof HTMLElement !== 'undefined' &&
+    Object.hasOwn(HTMLElement.prototype, 'popover') &&
+    !tooltipEl.hasAttribute('popover')
+  ) {
     tooltipEl.setAttribute('popover', 'manual');
   }
 
@@ -81,7 +88,7 @@ export function createTooltip(tooltipEl, options = {}) {
   const baseShowDelay = Number(
     options.showDelay ?? tooltipEl.getAttribute('data-m3-tooltip-delay') ?? DEFAULT_SHOW_DELAY,
   );
-  const hideDelay = Number(options.hideDelay ?? (isRich ? DEFAULT_HIDE_DELAY : 100));
+  const hideDelay = Number(options.hideDelay ?? (isRich ? DEFAULT_HIDE_DELAY : 60));
 
   function clearTimers() {
     if (showTimer) {
@@ -305,21 +312,21 @@ export function createTooltip(tooltipEl, options = {}) {
     }, hideDelay);
   }
 
-  // WCAG 1.4.13 Hoverable: pointer can move over ANY tooltip (plain or rich) without dismissal
-  scope.on(tooltipEl, 'pointerenter', () => {
-    pointerInsideTooltip = true;
-    clearTimers();
-  });
-  scope.on(tooltipEl, 'pointerleave', () => {
-    pointerInsideTooltip = false;
-    scheduleHide();
-  });
-  scope.on(tooltipEl, 'pointercancel', () => {
-    pointerInsideTooltip = false;
-    scheduleHide();
-  });
-
+  // WCAG 1.4.13 Hoverable: pointer can move over rich tooltip content without dismissal
+  // (plain tooltips use pointer-events: none so they never block neighboring controls)
   if (isRich) {
+    scope.on(tooltipEl, 'pointerenter', () => {
+      pointerInsideTooltip = true;
+      clearTimers();
+    });
+    scope.on(tooltipEl, 'pointerleave', () => {
+      pointerInsideTooltip = false;
+      scheduleHide();
+    });
+    scope.on(tooltipEl, 'pointercancel', () => {
+      pointerInsideTooltip = false;
+      scheduleHide();
+    });
     scope.on(tooltipEl, 'focusin', () => {
       focusInside = true;
       clearTimers();
@@ -463,7 +470,7 @@ export function initTooltip(root = typeof document !== 'undefined' ? document : 
 
     const tipNode = createEl('div', {
       id: uid('m3-tooltip'),
-      class: 'm3-tooltip',
+      class: 'm3-tooltip m3-tooltip--plain',
       role: 'tooltip',
       hidden: true,
       text,

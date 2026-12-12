@@ -8,21 +8,25 @@
     display: flex;
     flex-direction: column;
     gap: var(--md-sys-spacing-4);
+    inline-size: 100%;
+    max-inline-size: 460px;
     padding: var(--md-sys-spacing-4);
     border-radius: var(--md-sys-shape-corner-large-increased);
     border: 1px solid var(--md-sys-color-outline-variant);
     background-color: var(--md-sys-color-surface-container-low);
     color: var(--md-sys-color-on-surface);
-    max-inline-size: 460px;
+    box-sizing: border-box;
+    container-type: inline-size;
+    container-name: m3-tc;
   }
 
   .m3-theme-controller--compact {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--md-sys-spacing-3);
-    padding: var(--md-sys-spacing-2) var(--md-sys-spacing-3);
-    border-radius: var(--md-sys-shape-corner-extra-large);
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 24px;
     max-inline-size: none;
   }
 
@@ -60,13 +64,60 @@
     white-space: nowrap;
   }
 
+  /* Concentric Grid Container: 14px inner button + 4px padding = 18px outer radius */
   .m3-theme-controller__group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--md-sys-spacing-1);
-    padding: var(--md-sys-spacing-1);
-    border-radius: var(--md-sys-shape-corner-large-increased);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 18px;
     background-color: var(--md-sys-color-surface-container-high);
+    box-sizing: border-box;
+  }
+
+  /* 2-button groups (Motion Physics): balanced 2-column row */
+  .m3-theme-controller__group:where(:has(> .m3-theme-controller__btn:nth-child(2):last-child)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* 3-button groups (Theme Mode): always 1 balanced 3-column row even at 320px-390px mobile */
+  .m3-theme-controller__group:where(:has(> .m3-theme-controller__btn:nth-child(3):last-child)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .m3-theme-controller__group:where(:has(> .m3-theme-controller__btn:nth-child(3):last-child)) > .m3-theme-controller__btn {
+    padding-inline: 8px;
+    gap: 6px;
+    font-size: clamp(0.75rem, 2.8cqi, 0.875rem);
+  }
+
+  /* 4-button groups (Color Scheme): symmetrical 2x2 grid by default, upgrades to 4x1 at >= 400px */
+  .m3-theme-controller__group:where(:has(> .m3-theme-controller__btn:nth-child(4):last-child)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .m3-theme-controller__group:where(:has(> .m3-theme-controller__btn:nth-child(4):last-child)) > .m3-theme-controller__btn {
+    padding-inline: 8px;
+    gap: 6px;
+  }
+
+  @container m3-tc (min-width: 400px) {
+    .m3-theme-controller:not(.m3-theme-controller--compact)
+      .m3-theme-controller__group:where(:has(> .m3-theme-controller__btn:nth-child(4):last-child)) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @container m3-tc (max-width: 340px) {
+    .m3-theme-controller__group:where(:has(> .m3-theme-controller__btn:nth-child(3):last-child)) > .m3-theme-controller__btn {
+      padding-inline: 6px;
+      gap: 4px;
+    }
+
+    .m3-theme-controller__group:where(:has(> .m3-theme-controller__btn:nth-child(3):last-child)) .m3-icon {
+      inline-size: 15px;
+      block-size: 15px;
+    }
   }
 
   .m3-theme-controller__btn {
@@ -75,12 +126,13 @@
     align-items: center;
     justify-content: center;
     gap: var(--md-sys-spacing-2);
-    flex: 1 1 auto;
+    inline-size: 100%;
+    min-inline-size: 0;
     min-block-size: 40px;
     padding-inline: var(--md-sys-spacing-3);
     padding-block: var(--md-sys-spacing-2);
     border: 1px solid transparent;
-    border-radius: var(--md-sys-shape-corner-full);
+    border-radius: 14px;
     background-color: transparent;
     color: var(--md-sys-color-on-surface-variant);
     font-family: var(--md-sys-typescale-label-large-font);
@@ -90,6 +142,7 @@
     letter-spacing: var(--md-sys-typescale-label-large-tracking);
     white-space: nowrap;
     cursor: pointer;
+    box-sizing: border-box;
     transition:
       background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
       color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
@@ -97,10 +150,59 @@
       transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
   }
 
-  .m3-theme-controller--compact .m3-theme-controller__btn {
+  /* Compact Toolbar Mode: single-row inline-flex pill groups on desktop (>= 421px) */
+  .m3-theme-controller--compact .m3-theme-controller__group {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+
+  .m3-theme-controller--compact .m3-theme-controller__group > .m3-theme-controller__btn {
+    inline-size: auto;
     flex: 0 0 auto;
-    min-block-size: 36px;
-    padding-inline: var(--md-sys-spacing-3);
+    min-block-size: 32px;
+    padding-inline: 10px;
+    padding-block: 4px;
+    gap: 5px;
+    border-radius: var(--md-sys-shape-corner-full);
+    font-size: 0.8125rem;
+  }
+
+  .m3-theme-controller--compact .m3-theme-controller__btn .m3-icon {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  .m3-theme-controller--compact .m3-theme-controller__swatch {
+    inline-size: 10px;
+    block-size: 10px;
+  }
+
+  /* Compact Narrow Fallback (Mobile 320px-390px): concentric balanced grid, zero orphan wraps */
+  @container m3-tc (max-width: 420px) {
+    .m3-theme-controller--compact .m3-theme-controller__section {
+      flex: 1 1 100%;
+    }
+
+    .m3-theme-controller--compact .m3-theme-controller__group {
+      display: grid;
+      inline-size: 100%;
+      border-radius: 18px;
+    }
+
+    .m3-theme-controller--compact .m3-theme-controller__group > .m3-theme-controller__btn {
+      inline-size: 100%;
+      min-inline-size: 0;
+      border-radius: 14px;
+      padding-inline: 6px;
+      gap: 4px;
+      font-size: clamp(0.72rem, 3cqi, 0.8125rem);
+    }
+
+    .m3-theme-controller--compact .m3-theme-controller__btn .m3-icon {
+      inline-size: 14px;
+      block-size: 14px;
+    }
   }
 
   .m3-theme-controller__btn:hover:not([aria-pressed="true"]) {
@@ -113,7 +215,7 @@
   }
 
   .m3-theme-controller__btn:active {
-    border-radius: var(--md-sys-shape-corner-medium);
+    border-radius: 10px;
     transform: scale(0.97);
   }
 

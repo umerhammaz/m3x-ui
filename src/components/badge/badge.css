@@ -50,18 +50,44 @@
     padding: 0;
   }
 
-  /* 16px Large Numeric / Overflow Pill Badge */
+  /* Standalone Inline Large Pill Badge (wraps full text cleanly with zero spill) */
   .m3-badge--large {
+    display: inline-block;
+    inline-size: auto;
+    min-inline-size: 22px;
+    max-inline-size: 100%;
+    min-block-size: 22px;
+    padding: 2px 10px;
+    line-height: 18px;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-sizing: border-box;
+  }
+
+  /* Compact 16px Anchored Corner & Numeric Count Badge */
+  .m3-badge-anchor > .m3-badge--large,
+  .m3-navigation-bar__badge.m3-badge--large,
+  .m3-navigation-rail__badge.m3-badge--large,
+  .m3-badge--large[data-m3-badge-count] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-inline-size: 16px;
-    max-inline-size: 40px;
+    max-inline-size: 44px;
+    min-block-size: 16px;
     block-size: 16px;
-    padding-inline: var(--md-sys-spacing-1);
+    padding: 0 var(--md-sys-spacing-1);
+    line-height: var(--md-sys-typescale-label-small-line-height);
   }
 
   /* 999+ Truncation Utility */
-  .m3-badge--truncate {
+  .m3-badge--truncate,
+  .m3-badge-anchor > .m3-badge--large.m3-badge--truncate {
     display: inline-block;
-    max-inline-size: 38px;
+    max-inline-size: 44px;
     overflow: hidden;
     text-overflow: ellipsis;
     text-align: center;
@@ -118,6 +144,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--md-sys-spacing-6);
+    max-inline-size: 100%;
+    min-inline-size: 0;
   }
 
   .m3-badge-icon-btn {

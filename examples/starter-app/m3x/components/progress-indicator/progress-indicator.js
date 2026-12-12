@@ -98,8 +98,8 @@ function upgradeLinearWaveSvgToPattern(svgEl) {
 function buildCircularWavyPath({
   cx = 24,
   cy = 24,
-  radius = 19.6,
-  amplitude = 1.65,
+  radius = 18.9,
+  amplitude = 1.55,
   cycles = 9,
   ratio = 1,
   phase = 0,
@@ -111,7 +111,7 @@ function buildCircularWavyPath({
   const fullCircle = spanRatio >= 0.999;
   const startAngle = -Math.PI / 2;
   const endAngle = startAngle + spanRatio * Math.PI * 2;
-  const steps = Math.max(10, Math.round(32 * spanRatio));
+  const steps = Math.max(12, Math.round(48 * spanRatio));
   const points = [];
 
   for (let i = 0; i <= steps; i += 1) {

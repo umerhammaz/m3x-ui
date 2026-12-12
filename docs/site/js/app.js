@@ -571,8 +571,10 @@ async function main() {
         const comp = componentByName.get(compName);
         const routeVal = `component/${compName}`;
         const isActive = activeKey === routeVal;
+        const fullTitle = comp?.title || compName;
+        const displayTitle = compName === 'fab' ? 'Floating Action Button' : fullTitle;
         const linkChildren = [
-          el('span', {}, [comp?.title || compName]),
+          el('span', { class: 'docs-nav-link__label' }, [displayTitle]),
           ...(!comp?.interactive ? [el('span', { class: 'docs-nav-tag' }, ['CSS'])] : []),
         ];
         const link = el(
@@ -580,6 +582,7 @@ async function main() {
           {
             href: `#${routeVal}`,
             'data-value': routeVal,
+            title: fullTitle,
             class: `${isMobileDrawer ? 'm3-navigation-drawer__item m3-state-layer' : 'docs-nav-link'}${isActive ? ' is-active' : ''}`,
             ...(isActive ? { 'aria-current': 'page' } : {}),
           },
@@ -623,15 +626,13 @@ async function main() {
     const activeKey = currentRouteKey();
 
     for (const link of topNavLinks) {
-      const target = link.getAttribute('data-nav-route');
-      const active =
-        target === route.view ||
-        (target === 'overview' && route.view === 'architecture');
-      link.classList.toggle('is-active', active);
-      if (active) {
+      link.classList.remove('is-active');
+      link.removeAttribute('aria-current');
+    }
+    for (const link of topNavLinks) {
+      if (link.getAttribute('data-nav-route') === route.view) {
+        link.classList.add('is-active');
         link.setAttribute('aria-current', 'page');
-      } else {
-        link.removeAttribute('aria-current');
       }
     }
 
@@ -869,16 +870,16 @@ async function main() {
           el('span', { style: 'display:inline-flex;inline-size:36px;block-size:36px;flex-shrink:0;' }, [
             createShapeSvg('soft-burst', { size: 36, fill: 'var(--md-sys-color-primary)' }),
           ]),
-          el('div', {}, [
+          el('div', { style: 'min-inline-size:0;' }, [
             el('div', { class: 'm3-title-small-emphasized' }, ['Live M3 Expressive Kit']),
-            el('div', { class: 'm3-body-small', style: 'color:var(--md-sys-color-on-surface-variant);' }, ['Pure Light-DOM + CSS linear() springs']),
+            el('div', { class: 'm3-body-small docs-hero__showcase-sub', style: 'color:var(--md-sys-color-on-surface-variant);' }, ['Light-DOM · linear() springs']),
           ]),
         ]),
         el('div', { class: 'm3-loading m3-loading--contained', role: 'progressbar', 'aria-label': 'Sample expressive loading indicator' }, [
           heroLoaderSvg,
         ]),
       ]),
-      el('div', { class: 'm3-button-group', role: 'radiogroup', 'aria-label': 'Preview density', 'data-selection': 'single' }, [
+      el('div', { class: 'm3-button-group docs-hero__density-group', role: 'radiogroup', 'aria-label': 'Preview density', 'data-selection': 'single' }, [
         el('button', { type: 'button', class: 'm3-button-group__item', role: 'radio', 'aria-checked': 'true', 'data-value': 'expressive' }, ['Expressive']),
         el('button', { type: 'button', class: 'm3-button-group__item', role: 'radio', 'aria-checked': 'false', 'data-value': 'compact' }, ['Balanced']),
         el('button', { type: 'button', class: 'm3-button-group__item', role: 'radio', 'aria-checked': 'false', 'data-value': 'dense' }, ['Dense']),
@@ -891,7 +892,7 @@ async function main() {
         ]),
       ]),
       el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:12px;' }, [
-        el('span', { class: 'm3-body-medium' }, ['Copy-paste ownership · Zero npm lock-in']),
+        el('span', { class: 'm3-body-medium docs-hero__showcase-foot' }, ['Copy-paste · Zero lock-in']),
         el('div', { class: 'm3-switch', 'data-m3-switch': '' }, [
           el('span', { class: 'm3-switch__control' }, [
             el('input', { class: 'm3-switch__input', type: 'checkbox', role: 'switch', id: 'hero-demo-switch', checked: true, 'aria-checked': 'true', 'aria-label': 'Enable expressive mode' }),
@@ -926,7 +927,7 @@ async function main() {
             el('a', { href: '#tokens', class: 'm3-button m3-button--outlined', style: 'text-decoration:none;' }, [
               el('span', { class: 'm3-button__label' }, ['Open Token Studio']),
             ]),
-            el('a', { href: '../../examples/starter-app/index.html', class: 'm3-button m3-button--text', style: 'text-decoration:none;' }, [
+            el('a', { href: '../../examples/starter-app/index.html', class: 'm3-button m3-button--outlined', style: 'text-decoration:none;' }, [
               el('span', { class: 'm3-button__label' }, ['Starter App →']),
             ]),
           ]),
@@ -939,7 +940,7 @@ async function main() {
     const statsGrid = el('section', { class: 'docs-stats-grid', 'aria-label': 'Catalog metrics' }, [
       el('div', { class: 'docs-stat-card' }, [
         el('div', { class: 'docs-stat-card__value' }, [String(s.totalComponents)]),
-        el('div', { class: 'docs-stat-card__label' }, [`Components (${s.interactiveCount} JS · ${s.pureCssCount} Pure CSS)`]),
+        el('div', { class: 'docs-stat-card__label' }, [`Components (${s.interactiveCount} JS · ${s.pureCssCount} CSS)`]),
       ]),
       el('div', { class: 'docs-stat-card' }, [
         el('div', { class: 'docs-stat-card__value' }, [String(s.totalCategories)]),
@@ -1024,9 +1025,9 @@ async function main() {
     // =========================================================================
     const cdnSection = el('section', { class: 'docs-section', 'aria-labelledby': 'cdn-quickstart-heading' });
     const cdnTabs = [
-      { id: 'classic', label: 'Classic Drop-In (window.M3X)' },
+      { id: 'classic', label: 'Classic (M3X)' },
       { id: 'esm', label: 'ES Module' },
-      { id: 'modular', label: 'Modular / Per-Component' },
+      { id: 'modular', label: 'Modular' },
     ];
 
     const cdnTabList = el('div', {
@@ -1391,12 +1392,12 @@ async function main() {
       aiCardsGrid.appendChild(
         el('article', { class: 'docs-ai-card' }, [
           el('div', { class: 'docs-ai-card__head' }, [
+            el('span', { class: 'docs-pill docs-pill--primary docs-ai-card__badge' }, [ep.badge]),
             el('h3', { class: 'docs-ai-card__title' }, [ep.title]),
-            el('span', { class: 'docs-pill docs-pill--primary' }, [ep.badge]),
           ]),
           el('p', { class: 'docs-ai-card__desc' }, [ep.desc]),
-          el('code', { class: 'docs-ai-card__url' }, [ep.url]),
-          el('div', { class: 'docs-pill-row' }, [copyUrlBtn, openLink]),
+          el('code', { class: 'docs-ai-card__url', title: ep.url }, [ep.url]),
+          el('div', { class: 'docs-pill-row docs-ai-card__actions' }, [copyUrlBtn, openLink]),
         ]),
       );
     }
@@ -1511,7 +1512,7 @@ async function main() {
             ]),
             el('td', { 'data-col-label': 'Best Used For' }, [row.whenToUse]),
             el('td', { 'data-col-label': 'Pattern / Modality' }, [
-              el('span', { class: 'docs-pill docs-pill--outline' }, [row.modality]),
+              el('span', { class: 'docs-modality-tag' }, [row.modality]),
             ]),
             el('td', { 'data-col-label': 'Prefer Alternative When' }, [row.avoidWhen]),
           ]),
@@ -1576,15 +1577,29 @@ async function main() {
   <link rel="stylesheet" href="./m3x/components/dialog/dialog.css">
 </head>
 <body>
-  <button type="button" class="m3-button m3-button--filled" data-m3-dialog-open="#welcome">
+  <button
+    type="button"
+    class="m3-button m3-button--filled"
+    data-m3-dialog-open="#welcome"
+  >
     <span class="m3-button__label">Open Dialog</span>
   </button>
 
   <dialog id="welcome" class="m3-dialog" closedby="any" aria-labelledby="welcome-title">
-    <div class="m3-dialog__header"><h1 id="welcome-title" class="m3-dialog__title">Hello M3X!</h1></div>
-    <div class="m3-dialog__content"><p>Zero frameworks. Pure Light-DOM HTML + CSS + ES6.</p></div>
+    <div class="m3-dialog__header">
+      <h1 id="welcome-title" class="m3-dialog__title">Hello M3X!</h1>
+    </div>
+    <div class="m3-dialog__content">
+      <p>Zero frameworks. Pure Light-DOM HTML + CSS + ES6.</p>
+    </div>
     <div class="m3-dialog__actions">
-      <button type="button" class="m3-dialog__action m3-dialog__action--filled" data-m3-dialog-close>Done</button>
+      <button
+        type="button"
+        class="m3-dialog__action m3-dialog__action--filled"
+        data-m3-dialog-close
+      >
+        Done
+      </button>
     </div>
   </dialog>
 
@@ -1632,7 +1647,7 @@ bun cli/m3x.mjs theme "#006874" --dir ./m3x`;
   }
 }`;
 
-    const root = el('div', {}, [
+    const root = el('div', { class: 'docs-install-page' }, [
       el('header', { class: 'docs-page-header' }, [
         el('h1', { id: 'docs-main-heading', class: 'docs-page-title', tabindex: '-1' }, ['Installation & CLI']),
         el('p', { class: 'docs-page-lead' }, [
@@ -1677,10 +1692,11 @@ bun cli/m3x.mjs theme "#006874" --dir ./m3x`;
           'Why M3X UI chooses Semantic Light-DOM HTML5 + CSS @layer + analytical linear() springs instead of Shadow DOM packages or framework lock-in.',
         ]),
       ]),
-      el('section', { class: 'docs-section' }, [
-        el('h2', { class: 'docs-section__title' }, ['Ecosystem Comparison']),
-        el('div', { class: 'docs-table-wrap' }, [
-          el('table', { class: 'docs-table' }, [
+      el('section', { class: 'docs-section', 'aria-labelledby': 'arch-comparison-heading' }, [
+        el('h2', { id: 'arch-comparison-heading', class: 'docs-section__title' }, ['Ecosystem Comparison']),
+        el('div', { class: 'docs-table-wrap', tabindex: '0', role: 'region', 'aria-labelledby': 'arch-comparison-heading' }, [
+          el('table', { class: 'docs-table docs-table--responsive' }, [
+            el('caption', { class: 'docs-sr-only' }, ['Ecosystem comparison between M3X UI, @material/web, and typical npm UI kits']),
             el('thead', {}, [
               el('tr', {}, [
                 el('th', { scope: 'col' }, ['Capability']),
@@ -1691,28 +1707,28 @@ bun cli/m3x.mjs theme "#006874" --dir ./m3x`;
             ]),
             el('tbody', {}, [
               el('tr', {}, [
-                el('td', {}, [el('strong', {}, ['Status & Spec'])]),
-                el('td', {}, ['Active open-source Material 3 Expressive community kit']),
-                el('td', {}, ['Maintenance mode; does not ship Material 3 Expressive']),
-                el('td', {}, ['Often tied to React/Vue/Tailwind build chains']),
+                el('th', { scope: 'row', class: 'docs-table__rowhead' }, ['Status & Spec']),
+                el('td', { 'data-label': 'M3X UI' }, ['Active open-source Material 3 Expressive community kit']),
+                el('td', { 'data-label': '@material/web' }, ['Maintenance mode; does not ship Material 3 Expressive']),
+                el('td', { 'data-label': 'Typical npm UI Kit' }, ['Often tied to React/Vue/Tailwind build chains']),
               ]),
               el('tr', {}, [
-                el('td', {}, [el('strong', {}, ['Distribution'])]),
-                el('td', {}, ['shadcn/ui-style source ownership via CLI or copy-paste']),
-                el('td', {}, ['Compiled Lit packages in node_modules']),
-                el('td', {}, ['Opaque bundled packages in node_modules']),
+                el('th', { scope: 'row', class: 'docs-table__rowhead' }, ['Distribution']),
+                el('td', { 'data-label': 'M3X UI' }, ['shadcn/ui-style source ownership via CLI or copy-paste']),
+                el('td', { 'data-label': '@material/web' }, ['Compiled Lit packages in node_modules']),
+                el('td', { 'data-label': 'Typical npm UI Kit' }, ['Opaque bundled packages in node_modules']),
               ]),
               el('tr', {}, [
-                el('td', {}, [el('strong', {}, ['DOM & Cascade'])]),
-                el('td', {}, ['Light-DOM + @layer m3.tokens, m3.base, m3.components, m3.utilities']),
-                el('td', {}, ['Shadow DOM encapsulation (blocks external CSS utilities & form ergonomics)']),
-                el('td', {}, ['Often runtime CSS-in-JS or utility-class heavy']),
+                el('th', { scope: 'row', class: 'docs-table__rowhead' }, ['DOM & Cascade']),
+                el('td', { 'data-label': 'M3X UI' }, ['Light-DOM + @layer m3.tokens, m3.base, m3.components, m3.utilities']),
+                el('td', { 'data-label': '@material/web' }, ['Shadow DOM encapsulation (blocks external CSS utilities & form ergonomics)']),
+                el('td', { 'data-label': 'Typical npm UI Kit' }, ['Often runtime CSS-in-JS or utility-class heavy']),
               ]),
               el('tr', {}, [
-                el('td', {}, [el('strong', {}, ['Spring Physics'])]),
-                el('td', {}, ['Precomputed ODE CSS linear() curves + lightweight JS gesture springs']),
-                el('td', {}, ['Legacy cubic-bezier transitions']),
-                el('td', {}, ['Heavy JS animation libraries']),
+                el('th', { scope: 'row', class: 'docs-table__rowhead' }, ['Spring Physics']),
+                el('td', { 'data-label': 'M3X UI' }, ['Precomputed ODE CSS linear() curves + lightweight JS gesture springs']),
+                el('td', { 'data-label': '@material/web' }, ['Legacy cubic-bezier transitions']),
+                el('td', { 'data-label': 'Typical npm UI Kit' }, ['Heavy JS animation libraries']),
               ]),
             ]),
           ]),
@@ -1929,17 +1945,17 @@ bun cli/m3x.mjs theme "#006874" --dir ./m3x`;
 
           tbody.appendChild(
             el('tr', {}, [
-              el('td', {}, [el('span', { class: 'docs-pill docs-pill--outline' }, [v.group || 'variant'])]),
-              el('td', {}, [el('strong', {}, [v.label || v.name])]),
-              el('td', {}, [selBtn]),
-              el('td', {}, [v.description || '—']),
+              el('td', { 'data-label': 'Group' }, [el('span', { class: 'docs-pill docs-pill--outline' }, [v.group || 'variant'])]),
+              el('th', { scope: 'row', class: 'docs-table__rowhead' }, [v.label || v.name]),
+              el('td', { 'data-label': 'Selector / Class' }, [selBtn]),
+              el('td', { 'data-label': 'Description' }, [v.description || '—']),
             ]),
           );
         }
 
         varSection.appendChild(
-          el('div', { class: 'docs-table-wrap', style: 'margin-block-end: 14px;' }, [
-            el('table', { class: 'docs-table' }, [
+          el('div', { class: 'docs-table-wrap', tabindex: '0', role: 'region', 'aria-label': 'Component variants', style: 'margin-block-end: 14px;' }, [
+            el('table', { class: 'docs-table docs-table--responsive' }, [
               el('thead', {}, [
                 el('tr', {}, [
                   el('th', { scope: 'col' }, ['Group']),
@@ -2084,6 +2100,7 @@ bun cli/m3x.mjs theme "#006874" --dir ./m3x`;
     if (!catalog) return;
     const token = ++routeRenderToken;
     const route = parseHashRoute();
+    syncNavHighlights();
 
     if (route.view === 'overview') {
       renderOverviewView();

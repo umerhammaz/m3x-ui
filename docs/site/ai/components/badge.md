@@ -19,11 +19,11 @@
 
 - **Root / Containers:** `.m3-badge`, `.m3-badge-anchor`, `.m3-badge-icon-btn`, `.m3-badge-row`
 - **Modifiers:** `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--tonal`, `.m3-badge--truncate`
-- **Elements:** None
+- **Elements:** `.m3-navigation-bar__badge`, `.m3-navigation-rail__badge`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** None
+- **`data-m3-*`:** `data-m3-badge-count`
 
 ## JavaScript API & Events
 
