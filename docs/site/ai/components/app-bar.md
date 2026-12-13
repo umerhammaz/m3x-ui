@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/app-bar.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/app-bar.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add app-bar --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add app-bar --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -18,14 +18,13 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-app-bar`, `.m3-app-bar-viewport`
+- **Root / Containers:** `.m3-app-bar`
 - **Modifiers:** `.m3-app-bar--center`, `.m3-app-bar--collapsible`, `.m3-app-bar--large`, `.m3-app-bar--medium`, `.m3-app-bar--scrolled`, `.m3-app-bar--sticky`
-- **Elements:** `.m3-app-bar-viewport__body`, `.m3-app-bar-viewport__item`, `.m3-app-bar__action`, `.m3-app-bar__headline`, `.m3-app-bar__headline-wrap`, `.m3-app-bar__leading`, `.m3-app-bar__row`, `.m3-app-bar__subtitle`, `.m3-app-bar__title`, `.m3-app-bar__trailing`
+- **Elements:** `.m3-app-bar__action`, `.m3-app-bar__headline`, `.m3-app-bar__headline-wrap`, `.m3-app-bar__leading`, `.m3-app-bar__row`, `.m3-app-bar__subtitle`, `.m3-app-bar__title`, `.m3-app-bar__title-group`, `.m3-app-bar__trailing`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-app-bar-scroll`, `data-m3-app-bar-sentinel`, `data-m3-app-bar-static`, `data-m3-scroll-threshold`
-- **Other `data-*`:** `data-scrolled`
 
 ## JavaScript API & Events
 
@@ -73,4 +72,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-color-surface`, `--md-sys-color-surface-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-outline-variant`, `--md-sys-typescale-title-large-font`, `--md-sys-typescale-title-large-size`, `--md-sys-typescale-headline-small-emphasized-weight`, `--md-sys-typescale-headline-medium-emphasized-weight`, `--md-sys-shape-corner-full`, `--md-sys-touch-target`, `--md-sys-motion-duration-default-effects`, `--md-sys-motion-easing-default-effects`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-spatial`
+`--md-sys-color-surface`, `--md-sys-color-surface-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-outline-variant`, `--md-sys-typescale-title-large-font`, `--md-sys-typescale-title-large-size`, `--md-sys-typescale-headline-small-emphasized-weight`, `--md-sys-typescale-headline-large-emphasized-weight`, `--md-sys-shape-corner-full`, `--md-sys-touch-target`, `--md-sys-motion-default-effects`, `--md-sys-motion-fast-effects`, `--md-sys-motion-fast-spatial`

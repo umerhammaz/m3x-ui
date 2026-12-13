@@ -10,6 +10,22 @@
     --md-sys-state-dragged-opacity: 0.16;
     --md-sys-state-disabled-container-opacity: 0.12;
     --md-sys-state-disabled-content-opacity: 0.38;
+
+    --md-sys-state-hover-pct: 8%;
+    --md-sys-state-focus-pct: 10%;
+    --md-sys-state-pressed-pct: 10%;
+    --md-sys-state-dragged-pct: 16%;
+    --md-sys-state-disabled-container-pct: 12%;
+    --md-sys-state-disabled-content-pct: 38%;
+
+    --md-sys-color-disabled-container: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+    --md-sys-color-disabled-content: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  }
+
+  [data-m3-theme],
+  [data-m3-scheme] {
+    --md-sys-color-disabled-container: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+    --md-sys-color-disabled-content: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
   }
 }
 
@@ -27,13 +43,13 @@
     border-radius: inherit;
     pointer-events: none;
     background-color: transparent;
-    transition: background-color var(--md-sys-motion-duration-fast-effects, 125ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: background-color var(--md-sys-motion-fast-effects, 125ms ease-out);
   }
 
   .m3-state-layer:where(:not(:disabled, [aria-disabled="true"])):hover::after {
     background-color: color-mix(
       in srgb,
-      var(--m3-state-color, currentColor) calc(var(--md-sys-state-hover-opacity) * 100%),
+      var(--m3-state-color, currentColor) var(--md-sys-state-hover-pct),
       transparent
     );
   }
@@ -41,7 +57,7 @@
   .m3-state-layer:where(:not(:disabled, [aria-disabled="true"])):focus-visible::after {
     background-color: color-mix(
       in srgb,
-      var(--m3-state-color, currentColor) calc(var(--md-sys-state-focus-opacity) * 100%),
+      var(--m3-state-color, currentColor) var(--md-sys-state-focus-pct),
       transparent
     );
   }
@@ -49,7 +65,7 @@
   .m3-state-layer:where(:not(:disabled, [aria-disabled="true"])):active::after {
     background-color: color-mix(
       in srgb,
-      var(--m3-state-color, currentColor) calc(var(--md-sys-state-pressed-opacity) * 100%),
+      var(--m3-state-color, currentColor) var(--md-sys-state-pressed-pct),
       transparent
     );
   }
@@ -57,7 +73,7 @@
   .m3-state-layer:where(:not(:disabled, [aria-disabled="true"])[data-state="dragged"])::after {
     background-color: color-mix(
       in srgb,
-      var(--m3-state-color, currentColor) calc(var(--md-sys-state-dragged-opacity) * 100%),
+      var(--m3-state-color, currentColor) var(--md-sys-state-dragged-pct),
       transparent
     );
   }

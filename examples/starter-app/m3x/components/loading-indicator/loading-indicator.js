@@ -1,10 +1,11 @@
 /**
  * M3X Loading Indicator Component (Material 3 Expressive)
- * Lightweight, anti-fragile shape-morphing polygon emblem using:
- *   - 28-point polar Catmull-Rom splines (65% smaller SVG paths, sub-pixel accurate)
- *   - Lazy-cached quantized spring LUT (zero math/string allocs after 1st cycle)
+ * Exact 7-shape M3 Expressive morphing polygon emblem:
+ *   - soft-burst (10 lobes), cookie-9 (9 lobes), pentagon, pill, sunny (8 lobes), clover-4, oval
+ *   - 60-point polar Catmull-Rom splines (symmetric with zero aliasing, lazy-cached LUT)
  *   - Zero `setAttribute('d')` writes during stationary hold between morphs
- *   - Single shared requestAnimationFrame loop + IntersectionObserver off-screen pause
+ *   - Preserves paused shape & rotation angle across offscreen/onscreen IntersectionObserver cycles
+ *   - Single shared requestAnimationFrame loop + linked trigger cleanup scopes
  */
 
 import {
@@ -18,21 +19,40 @@ import {
 import { solveSpringDisplacement } from '../../core/spring.js';
 
 const COMPONENT_NAME = 'loading-indicator';
-const TRIGGER_KEY = 'loading-indicator-trigger';
-const POINT_COUNT = 28;
+const ROOT_SELECTOR = '.m3-loading';
+const TRIGGER_SELECTOR = '[data-m3-loading-target]';
+const SELECTOR = `${ROOT_SELECTOR}, ${TRIGGER_SELECTOR}`;
+const POINT_COUNT = 60;
 const CENTER = 24;
 const MORPH_STEP_SECONDS = 0.65;
 const MORPH_SPRING = { stiffness: 360, damping: 0.76 };
 const LUT_STEPS = 40;
 
-const SHAPE_NAMES = ['soft-burst', 'cookie-9', 'pentagon', 'pill', 'sunny', 'clover-4'];
+export const SHAPE_NAMES = ['soft-burst', 'cookie-9', 'pentagon', 'pill', 'sunny', 'clover-4', 'oval'];
+
+const loadingTriggerCleanups = new WeakMap();
+
+function linkTriggerToTargets(targets, cleanupFn) {
+  let alive = targets.length;
+  for (const target of targets) {
+    let set = loadingTriggerCleanups.get(target);
+    if (!set) {
+      set = new Set();
+      loadingTriggerCleanups.set(target, set);
+    }
+    set.add(() => {
+      alive -= 1;
+      if (alive <= 0) cleanupFn();
+    });
+  }
+}
 
 function computeRadius(shapeName, theta) {
   switch (shapeName) {
     case 'soft-burst':
-      return 15.2 + 3.4 * Math.cos(7 * theta);
+      return 15.2 + 3.4 * Math.cos(10 * theta);
     case 'cookie-9':
-      return 14.3 + 4.0 * Math.pow(Math.abs(Math.cos(3.5 * theta)), 0.58);
+      return 14.5 + 3.9 * Math.pow(Math.abs(Math.cos(4.5 * theta)), 0.58);
     case 'pentagon':
       return 15.8 + 2.2 * Math.cos(5 * theta) + 0.35 * Math.cos(10 * theta);
     case 'pill': {
@@ -42,11 +62,16 @@ function computeRadius(shapeName, theta) {
       return 1 / Math.pow(Math.pow(cx, 2.4) + Math.pow(sy, 2.4), 1 / 2.4);
     }
     case 'sunny':
-      return 15.3 + 3.1 * Math.cos(6 * theta);
+      return 15.3 + 3.1 * Math.cos(8 * theta);
     case 'clover-4':
       return 12.8 + 5.6 * Math.pow(Math.abs(Math.cos(2 * theta)), 0.78);
+    case 'oval': {
+      const a = 18.4;
+      const b = 12.2;
+      return (a * b) / Math.hypot(b * Math.cos(theta), a * Math.sin(theta));
+    }
     default:
-      return 15.2 + 3.4 * Math.cos(7 * theta);
+      return 15.2 + 3.4 * Math.cos(10 * theta);
   }
 }
 
@@ -133,7 +158,6 @@ function getCachedMorphPath(fromName, toName, springT) {
 
 export const STATIC_SOFT_BURST_PATH = getStaticShapePath('soft-burst');
 
-// Single shared requestAnimationFrame scheduler across all visible loading indicators
 const activeRenderers = new Set();
 let sharedRafId = 0;
 
@@ -179,7 +203,7 @@ function unregisterRenderer(fn) {
 }
 
 /**
- * Enhances a `.m3-loading` element with spring-driven M3 Expressive polygon morphing.
+ * Enhances a `.m3-loading` element with spring-driven 7-shape M3 Expressive polygon morphing.
  * @param {HTMLElement} el
  * @param {{ shape?: string, paused?: boolean }} [options]
  */
@@ -209,7 +233,7 @@ export function createLoadingIndicator(el, options = {}) {
   let isVisible = true;
   let startTimeMs = 0;
   let pausedElapsedSec = 0;
-  let lastPathStr = '';
+  let lastPathStr = pathEl?.getAttribute('d') || '';
 
   function renderStatic(shapeName = fixedShape || 'soft-burst') {
     const nextPath = getStaticShapePath(shapeName);
@@ -246,7 +270,6 @@ export function createLoadingIndicator(el, options = {}) {
     const toName = SHAPE_NAMES[(beatIndex + 1) % SHAPE_NAMES.length];
     const springT = solveSpringDisplacement(localSec, MORPH_SPRING);
 
-    // O(1) LUT lookup with zero DOM writes during stationary hold or unchanged bucket
     if (pathEl) {
       const nextPath = getCachedMorphPath(fromName, toName, springT);
       if (nextPath !== lastPathStr) {
@@ -269,7 +292,7 @@ export function createLoadingIndicator(el, options = {}) {
   function startLoop() {
     if (paused || fixedShape || !isVisible || prefersReducedMotion() || typeof requestAnimationFrame !== 'function') {
       stopLoop();
-      if (paused || fixedShape || prefersReducedMotion()) {
+      if (fixedShape || prefersReducedMotion() || (paused && !lastPathStr)) {
         renderStatic(fixedShape || 'soft-burst');
       }
       return;
@@ -307,7 +330,6 @@ export function createLoadingIndicator(el, options = {}) {
     el.classList.toggle('m3-loading--contained', Boolean(contained));
   }
 
-  // Pause automatically when scrolled off-screen (zero idle CPU/GPU cost!)
   if (typeof IntersectionObserver === 'function') {
     const io = new IntersectionObserver(
       (entries) => {
@@ -366,6 +388,11 @@ export function createLoadingIndicator(el, options = {}) {
     setShape,
     setContained,
     destroy: () => {
+      const linked = loadingTriggerCleanups.get(el);
+      if (linked) {
+        for (const release of [...linked]) release();
+        linked.clear();
+      }
       stopLoop();
       el.removeAttribute('data-m3-loading-managed');
       scope.cleanup();
@@ -384,52 +411,77 @@ export function initLoadingIndicator(root = typeof document !== 'undefined' ? do
   if (!root || typeof root.querySelectorAll !== 'function') return [];
 
   const instances = [];
-  for (const el of root.querySelectorAll('.m3-loading')) {
+  if (root.nodeType === 1 && root.matches?.(ROOT_SELECTOR)) {
+    instances.push(createLoadingIndicator(root));
+  }
+  for (const el of root.querySelectorAll(ROOT_SELECTOR)) {
     instances.push(createLoadingIndicator(el));
   }
 
-  for (const trigger of root.querySelectorAll('[data-m3-loading-target]')) {
-    if (getInstance(trigger, TRIGGER_KEY)) continue;
+  function resolveTargets(selector) {
+    if (!selector) return [];
+    try {
+      const scoped = root.querySelectorAll(selector);
+      if (scoped.length > 0) return Array.from(scoped);
+      if (typeof document !== 'undefined') return Array.from(document.querySelectorAll(selector));
+    } catch {
+      return [];
+    }
+    return [];
+  }
+
+  const triggers = [];
+  if (root.nodeType === 1 && root.matches?.(TRIGGER_SELECTOR)) triggers.push(root);
+  for (const t of root.querySelectorAll(TRIGGER_SELECTOR)) triggers.push(t);
+
+  for (const trigger of triggers) {
+    if (getInstance(trigger, COMPONENT_NAME)) continue;
     const scope = createScope();
+    const selector = trigger.getAttribute('data-m3-loading-target');
+    const initialTargets = resolveTargets(selector);
+
     scope.on(trigger, 'click', () => {
-      const selector = trigger.getAttribute('data-m3-loading-target');
-      if (!selector) return;
-      const targets = [];
-      try {
-        const scoped = root.querySelectorAll(selector);
-        if (scoped.length > 0) {
-          targets.push(...scoped);
-        } else if (typeof document !== 'undefined') {
-          targets.push(...document.querySelectorAll(selector));
-        }
-      } catch {
-        return;
-      }
+      const targets = resolveTargets(selector);
+      if (targets.length === 0) return;
 
       const action = trigger.getAttribute('data-m3-loading-action');
       const shape = trigger.getAttribute('data-m3-loading-shape');
 
+      if (action === 'toggle-pause') {
+        const firstInst = getInstance(targets[0], COMPONENT_NAME) || createLoadingIndicator(targets[0]);
+        const shouldPause = !firstInst.isPaused();
+        for (const target of targets) {
+          const inst = getInstance(target, COMPONENT_NAME) || createLoadingIndicator(target);
+          if (shouldPause) inst.pause();
+          else inst.resume();
+        }
+        if (trigger.hasAttribute('aria-pressed') && !getInstance(trigger, 'button')) {
+          trigger.setAttribute('aria-pressed', String(shouldPause));
+        }
+        return;
+      }
+
       for (const target of targets) {
         const inst = getInstance(target, COMPONENT_NAME) || createLoadingIndicator(target);
-        if (action === 'toggle-pause') {
-          if (inst.isPaused()) {
-            inst.resume();
-            trigger.setAttribute('aria-pressed', 'false');
-          } else {
-            inst.pause();
-            trigger.setAttribute('aria-pressed', 'true');
-          }
-        } else if (action === 'toggle-contained') {
+        if (action === 'toggle-contained') {
           inst.setContained(!target.classList.contains('m3-loading--contained'));
         } else if (shape !== null) {
           inst.setShape(shape === 'auto' ? null : shape);
         }
       }
     });
-    setInstance(trigger, TRIGGER_KEY, { destroy: () => scope.cleanup() });
+
+    const teardownTrigger = () => {
+      scope.cleanup();
+      deleteInstance(trigger, COMPONENT_NAME);
+    };
+    setInstance(trigger, COMPONENT_NAME, { destroy: teardownTrigger });
+    if (initialTargets.length > 0) {
+      linkTriggerToTargets(initialTargets, teardownTrigger);
+    }
   }
 
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initLoadingIndicator);
+registerComponent(COMPONENT_NAME, initLoadingIndicator, SELECTOR);

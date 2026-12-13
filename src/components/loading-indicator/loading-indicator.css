@@ -24,8 +24,8 @@
     user-select: none;
     contain: layout style paint;
     transition:
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects);
   }
 
   .m3-loading--contained {

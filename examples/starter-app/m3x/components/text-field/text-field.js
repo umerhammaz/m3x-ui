@@ -3,25 +3,25 @@ import {
   deleteInstance,
   el,
   getInstance,
+  isDisabledElement,
   registerComponent,
   setInstance,
+  supportsUserInvalid,
   uid,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'text-field';
 const SELECTOR = '.m3-text-field, [data-m3-text-field]';
-
-const supportsUserInvalid = () =>
-  typeof CSS !== 'undefined' &&
-  typeof CSS.supports === 'function' &&
-  CSS.supports('selector(:user-invalid)');
+const ALWAYS_POPULATED_TYPES = new Set(['date', 'time', 'datetime-local', 'month', 'week']);
 
 function buildOutlineDom(labelText) {
-  const spacer = el('span', { class: 'm3-text-field__outline-spacer', 'aria-hidden': 'true' }, labelText);
+  const spacer = el('span', { class: 'm3-text-field__outline-spacer', 'aria-hidden': 'true' }, [
+    labelText || '',
+  ]);
+  const notch = el('span', { class: 'm3-text-field__outline-notch' }, [spacer]);
   const leading = el('span', { class: 'm3-text-field__outline-leading' });
-  const notch = el('span', { class: 'm3-text-field__outline-notch' }, spacer);
   const trailing = el('span', { class: 'm3-text-field__outline-trailing' });
-  const outline = el('div', { class: 'm3-text-field__outline', 'aria-hidden': 'true' }, [
+  const outline = el('span', { class: 'm3-text-field__outline', 'aria-hidden': 'true' }, [
     leading,
     notch,
     trailing,
@@ -29,16 +29,17 @@ function buildOutlineDom(labelText) {
   return { outline, spacer };
 }
 
-function linkDescribedBy(input, id, include) {
-  if (!input || !id) return;
-  const ids = (input.getAttribute('aria-describedby') || '')
-    .split(/\s+/)
-    .filter((token) => token && token !== id);
-  if (include) {
-    ids.push(id);
+function setDescribedByState(input, errorId, supportId, isInvalid) {
+  if (!input) return;
+  const raw = (input.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+  const next = raw.filter((token) => token !== errorId && token !== supportId);
+  if (isInvalid && errorId) {
+    next.push(errorId);
+  } else if (!isInvalid && supportId) {
+    next.push(supportId);
   }
-  if (ids.length > 0) {
-    input.setAttribute('aria-describedby', ids.join(' '));
+  if (next.length > 0) {
+    input.setAttribute('aria-describedby', next.join(' '));
   } else {
     input.removeAttribute('aria-describedby');
   }
@@ -64,53 +65,55 @@ export function createTextField(rootEl, opts = {}) {
   const label = rootEl.querySelector('.m3-text-field__label');
   const clearBtn = rootEl.querySelector('.m3-text-field__clear, [data-m3-clear]');
   const counterEl = rootEl.querySelector('.m3-text-field__counter');
+  const supportEl = rootEl.querySelector('.m3-text-field__supporting-text');
   const errorEl = rootEl.querySelector('.m3-text-field__error-text');
   const errorIcons = Array.from(
     rootEl.querySelectorAll('.m3-text-field__trailing--error, .m3-text-field__icon--error'),
   );
+  const leadingEl = rootEl.querySelector('.m3-text-field__leading');
+  const trailingButtons = Array.from(rootEl.querySelectorAll('.m3-text-field__trailing')).filter(
+    (node) => !node.classList.contains('m3-text-field__trailing--error'),
+  );
 
   if (!input) return null;
 
+  const doc = rootEl.ownerDocument || document;
   let outlineDom = null;
   let hasInteracted = false;
   let hasBlurred = false;
   let explicitError = typeof opts.error === 'boolean' ? opts.error : false;
-  let initialMarkupError = typeof opts.error !== 'boolean' && rootEl.classList.contains('m3-text-field--error');
+  let initialMarkupError =
+    typeof opts.error !== 'boolean' && rootEl.classList.contains('m3-text-field--error');
 
-  // Ensure accessible association if consumer omitted id/for.
-  if (label && !input.id) {
-    input.id = uid('m3-tf');
+  if (label && !input.id) input.id = uid('m3-tf');
+  if (label && input.id && !label.getAttribute('for')) label.setAttribute('for', input.id);
+  if (supportEl && !supportEl.id) supportEl.id = uid('m3-tf-support');
+  if (errorEl) {
+    if (!errorEl.id) errorEl.id = uid('m3-tf-error');
+    if (!errorEl.hasAttribute('role')) errorEl.setAttribute('role', 'alert');
   }
-  if (label && input.id && !label.getAttribute('for')) {
-    label.setAttribute('for', input.id);
-  }
-
-  if (errorEl && !errorEl.id) {
-    errorEl.id = uid('m3-tf-error');
-  }
-
-  // Ensure native placeholder-shown fallback works when label is present.
-  if (label && !input.hasAttribute('placeholder')) {
-    input.setAttribute('placeholder', ' ');
-  }
+  if (label && !input.hasAttribute('placeholder')) input.setAttribute('placeholder', ' ');
 
   if (typeof opts.maxLength === 'number' && Number.isFinite(opts.maxLength) && opts.maxLength > 0) {
     input.setAttribute('maxlength', String(opts.maxLength));
   }
 
-  // Mount transparent 3-segment notched border on outlined variant.
+  rootEl.dataset.hasLeading = leadingEl ? 'true' : 'false';
+  rootEl.dataset.hasLabel = label ? 'true' : 'false';
+  rootEl.dataset.hasErrorText = errorEl ? 'true' : 'false';
+
   function ensureNotchOutline() {
     if (!container || !rootEl.classList.contains('m3-text-field--outlined')) return;
-    if (container.querySelector('.m3-text-field__outline')) {
+    const existingOutline = container.querySelector('.m3-text-field__outline');
+    if (existingOutline) {
       outlineDom = {
-        outline: container.querySelector('.m3-text-field__outline'),
+        outline: existingOutline,
         spacer: container.querySelector('.m3-text-field__outline-spacer'),
       };
       container.setAttribute('data-m3-notched', 'true');
       return;
     }
-    const labelText = label ? label.textContent.trim() : '';
-    outlineDom = buildOutlineDom(labelText);
+    outlineDom = buildOutlineDom(label ? label.textContent.trim() : '');
     container.prepend(outlineDom.outline);
     container.setAttribute('data-m3-notched', 'true');
   }
@@ -130,13 +133,23 @@ export function createTextField(rootEl, opts = {}) {
   }
 
   function syncPopulatedAndClear() {
-    const populated = input.value.length > 0;
+    const inputType = String(input.getAttribute('type') || input.type || '').toLowerCase();
+    const hasValue = input.value.length > 0;
+    const populated = hasValue || ALWAYS_POPULATED_TYPES.has(inputType);
+    const disabled = Boolean(input.disabled) || isDisabledElement(rootEl);
+    const readOnly = Boolean(input.readOnly);
+
     rootEl.dataset.populated = populated ? 'true' : 'false';
+    rootEl.dataset.disabled = disabled ? 'true' : 'false';
+    rootEl.dataset.readonly = !disabled && readOnly ? 'true' : 'false';
+    rootEl.classList.toggle('m3-text-field--disabled', disabled);
 
     if (clearBtn) {
-      const canClear = populated && !input.disabled && !input.readOnly;
-      clearBtn.hidden = !canClear;
+      clearBtn.hidden = !(hasValue && !disabled && !readOnly);
     }
+
+    const hasVisibleTrailing = trailingButtons.some((node) => !node.hidden);
+    rootEl.dataset.hasTrailing = hasVisibleTrailing ? 'true' : 'false';
   }
 
   function computeNativeInvalid() {
@@ -153,45 +166,37 @@ export function createTextField(rootEl, opts = {}) {
     rootEl.dataset.invalid = isInvalid ? 'true' : 'false';
     rootEl.classList.toggle('m3-text-field--error', isInvalid);
     input.setAttribute('aria-invalid', isInvalid ? 'true' : 'false');
+
     for (const icon of errorIcons) {
       icon.hidden = !isInvalid;
     }
-    if (errorEl?.id) {
-      linkDescribedBy(input, errorEl.id, isInvalid);
-    }
+    setDescribedByState(input, errorEl?.id || '', supportEl?.id || '', isInvalid);
   }
 
   function syncAll() {
-    rootEl.classList.toggle('m3-text-field--disabled', Boolean(input.disabled));
     syncPopulatedAndClear();
     syncCounter();
     syncValidation();
   }
 
   ensureNotchOutline();
-
-  if (!input.hasAttribute('aria-invalid')) {
-    input.setAttribute('aria-invalid', explicitError || initialMarkupError ? 'true' : 'false');
-  }
   syncAll();
 
   scope.on(input, 'input', () => {
     hasInteracted = true;
-    syncPopulatedAndClear();
-    syncCounter();
-    // Clear existing validation feedback once input recovers; don't yell prematurely while typing.
-    if (rootEl.dataset.invalid === 'true' || hasBlurred) {
-      syncValidation();
-    }
+    syncAll();
   });
 
   scope.on(input, 'change', () => {
     hasInteracted = true;
-    hasBlurred = true;
+    if (doc.activeElement !== input) {
+      hasBlurred = true;
+    }
     syncAll();
   });
 
-  scope.on(input, 'blur', () => {
+  scope.on(input, 'blur', (event) => {
+    if (clearBtn && event.relatedTarget === clearBtn) return;
     hasBlurred = true;
     if (hasInteracted) {
       syncValidation();
@@ -205,26 +210,43 @@ export function createTextField(rootEl, opts = {}) {
   });
 
   if (clearBtn) {
+    scope.on(clearBtn, 'pointerdown', (event) => {
+      event.preventDefault();
+    });
+
     scope.on(clearBtn, 'click', () => {
       if (input.disabled || input.readOnly) return;
       input.value = '';
       hasInteracted = true;
+      hasBlurred = false;
       syncAll();
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
-      input.focus();
+      input.focus({ preventScroll: true });
     });
   }
 
   if (input.form) {
     scope.on(input.form, 'reset', () => {
-      hasInteracted = false;
-      hasBlurred = false;
-      explicitError = false;
-      initialMarkupError = false;
-      queueMicrotask(() => syncAll());
+      queueMicrotask(() => {
+        hasInteracted = false;
+        hasBlurred = false;
+        explicitError = false;
+        initialMarkupError = false;
+        syncAll();
+      });
     });
   }
+
+  const mo = new MutationObserver(() => {
+    syncPopulatedAndClear();
+    syncCounter();
+    if (outlineDom?.spacer && label) {
+      outlineDom.spacer.textContent = label.textContent.trim();
+    }
+  });
+  mo.observe(input, { attributes: true, attributeFilter: ['disabled', 'readonly', 'maxlength', 'type'] });
+  scope.add(() => mo.disconnect());
 
   const instance = {
     element: rootEl,
@@ -239,6 +261,7 @@ export function createTextField(rootEl, opts = {}) {
     clear() {
       if (input.disabled || input.readOnly) return;
       input.value = '';
+      hasBlurred = false;
       syncAll();
       input.dispatchEvent(new Event('input', { bubbles: true }));
       input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -267,6 +290,14 @@ export function createTextField(rootEl, opts = {}) {
         outlineDom.outline.remove();
         container?.removeAttribute('data-m3-notched');
       }
+      delete rootEl.dataset.populated;
+      delete rootEl.dataset.disabled;
+      delete rootEl.dataset.readonly;
+      delete rootEl.dataset.invalid;
+      delete rootEl.dataset.hasLeading;
+      delete rootEl.dataset.hasTrailing;
+      delete rootEl.dataset.hasLabel;
+      delete rootEl.dataset.hasErrorText;
       deleteInstance(rootEl, COMPONENT_NAME);
     },
   };
@@ -293,4 +324,4 @@ export function initTextField(root = typeof document !== 'undefined' ? document 
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initTextField);
+registerComponent(COMPONENT_NAME, initTextField, SELECTOR);

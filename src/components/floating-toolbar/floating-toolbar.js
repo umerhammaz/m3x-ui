@@ -1,8 +1,8 @@
 /**
  * M3X UI — Floating Toolbar Controller
  * Manages active toggle buttons (`aria-pressed`), roving arrow-key navigation
- * (horizontal or vertical), and optional scroll-aware hide/show behavior via
- * `[data-m3-scroll-target]`.
+ * (horizontal or vertical), companion `.m3-fab` visibility sync, and optional
+ * scroll-aware hide/show behavior via `[data-m3-scroll-target]`.
  */
 
 import {
@@ -13,14 +13,12 @@ import {
   createScope,
   createRovingTabindex,
   announce,
+  isDisabledElement,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'floating-toolbar';
+const SELECTOR = '.m3-floating-toolbar';
 const BUTTON_SELECTOR = '.m3-floating-toolbar__button';
-
-function isDisabled(btn) {
-  return !btn || btn.hasAttribute('disabled') || btn.getAttribute('aria-disabled') === 'true';
-}
 
 function isToggleButton(btn) {
   return btn.hasAttribute('aria-pressed') || btn.hasAttribute('data-m3-toggle');
@@ -67,6 +65,7 @@ export function createFloatingToolbar(el, opts = {}) {
   if (existing) return existing;
 
   const scope = createScope();
+  const doc = el.ownerDocument || document;
   const isVertical =
     opts.orientation === 'vertical' ||
     el.classList.contains('m3-floating-toolbar--vertical') ||
@@ -94,19 +93,51 @@ export function createFloatingToolbar(el, opts = {}) {
     wrap: true,
   });
 
+  function getCompanionFab() {
+    return el.closest('.m3-floating-toolbar-layout')?.querySelector('.m3-fab') || null;
+  }
+
+  function syncHiddenAttributes(hidden) {
+    const companionFab = getCompanionFab();
+    if (hidden) {
+      el.setAttribute('aria-hidden', 'true');
+      el.setAttribute('inert', '');
+      if (companionFab) {
+        companionFab.dataset.hidden = 'true';
+        companionFab.setAttribute('aria-hidden', 'true');
+        companionFab.setAttribute('inert', '');
+      }
+    } else {
+      el.removeAttribute('aria-hidden');
+      el.removeAttribute('inert');
+      if (companionFab) {
+        companionFab.dataset.hidden = 'false';
+        companionFab.removeAttribute('aria-hidden');
+        companionFab.removeAttribute('inert');
+      }
+    }
+  }
+
+  if (el.dataset.hidden === 'true') {
+    syncHiddenAttributes(true);
+  }
+
   function show() {
     if (el.dataset.hidden === 'false' || !el.hasAttribute('data-hidden')) return;
     el.dataset.hidden = 'false';
-    el.removeAttribute('aria-hidden');
-    el.removeAttribute('inert');
+    syncHiddenAttributes(false);
     el.dispatchEvent(new CustomEvent('m3:show', { bubbles: true, detail: { target: el } }));
   }
 
   function hide() {
     if (el.dataset.hidden === 'true') return;
+    const companionFab = getCompanionFab();
+    const active = doc.activeElement;
+    if (active && (el.contains(active) || companionFab?.contains(active))) {
+      return;
+    }
     el.dataset.hidden = 'true';
-    el.setAttribute('aria-hidden', 'true');
-    el.setAttribute('inert', '');
+    syncHiddenAttributes(true);
     el.dispatchEvent(new CustomEvent('m3:hide', { bubbles: true, detail: { target: el } }));
   }
 
@@ -115,10 +146,11 @@ export function createFloatingToolbar(el, opts = {}) {
   }
 
   function toggleButton(btn) {
-    if (!isToggleButton(btn) || isDisabled(btn)) return;
+    if (!isToggleButton(btn) || isDisabledElement(btn)) return;
 
     const currentlyPressed = btn.getAttribute('aria-pressed') === 'true';
     if (selectionMode === 'single') {
+      if (currentlyPressed) return;
       for (const sibling of el.querySelectorAll(BUTTON_SELECTOR)) {
         if (isToggleButton(sibling)) {
           sibling.setAttribute('aria-pressed', String(sibling === btn));
@@ -146,11 +178,15 @@ export function createFloatingToolbar(el, opts = {}) {
     }
   }
 
+  function isPlainLink(btn) {
+    return btn.tagName === 'A' && btn.hasAttribute('href') && !isToggleButton(btn) && !btn.hasAttribute('role');
+  }
+
   scope.on(el, 'click', (event) => {
     const btn = event.target?.closest?.(BUTTON_SELECTOR);
     if (!btn || !el.contains(btn)) return;
 
-    if (isDisabled(btn)) {
+    if (isDisabledElement(btn)) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
@@ -171,14 +207,34 @@ export function createFloatingToolbar(el, opts = {}) {
   scope.on(el, 'keydown', (event) => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
     const btn = event.target?.closest?.(BUTTON_SELECTOR);
-    if (!btn || !el.contains(btn) || isDisabled(btn)) return;
+    if (!btn || !el.contains(btn)) return;
+    if (event.key === ' ' && isPlainLink(btn)) return;
+
+    if (isDisabledElement(btn)) {
+      event.preventDefault();
+      return;
+    }
+
     btn.dataset.pressing = 'true';
+    if (btn.tagName !== 'BUTTON') {
+      if (event.key === ' ') {
+        event.preventDefault();
+      } else if (!(btn.tagName === 'A' && btn.hasAttribute('href'))) {
+        event.preventDefault();
+        if (!event.repeat) btn.click();
+      }
+    }
   });
 
   scope.on(el, 'keyup', (event) => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
     const btn = event.target?.closest?.(BUTTON_SELECTOR);
-    if (btn) delete btn.dataset.pressing;
+    if (!btn || !el.contains(btn)) return;
+    delete btn.dataset.pressing;
+    if (event.key === ' ' && isPlainLink(btn)) return;
+    if (event.key === ' ' && btn.tagName !== 'BUTTON' && !isDisabledElement(btn)) {
+      btn.click();
+    }
   });
 
   scope.on(el, 'focusout', (event) => {
@@ -241,6 +297,9 @@ export function createFloatingToolbar(el, opts = {}) {
   }
 
   scope.add(() => {
+    for (const btn of el.querySelectorAll(BUTTON_SELECTOR)) {
+      delete btn.dataset.pressing;
+    }
     roving.destroy();
     deleteInstance(el, COMPONENT_NAME);
   });
@@ -264,15 +323,15 @@ export function createFloatingToolbar(el, opts = {}) {
 export function initFloatingToolbar(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
   const instances = [];
-  if (root.nodeType === 1 && root.matches?.('.m3-floating-toolbar')) {
+  if (root.nodeType === 1 && root.matches?.(SELECTOR)) {
     const inst = createFloatingToolbar(root);
     if (inst) instances.push(inst);
   }
-  for (const el of root.querySelectorAll('.m3-floating-toolbar')) {
+  for (const el of root.querySelectorAll(SELECTOR)) {
     const inst = createFloatingToolbar(el);
     if (inst) instances.push(inst);
   }
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initFloatingToolbar);
+registerComponent(COMPONENT_NAME, initFloatingToolbar, SELECTOR);

@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/icon-button.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/icon-button.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add icon-button --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add icon-button --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -24,13 +24,13 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-toggle`
+- **`data-m3-*`:** `data-m3-press-feedback`, `data-m3-toggle`
 
 ## JavaScript API & Events
 
 - **Exports:** `createIconButton(el, opts = {})`, `initIconButton(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'icon-button')`
-- **Controller Methods / Props:** `el`, `isToggle`, `isPressed()`, `setPressed()`, `destroy()`
+- **Controller Methods / Props:** `el`, `get isToggle`, `isPressed()`, `setPressed()`, `destroy()`
 - **Custom Events:** `m3:change` (`detail: { pressed, target: el }`)
 
 ## Minimal Working HTML
@@ -73,4 +73,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-color-primary`, `--md-sys-color-on-primary`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-surface-container-highest`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-outline-variant`, `--md-sys-color-inverse-surface`, `--md-sys-color-inverse-on-surface`, `--md-sys-shape-corner-small`, `--md-sys-shape-corner-medium`, `--md-sys-shape-corner-large`, `--md-sys-shape-corner-extra-large`, `--md-sys-shape-corner-full`, `--md-sys-motion-easing-fast-spatial`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-effects`, `--md-sys-motion-duration-fast-effects`, `--md-sys-state-hover-opacity`, `--md-sys-state-focus-opacity`, `--md-sys-state-pressed-opacity`, `--md-sys-touch-target`, `--md-sys-focus-ring-width`, `--md-sys-focus-ring-offset`
+`--md-sys-color-primary`, `--md-sys-color-on-primary`, `--md-sys-color-secondary`, `--md-sys-color-on-secondary`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-surface-container-highest`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-outline-variant`, `--md-sys-color-inverse-surface`, `--md-sys-color-inverse-on-surface`, `--md-sys-shape-corner-small`, `--md-sys-shape-corner-medium`, `--md-sys-shape-corner-large`, `--md-sys-shape-corner-extra-large`, `--md-sys-shape-corner-full`, `--md-sys-motion-easing-fast-spatial`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-effects`, `--md-sys-motion-duration-fast-effects`, `--md-sys-state-hover-opacity`, `--md-sys-state-focus-opacity`, `--md-sys-state-pressed-opacity`, `--md-sys-touch-target`, `--md-sys-focus-ring-width`, `--md-sys-focus-ring-offset`

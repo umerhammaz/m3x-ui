@@ -9,6 +9,7 @@ export {
   registerComponent,
   getRegisteredComponents,
   initAll,
+  destroyAll,
   getInstance,
   setInstance,
   deleteInstance,
@@ -21,6 +22,12 @@ export {
   uid,
   el,
   prefersReducedMotion,
+  isDisabledElement,
+  isRtl,
+  waitForAnimations,
+  acquireScrollLock,
+  releaseScrollLock,
+  createTypeahead,
 } from '../../../src/core/m3x.js';
 
 export {

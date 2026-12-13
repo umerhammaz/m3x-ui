@@ -3,7 +3,7 @@
  * Supports Standard & Connected M3 Expressive button groups,
  * single-select (`radiogroup` / `aria-checked` or `aria-pressed`),
  * multi-select (`aria-pressed`), roving arrow-key navigation,
- * and keyboard/pointer spring press feedback.
+ * and keyboard/pointer spatial press feedback.
  */
 
 import {
@@ -14,14 +14,12 @@ import {
   createScope,
   createRovingTabindex,
   announce,
+  isDisabledElement,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'button-group';
+const SELECTOR = '.m3-button-group';
 const ITEM_SELECTOR = '.m3-button-group__item';
-
-function isDisabled(item) {
-  return item.hasAttribute('disabled') || item.getAttribute('aria-disabled') === 'true';
-}
 
 function getItemValue(item, index) {
   return item.dataset.value ?? item.getAttribute('value') ?? (item.textContent?.trim() || String(index));
@@ -104,13 +102,17 @@ export function createButtonGroup(el, opts = {}) {
   }
 
   function selectItem(target, { notify = true } = {}) {
-    if (!target || isDisabled(target) || selectionMode === 'none') return;
+    if (!target || isDisabledElement(target) || selectionMode === 'none') return;
     const items = getItems();
     if (!items.includes(target)) return;
 
     if (selectionMode === 'single') {
       const currentlySelected = isItemSelected(target);
-      if (currentlySelected && allowDeselect) {
+      if (currentlySelected) {
+        if (!allowDeselect) {
+          roving.setActive(target, { focus: false });
+          return;
+        }
         setItemSelected(target, false);
       } else {
         for (const item of items) {
@@ -166,15 +168,19 @@ export function createButtonGroup(el, opts = {}) {
   // Ensure initial roving tabindex points to the first selected item in single-select groups.
   if (selectionMode === 'single') {
     const selected = getSelectedItems()[0];
-    if (selected && !isDisabled(selected)) {
+    if (selected && !isDisabledElement(selected)) {
       roving.setActive(selected, { focus: false });
     }
+  }
+
+  function isPlainActionLink(item) {
+    return item.tagName === 'A' && item.hasAttribute('href') && !item.hasAttribute('role') && selectionMode === 'none';
   }
 
   scope.on(el, 'click', (event) => {
     const item = event.target?.closest?.(ITEM_SELECTOR);
     if (!item || !el.contains(item)) return;
-    if (isDisabled(item)) {
+    if (isDisabledElement(item)) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
@@ -188,24 +194,32 @@ export function createButtonGroup(el, opts = {}) {
     if (event.key !== ' ' && event.key !== 'Enter') return;
     const item = event.target?.closest?.(ITEM_SELECTOR);
     if (!item || !el.contains(item)) return;
-    if (isDisabled(item)) {
+    if (event.key === ' ' && isPlainActionLink(item)) return;
+
+    if (isDisabledElement(item)) {
       event.preventDefault();
       return;
     }
+
     item.dataset.pressing = 'true';
-    if (event.key === ' ' && item.tagName !== 'BUTTON') {
-      event.preventDefault();
+    if (item.tagName !== 'BUTTON') {
+      if (event.key === ' ') {
+        event.preventDefault();
+      } else if (!(item.tagName === 'A' && item.hasAttribute('href'))) {
+        event.preventDefault();
+        if (!event.repeat) item.click();
+      }
     }
   });
 
   scope.on(el, 'keyup', (event) => {
     if (event.key !== ' ' && event.key !== 'Enter') return;
     const item = event.target?.closest?.(ITEM_SELECTOR);
-    if (item) {
-      delete item.dataset.pressing;
-      if (item.tagName !== 'BUTTON' && item.tagName !== 'A' && !isDisabled(item) && selectionMode !== 'none') {
-        selectItem(item);
-      }
+    if (!item || !el.contains(item)) return;
+    delete item.dataset.pressing;
+    if (event.key === ' ' && isPlainActionLink(item)) return;
+    if (event.key === ' ' && item.tagName !== 'BUTTON' && !isDisabledElement(item)) {
+      item.click();
     }
   });
 
@@ -245,15 +259,15 @@ export function createButtonGroup(el, opts = {}) {
 export function initButtonGroup(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
   const instances = [];
-  if (root.nodeType === 1 && root.matches?.('.m3-button-group')) {
+  if (root.nodeType === 1 && root.matches?.(SELECTOR)) {
     const inst = createButtonGroup(root);
     if (inst) instances.push(inst);
   }
-  for (const el of root.querySelectorAll('.m3-button-group')) {
+  for (const el of root.querySelectorAll(SELECTOR)) {
     const inst = createButtonGroup(el);
     if (inst) instances.push(inst);
   }
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initButtonGroup);
+registerComponent(COMPONENT_NAME, initButtonGroup, SELECTOR);

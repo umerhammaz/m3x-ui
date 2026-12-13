@@ -3,6 +3,7 @@ import {
   createScope,
   deleteInstance,
   getInstance,
+  isDisabledElement,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
@@ -19,16 +20,13 @@ function getActionControl(itemEl) {
 
 function isDisabledItem(itemEl) {
   const action = getActionControl(itemEl);
-  return (
-    itemEl.getAttribute('aria-disabled') === 'true' ||
-    Boolean(action?.hasAttribute('disabled')) ||
-    action?.getAttribute('aria-disabled') === 'true'
-  );
+  return isDisabledElement(itemEl) || (action ? isDisabledElement(action) : false);
 }
 
 /**
  * Enhances a Material 3 list or M3 Expressive Segmented List with optional single/multi
- * selection state, checkbox/radio synchronization, and optional roving keyboard focus.
+ * selection state, checkbox/radio synchronization, `aria-current="page"` navigation sync,
+ * and optional roving keyboard focus.
  *
  * @param {HTMLElement} element
  * @param {{
@@ -73,7 +71,7 @@ export function createList(element, options = {}) {
       } else if (action.tagName === 'BUTTON') {
         action.setAttribute('aria-pressed', String(selected));
       } else if (action.tagName === 'A') {
-        if (selected) action.setAttribute('aria-current', 'true');
+        if (selected) action.setAttribute('aria-current', 'page');
         else action.removeAttribute('aria-current');
       }
     }
@@ -87,11 +85,13 @@ export function createList(element, options = {}) {
     return getListItems(element).filter((item) => {
       const action = getActionControl(item);
       const input = item.querySelector('input[type="checkbox"]:not([role="switch"]), input[type="radio"]');
+      const currentAttr = action?.getAttribute('aria-current');
       return (
         item.classList.contains('is-selected') ||
         action?.getAttribute('aria-pressed') === 'true' ||
         action?.getAttribute('aria-selected') === 'true' ||
-        action?.getAttribute('aria-current') === 'true' ||
+        currentAttr === 'page' ||
+        currentAttr === 'true' ||
         Boolean(input?.checked)
       );
     });
@@ -112,18 +112,32 @@ export function createList(element, options = {}) {
     );
   }
 
-  // Initial sync from HTML attributes/classes
-  for (const item of getListItems(element)) {
-    const action = getActionControl(item);
-    const input = item.querySelector('input[type="checkbox"]:not([role="switch"]), input[type="radio"]');
-    const initialSelected =
-      item.classList.contains('is-selected') ||
-      action?.getAttribute('aria-pressed') === 'true' ||
-      action?.getAttribute('aria-selected') === 'true' ||
-      action?.getAttribute('aria-current') === 'true' ||
-      Boolean(input?.checked);
-    if (action || input || item.classList.contains('is-selected')) {
-      syncItemVisualState(item, initialSelected);
+  // Initial sync from HTML attributes/classes (skipped for non-selectable lists; single-select enforces <= 1)
+  if (selectionMode !== 'none') {
+    let seenSingle = false;
+    for (const item of getListItems(element)) {
+      const action = getActionControl(item);
+      const input = item.querySelector('input[type="checkbox"]:not([role="switch"]), input[type="radio"]');
+      const currentAttr = action?.getAttribute('aria-current');
+      let initialSelected =
+        item.classList.contains('is-selected') ||
+        action?.getAttribute('aria-pressed') === 'true' ||
+        action?.getAttribute('aria-selected') === 'true' ||
+        currentAttr === 'page' ||
+        currentAttr === 'true' ||
+        Boolean(input?.checked);
+
+      if (selectionMode === 'single' && initialSelected) {
+        if (seenSingle) {
+          initialSelected = false;
+        } else {
+          seenSingle = true;
+        }
+      }
+
+      if (action || input || item.classList.contains('is-selected')) {
+        syncItemVisualState(item, initialSelected);
+      }
     }
   }
 
@@ -136,9 +150,21 @@ export function createList(element, options = {}) {
     if (event.target?.closest?.('input, select, textarea')) return;
 
     const item = action.closest('.m3-list-item');
-    if (!item || isDisabledItem(item)) return;
+    if (!item || isDisabledItem(item)) {
+      event.preventDefault();
+      return;
+    }
 
     if (action.tagName === 'A') {
+      if (
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        (typeof event.button === 'number' && event.button !== 0)
+      ) {
+        return;
+      }
       const href = action.getAttribute('href');
       if (!href || href.startsWith('#')) {
         event.preventDefault();
@@ -170,6 +196,8 @@ export function createList(element, options = {}) {
       return;
     }
 
+    if (selectionMode === 'none') return;
+
     if (input.type === 'radio') {
       for (const sibling of getListItems(element)) {
         const sibInput = sibling.querySelector('input[type="radio"]');
@@ -185,10 +213,11 @@ export function createList(element, options = {}) {
     element,
     getSelectedItems,
     selectItem(itemOrIndex) {
+      if (selectionMode === 'none') return false;
       const items = getListItems(element);
       const target =
         typeof itemOrIndex === 'number' ? items[itemOrIndex] : itemOrIndex;
-      if (!target || !items.includes(target) || isDisabledItem(target)) return;
+      if (!target || !items.includes(target) || isDisabledItem(target)) return false;
       if (selectionMode === 'single') {
         for (const sibling of items) {
           syncItemVisualState(sibling, sibling === target);
@@ -197,6 +226,7 @@ export function createList(element, options = {}) {
         syncItemVisualState(target, true);
       }
       emitChange(target);
+      return true;
     },
     refresh() {
       rovingController?.refresh();
@@ -211,12 +241,12 @@ export function createList(element, options = {}) {
 }
 
 /**
- * Initializes all `[data-m3-list]` lists within `root`.
+ * Initializes all `.m3-list` and `[data-m3-list]` lists within `root`.
  * @param {ParentNode} [root=document]
  */
 export function initList(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const selector = '[data-m3-list]';
+  const selector = '.m3-list, [data-m3-list]';
   const targets = [];
   if (root.nodeType === 1 && root.matches?.(selector)) {
     targets.push(root);
@@ -225,4 +255,4 @@ export function initList(root = typeof document !== 'undefined' ? document : nul
   return targets.map((node) => createList(node)).filter(Boolean);
 }
 
-registerComponent(COMPONENT_NAME, initList);
+registerComponent(COMPONENT_NAME, initList, '.m3-list, [data-m3-list]');

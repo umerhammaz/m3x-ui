@@ -1,5 +1,5 @@
 /**
- * Pulse Studio — Standalone Consumer App Logic
+ * Fieldnotes — Botanical & Architecture Field Archive
  * Strictly consumes copied local source modules under ./m3x/ (zero external imports).
  */
 
@@ -11,33 +11,110 @@ import './m3x/components/button/button.js';
 import './m3x/components/icon-button/icon-button.js';
 import './m3x/components/button-group/button-group.js';
 import './m3x/components/split-button/split-button.js';
-import './m3x/components/fab-menu/fab-menu.js';
 import './m3x/components/text-field/text-field.js';
 import './m3x/components/switch/switch.js';
 import './m3x/components/slider/slider.js';
 import './m3x/components/select/select.js';
-import './m3x/components/tabs/tabs.js';
 import './m3x/components/progress-indicator/progress-indicator.js';
-import './m3x/components/loading-indicator/loading-indicator.js';
 import { showSnackbar } from './m3x/components/snackbar/snackbar.js';
 import './m3x/components/dialog/dialog.js';
 import './m3x/components/sheet/sheet.js';
 import './m3x/components/list/list.js';
 import './m3x/components/chip/chip.js';
-import './m3x/components/expressive-shapes/expressive-shapes.js';
+import { M3_SHAPES, M3_SHAPE_NAMES } from './m3x/components/expressive-shapes/expressive-shapes.js';
 import './m3x/components/theme-controller/theme-controller.js';
 import './m3x/components/app-bar/app-bar.js';
 import './m3x/components/navigation-rail/navigation-rail.js';
 import './m3x/components/navigation-bar/navigation-bar.js';
 
-const INITIAL_TASKS = [
-  { id: 't1', title: 'Calibrate expressive fast spatial spring stops', category: 'Motion', points: 3, done: true, priority: true },
-  { id: 't2', title: 'Audit OKLCH Berry & Ocean contrast pairs', category: 'Tokens', points: 2, done: true, priority: false },
-  { id: 't3', title: 'Wire segmented list corner morphing on selection', category: 'UI', points: 5, done: false, priority: true },
-  { id: 't4', title: 'Verify keyboard roving tabindex across navigation rail', category: 'UI', points: 3, done: false, priority: false },
+const INITIAL_ENTRIES = [
+  {
+    id: 'fn-01',
+    title: 'Pressed Acer palmatum specimen — Kyoto Ridge',
+    discipline: 'Botany',
+    location: '35.028° N, 135.789° E · 420m',
+    hours: 4,
+    cataloged: true,
+    priority: true,
+  },
+  {
+    id: 'fn-02',
+    title: 'Timber mortise & scarf joinery survey — Pavilion West',
+    discipline: 'Lithics',
+    location: '47.376° N, 8.541° E · Timber Hall',
+    hours: 5,
+    cataloged: true,
+    priority: false,
+  },
+  {
+    id: 'fn-03',
+    title: 'Planoconvex brass doublet calibration plate',
+    discipline: 'Optics',
+    location: 'Darkroom Bench 02 · f/2.8',
+    hours: 3,
+    cataloged: true,
+    priority: false,
+  },
+  {
+    id: 'fn-04',
+    title: 'Columnar basalt fracture profile — North Head',
+    discipline: 'Lithics',
+    location: '33.806° S, 151.298° E · Cliff Shelf',
+    hours: 4,
+    cataloged: false,
+    priority: true,
+  },
+  {
+    id: 'fn-05',
+    title: 'Ginkgo biloba dichotomous venation plate #14',
+    discipline: 'Botany',
+    location: 'Herbarium Drawer B4 · 280m',
+    hours: 2,
+    cataloged: false,
+    priority: false,
+  },
+  {
+    id: 'fn-06',
+    title: 'Achromatic field loupe chromatic shift log',
+    discipline: 'Optics',
+    location: 'Optics Vault · 10× Triplet',
+    hours: 3,
+    cataloged: false,
+    priority: false,
+  },
 ];
 
+const DISPATCHES = [
+  {
+    id: 'd1',
+    title: 'Herbarium Plate #14 awaits venation scan',
+    meta: 'Botany · Drawer B4 verification queued',
+    tag: 'Pending',
+  },
+  {
+    id: 'd2',
+    title: 'North Head basalt coordinates flagged',
+    meta: 'Lithics · Confirm elevation datum (+38m)',
+    tag: 'Review',
+  },
+  {
+    id: 'd3',
+    title: 'Achromatic field loupe sign-off ready',
+    meta: 'Optics · Bench calibration sheet archived',
+    tag: 'New',
+  },
+];
+
+const DISCIPLINES = ['Botany', 'Lithics', 'Optics'];
+const VIEW_TITLES = {
+  catalog: 'Fieldnotes — Field Entries',
+  insights: 'Fieldnotes — Archive Index',
+  shapes: 'Fieldnotes — 35 Shape Specimens',
+};
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const CHECK_PATH =
+  'M9.55 17.3 4.58 12.3q-.3-.3-.3-.71t.3-.71q.3-.3.71-.3t.71.3l3.55 3.55 8.45-8.45q.3-.3.71-.3t.71.3q.3.3.3.71t-.3.71l-9.16 9.16q-.3.3-.71.3t-.71-.3Z';
 
 function buildCheckIcon() {
   const svg = document.createElementNS(SVG_NS, 'svg');
@@ -45,99 +122,184 @@ function buildCheckIcon() {
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
   const path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41Z');
+  path.setAttribute('d', CHECK_PATH);
   svg.appendChild(path);
   return svg;
 }
 
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fallback below for non-HTTPS local preview contexts.
+    }
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.insetBlockStart = '-9999px';
+  document.body.appendChild(textarea);
+  textarea.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  textarea.remove();
+  return ok;
+}
+
+function downloadJsonFile(filename, payload) {
+  const json = JSON.stringify(payload, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.hidden = true;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function main() {
-  initTheme({ storageKey: 'pulse-studio-theme' });
+  initTheme({ storageKey: 'fieldnotes-theme' });
   initAll(document);
 
-  let tasks = INITIAL_TASKS.map((t) => ({ ...t }));
-  let scopeFilter = 'all'; // 'all' | 'open' | 'done'
+  let entries = INITIAL_ENTRIES.map((item) => ({ ...item }));
+  let scopeFilter = 'all'; // 'all' | 'open' | 'cataloged'
   let searchQuery = '';
-  const activeCategories = new Set(['Motion', 'Tokens', 'UI']);
+  let activeView = 'catalog';
+  let unreadAlerts = DISPATCHES.length;
+  let selectedShape = 'clover-4';
+  let stageRole = 'primary';
+  const activeDisciplines = new Set(DISCIPLINES);
 
-  const taskListEl = document.getElementById('task-list');
-  const searchInputEl = document.getElementById('task-search-input');
-  const linearProgEl = document.getElementById('sprint-progress');
-  const circularProgEl = document.getElementById('metrics-circular-progress');
-  const sprintPctLabel = document.getElementById('sprint-pct-label');
-  const metricsVelText = document.getElementById('metrics-velocity-text');
-  const railTaskBadge = document.getElementById('rail-task-badge');
+  const entryListEl = document.getElementById('entry-list');
+  const searchInputEl = document.getElementById('entry-search-input');
+  const linearProgEl = document.getElementById('catalog-progress');
+  const circularProgEl = document.getElementById('insights-circular-progress');
+  const catalogPctLabel = document.getElementById('catalog-pct-label');
+  const insightsPctText = document.getElementById('insights-pct-text');
+  const insightsSummaryText = document.getElementById('insights-summary-text');
+  const railOpenBadge = document.getElementById('rail-open-badge');
+  const mobileOpenBadge = document.getElementById('mobile-open-badge');
   const statOpenEl = document.getElementById('stat-open-count');
-  const statDoneEl = document.getElementById('stat-done-count');
-  const statPointsEl = document.getElementById('stat-total-points');
-  const telemetrySwitchEl = document.getElementById('telemetry-switch');
+  const statCatalogedEl = document.getElementById('stat-cataloged-count');
+  const statHoursEl = document.getElementById('stat-total-hours');
+  const wavySwitchEl = document.getElementById('wavy-mode-switch');
 
-  const railEl = document.getElementById('pulse-rail');
-  const bottomNavEl = document.getElementById('pulse-bottom-nav');
-  const tabsEl = document.getElementById('workspace-tabs');
-  const scopeGroupEl = document.getElementById('view-scope-group');
-  const categoryChipsEl = document.getElementById('category-chips');
-  const splitBtnEl = document.getElementById('publish-split-btn');
-  const fabMenuEl = document.getElementById('pulse-fab-menu');
-  const newTaskDialog = document.getElementById('new-task-dialog');
-  const newTaskForm = document.getElementById('new-task-form');
-  const themeSheetEl = document.getElementById('theme-sheet');
+  const railEl = document.getElementById('field-rail');
+  const bottomNavEl = document.getElementById('field-bottom-nav');
+  const scopeGroupEl = document.getElementById('scope-filter-group');
+  const disciplineChipsEl = document.getElementById('discipline-chips');
+  const splitBtnEl = document.getElementById('archive-split-btn');
+  const alertsBtn = document.getElementById('alerts-btn');
+  const alertsBadge = document.getElementById('alerts-badge');
+  const alertsDialog = document.getElementById('alerts-dialog');
+  const alertsListEl = document.getElementById('alerts-list');
+  const newEntryDialog = document.getElementById('new-entry-dialog');
+  const newEntryForm = document.getElementById('new-entry-form');
 
-  function updateProgress() {
-    const total = tasks.length;
-    const completed = tasks.filter((t) => t.done).length;
-    const openCount = total - completed;
-    const totalPoints = tasks.reduce((sum, t) => sum + (Number(t.points) || 0), 0);
-    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const breakdownListEl = document.getElementById('discipline-breakdown');
+  const ledgerListEl = document.getElementById('insights-ledger-list');
 
-    if (sprintPctLabel) sprintPctLabel.textContent = `${pct}%`;
-    if (metricsVelText) metricsVelText.textContent = `${pct}%`;
-    if (statOpenEl) statOpenEl.textContent = String(openCount);
-    if (statDoneEl) statDoneEl.textContent = String(completed);
-    if (statPointsEl) statPointsEl.textContent = `${totalPoints} pts`;
-    if (railTaskBadge) {
-      railTaskBadge.textContent = String(openCount);
-      railTaskBadge.setAttribute('aria-label', `${openCount} active tasks`);
-    }
+  const shapeGalleryEl = document.getElementById('field-shape-gallery');
+  const stageSpecimenEl = document.getElementById('shape-stage-specimen');
+  const stageIndexEl = document.getElementById('shape-stage-index');
+  const stageLabelEl = document.getElementById('shape-stage-label');
+  const stagePairEl = document.getElementById('shape-stage-pair');
+  const stageSnippetEl = document.getElementById('shape-stage-snippet');
+  const shapeRoleGroupEl = document.getElementById('shape-role-group');
+  const copyStageShapeBtn = document.getElementById('copy-stage-shape-btn');
 
-    const linearInst = getInstance(linearProgEl, 'progress-indicator');
-    linearInst?.setValue(pct);
+  const views = {
+    catalog: document.getElementById('view-catalog'),
+    insights: document.getElementById('view-insights'),
+    shapes: document.getElementById('view-shapes'),
+  };
 
-    const circularInst = getInstance(circularProgEl, 'progress-indicator');
-    circularInst?.setValue(pct);
+  function getStats() {
+    const total = entries.length;
+    const cataloged = entries.filter((item) => item.cataloged).length;
+    const open = total - cataloged;
+    const totalHours = entries.reduce((sum, item) => sum + (Number(item.hours) || 0), 0);
+    const pct = total > 0 ? Math.round((cataloged / total) * 100) : 0;
+    return { total, cataloged, open, totalHours, pct };
   }
 
-  function renderTasks() {
-    if (!taskListEl) return;
+  function syncBadges(openCount) {
+    const label = openCount === 1 ? '1 open entry' : `${openCount} open entries`;
+    for (const badge of [railOpenBadge, mobileOpenBadge]) {
+      if (!badge) continue;
+      badge.hidden = openCount === 0;
+      badge.textContent = openCount > 0 ? String(openCount) : '';
+      badge.setAttribute('aria-label', openCount > 0 ? label : 'All entries cataloged');
+    }
+  }
+
+  function updateTelemetry() {
+    const { total, cataloged, open, totalHours, pct } = getStats();
+
+    if (catalogPctLabel) catalogPctLabel.textContent = `${pct}%`;
+    if (insightsPctText) insightsPctText.textContent = `${pct}%`;
+    if (insightsSummaryText) {
+      insightsSummaryText.textContent = `${cataloged} of ${total} field entries cataloged · ${totalHours} field hrs`;
+    }
+    if (statOpenEl) statOpenEl.textContent = String(open);
+    if (statCatalogedEl) statCatalogedEl.textContent = String(cataloged);
+    if (statHoursEl) statHoursEl.textContent = `${totalHours} hrs`;
+    syncBadges(open);
+
+    getInstance(linearProgEl, 'progress-indicator')?.setValue(pct);
+    getInstance(circularProgEl, 'progress-indicator')?.setValue(pct);
+  }
+
+  function renderEntries() {
+    if (!entryListEl) return;
 
     const q = searchQuery.trim().toLowerCase();
-    const visible = tasks.filter((t) => {
-      if (scopeFilter === 'open' && t.done) return false;
-      if (scopeFilter === 'done' && !t.done) return false;
-      if (!activeCategories.has(t.category)) return false;
-      if (q && !t.title.toLowerCase().includes(q) && !t.category.toLowerCase().includes(q)) {
+    const visible = entries.filter((item) => {
+      if (scopeFilter === 'open' && item.cataloged) return false;
+      if (scopeFilter === 'cataloged' && !item.cataloged) return false;
+      if (!activeDisciplines.has(item.discipline)) return false;
+      if (
+        q &&
+        !item.title.toLowerCase().includes(q) &&
+        !item.discipline.toLowerCase().includes(q) &&
+        !item.location.toLowerCase().includes(q)
+      ) {
         return false;
       }
       return true;
     });
 
-    taskListEl.replaceChildren();
+    entryListEl.replaceChildren();
 
     if (visible.length === 0) {
-      taskListEl.appendChild(
-        el('li', { class: 'pulse-task-empty' }, [
-          'No tasks match the current filters. Try adding a new task or clearing filters.',
+      entryListEl.appendChild(
+        el('li', { class: 'field-entry-empty' }, [
+          'No archive entries match the active filters. Try clearing your search or enabling another discipline.',
         ]),
       );
-      updateProgress();
+      updateTelemetry();
       return;
     }
 
-    for (const task of visible) {
+    for (const item of visible) {
+      const supporting = [item.discipline, item.location, `${item.hours} hrs`];
+      if (item.priority) supporting.push('Key Folio');
+
       const li = el(
         'li',
         {
-          class: `m3-list-item m3-list-item--two-line${task.done ? ' is-selected' : ''}`,
-          'data-value': task.id,
+          class: `m3-list-item m3-list-item--two-line${item.cataloged ? ' is-selected' : ''}`,
+          'data-value': item.id,
         },
         [
           el(
@@ -146,21 +308,19 @@ function main() {
               type: 'button',
               class: 'm3-list-item__action',
               'data-m3-ripple': '',
-              'aria-pressed': task.done ? 'true' : 'false',
+              'aria-pressed': item.cataloged ? 'true' : 'false',
             },
             [
               el('span', { class: 'm3-list-item__leading', 'aria-hidden': 'true' }, [
-                el('span', { class: 'm3-list-item__avatar' }, [task.category.slice(0, 2).toUpperCase()]),
+                el('span', { class: 'm3-list-item__avatar' }, [item.discipline.slice(0, 2).toUpperCase()]),
               ]),
               el('span', { class: 'm3-list-item__content' }, [
-                el('span', { class: 'm3-list-item__headline' }, [task.title]),
-                el('span', { class: 'm3-list-item__supporting' }, [
-                  `${task.category} · ${task.points} pts${task.priority ? ' · Priority' : ''}`,
-                ]),
+                el('span', { class: 'm3-list-item__headline' }, [item.title]),
+                el('span', { class: 'm3-list-item__supporting' }, [supporting.join(' · ')]),
               ]),
               el('span', { class: 'm3-list-item__trailing' }, [
-                el('span', {}, [task.done ? 'Completed' : 'In Progress']),
-                ...(task.done ? [buildCheckIcon()] : []),
+                el('span', {}, [item.cataloged ? 'Cataloged' : 'Open']),
+                ...(item.cataloged ? [buildCheckIcon()] : []),
               ]),
             ],
           ),
@@ -168,160 +328,375 @@ function main() {
       );
 
       li.querySelector('button').addEventListener('click', () => {
-        task.done = !task.done;
-        renderTasks();
+        item.cataloged = !item.cataloged;
+        renderEntries();
+        if (activeView === 'insights') renderInsights();
         showSnackbar({
-          message: task.done ? `Completed "${task.title}"` : `Reopened "${task.title}"`,
+          message: item.cataloged ? `Cataloged "${item.title}"` : `Reopened "${item.title}"`,
           actionLabel: 'Undo',
           onAction: () => {
-            task.done = !task.done;
-            renderTasks();
+            item.cataloged = !item.cataloged;
+            renderEntries();
+            if (activeView === 'insights') renderInsights();
           },
         });
       });
 
-      taskListEl.appendChild(li);
+      entryListEl.appendChild(li);
     }
 
-    initAll(taskListEl);
-    updateProgress();
+    initAll(entryListEl);
+    updateTelemetry();
   }
 
-  // Filter & Search Wiring
-  telemetrySwitchEl?.addEventListener('change', () => {
-    showSnackbar({
-      message: telemetrySwitchEl.checked
-        ? 'Auto-sync spring telemetry enabled'
-        : 'Auto-sync spring telemetry paused',
-      duration: 2200,
+  function renderInsights() {
+    if (breakdownListEl) {
+      breakdownListEl.replaceChildren();
+      for (const disc of DISCIPLINES) {
+        const subset = entries.filter((item) => item.discipline === disc);
+        const doneCount = subset.filter((item) => item.cataloged).length;
+        const hrs = subset.reduce((sum, item) => sum + (Number(item.hours) || 0), 0);
+        const pct = subset.length > 0 ? Math.round((doneCount / subset.length) * 100) : 0;
+
+        const fill = el('span', { class: 'field-breakdown-fill' });
+        fill.style.inlineSize = `${pct}%`;
+
+        breakdownListEl.appendChild(
+          el('li', { class: 'field-breakdown-item' }, [
+            el('div', { class: 'field-breakdown-head' }, [
+              el('span', { class: 'm3-label-large' }, [disc]),
+              el('span', { class: 'm3-body-small field-muted field-tabular' }, [
+                `${doneCount}/${subset.length} verified · ${hrs} hrs`,
+              ]),
+            ]),
+            el('div', { class: 'field-breakdown-track', 'aria-hidden': 'true' }, [fill]),
+          ]),
+        );
+      }
+    }
+
+    if (ledgerListEl) {
+      ledgerListEl.replaceChildren();
+      for (const item of entries) {
+        ledgerListEl.appendChild(
+          el('li', { class: 'm3-list-item m3-list-item--two-line' }, [
+            el('span', { class: 'm3-list-item__leading', 'aria-hidden': 'true' }, [
+              el('span', { class: 'm3-list-item__avatar' }, [item.discipline.slice(0, 2).toUpperCase()]),
+            ]),
+            el('span', { class: 'm3-list-item__content' }, [
+              el('span', { class: 'm3-list-item__headline' }, [item.title]),
+              el('span', { class: 'm3-list-item__supporting' }, [`${item.location} · ${item.hours} hrs`]),
+            ]),
+            el('span', { class: 'm3-list-item__trailing' }, [
+              el(
+                'span',
+                {
+                  class: `m3-badge m3-badge--text ${item.cataloged ? 'm3-badge--primary' : 'm3-badge--secondary'}`,
+                },
+                [item.cataloged ? 'Cataloged' : 'Open'],
+              ),
+            ]),
+          ]),
+        );
+      }
+    }
+
+    updateTelemetry();
+  }
+
+  function updateStageSnippet() {
+    if (!stageSnippetEl) return;
+    const roleClass = stageRole === 'primary' ? 'm3-shape--primary' : `m3-shape--${stageRole}`;
+    stageSnippetEl.textContent = `<div class="m3-shape ${roleClass}" data-m3-shape="${selectedShape}"></div>`;
+  }
+
+  function selectShapeSpecimen(shapeName) {
+    if (!M3_SHAPES[shapeName]) return;
+    selectedShape = shapeName;
+    const def = M3_SHAPES[shapeName];
+    const idx = M3_SHAPE_NAMES.indexOf(shapeName);
+
+    if (stageSpecimenEl) {
+      const targetHover = shapeName === 'sunny' ? 'very-sunny' : 'sunny';
+      const existingInst = getInstance(stageSpecimenEl, 'expressive-shapes');
+      if (stageSpecimenEl.dataset.m3ShapeHover !== targetHover && existingInst) {
+        existingInst.destroy();
+        stageSpecimenEl.dataset.m3Shape = shapeName;
+        stageSpecimenEl.dataset.m3ShapeHover = targetHover;
+        initAll(stageSpecimenEl.parentElement);
+      } else {
+        existingInst?.setShape(shapeName);
+      }
+      stageSpecimenEl.setAttribute('aria-label', `Selected shape specimen: ${def.label}`);
+      if (stagePairEl) stagePairEl.textContent = targetHover;
+    }
+
+    if (stageIndexEl && idx !== -1) {
+      stageIndexEl.textContent = `Specimen ${idx + 1} / ${M3_SHAPE_NAMES.length}`;
+    }
+    if (stageLabelEl) {
+      stageLabelEl.textContent = def.label;
+    }
+
+    if (shapeGalleryEl) {
+      for (const btn of shapeGalleryEl.querySelectorAll('.field-shape-btn')) {
+        const active = btn.dataset.shapeId === shapeName;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      }
+    }
+
+    updateStageSnippet();
+  }
+
+  function renderShapeGallery() {
+    if (!shapeGalleryEl) return;
+    shapeGalleryEl.replaceChildren();
+
+    M3_SHAPE_NAMES.forEach((shapeName, idx) => {
+      const nextShape = M3_SHAPE_NAMES[(idx + 1) % M3_SHAPE_NAMES.length];
+      const def = M3_SHAPES[shapeName];
+      const isSelected = shapeName === selectedShape;
+
+      const btn = el(
+        'button',
+        {
+          type: 'button',
+          class: 'field-shape-btn m3-state-layer',
+          'data-shape-id': shapeName,
+          'aria-pressed': isSelected ? 'true' : 'false',
+          'aria-label': `Inspect ${def.label} shape (${shapeName})`,
+        },
+        [
+          el('span', {
+            class: 'm3-shape m3-shape--interactive',
+            'data-m3-shape': shapeName,
+            'data-m3-shape-hover': nextShape,
+            'aria-hidden': 'true',
+          }),
+          el('span', { class: 'field-shape-btn__label' }, [shapeName]),
+        ],
+      );
+
+      btn.addEventListener('click', () => {
+        selectShapeSpecimen(shapeName);
+      });
+
+      shapeGalleryEl.appendChild(btn);
     });
+
+    initAll(shapeGalleryEl);
+    selectShapeSpecimen(selectedShape);
+  }
+
+  function renderDispatches() {
+    if (!alertsListEl) return;
+    alertsListEl.replaceChildren();
+    for (const item of DISPATCHES) {
+      alertsListEl.appendChild(
+        el('li', { class: 'm3-list-item m3-list-item--two-line' }, [
+          el('span', { class: 'm3-list-item__content' }, [
+            el('span', { class: 'm3-list-item__headline' }, [item.title]),
+            el('span', { class: 'm3-list-item__supporting' }, [item.meta]),
+          ]),
+          el('span', { class: 'm3-list-item__trailing' }, [
+            el('span', { class: 'm3-badge m3-badge--text m3-badge--secondary' }, [item.tag]),
+          ]),
+        ]),
+      );
+    }
+  }
+
+  function clearUnreadAlerts() {
+    if (unreadAlerts === 0) return;
+    unreadAlerts = 0;
+    if (alertsBadge) {
+      alertsBadge.textContent = '';
+      alertsBadge.hidden = true;
+    }
+    if (alertsBtn) {
+      alertsBtn.setAttribute('aria-label', 'Archive dispatches, all read');
+    }
+  }
+
+  function selectView(viewId, { syncHash = true } = {}) {
+    const nextView = views[viewId] ? viewId : 'catalog';
+    activeView = nextView;
+
+    for (const [key, section] of Object.entries(views)) {
+      if (section) section.hidden = key !== nextView;
+    }
+
+    getInstance(railEl, 'navigation-rail')?.setActive(nextView, { emit: false });
+    getInstance(bottomNavEl, 'navigation-bar')?.setActive(nextView, { emit: false });
+    document.title = VIEW_TITLES[nextView] || 'Fieldnotes';
+
+    if (nextView === 'insights') {
+      renderInsights();
+    }
+
+    if (syncHash && window.location.hash !== `#${nextView}`) {
+      history.replaceState(null, '', `#${nextView}`);
+    }
+  }
+
+  // Navigation Rail & Mobile Bottom Navigation Synchronization
+  railEl?.addEventListener('m3:navigation-rail-change', (event) => {
+    if (event.detail?.value) selectView(event.detail.value);
+  });
+
+  bottomNavEl?.addEventListener('m3:navigation-bar-change', (event) => {
+    if (event.detail?.value) selectView(event.detail.value);
+  });
+
+  window.addEventListener('hashchange', () => {
+    const hashView = window.location.hash.replace(/^#/, '');
+    if (views[hashView]) selectView(hashView, { syncHash: false });
+  });
+
+  // Scope Filter, Discipline Chips, Search & Wavy Progress Switch
+  scopeGroupEl?.addEventListener('m3:change', (event) => {
+    const val = event.detail?.value;
+    if (val) {
+      scopeFilter = val;
+      renderEntries();
+    }
+  });
+
+  disciplineChipsEl?.addEventListener('m3-chip:change', (event) => {
+    const chip = event.target?.closest?.('[data-discipline]');
+    if (!chip) return;
+    const disc = chip.getAttribute('data-discipline');
+    if (event.detail?.selected) activeDisciplines.add(disc);
+    else activeDisciplines.delete(disc);
+    renderEntries();
   });
 
   searchInputEl?.addEventListener('input', () => {
     searchQuery = searchInputEl.value;
-    renderTasks();
+    renderEntries();
   });
 
-  scopeGroupEl?.addEventListener('click', (event) => {
-    const item = event.target?.closest?.('.m3-button-group__item');
-    if (!item) return;
-    scopeFilter = item.getAttribute('data-value') || 'all';
-    renderTasks();
+  wavySwitchEl?.addEventListener('change', () => {
+    const isWavy = Boolean(wavySwitchEl.checked);
+    getInstance(linearProgEl, 'progress-indicator')?.setWavy(isWavy);
+    getInstance(circularProgEl, 'progress-indicator')?.setWavy(isWavy);
+    showSnackbar({
+      message: isWavy ? 'Wavy expressive progress track active' : 'Linear straight progress track active',
+      duration: 2200,
+    });
   });
 
-  categoryChipsEl?.addEventListener('m3-chip:change', (event) => {
-    const chip = event.target?.closest?.('[data-category]');
-    if (!chip) return;
-    const cat = chip.getAttribute('data-category');
-    if (event.detail?.selected) activeCategories.add(cat);
-    else activeCategories.delete(cat);
-    renderTasks();
+  // Alerts / Dispatches Dialog
+  alertsDialog?.addEventListener('m3x:dialog-open', () => {
+    renderDispatches();
+    clearUnreadAlerts();
   });
 
-  // Sync Rail, Bottom Nav, and Tabs cleanly
-  function selectSection(section) {
-    const tabMap = { tasks: 0, metrics: 1, assets: 2 };
-    const tabIdx = tabMap[section] ?? 0;
-    getInstance(tabsEl, 'tabs')?.select(tabIdx);
-    getInstance(railEl, 'navigation-rail')?.setActive(section, { emit: false });
-    getInstance(bottomNavEl, 'navigation-bar')?.setActive(section, { emit: false });
+  // Split Button: Real JSON Download, Clipboard Summary, & Sample Reset
+  function handleExportJson() {
+    const stats = getStats();
+    downloadJsonFile('fieldnotes-archive.json', {
+      archive: 'Fieldnotes — Folio IV',
+      exportedAt: new Date().toISOString(),
+      summary: stats,
+      entries,
+    });
+    showSnackbar({ message: `Downloaded fieldnotes-archive.json (${entries.length} entries)` });
   }
 
-  railEl?.addEventListener('m3:navigation-rail-change', (e) => {
-    if (e.detail?.value) selectSection(e.detail.value);
-  });
+  async function handleCopySummary() {
+    const { total, cataloged, open, totalHours, pct } = getStats();
+    const lines = [
+      `Fieldnotes — Folio IV (${cataloged}/${total} cataloged · ${pct}% · ${open} open · ${totalHours} hrs)`,
+      ...entries.map(
+        (item) => `- [${item.cataloged ? 'x' : ' '}] ${item.title} (${item.discipline} · ${item.location})`,
+      ),
+    ];
+    const copied = await copyText(lines.join('\n'));
+    showSnackbar({
+      message: copied ? 'Archive summary copied to clipboard' : 'Clipboard unavailable in this context',
+    });
+  }
 
-  bottomNavEl?.addEventListener('m3:navigation-bar-change', (e) => {
-    if (e.detail?.value) selectSection(e.detail.value);
-  });
+  splitBtnEl?.addEventListener('m3:action', handleExportJson);
 
-  tabsEl?.addEventListener('m3:tabs-change', (e) => {
-    const values = ['tasks', 'metrics', 'assets'];
-    const section = values[e.detail?.index] || 'tasks';
-    getInstance(railEl, 'navigation-rail')?.setActive(section, { emit: false });
-    getInstance(bottomNavEl, 'navigation-bar')?.setActive(section, { emit: false });
-  });
-
-  // Split Button Actions
-  splitBtnEl?.addEventListener('m3:action', () => {
-    const completed = tasks.filter((t) => t.done).length;
-    showSnackbar({ message: `Published Sprint 14 (${completed}/${tasks.length} tasks complete)` });
-  });
-
-  splitBtnEl?.addEventListener('m3:select', (e) => {
-    const val = e.detail?.value;
-    if (val === 'reset-tasks') {
-      tasks = INITIAL_TASKS.map((t) => ({ ...t }));
-      renderTasks();
-      showSnackbar({ message: 'Restored sample sprint tasks' });
-    } else if (val === 'export-json') {
-      showSnackbar({ message: `Exported ${tasks.length} sprint tasks as JSON` });
+  splitBtnEl?.addEventListener('m3:select', (event) => {
+    const val = event.detail?.value;
+    if (val === 'export-json') {
+      handleExportJson();
     } else if (val === 'copy-summary') {
-      showSnackbar({ message: 'Sprint summary copied to workspace clipboard' });
+      handleCopySummary();
+    } else if (val === 'restore-samples') {
+      entries = INITIAL_ENTRIES.map((item) => ({ ...item }));
+      searchQuery = '';
+      if (searchInputEl) searchInputEl.value = '';
+      getInstance(searchInputEl?.closest?.('[data-m3-text-field]'), 'text-field')?.refresh();
+      renderEntries();
+      if (activeView === 'insights') renderInsights();
+      showSnackbar({ message: 'Restored 6 sample archive entries' });
     }
   });
 
-  // Create Task Form Submission
-  newTaskForm?.addEventListener('submit', (event) => {
+  // Create Field Entry Form Submission
+  newEntryForm?.addEventListener('submit', (event) => {
     event.preventDefault();
-    const formData = new FormData(newTaskForm);
+    const formData = new FormData(newEntryForm);
     const title = String(formData.get('title') || '').trim();
     if (!title) return;
 
-    const category = String(formData.get('category') || 'Motion');
-    const points = Number(formData.get('points')) || 3;
+    const rawLoc = String(formData.get('location') || '').trim();
+    const discipline = String(formData.get('discipline') || 'Botany');
+    const hours = Number(formData.get('hours')) || 3;
     const priority = formData.get('priority') === 'on';
 
-    tasks.unshift({
-      id: `t-${Date.now()}`,
+    entries.unshift({
+      id: `fn-${Date.now()}`,
       title,
-      category,
-      points,
-      done: false,
+      discipline,
+      location: rawLoc || 'Field Annex · Locality Pending',
+      hours,
+      cataloged: false,
       priority,
     });
 
-    newTaskForm.reset();
-    getInstance(newTaskDialog, 'dialog')?.close('created');
-    selectSection('tasks');
-    renderTasks();
-    showSnackbar({ message: `Added task "${title}" (${category})` });
+    newEntryForm.reset();
+    getInstance(newEntryDialog, 'dialog')?.close('created');
+    selectView('catalog');
+    renderEntries();
+    showSnackbar({ message: `Logged "${title}" (${discipline})` });
   });
 
-  // FAB Menu Actions
-  fabMenuEl?.addEventListener('m3:select', (e) => {
-    const val = e.detail?.value;
-    if (val === 'new-task') {
-      getInstance(newTaskDialog, 'dialog')?.open();
-    } else if (val === 'theme') {
-      getInstance(themeSheetEl, 'sheet')?.open();
-    } else if (val === 'complete-next') {
-      const nextOpen = tasks.find((t) => !t.done);
-      if (nextOpen) {
-        nextOpen.done = true;
-        renderTasks();
-        showSnackbar({ message: `Completed "${nextOpen.title}"` });
-      } else {
-        showSnackbar({ message: 'All sprint tasks are already completed!' });
-      }
-    }
+  // Shape Inspector Role Toggle & Copy Button
+  shapeRoleGroupEl?.addEventListener('m3:change', (event) => {
+    const role = event.detail?.value;
+    if (!role || !stageSpecimenEl) return;
+    stageRole = role;
+    stageSpecimenEl.classList.remove(
+      'm3-shape--primary',
+      'm3-shape--secondary',
+      'm3-shape--tertiary',
+      'm3-shape--outlined',
+    );
+    stageSpecimenEl.classList.add(`m3-shape--${role}`);
+    updateStageSnippet();
   });
 
-  // Shape Kit copy feedback
-  document.getElementById('pulse-shape-kit')?.addEventListener('click', async (event) => {
-    const btn = event.target?.closest?.('[data-shape-copy]');
-    if (!btn) return;
-    const shape = btn.getAttribute('data-shape-copy');
-    const snippet = `<div class="m3-shape" data-m3-shape="${shape}"></div>`;
-    try {
-      await navigator.clipboard?.writeText(snippet);
-    } catch {
-      // Ignore clipboard failures
-    }
-    showSnackbar({ message: `Copied ${shape} shape markup` });
+  copyStageShapeBtn?.addEventListener('click', async () => {
+    const snippet = stageSnippetEl?.textContent || `<div class="m3-shape" data-m3-shape="${selectedShape}"></div>`;
+    const copied = await copyText(snippet);
+    showSnackbar({
+      message: copied ? `Copied ${selectedShape} specimen markup` : 'Clipboard unavailable in this context',
+    });
   });
 
-  renderTasks();
+  // Initialize Views & Content
+  renderDispatches();
+  renderShapeGallery();
+  renderEntries();
+  renderInsights();
+
+  const initialHash = window.location.hash.replace(/^#/, '');
+  selectView(views[initialHash] ? initialHash : 'catalog', { syncHash: false });
 }
 
 main();

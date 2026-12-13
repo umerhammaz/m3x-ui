@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/switch.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/switch.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add switch --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add switch --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -25,14 +25,13 @@
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-switch`
-- **Other `data-*`:** `data-checked`
 
 ## JavaScript API & Events
 
 - **Exports:** `createSwitch(rootEl, opts = {})`, `initSwitch(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'switch')`
 - **Controller Methods / Props:** `element`, `input`, `get checked`, `set checked`, `toggle()`, `setChecked()`, `setDisabled()`, `refresh()`, `destroy()`
-- **Custom Events:** Native DOM events (`change`, `input`, `click`)
+- **Custom Events:** `m3:change` (`detail: { checked, target: rootEl, input }`)
 
 ## Minimal Working HTML
 

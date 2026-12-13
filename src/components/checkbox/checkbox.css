@@ -4,6 +4,8 @@
     --_cb-check-color: var(--md-sys-color-on-primary);
     --_cb-border-color: var(--md-sys-color-on-surface-variant);
     --_cb-state-color: var(--md-sys-color-on-surface);
+    --_cb-check-delay: 25ms;
+    --_cb-dash-delay: 20ms;
 
     display: inline-flex;
     align-items: center;
@@ -34,7 +36,7 @@
     border-radius: var(--md-sys-shape-corner-full);
     background-color: transparent;
     pointer-events: none;
-    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-checkbox__input {
@@ -61,9 +63,9 @@
     color: var(--_cb-check-color);
     pointer-events: none;
     transition:
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+      background-color var(--md-sys-motion-fast-effects),
+      border-color var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial);
   }
 
   .m3-checkbox__icon {
@@ -76,22 +78,22 @@
     stroke-linejoin: round;
   }
 
+  .m3-checkbox__checkmark,
+  .m3-checkbox__indeterminate {
+    opacity: 0;
+    transition:
+      stroke-dashoffset var(--md-sys-motion-fast-effects),
+      opacity var(--md-sys-motion-fast-effects);
+  }
+
   .m3-checkbox__checkmark {
     stroke-dasharray: 16;
     stroke-dashoffset: 16;
-    opacity: 0;
-    transition:
-      stroke-dashoffset 120ms var(--md-sys-motion-easing-fast-effects),
-      opacity 90ms var(--md-sys-motion-easing-fast-effects);
   }
 
   .m3-checkbox__indeterminate {
     stroke-dasharray: 10;
     stroke-dashoffset: 10;
-    opacity: 0;
-    transition:
-      stroke-dashoffset 110ms var(--md-sys-motion-easing-fast-effects),
-      opacity 90ms var(--md-sys-motion-easing-fast-effects);
   }
 
   /* Checked & Indeterminate States */
@@ -105,16 +107,16 @@
     stroke-dashoffset: 0;
     opacity: 1;
     transition:
-      stroke-dashoffset var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects) 25ms,
-      opacity 80ms var(--md-sys-motion-easing-fast-effects);
+      stroke-dashoffset var(--md-sys-motion-default-effects) var(--_cb-check-delay),
+      opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-checkbox__input:indeterminate ~ .m3-checkbox__box .m3-checkbox__indeterminate {
     stroke-dashoffset: 0;
     opacity: 1;
     transition:
-      stroke-dashoffset var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects) 20ms,
-      opacity 80ms var(--md-sys-motion-easing-fast-effects);
+      stroke-dashoffset var(--md-sys-motion-fast-effects) var(--_cb-dash-delay),
+      opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-checkbox:has(.m3-checkbox__input:checked),
@@ -123,34 +125,22 @@
   }
 
   /* Hover / Focus / Pressed State Layers */
-  .m3-checkbox:has(.m3-checkbox__input:not(:disabled)):hover .m3-checkbox__control::before {
-    background-color: color-mix(
-      in srgb,
-      var(--_cb-state-color) calc(var(--md-sys-state-hover-opacity) * 100%),
-      transparent
-    );
+  .m3-checkbox:not(.m3-checkbox--disabled, [aria-disabled="true"]):has(.m3-checkbox__input:not(:disabled, [aria-disabled="true"])):hover .m3-checkbox__control::before {
+    background-color: color-mix(in srgb, var(--_cb-state-color) var(--md-sys-state-hover-pct), transparent);
   }
 
-  .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled):focus-visible)::before {
-    background-color: color-mix(
-      in srgb,
-      var(--_cb-state-color) calc(var(--md-sys-state-focus-opacity) * 100%),
-      transparent
-    );
+  .m3-checkbox:not(.m3-checkbox--disabled, [aria-disabled="true"]) .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled, [aria-disabled="true"]):focus-visible)::before {
+    background-color: color-mix(in srgb, var(--_cb-state-color) var(--md-sys-state-focus-pct), transparent);
   }
 
-  .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled):active)::before {
-    background-color: color-mix(
-      in srgb,
-      var(--_cb-state-color) calc(var(--md-sys-state-pressed-opacity) * 100%),
-      transparent
-    );
+  .m3-checkbox:not(.m3-checkbox--disabled, [aria-disabled="true"]) .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled, [aria-disabled="true"]):active)::before {
+    background-color: color-mix(in srgb, var(--_cb-state-color) var(--md-sys-state-pressed-pct), transparent);
   }
 
-  .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled):active) .m3-checkbox__box {
-    transform: scale(0.92);
-    transition-duration: var(--md-sys-motion-duration-fast-effects);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-checkbox:not(.m3-checkbox--disabled, [aria-disabled="true"]) .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled, [aria-disabled="true"]):active) .m3-checkbox__box {
+      transform: scale(0.92);
+    }
   }
 
   /* Focus Ring */
@@ -178,42 +168,28 @@
 
   /* Disabled State */
   .m3-checkbox--disabled,
-  .m3-checkbox:has(.m3-checkbox__input:disabled) {
-    color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
-      transparent
-    );
+  .m3-checkbox[aria-disabled="true"],
+  .m3-checkbox:has(.m3-checkbox__input:is(:disabled, [aria-disabled="true"])) {
+    color: var(--md-sys-color-disabled-content);
     cursor: not-allowed;
   }
 
-  .m3-checkbox--disabled .m3-checkbox__input,
-  .m3-checkbox--disabled .m3-checkbox__label,
-  .m3-checkbox__input:disabled,
-  .m3-checkbox:has(.m3-checkbox__input:disabled) .m3-checkbox__label {
+  .m3-checkbox:is(.m3-checkbox--disabled, [aria-disabled="true"]) :is(.m3-checkbox__input, .m3-checkbox__label),
+  .m3-checkbox__input:is(:disabled, [aria-disabled="true"]),
+  .m3-checkbox:has(.m3-checkbox__input:is(:disabled, [aria-disabled="true"])) .m3-checkbox__label {
     cursor: not-allowed;
   }
 
-  .m3-checkbox--disabled .m3-checkbox__box,
-  .m3-checkbox__input:disabled ~ .m3-checkbox__box {
-    border-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
-      transparent
-    );
+  .m3-checkbox:is(.m3-checkbox--disabled, [aria-disabled="true"]) .m3-checkbox__box,
+  .m3-checkbox__input:is(:disabled, [aria-disabled="true"]) ~ .m3-checkbox__box {
+    border-color: var(--md-sys-color-disabled-content);
     color: var(--md-sys-color-surface);
   }
 
-  .m3-checkbox--disabled .m3-checkbox__input:checked ~ .m3-checkbox__box,
-  .m3-checkbox--disabled .m3-checkbox__input:indeterminate ~ .m3-checkbox__box,
-  .m3-checkbox__input:disabled:checked ~ .m3-checkbox__box,
-  .m3-checkbox__input:disabled:indeterminate ~ .m3-checkbox__box {
+  .m3-checkbox:is(.m3-checkbox--disabled, [aria-disabled="true"]) .m3-checkbox__input:is(:checked, :indeterminate) ~ .m3-checkbox__box,
+  .m3-checkbox__input:is(:disabled, [aria-disabled="true"]):is(:checked, :indeterminate) ~ .m3-checkbox__box {
     border-color: transparent;
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
-      transparent
-    );
+    background-color: var(--md-sys-color-disabled-content);
   }
 
   /* Group layout helper */
@@ -247,14 +223,14 @@
       border-color: CanvasText;
     }
 
-    .m3-checkbox__input:checked ~ .m3-checkbox__box,
-    .m3-checkbox__input:indeterminate ~ .m3-checkbox__box {
+    .m3-checkbox__input:is(:checked, :indeterminate) ~ .m3-checkbox__box {
       border-color: Highlight;
       background-color: Highlight;
       color: HighlightText;
     }
 
-    .m3-checkbox__input:disabled ~ .m3-checkbox__box {
+    .m3-checkbox:is(.m3-checkbox--disabled, [aria-disabled="true"]) .m3-checkbox__box,
+    .m3-checkbox__input:is(:disabled, [aria-disabled="true"]) ~ .m3-checkbox__box {
       border-color: GrayText;
       color: GrayText;
     }
@@ -265,15 +241,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .m3-checkbox__control::before,
-    .m3-checkbox__box,
-    .m3-checkbox__checkmark,
-    .m3-checkbox__indeterminate {
-      transition-duration: 0ms;
-    }
-
-    .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled):active) .m3-checkbox__box {
-      transform: none;
+    .m3-checkbox {
+      --_cb-check-delay: 0ms;
+      --_cb-dash-delay: 0ms;
     }
   }
 }

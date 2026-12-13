@@ -6,6 +6,15 @@
 
 const componentRegistry = new Map();
 const instanceStore = new WeakMap();
+const trackedTargets = new Set();
+const trackedRefByTarget = new WeakMap();
+const trackedRegistry =
+  typeof FinalizationRegistry === 'function'
+    ? new FinalizationRegistry((ref) => {
+        trackedTargets.delete(ref);
+      })
+    : null;
+const scrollLockMap = new WeakMap();
 const escapeHandlers = [];
 const activeFocusTraps = [];
 
@@ -13,6 +22,9 @@ let escapeListenerAttached = false;
 let uidCounter = 0;
 let liveRegions = null;
 let liveSeq = { polite: 0, assertive: 0 };
+let supportsDisplayTransitionCache;
+let supportsTopLayerExitCache;
+let supportsUserInvalidCache;
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -51,20 +63,58 @@ function isDomContainer(root) {
   );
 }
 
+function trackTarget(el) {
+  if (typeof WeakRef !== 'function' || trackedRefByTarget.has(el)) return;
+  const ref = new WeakRef(el);
+  trackedRefByTarget.set(el, ref);
+  trackedTargets.add(ref);
+  trackedRegistry?.register(el, ref, ref);
+}
+
+function untrackTarget(el) {
+  const ref = trackedRefByTarget.get(el);
+  if (!ref) return;
+  trackedRefByTarget.delete(el);
+  trackedTargets.delete(ref);
+  trackedRegistry?.unregister(ref);
+}
+
+function isTargetInRoot(root, target) {
+  if (!root || !target) return false;
+  if (target === root) return true;
+  if (typeof target.nodeType === 'number') {
+    if (typeof root.contains === 'function') {
+      return root.contains(target);
+    }
+    let cur = target.parentNode;
+    while (cur) {
+      if (cur === root) return true;
+      cur = cur.parentNode;
+    }
+    return false;
+  }
+  return root.nodeType === 9;
+}
+
 /**
- * Registers a named component initializer function.
+ * Registers a named component initializer function with an optional presence CSS selector.
+ * When `selector` is provided, `initAll(root)` performs an O(1) presence check and skips
+ * calling `initFn(root)` when no matching element exists inside `root`.
  * @param {string} name
  * @param {(root: ParentNode) => unknown} initFn
+ * @param {string | null} [selector=null]
  * @returns {(root: ParentNode) => unknown}
  */
-export function registerComponent(name, initFn) {
+export function registerComponent(name, initFn, selector = null) {
   if (typeof name !== 'string' || name.trim() === '') {
     throw new TypeError('[m3x] Component name must be a non-empty string.');
   }
   if (typeof initFn !== 'function') {
     throw new TypeError(`[m3x] Component "${name}" initializer must be a function.`);
   }
-  componentRegistry.set(name, initFn);
+  const normalizedSelector =
+    typeof selector === 'string' && selector.trim() !== '' ? selector.trim() : null;
+  componentRegistry.set(name, { initFn, selector: normalizedSelector });
   return initFn;
 }
 
@@ -77,8 +127,8 @@ export function getRegisteredComponents() {
 }
 
 /**
- * Runs all registered component initializers within `root` using per-component
- * error isolation so a single failure does not break other components.
+ * Runs registered component initializers within `root` using per-component
+ * error isolation and selector pre-filtering so absent components are skipped cleanly.
  * @param {ParentNode} [root=document]
  * @returns {{ initialized: string[], errors: Array<{ name: string, error: unknown }> }}
  */
@@ -90,8 +140,16 @@ export function initAll(root = typeof document !== 'undefined' ? document : null
     return { initialized, errors };
   }
 
-  for (const [name, initFn] of componentRegistry.entries()) {
+  const isElementRoot = root.nodeType === 1;
+
+  for (const [name, { initFn, selector }] of componentRegistry.entries()) {
     try {
+      if (selector) {
+        const hasMatch =
+          (isElementRoot && typeof root.matches === 'function' && root.matches(selector)) ||
+          root.querySelector(selector) !== null;
+        if (!hasMatch) continue;
+      }
       initFn(root);
       initialized.push(name);
     } catch (error) {
@@ -101,6 +159,46 @@ export function initAll(root = typeof document !== 'undefined' ? document : null
   }
 
   return { initialized, errors };
+}
+
+/**
+ * Cleanly destroys all tracked component instances inside `root` without `querySelectorAll('*')`,
+ * pruning detached/GC'd WeakRefs automatically.
+ * @param {ParentNode} [root=document]
+ * @returns {{ destroyed: number }}
+ */
+export function destroyAll(root = typeof document !== 'undefined' ? document : null) {
+  let destroyed = 0;
+  if (!root) return { destroyed };
+
+  for (const ref of Array.from(trackedTargets)) {
+    const target = ref.deref();
+    if (!target) {
+      trackedTargets.delete(ref);
+      continue;
+    }
+    const map = instanceStore.get(target);
+    if (!map || map.size === 0) {
+      untrackTarget(target);
+      continue;
+    }
+    if (!isTargetInRoot(root, target)) continue;
+
+    for (const [name, instance] of Array.from(map.entries())) {
+      if (instanceStore.get(target)?.get(name) !== instance) continue;
+      if (instance && typeof instance.destroy === 'function') {
+        try {
+          instance.destroy();
+          destroyed += 1;
+        } catch (error) {
+          console.error(`[m3x] Failed to destroy component "${name}":`, error);
+        }
+      }
+      deleteInstance(target, name);
+    }
+  }
+
+  return { destroyed };
 }
 
 /**
@@ -116,7 +214,8 @@ export function getInstance(el, name) {
 }
 
 /**
- * Associates a component instance with an element in a WeakMap for idempotent init.
+ * Associates a component instance with an element in a WeakMap for idempotent init
+ * and WeakRef-safe `destroyAll()` tracking.
  * @template T
  * @param {Element | object} el
  * @param {string} name
@@ -134,6 +233,7 @@ export function setInstance(el, name, instance) {
   if (!map) {
     map = new Map();
     instanceStore.set(el, map);
+    trackTarget(el);
   }
   map.set(name, instance);
   return instance;
@@ -152,6 +252,7 @@ export function deleteInstance(el, name) {
   const removed = map.delete(name);
   if (map.size === 0) {
     instanceStore.delete(el);
+    untrackTarget(el);
   }
   return removed;
 }
@@ -270,7 +371,7 @@ function documentHasLayout(doc) {
   return rect.width > 0 || rect.height > 0;
 }
 
-function isElementVisibleForFocus(element, cachedHasLayout = null) {
+function isElementVisibleForFocus(element, getHasLayout = null) {
   if (!element || element.nodeType !== 1) return false;
   if (element.hasAttribute('disabled') || element.hidden) return false;
   try {
@@ -298,9 +399,16 @@ function isElementVisibleForFocus(element, cachedHasLayout = null) {
     if (style.display === 'none' || style.visibility === 'hidden') {
       return false;
     }
-    const hasLayout = cachedHasLayout === null ? documentHasLayout(element.ownerDocument) : cachedHasLayout;
-    if (hasLayout && style.display !== 'contents' && element.getClientRects().length === 0) {
-      return false;
+    if (style.display !== 'contents') {
+      const hasLayout =
+        typeof getHasLayout === 'function'
+          ? getHasLayout()
+          : getHasLayout === null
+            ? documentHasLayout(element.ownerDocument)
+            : getHasLayout;
+      if (hasLayout && element.getClientRects().length === 0) {
+        return false;
+      }
     }
   }
 
@@ -309,14 +417,22 @@ function isElementVisibleForFocus(element, cachedHasLayout = null) {
 
 function getFocusableDescendants(container) {
   if (!isDomContainer(container)) return [];
+  if (
+    container.nodeType === 1 &&
+    (container.hidden ||
+      container.hasAttribute?.('inert') ||
+      container.closest?.('[hidden], [inert], [aria-hidden="true"]'))
+  ) {
+    return [];
+  }
   const doc = container.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  const hasLayout = documentHasLayout(doc);
+  let cachedHasLayout = null;
+  const getHasLayout = () => (cachedHasLayout ??= documentHasLayout(doc));
   const candidates = Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR));
   const visible = candidates.filter((node) => {
-    if (!isElementVisibleForFocus(node, hasLayout)) return false;
     const rawTab = node.getAttribute('tabindex');
     if (rawTab !== null && Number.parseInt(rawTab, 10) < 0) return false;
-    return true;
+    return isElementVisibleForFocus(node, getHasLayout);
   });
 
   // Match native browser Tab order for radio groups: only the checked radio (or first enabled radio)
@@ -531,11 +647,17 @@ export function trapFocus(container, options = {}) {
   return { activate, release };
 }
 
-function isItemDisabled(el) {
+/**
+ * Returns `true` if the element is disabled or inside a `[hidden]`/`[inert]` subtree.
+ * @param {Element | null | undefined} el
+ * @returns {boolean}
+ */
+export function isDisabledElement(el) {
   if (
     !el ||
-    el.hasAttribute('disabled') ||
-    el.getAttribute('aria-disabled') === 'true' ||
+    el.nodeType !== 1 ||
+    el.hasAttribute?.('disabled') ||
+    el.getAttribute?.('aria-disabled') === 'true' ||
     el.hidden ||
     Boolean(el.closest?.('[hidden], [inert]'))
   ) {
@@ -546,6 +668,268 @@ function isItemDisabled(el) {
   } catch {
     return false;
   }
+}
+
+/**
+ * Returns `true` when `el` resolves to RTL text direction.
+ * @param {Element | null | undefined} el
+ * @returns {boolean}
+ */
+export function isRtl(el) {
+  if (!el || el.nodeType !== 1) return false;
+  const doc = el.ownerDocument;
+  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+  if (el.isConnected !== false && win && typeof win.getComputedStyle === 'function') {
+    const dir = win.getComputedStyle(el)?.direction;
+    if (dir) return dir === 'rtl';
+  }
+  return el.closest?.('[dir]')?.getAttribute?.('dir')?.toLowerCase() === 'rtl';
+}
+
+/**
+ * Memoized feature probe for `transition-behavior: allow-discrete` on `display`.
+ * @returns {boolean}
+ */
+export function canTransitionDisplay() {
+  if (supportsDisplayTransitionCache !== undefined) return supportsDisplayTransitionCache;
+  if (
+    typeof window === 'undefined' ||
+    typeof document === 'undefined' ||
+    !window.CSS?.supports?.('transition-behavior', 'allow-discrete') ||
+    !document.body
+  ) {
+    return false;
+  }
+  const getCS = window.getComputedStyle || globalThis.getComputedStyle;
+  if (typeof getCS !== 'function') return false;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+  document.body.appendChild(probe);
+  getCS(probe).display;
+  probe.style.display = 'none';
+  supportsDisplayTransitionCache = getCS(probe).display === 'block';
+  probe.remove();
+  return supportsDisplayTransitionCache;
+}
+
+/**
+ * Memoized feature probe for native CSS top-layer exit transitions (`overlay: auto` + discrete `display`).
+ * @returns {boolean}
+ */
+export function supportsTopLayerExit() {
+  if (supportsTopLayerExitCache !== undefined) return supportsTopLayerExitCache;
+  if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) {
+    return false;
+  }
+  supportsTopLayerExitCache = Boolean(window.CSS?.supports?.('overlay', 'auto')) && canTransitionDisplay();
+  return supportsTopLayerExitCache;
+}
+
+/**
+ * Memoized feature probe for CSS `:user-invalid` pseudo-class support.
+ * @returns {boolean}
+ */
+export function supportsUserInvalid() {
+  if (supportsUserInvalidCache !== undefined) return supportsUserInvalidCache;
+  const cssApi = typeof CSS !== 'undefined' ? CSS : typeof window !== 'undefined' ? window.CSS : undefined;
+  if (!cssApi || typeof cssApi.supports !== 'function') {
+    return false;
+  }
+  supportsUserInvalidCache = Boolean(cssApi.supports('selector(:user-invalid)'));
+  return supportsUserInvalidCache;
+}
+
+/**
+ * Resolves once all active WAAPI animations on `el` settle or `fallbackMs` elapses.
+ * @param {Element | null | undefined} el
+ * @param {number} [fallbackMs=350]
+ * @param {{ subtree?: boolean }} [options]
+ * @returns {Promise<void>}
+ */
+export function waitForAnimations(el, fallbackMs = 350, options = {}) {
+  if (!el || typeof el.getAnimations !== 'function') {
+    return Promise.resolve();
+  }
+  const anims = options?.subtree ? el.getAnimations({ subtree: true }) : el.getAnimations();
+  if (!anims || anims.length === 0) {
+    return Promise.resolve();
+  }
+  const ms = Number.isFinite(fallbackMs) && fallbackMs >= 0 ? fallbackMs : 350;
+  let timerId = 0;
+  return Promise.race([
+    Promise.allSettled(anims.map((a) => a?.finished).filter(Boolean)),
+    new Promise((resolve) => {
+      timerId = setTimeout(resolve, ms);
+    }),
+  ]).finally(() => {
+    if (timerId) {
+      clearTimeout(timerId);
+      timerId = 0;
+    }
+  });
+}
+
+/**
+ * Decrements the per-document scroll lock reference count and restores scroll when zero.
+ * @param {Document | null} [doc=document]
+ */
+export function releaseScrollLock(doc = typeof document !== 'undefined' ? document : null) {
+  if (!doc) return;
+  const state = scrollLockMap.get(doc);
+  if (!state || state.count <= 0) return;
+  state.count -= 1;
+  if (state.count === 0) {
+    scrollLockMap.delete(doc);
+    const docEl = doc.documentElement;
+    if (docEl?.style) {
+      docEl.style.overflow = state.overflow;
+      docEl.style.paddingInlineEnd = state.paddingInlineEnd;
+    }
+  }
+}
+
+/**
+ * Acquires a ref-counted document scroll lock with scrollbar-gutter layout compensation.
+ * Returns an idempotent `release()` function.
+ * @param {Document | null} [doc=document]
+ * @returns {() => void}
+ */
+export function acquireScrollLock(doc = typeof document !== 'undefined' ? document : null) {
+  const docEl = doc?.documentElement;
+  if (!docEl?.style) return () => {};
+
+  let state = scrollLockMap.get(doc);
+  if (!state) {
+    const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+    const scrollbarWidth = win ? Math.max(0, (win.innerWidth || 0) - (docEl.clientWidth || 0)) : 0;
+    state = {
+      count: 0,
+      overflow: docEl.style.overflow ?? '',
+      paddingInlineEnd: docEl.style.paddingInlineEnd ?? '',
+    };
+
+    if (scrollbarWidth > 0) {
+      if (win && typeof win.getComputedStyle === 'function') {
+        const computed = win.getComputedStyle(docEl);
+        const gutter = computed?.scrollbarGutter || '';
+        if (!gutter.includes('stable')) {
+          const basePad = Number.parseFloat(computed?.paddingInlineEnd) || 0;
+          docEl.style.paddingInlineEnd = `${basePad + scrollbarWidth}px`;
+        }
+      } else {
+        const basePad = Number.parseFloat(docEl.style.paddingInlineEnd) || 0;
+        docEl.style.paddingInlineEnd = `${basePad + scrollbarWidth}px`;
+      }
+    }
+    docEl.style.overflow = 'hidden';
+    scrollLockMap.set(doc, state);
+  }
+
+  state.count += 1;
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    releaseScrollLock(doc);
+  };
+}
+
+/**
+ * Creates a typeahead controller supporting multi-character prefix matching and
+ * repeated single-character cycling (`"s"`, `"s"` -> next S item).
+ * @template T
+ * @param {{
+ *   getItems: () => T[],
+ *   getLabel?: (item: T) => string,
+ *   onMatch?: (item: T, index: number) => void,
+ *   getActiveIndex?: ((items: T[]) => number) | null,
+ *   timeoutMs?: number,
+ * }} [options]
+ * @returns {{ handleKey: (key: string, fromIndex?: number) => boolean, reset: () => void }}
+ */
+export function createTypeahead({
+  getItems,
+  getLabel = (item) => String(item?.textContent ?? '').trim(),
+  onMatch,
+  getActiveIndex = null,
+  timeoutMs = 500,
+} = {}) {
+  let buffer = '';
+  let timerId = 0;
+  let lastMatchedIndex = -1;
+
+  function reset() {
+    if (timerId) {
+      clearTimeout(timerId);
+      timerId = 0;
+    }
+    buffer = '';
+    lastMatchedIndex = -1;
+  }
+
+  function scheduleReset() {
+    if (timerId) clearTimeout(timerId);
+    timerId = setTimeout(() => {
+      timerId = 0;
+      buffer = '';
+      lastMatchedIndex = -1;
+    }, timeoutMs);
+  }
+
+  function handleKey(key, fromIndex = -1) {
+    if (typeof key !== 'string' || key.length !== 1 || /\s/.test(key)) {
+      return false;
+    }
+    const items = typeof getItems === 'function' ? getItems() : [];
+    if (!items || items.length === 0) return false;
+
+    const char = key.toLowerCase();
+    const isRepeatChar = buffer.length > 0 && buffer === char;
+    buffer = isRepeatChar ? char : buffer + char;
+    scheduleReset();
+
+    const rawActive =
+      typeof fromIndex === 'number' && fromIndex >= 0
+        ? fromIndex
+        : typeof getActiveIndex === 'function'
+          ? getActiveIndex(items)
+          : -1;
+    const currentIndex = rawActive >= 0 && rawActive < items.length ? rawActive : lastMatchedIndex;
+
+    const findMatchIndex = (query, start) => {
+      const len = items.length;
+      for (let i = 0; i < len; i += 1) {
+        const idx = (start + i) % len;
+        const label = String(getLabel(items[idx]) ?? '').trim().toLowerCase();
+        if (label.startsWith(query)) {
+          return idx;
+        }
+      }
+      return -1;
+    };
+
+    const startIndex =
+      buffer.length === 1
+        ? (currentIndex + 1 + items.length) % items.length
+        : currentIndex >= 0
+          ? currentIndex
+          : 0;
+
+    let matchIndex = findMatchIndex(buffer, startIndex);
+    if (matchIndex === -1 && buffer.length > 1) {
+      buffer = char;
+      const fallbackStart = (currentIndex + 1 + items.length) % items.length;
+      matchIndex = findMatchIndex(char, fallbackStart);
+    }
+
+    if (matchIndex === -1) return false;
+    lastMatchedIndex = matchIndex;
+    onMatch?.(items[matchIndex], matchIndex);
+    return true;
+  }
+
+  return { handleKey, reset };
 }
 
 function isTextEditableTarget(node) {
@@ -589,12 +973,12 @@ export function createRovingTabindex(container, itemSelector, options = {}) {
   }
 
   function queryEnabledItems() {
-    return queryItems().filter((item) => !isItemDisabled(item));
+    return queryItems().filter((item) => !isDisabledElement(item));
   }
 
   function syncTabIndices(target) {
     const allItems = queryItems();
-    const enabled = allItems.filter((item) => !isItemDisabled(item));
+    const enabled = allItems.filter((item) => !isDisabledElement(item));
     if (enabled.length === 0) {
       for (const item of allItems) {
         if (item.getAttribute('tabindex') !== '-1') {
@@ -633,13 +1017,6 @@ export function createRovingTabindex(container, itemSelector, options = {}) {
     return syncTabIndices(activeEl);
   }
 
-  function isRtl() {
-    if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
-      return window.getComputedStyle(container).direction === 'rtl';
-    }
-    return container.closest('[dir]')?.getAttribute('dir') === 'rtl';
-  }
-
   function handleKeydown(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 
@@ -650,7 +1027,7 @@ export function createRovingTabindex(container, itemSelector, options = {}) {
     const enabled = queryEnabledItems();
     if (enabled.length === 0) return;
 
-    const rtl = isRtl();
+    const rtl = isRtl(container);
     const allowHorizontal = orientation === 'horizontal' || orientation === 'both';
     const allowVertical = orientation === 'vertical' || orientation === 'both';
 
@@ -711,7 +1088,7 @@ export function createRovingTabindex(container, itemSelector, options = {}) {
 
   function handleFocusIn(event) {
     const item = event.target?.closest?.(itemSelector);
-    if (!item || !container.contains(item) || isItemDisabled(item)) return;
+    if (!item || !container.contains(item) || isDisabledElement(item)) return;
     syncTabIndices(item);
   }
 
@@ -779,15 +1156,19 @@ function computeCoords(anchorRect, floatingSize, side, align, offset, isRtl = fa
 
 function isInTopLayer(element) {
   if (!element || typeof element.matches !== 'function') return false;
-  try {
-    if (element.matches(':popover-open')) return true;
-  } catch {
-    // Ignore browsers lacking :popover-open selector support.
+  if (element.hasAttribute?.('popover')) {
+    try {
+      if (element.matches(':popover-open')) return true;
+    } catch {
+      // Ignore browsers lacking :popover-open selector support.
+    }
   }
-  try {
-    if (element.matches(':modal')) return true;
-  } catch {
-    // Ignore browsers lacking :modal selector support.
+  if (element.tagName === 'DIALOG') {
+    try {
+      if (element.matches(':modal')) return true;
+    } catch {
+      // Ignore browsers lacking :modal selector support.
+    }
   }
   return false;
 }
@@ -861,21 +1242,28 @@ export function positionFloating(anchor, floating, options = {}) {
     const vh = doc.documentElement?.clientHeight || win?.innerHeight || 0;
 
     const anchorRect = anchor.getBoundingClientRect();
-    const floatingRect = floating.getBoundingClientRect();
 
     // Prefer untransformed layout box dimensions so CSS entry scale animations
     // (e.g. transform: scale(0.94)) do not cause mis-alignment or viewport overflow.
-    const fw = typeof floating.offsetWidth === 'number' && floating.offsetWidth > 0 ? floating.offsetWidth : floatingRect.width;
-    const fh = typeof floating.offsetHeight === 'number' && floating.offsetHeight > 0 ? floating.offsetHeight : floatingRect.height;
+    const hasOffsetBox =
+      typeof floating.offsetWidth === 'number' &&
+      floating.offsetWidth > 0 &&
+      typeof floating.offsetHeight === 'number' &&
+      floating.offsetHeight > 0;
+    let fw = hasOffsetBox ? floating.offsetWidth : 0;
+    let fh = hasOffsetBox ? floating.offsetHeight : 0;
+    if (!hasOffsetBox) {
+      const floatingRect = floating.getBoundingClientRect();
+      fw = typeof floating.offsetWidth === 'number' && floating.offsetWidth > 0 ? floating.offsetWidth : floatingRect.width;
+      fh = typeof floating.offsetHeight === 'number' && floating.offsetHeight > 0 ? floating.offsetHeight : floatingRect.height;
+    }
     if (fw === 0 && fh === 0) return;
 
     const floatingSize = { width: fw, height: fh };
-    const isRtl = style
-      ? style.direction === 'rtl'
-      : anchor.closest?.('[dir]')?.getAttribute('dir') === 'rtl';
+    const rtl = style?.direction ? style.direction === 'rtl' : isRtl(anchor);
 
     let side = preferredSide;
-    let { x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, isRtl);
+    let { x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, rtl);
 
     // Flip primary axis if clipped by viewport and opposite side fits or offers more room.
     if (side === 'bottom' && y + fh > vh - padding) {
@@ -883,28 +1271,28 @@ export function positionFloating(anchor, floating, options = {}) {
       const spaceBelow = vh - padding - anchorRect.bottom;
       if (anchorRect.top - fh - offset >= padding || spaceAbove > spaceBelow) {
         side = 'top';
-        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, isRtl));
+        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, rtl));
       }
     } else if (side === 'top' && y < padding) {
       const spaceAbove = anchorRect.top - padding;
       const spaceBelow = vh - padding - anchorRect.bottom;
       if (anchorRect.bottom + fh + offset <= vh - padding || spaceBelow > spaceAbove) {
         side = 'bottom';
-        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, isRtl));
+        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, rtl));
       }
     } else if (side === 'right' && x + fw > vw - padding) {
       const spaceLeft = anchorRect.left - padding;
       const spaceRight = vw - padding - anchorRect.right;
       if (anchorRect.left - fw - offset >= padding || spaceLeft > spaceRight) {
         side = 'left';
-        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, isRtl));
+        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, rtl));
       }
     } else if (side === 'left' && x < padding) {
       const spaceLeft = anchorRect.left - padding;
       const spaceRight = vw - padding - anchorRect.right;
       if (anchorRect.right + fw + offset <= vw - padding || spaceRight > spaceLeft) {
         side = 'right';
-        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, isRtl));
+        ({ x, y } = computeCoords(anchorRect, floatingSize, side, align, offset, rtl));
       }
     }
 
@@ -928,8 +1316,7 @@ export function positionFloating(anchor, floating, options = {}) {
       } else if (style.position === 'absolute') {
         const op = floating.offsetParent;
         if (op && op !== doc.documentElement) {
-          const opStyle = win.getComputedStyle(op);
-          if (op === doc.body && opStyle.position === 'static') {
+          if (op === doc.body && win.getComputedStyle(op).position === 'static') {
             finalX += win.scrollX || 0;
             finalY += win.scrollY || 0;
           } else {
@@ -948,14 +1335,17 @@ export function positionFloating(anchor, floating, options = {}) {
 
     // Clear opposite inset properties so RTL `inset-inline-start: 0` or UA `[popover]`
     // `inset: 0; margin: auto` cannot fight explicit left/top coordinates.
-    floating.style.right = 'auto';
-    floating.style.bottom = 'auto';
-    if (topLayer) {
+    const nextLeft = `${Math.round(finalX)}px`;
+    const nextTop = `${Math.round(finalY)}px`;
+    const nextPlacement = align === 'center' ? side : `${side}-${align}`;
+    if (floating.style.right !== 'auto') floating.style.right = 'auto';
+    if (floating.style.bottom !== 'auto') floating.style.bottom = 'auto';
+    if (topLayer && floating.style.margin !== '0' && floating.style.margin !== '0px') {
       floating.style.margin = '0';
     }
-    floating.style.left = `${Math.round(finalX)}px`;
-    floating.style.top = `${Math.round(finalY)}px`;
-    floating.dataset.placement = align === 'center' ? side : `${side}-${align}`;
+    if (floating.style.left !== nextLeft) floating.style.left = nextLeft;
+    if (floating.style.top !== nextTop) floating.style.top = nextTop;
+    if (floating.dataset.placement !== nextPlacement) floating.dataset.placement = nextPlacement;
   }
 
   function scheduleUpdate() {

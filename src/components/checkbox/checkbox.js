@@ -5,15 +5,21 @@ import {
   registerComponent,
   setInstance,
   uid,
+  isDisabledElement,
+  supportsUserInvalid,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'checkbox';
 const SELECTOR = '.m3-checkbox, [data-m3-checkbox]';
 
-const supportsUserInvalid = () =>
-  typeof CSS !== 'undefined' &&
-  typeof CSS.supports === 'function' &&
-  CSS.supports('selector(:user-invalid)');
+// Maps child <input> -> Set of parent sync callbacks so programmatic child.setChecked() keeps parent synced.
+const childSyncSubscribers = new WeakMap();
+
+function notifyParentSubscribers(input) {
+  const subs = childSyncSubscribers.get(input);
+  if (!subs) return;
+  for (const fn of subs) fn();
+}
 
 /**
  * Creates an M3 Expressive Checkbox controller with indeterminate toggling,
@@ -37,9 +43,14 @@ export function createCheckbox(rootEl, opts = {}) {
   const scope = createScope();
 
   let hasInteracted = false;
+  let isSyncingChildren = false;
   let manualError = typeof opts.error === 'boolean'
     ? opts.error
     : rootEl.classList.contains('m3-checkbox--error');
+
+  if (rootEl.classList.contains('m3-checkbox--disabled') && !isDisabledElement(input)) {
+    input.disabled = true;
+  }
 
   if (label && !input.id) {
     input.id = uid('m3-cb');
@@ -88,8 +99,9 @@ export function createCheckbox(rootEl, opts = {}) {
     input.setAttribute('aria-invalid', isInvalid ? 'true' : 'false');
   }
 
-  function syncStateAttributes() {
-    rootEl.classList.toggle('m3-checkbox--disabled', Boolean(input.disabled));
+  function syncStateAttributes({ notifyParents = true } = {}) {
+    const disabled = isDisabledElement(input) || rootEl.getAttribute('aria-disabled') === 'true';
+    rootEl.classList.toggle('m3-checkbox--disabled', disabled);
     rootEl.dataset.indeterminate = input.indeterminate ? 'true' : 'false';
     if (input.indeterminate) {
       input.setAttribute('aria-checked', 'mixed');
@@ -97,34 +109,80 @@ export function createCheckbox(rootEl, opts = {}) {
       input.removeAttribute('aria-checked');
     }
     syncValidation();
+    if (notifyParents) {
+      notifyParentSubscribers(input);
+    }
   }
 
   function syncParentFromChildren(children) {
     if (children.length === 0) return;
-    const checkedCount = children.filter((child) => child.checked).length;
-    if (checkedCount === 0) {
+    const enabled = children.filter((child) => !isDisabledElement(child));
+    const pool = enabled.length > 0 ? enabled : children;
+    const checkedCount = pool.filter((child) => child.checked).length;
+    const hasIndeterminate = pool.some((child) => child.indeterminate);
+
+    if (hasIndeterminate) {
+      input.checked = false;
+      input.indeterminate = true;
+    } else if (checkedCount === 0) {
       input.checked = false;
       input.indeterminate = false;
-    } else if (checkedCount === children.length) {
+    } else if (checkedCount === pool.length) {
       input.checked = true;
       input.indeterminate = false;
     } else {
       input.checked = false;
       input.indeterminate = true;
     }
-    syncStateAttributes();
+    syncStateAttributes({ notifyParents: false });
+  }
+
+  function applyCheckedToChildren(children, targetChecked, { emit = false } = {}) {
+    if (children.length === 0) return;
+    isSyncingChildren = true;
+    try {
+      for (const child of children) {
+        if (isDisabledElement(child)) continue;
+        if (child.checked !== targetChecked || child.indeterminate) {
+          child.checked = targetChecked;
+          child.indeterminate = false;
+          const childWrapper = child.closest(SELECTOR);
+          const childInst = getInstance(childWrapper, COMPONENT_NAME) || getInstance(child, COMPONENT_NAME);
+          childInst?.refresh?.();
+          if (emit) {
+            child.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }
+      }
+    } finally {
+      isSyncingChildren = false;
+    }
+    syncParentFromChildren(children);
   }
 
   const controlled = resolveControlledInputs();
   if (controlled.length > 0) {
-    // Only auto-compute parent from children if no explicit indeterminate override was set initially.
+    const onChildChanged = () => {
+      if (!isSyncingChildren) {
+        syncParentFromChildren(controlled);
+      }
+    };
+
     if (!initialIndeterminate) {
       syncParentFromChildren(controlled);
     }
 
     for (const child of controlled) {
-      scope.on(child, 'change', () => {
-        syncParentFromChildren(controlled);
+      scope.on(child, 'change', onChildChanged);
+      let subs = childSyncSubscribers.get(child);
+      if (!subs) {
+        subs = new Set();
+        childSyncSubscribers.set(child, subs);
+      }
+      subs.add(onChildChanged);
+      scope.add(() => {
+        subs.delete(onChildChanged);
+        if (subs.size === 0) childSyncSubscribers.delete(child);
       });
     }
   }
@@ -132,23 +190,23 @@ export function createCheckbox(rootEl, opts = {}) {
   if (!input.hasAttribute('aria-invalid')) {
     input.setAttribute('aria-invalid', manualError ? 'true' : 'false');
   }
-  syncStateAttributes();
+  syncStateAttributes({ notifyParents: false });
+
+  scope.on(input, 'click', (event) => {
+    if (isDisabledElement(input) || rootEl.getAttribute('aria-disabled') === 'true') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  });
 
   scope.on(input, 'change', () => {
     hasInteracted = true;
     input.indeterminate = false;
     if (controlled.length > 0) {
-      const targetChecked = input.checked;
-      for (const child of controlled) {
-        if (child.disabled) continue;
-        if (child.checked !== targetChecked || child.indeterminate) {
-          child.checked = targetChecked;
-          child.indeterminate = false;
-          child.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-      }
+      applyCheckedToChildren(controlled, input.checked, { emit: true });
+    } else {
+      syncStateAttributes();
     }
-    syncStateAttributes();
   });
 
   scope.on(input, 'invalid', () => {
@@ -161,10 +219,24 @@ export function createCheckbox(rootEl, opts = {}) {
       hasInteracted = false;
       manualError = false;
       queueMicrotask(() => {
-        input.indeterminate = initialIndeterminate;
-        syncStateAttributes();
+        if (controlled.length > 0 && !initialIndeterminate) {
+          syncParentFromChildren(controlled);
+        } else {
+          input.indeterminate = initialIndeterminate;
+          syncStateAttributes();
+        }
       });
     });
+  }
+
+  function setCheckedValue(value) {
+    input.indeterminate = false;
+    input.checked = Boolean(value);
+    if (controlled.length > 0) {
+      applyCheckedToChildren(controlled, input.checked, { emit: false });
+    } else {
+      syncStateAttributes();
+    }
   }
 
   const instance = {
@@ -174,9 +246,7 @@ export function createCheckbox(rootEl, opts = {}) {
       return input.checked;
     },
     set checked(value) {
-      input.indeterminate = false;
-      input.checked = Boolean(value);
-      syncStateAttributes();
+      setCheckedValue(value);
     },
     get indeterminate() {
       return input.indeterminate;
@@ -185,20 +255,20 @@ export function createCheckbox(rootEl, opts = {}) {
       input.indeterminate = Boolean(value);
       syncStateAttributes();
     },
-    setChecked(value) {
-      input.indeterminate = false;
-      input.checked = Boolean(value);
-      syncStateAttributes();
-    },
+    setChecked: setCheckedValue,
     setIndeterminate(value) {
       input.indeterminate = Boolean(value);
       syncStateAttributes();
     },
     toggle() {
-      if (input.disabled) return;
+      if (isDisabledElement(input) || rootEl.getAttribute('aria-disabled') === 'true') return;
       input.indeterminate = false;
       input.checked = !input.checked;
-      syncStateAttributes();
+      if (controlled.length > 0) {
+        applyCheckedToChildren(controlled, input.checked, { emit: true });
+      } else {
+        syncStateAttributes();
+      }
       input.dispatchEvent(new Event('change', { bubbles: true }));
     },
     setError(flag) {
@@ -207,8 +277,14 @@ export function createCheckbox(rootEl, opts = {}) {
     },
     setDisabled(flag) {
       input.disabled = Boolean(flag);
-      syncStateAttributes();
+      syncStateAttributes({ notifyParents: false });
+      if (controlled.length > 0) {
+        syncParentFromChildren(controlled);
+      } else {
+        notifyParentSubscribers(input);
+      }
     },
+    refresh: () => syncStateAttributes({ notifyParents: false }),
     destroy() {
       scope.cleanup();
       deleteInstance(rootEl, COMPONENT_NAME);
@@ -237,4 +313,4 @@ export function initCheckbox(root = typeof document !== 'undefined' ? document :
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initCheckbox);
+registerComponent(COMPONENT_NAME, initCheckbox, SELECTOR);

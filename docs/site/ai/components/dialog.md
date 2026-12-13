@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/dialog.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/dialog.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add dialog --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add dialog --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -49,7 +49,7 @@
         <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
       </svg>
     </div>
-    <h1 id="example-dialog-title" class="m3-dialog__title">Discard draft?</h1>
+    <h2 id="example-dialog-title" class="m3-dialog__title">Discard draft?</h2>
   </div>
   <div class="m3-dialog__content">
     <p>Unsaved edits to this document will be permanently removed and cannot be recovered.</p>
@@ -70,7 +70,7 @@
 - **Roles:** dialog (native <dialog> modal)
 - **Keyboard:** Escape triggers cancel and animated dismissal (unless persistent); Tab cycles exclusively inside the modal dialog while background page is inert; Focus automatically returns to the invoking trigger upon close
 - **ARIA:** Uses native <dialog> via showModal() (omits redundant role="dialog" / aria-modal); Requires aria-labelledby pointing at dialog title or aria-label; Safe/cancel button receives autofocus on destructive confirmations; Prevents background scrolling cleanly via overscroll-behavior: contain on dialog and ::backdrop
-- **Notes:** Reduced motion: Disables scale/translate motion and shortens backdrop and surface fade to 100ms.
+- **Notes:** Reduced motion: Disables scale/translate motion and resolves dialog and backdrop transitions to 0ms.
 
 ## Design Tokens Used
 

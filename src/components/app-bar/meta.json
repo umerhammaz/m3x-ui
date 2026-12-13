@@ -38,7 +38,7 @@
       "name": "large",
       "label": "Large",
       "class": "m3-app-bar m3-app-bar--large",
-      "description": "152px editorial top app bar featuring an emphasized Headline Medium title."
+      "description": "152px editorial top app bar featuring an emphasized Headline Large title."
     }
   ],
   "states": [
@@ -69,13 +69,12 @@
     "--md-sys-typescale-title-large-font",
     "--md-sys-typescale-title-large-size",
     "--md-sys-typescale-headline-small-emphasized-weight",
-    "--md-sys-typescale-headline-medium-emphasized-weight",
+    "--md-sys-typescale-headline-large-emphasized-weight",
     "--md-sys-shape-corner-full",
     "--md-sys-touch-target",
-    "--md-sys-motion-duration-default-effects",
-    "--md-sys-motion-easing-default-effects",
-    "--md-sys-motion-duration-fast-spatial",
-    "--md-sys-motion-easing-fast-spatial"
+    "--md-sys-motion-default-effects",
+    "--md-sys-motion-fast-effects",
+    "--md-sys-motion-fast-spatial"
   ],
   "demos": [
     {

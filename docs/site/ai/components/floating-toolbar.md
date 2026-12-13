@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/floating-toolbar.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/floating-toolbar.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add floating-toolbar --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add floating-toolbar --registry https://m3x.umer.ai/registry`
 - **Component Dependencies:** `fab`
 - **Core Dependencies:** `m3x.js`
 
@@ -19,8 +19,8 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-floating-toolbar`, `.m3-floating-toolbar-layout`
-- **Modifiers:** `.m3-floating-toolbar--contained`, `.m3-floating-toolbar--fixed`, `.m3-floating-toolbar--standard`, `.m3-floating-toolbar--vertical`, `.m3-floating-toolbar--vibrant`, `.m3-floating-toolbar-layout--contained`, `.m3-floating-toolbar-layout--vertical`
+- **Root / Containers:** `.m3-fab`, `.m3-floating-toolbar`, `.m3-floating-toolbar-layout`
+- **Modifiers:** `.m3-floating-toolbar--contained`, `.m3-floating-toolbar--docked`, `.m3-floating-toolbar--fixed`, `.m3-floating-toolbar--standard`, `.m3-floating-toolbar--vertical`, `.m3-floating-toolbar--vibrant`, `.m3-floating-toolbar-layout--contained`, `.m3-floating-toolbar-layout--vertical`
 - **Elements:** `.m3-floating-toolbar__button`, `.m3-floating-toolbar__button--labeled`, `.m3-floating-toolbar__divider`
 
 ## Attributes (`data-m3-*` & `data-*`)

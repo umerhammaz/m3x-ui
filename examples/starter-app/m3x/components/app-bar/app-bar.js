@@ -21,7 +21,7 @@ function findScrollableAncestor(el, win) {
     }
     curr = curr.parentElement;
   }
-  return el.parentElement || win;
+  return win;
 }
 
 /**
@@ -50,8 +50,12 @@ function resolveScrollTarget(el, explicitTarget) {
   }
 
   if (selector && doc) {
-    const matched = doc.querySelector(selector);
-    if (matched) return matched;
+    try {
+      const matched = doc.querySelector(selector);
+      if (matched) return matched;
+    } catch {
+      // Ignore invalid selector attributes cleanly
+    }
   }
 
   const viewportHost = el.closest?.('.m3-app-bar-viewport');
@@ -96,12 +100,15 @@ export function createAppBar(el, opts = {}) {
   const isCollapsible = el.classList.contains('m3-app-bar--collapsible');
   const rowEl = el.querySelector(':scope > .m3-app-bar__row');
 
-  const parsedThreshold = Number.isFinite(Number(el.dataset.m3ScrollThreshold))
-    ? Number(el.dataset.m3ScrollThreshold)
-    : threshold;
+  const rawThreshold = el.getAttribute('data-m3-scroll-threshold');
+  const parsedThreshold =
+    rawThreshold !== null && rawThreshold.trim() !== '' && Number.isFinite(Number(rawThreshold))
+      ? Number(rawThreshold)
+      : threshold;
 
   let scrolled = el.classList.contains('m3-app-bar--scrolled') || el.getAttribute('data-scrolled') === 'true';
   let collapseRange = el.classList.contains('m3-app-bar--medium') ? 48 : 88;
+  let lastProgress = null;
   let rafId = 0;
 
   function measureCollapseRange() {
@@ -153,8 +160,12 @@ export function createAppBar(el, opts = {}) {
     const offset = readScrollOffset();
     if (isCollapsible) {
       const progress = Math.max(0, Math.min(1, offset / Math.max(1, collapseRange)));
-      el.style.setProperty('--m3-app-bar-progress', progress.toFixed(4));
-      el.classList.toggle('m3-app-bar--collapsed', progress >= 0.98);
+      const formatted = progress.toFixed(4);
+      if (formatted !== lastProgress) {
+        lastProgress = formatted;
+        el.style.setProperty('--m3-app-bar-progress', formatted);
+        el.classList.toggle('m3-app-bar--collapsed', progress >= 0.98);
+      }
     }
     setScrolled(offset > parsedThreshold);
   }
@@ -181,14 +192,20 @@ export function createAppBar(el, opts = {}) {
     }
   }
 
-  const sentinelEl =
-    explicitSentinel && typeof explicitSentinel !== 'string'
-      ? explicitSentinel
-      : typeof explicitSentinel === 'string' && doc
-        ? doc.querySelector(explicitSentinel)
-        : el.dataset.m3AppBarSentinel && doc
-          ? doc.querySelector(el.dataset.m3AppBarSentinel)
-          : null;
+  let sentinelEl = null;
+  if (explicitSentinel && typeof explicitSentinel !== 'string') {
+    sentinelEl = explicitSentinel;
+  } else if (doc) {
+    const sentinelSelector =
+      typeof explicitSentinel === 'string' ? explicitSentinel : el.dataset.m3AppBarSentinel;
+    if (sentinelSelector) {
+      try {
+        sentinelEl = doc.querySelector(sentinelSelector);
+      } catch {
+        sentinelEl = null;
+      }
+    }
+  }
 
   if (!isStatic) {
     if (sentinelEl && !isCollapsible && typeof IntersectionObserver === 'function') {
@@ -226,6 +243,9 @@ export function createAppBar(el, opts = {}) {
     },
     destroy() {
       scope.cleanup();
+      el.style.removeProperty('--m3-app-bar-progress');
+      el.style.removeProperty('--m3-app-bar-collapse-range');
+      el.classList.remove('m3-app-bar--collapsed');
       deleteInstance(el, COMPONENT_NAME);
     },
   };
@@ -244,4 +264,4 @@ export function initAppBar(root = typeof document !== 'undefined' ? document : n
   return elements.map((el) => createAppBar(el));
 }
 
-registerComponent(COMPONENT_NAME, initAppBar);
+registerComponent(COMPONENT_NAME, initAppBar, '.m3-app-bar');

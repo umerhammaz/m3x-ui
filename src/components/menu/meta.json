@@ -54,7 +54,7 @@
       "Supports role=\"menuitem\", role=\"menuitemcheckbox\", role=\"menuitemradio\", and role=\"group\"",
       "Decorative icons, checkmarks, and shortcut text hidden from assistive tech with aria-hidden=\"true\""
     ],
-    "reducedMotion": "Replaces entrance scale/translate with a 90ms opacity transition."
+    "reducedMotion": "Disables scale/translate motion and resolves menu transitions to 0ms."
   },
   "tokens": [
     "--md-sys-color-surface-container",

@@ -5,7 +5,8 @@
     align-items: center;
     justify-content: center;
     gap: var(--md-sys-spacing-2);
-    min-block-size: 40px;
+    min-inline-size: var(--md-sys-touch-target, 48px);
+    min-block-size: var(--md-sys-touch-target, 48px);
     padding: 0 var(--md-sys-spacing-5);
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
@@ -64,37 +65,11 @@
     border-end-start-radius: 0;
     border-start-end-radius: var(--md-sys-shape-corner-large);
     border-end-end-radius: var(--md-sys-shape-corner-large);
-    box-shadow: var(--md-sys-elevation-level3);
-    translate: -100% 0;
-    opacity: 0;
-    will-change: translate, opacity;
-    transition-property: translate, opacity, display, overlay;
-    transition-duration:
-      var(--md-sys-motion-duration-default-effects, 230ms),
-      var(--md-sys-motion-duration-fast-effects, 149ms),
-      var(--md-sys-motion-duration-default-effects, 230ms),
-      var(--md-sys-motion-duration-default-effects, 230ms);
-    transition-timing-function: var(--md-sys-motion-easing-default-effects, ease-out);
-    transition-behavior: allow-discrete;
-  }
-
-  dialog.m3-navigation-drawer--modal:dir(rtl) {
-    translate: 100% 0;
+    box-shadow: var(--md-sys-elevation-level1);
   }
 
   dialog.m3-navigation-drawer--modal[open] {
     display: flex;
-  }
-
-  dialog.m3-navigation-drawer--modal[open]:not([data-closing]) {
-    translate: 0 0;
-    opacity: 1;
-    transition-duration:
-      var(--md-sys-motion-duration-slow-effects, 326ms),
-      var(--md-sys-motion-duration-default-effects, 230ms),
-      var(--md-sys-motion-duration-slow-effects, 326ms),
-      var(--md-sys-motion-duration-slow-effects, 326ms);
-    transition-timing-function: var(--md-sys-motion-easing-slow-effects, ease-out);
   }
 
   dialog.m3-navigation-drawer--modal:modal {
@@ -105,30 +80,67 @@
     background-color: color-mix(in srgb, var(--md-sys-color-scrim) 36%, transparent);
     overflow: hidden;
     overscroll-behavior: contain;
-    opacity: 0;
-    transition-property: opacity, display, overlay;
-    transition-duration: var(--md-sys-motion-duration-default-effects, 230ms);
-    transition-timing-function: var(--md-sys-motion-easing-default-effects, ease-out);
-    transition-behavior: allow-discrete;
   }
 
-  dialog.m3-navigation-drawer--modal[open]:not([data-closing])::backdrop {
-    opacity: 1;
-  }
-
-  /* Must come after [open] state so entry animates smoothly from off-screen */
-  @starting-style {
-    dialog.m3-navigation-drawer--modal[open]:not([data-closing]) {
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.m3-navigation-drawer--modal {
       translate: -100% 0;
       opacity: 0;
+      transition-property: translate, opacity, display, overlay;
+      transition-duration:
+        var(--md-sys-motion-duration-default-effects),
+        var(--md-sys-motion-duration-fast-effects),
+        var(--md-sys-motion-duration-default-effects),
+        var(--md-sys-motion-duration-default-effects);
+      transition-timing-function: var(--md-sys-motion-easing-default-effects);
+      transition-behavior: allow-discrete;
     }
 
-    dialog.m3-navigation-drawer--modal[open]:not([data-closing]):dir(rtl) {
+    dialog.m3-navigation-drawer--modal:dir(rtl) {
       translate: 100% 0;
     }
 
-    dialog.m3-navigation-drawer--modal[open]:not([data-closing])::backdrop {
+    dialog.m3-navigation-drawer--modal[open]:not([data-closing]) {
+      translate: 0 0;
+      opacity: 1;
+      transition-duration:
+        var(--md-sys-motion-duration-default-spatial),
+        var(--md-sys-motion-duration-default-effects),
+        var(--md-sys-motion-duration-default-spatial),
+        var(--md-sys-motion-duration-default-spatial);
+      transition-timing-function:
+        var(--md-sys-motion-easing-default-spatial),
+        var(--md-sys-motion-easing-default-effects),
+        var(--md-sys-motion-easing-default-spatial),
+        var(--md-sys-motion-easing-default-spatial);
+    }
+
+    dialog.m3-navigation-drawer--modal::backdrop {
       opacity: 0;
+      transition-property: opacity, display, overlay;
+      transition-duration: var(--md-sys-motion-duration-default-effects);
+      transition-timing-function: var(--md-sys-motion-easing-default-effects);
+      transition-behavior: allow-discrete;
+    }
+
+    dialog.m3-navigation-drawer--modal[open]:not([data-closing])::backdrop {
+      opacity: 1;
+    }
+
+    /* Must come after [open] state so entry animates smoothly from off-screen */
+    @starting-style {
+      dialog.m3-navigation-drawer--modal[open]:not([data-closing]) {
+        translate: -100% 0;
+        opacity: 0;
+      }
+
+      dialog.m3-navigation-drawer--modal[open]:not([data-closing]):dir(rtl) {
+        translate: 100% 0;
+      }
+
+      dialog.m3-navigation-drawer--modal[open]:not([data-closing])::backdrop {
+        opacity: 0;
+      }
     }
   }
 
@@ -204,7 +216,8 @@
     gap: var(--md-sys-spacing-3);
     inline-size: 100%;
     min-block-size: 56px;
-    padding: 0 var(--md-sys-spacing-6) 0 var(--md-sys-spacing-4);
+    padding-block: 0;
+    padding-inline: var(--md-sys-spacing-4) var(--md-sys-spacing-6);
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
     background: transparent;
@@ -220,12 +233,18 @@
     touch-action: manipulation;
     --m3-state-color: var(--md-sys-color-on-surface);
     transition:
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects);
   }
 
   .m3-navigation-drawer__item:hover {
     color: var(--m3-drawer-fg);
+  }
+
+  .m3-navigation-drawer__item:disabled,
+  .m3-navigation-drawer__item[aria-disabled="true"] {
+    color: var(--md-sys-color-disabled-content);
+    cursor: not-allowed;
   }
 
   .m3-navigation-drawer__item .m3-icon {
@@ -253,8 +272,7 @@
     flex-shrink: 0;
   }
 
-  .m3-navigation-drawer__item.is-active,
-  .m3-navigation-drawer__item[aria-current="page"] {
+  .m3-navigation-drawer__item:is(.is-active, [aria-current="page"]) {
     background-color: var(--m3-drawer-pill);
     color: var(--m3-drawer-pill-fg);
     font-weight: var(--md-sys-typescale-label-large-emphasized-weight);
@@ -272,21 +290,8 @@
       border-inline-end: 2px solid CanvasText;
     }
 
-    .m3-navigation-drawer__item.is-active,
-    .m3-navigation-drawer__item[aria-current="page"] {
+    .m3-navigation-drawer__item:is(.is-active, [aria-current="page"]) {
       outline: 2px solid Highlight;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    dialog.m3-navigation-drawer--modal,
-    dialog.m3-navigation-drawer--modal::backdrop,
-    .m3-navigation-drawer__item {
-      transition: none;
-    }
-
-    dialog.m3-navigation-drawer--modal {
-      translate: 0 0;
     }
   }
 }

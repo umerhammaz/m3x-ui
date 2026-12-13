@@ -3,6 +3,7 @@
     --_sw-track-bg: var(--md-sys-color-surface-container-highest);
     --_sw-track-border: var(--md-sys-color-outline);
     --_sw-thumb-bg: var(--md-sys-color-outline);
+    --_sw-thumb-hover: var(--md-sys-color-on-surface-variant);
     --_sw-thumb-scale: 0.5714;
     --_sw-icon-color: var(--md-sys-color-surface-container-highest);
     --_sw-state-color: var(--md-sys-color-on-surface);
@@ -53,27 +54,27 @@
     position: relative;
     inline-size: 52px;
     block-size: 32px;
+    border: 2px solid var(--_sw-track-border);
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--_sw-track-bg);
-    box-shadow: inset 0 0 0 2px var(--_sw-track-border);
     pointer-events: none;
     transition:
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      box-shadow var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      background-color var(--md-sys-motion-fast-effects),
+      border-color var(--md-sys-motion-fast-effects);
   }
 
-  /* Thumb anchor centered at x=16px from start edge, y=50%, gliding purely via GPU translate3d */
+  /* Thumb anchor centered at x=16px from outer track start edge (14px inside 2px border) */
   .m3-switch__thumb-anchor {
     position: absolute;
     inset-block-start: 50%;
-    inset-inline-start: 16px;
+    inset-inline-start: 14px;
     display: flex;
     align-items: center;
     justify-content: center;
     inline-size: 0;
     block-size: 0;
     transform: translate3d(calc(var(--_sw-sign) * var(--_sw-offset)), -50%, 0);
-    transition: transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+    transition: transform var(--md-sys-motion-fast-spatial);
   }
 
   /* 40px State Layer Halo gliding with the thumb */
@@ -84,7 +85,7 @@
     border-radius: var(--md-sys-shape-corner-full);
     background-color: transparent;
     pointer-events: none;
-    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   /* Fixed 28x28 container so layout geometry NEVER changes; ::before disc scales cleanly on GPU */
@@ -99,7 +100,7 @@
     background-color: transparent;
     color: var(--_sw-icon-color);
     flex-shrink: 0;
-    transition: color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: color var(--md-sys-motion-fast-effects);
   }
 
   .m3-switch__thumb::before {
@@ -110,8 +111,8 @@
     background-color: var(--_sw-thumb-bg);
     transform: scale(var(--_sw-thumb-scale));
     transition:
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      transform var(--md-sys-motion-fast-spatial),
+      background-color var(--md-sys-motion-fast-effects);
   }
 
   /* Icons sit unscaled above ::before disc so SVG paths remain razor-sharp at every size */
@@ -124,8 +125,8 @@
     opacity: 0;
     transform: scale(0.6);
     transition:
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-effects);
   }
 
   /* Unselected with off-icon starts at 24px handle (24/28 = 0.8571) */
@@ -133,94 +134,54 @@
     --_sw-thumb-scale: 0.8571;
   }
 
-  .m3-switch:not(:has(.m3-switch__input:checked, .m3-switch__input[aria-checked="true"])):not([data-checked="true"])
-    .m3-switch__icon--off {
+  .m3-switch:not([data-checked="true"]):not(:has(.m3-switch__input:is(:checked, [aria-checked="true"]))) .m3-switch__icon--off {
     opacity: 1;
     transform: scale(1);
     transition:
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial);
   }
 
-  /* Selected State (works via native :checked, [aria-checked="true"], or [data-checked="true"]) */
-  .m3-switch:has(.m3-switch__input:checked),
-  .m3-switch:has(.m3-switch__input[aria-checked="true"]),
-  .m3-switch[data-checked="true"] {
+  /* Selected State (works via [data-checked="true"] or pure-CSS :checked / [aria-checked="true"]) */
+  .m3-switch:is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) {
     --_sw-track-bg: var(--md-sys-color-primary);
     --_sw-track-border: var(--md-sys-color-primary);
     --_sw-thumb-bg: var(--md-sys-color-on-primary);
+    --_sw-thumb-hover: var(--md-sys-color-primary-container);
     --_sw-thumb-scale: 0.8571;
     --_sw-icon-color: var(--md-sys-color-on-primary-container);
     --_sw-state-color: var(--md-sys-color-primary);
     --_sw-offset: 20px;
   }
 
-  .m3-switch:has(.m3-switch__input:checked) .m3-switch__icon--on,
-  .m3-switch:has(.m3-switch__input[aria-checked="true"]) .m3-switch__icon--on,
-  .m3-switch[data-checked="true"] .m3-switch__icon--on {
+  .m3-switch:is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) .m3-switch__icon--on {
     opacity: 1;
     transform: scale(1);
     transition:
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial);
   }
 
   /* Hover / Focus / Pressed State Layers & Handle Morph (28px scale(1) on Press) */
-  .m3-switch:not(.m3-switch--disabled):has(.m3-switch__input:not(:disabled, [aria-disabled="true"])):hover .m3-switch__halo {
-    background-color: color-mix(
-      in srgb,
-      var(--_sw-state-color) calc(var(--md-sys-state-hover-opacity) * 100%),
-      transparent
-    );
+  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))) .m3-switch__control:hover,
+  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-pressed="true"], :has(.m3-switch__input:active)) {
+    --_sw-thumb-bg: var(--_sw-thumb-hover);
   }
 
-  .m3-switch:not(.m3-switch--disabled):not(:has(.m3-switch__input:checked, .m3-switch__input[aria-checked="true"])):not([data-checked="true"])
-    .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"])):hover {
-    --_sw-thumb-bg: var(--md-sys-color-on-surface-variant);
+  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):hover .m3-switch__halo {
+    background-color: color-mix(in srgb, var(--_sw-state-color) var(--md-sys-state-hover-pct), transparent);
   }
 
-  .m3-switch:not(.m3-switch--disabled):is(:has(.m3-switch__input:checked, .m3-switch__input[aria-checked="true"]), [data-checked="true"])
-    .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"])):hover {
-    --_sw-thumb-bg: var(--md-sys-color-primary-container);
+  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):has(.m3-switch__input:focus-visible) .m3-switch__halo {
+    background-color: color-mix(in srgb, var(--_sw-state-color) var(--md-sys-state-focus-pct), transparent);
   }
 
-  .m3-switch:not(.m3-switch--disabled)
-    .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"]):focus-visible) .m3-switch__halo {
-    background-color: color-mix(
-      in srgb,
-      var(--_sw-state-color) calc(var(--md-sys-state-focus-opacity) * 100%),
-      transparent
-    );
-  }
-
-  .m3-switch:not(.m3-switch--disabled)
-    .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"]):active),
-  .m3-switch:not(.m3-switch--disabled)[data-pressed="true"] {
+  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-pressed="true"], :has(.m3-switch__input:active)) {
     --_sw-thumb-scale: 1;
   }
 
-  /* Crisp press-in squeeze (fast critically damped), spring rebound on release */
-  .m3-switch:not(.m3-switch--disabled)
-    .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"]):active) .m3-switch__thumb::before,
-  .m3-switch:not(.m3-switch--disabled)[data-pressed="true"] .m3-switch__thumb::before {
-    transition-duration: var(--md-sys-motion-duration-fast-effects);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
-  }
-
-  .m3-switch:not(.m3-switch--disabled)
-    .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"]):active) .m3-switch__halo,
-  .m3-switch:not(.m3-switch--disabled)[data-pressed="true"] .m3-switch__halo {
-    background-color: color-mix(
-      in srgb,
-      var(--_sw-state-color) calc(var(--md-sys-state-pressed-opacity) * 100%),
-      transparent
-    );
-  }
-
-  .m3-switch:not(.m3-switch--disabled):is(:has(.m3-switch__input:checked, .m3-switch__input[aria-checked="true"]), [data-checked="true"])
-    .m3-switch__control:has(.m3-switch__input:not(:disabled, [aria-disabled="true"]):active),
-  .m3-switch:not(.m3-switch--disabled):is(:has(.m3-switch__input:checked, .m3-switch__input[aria-checked="true"]), [data-checked="true"])[data-pressed="true"] {
-    --_sw-thumb-bg: var(--md-sys-color-primary-container);
+  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-pressed="true"], :has(.m3-switch__input:active)) .m3-switch__halo {
+    background-color: color-mix(in srgb, var(--_sw-state-color) var(--md-sys-state-pressed-pct), transparent);
   }
 
   /* Focus Ring */
@@ -235,100 +196,59 @@
     user-select: none;
   }
 
-  /* Disabled State (matches .m3-switch--disabled, :disabled, and [aria-disabled="true"]) */
-  .m3-switch--disabled,
-  .m3-switch:has(.m3-switch__input:disabled),
-  .m3-switch:has(.m3-switch__input[aria-disabled="true"]) {
-    color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
-      transparent
-    );
+  /* Disabled State */
+  .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))) {
+    color: var(--md-sys-color-disabled-content);
     cursor: not-allowed;
-  }
-
-  .m3-switch--disabled .m3-switch__input,
-  .m3-switch--disabled .m3-switch__label,
-  .m3-switch__input:disabled,
-  .m3-switch__input[aria-disabled="true"],
-  .m3-switch:has(.m3-switch__input:disabled, .m3-switch__input[aria-disabled="true"]) .m3-switch__label {
-    cursor: not-allowed;
-  }
-
-  .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:disabled, .m3-switch__input[aria-disabled="true"])):not(:has(.m3-switch__input:checked, .m3-switch__input[aria-checked="true"])):not([data-checked="true"]) {
-    --_sw-track-bg: color-mix(
-      in srgb,
-      var(--md-sys-color-surface-container-highest) calc(var(--md-sys-state-disabled-container-opacity) * 100%),
-      transparent
-    );
-    --_sw-track-border: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%),
-      transparent
-    );
-    --_sw-thumb-bg: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
-      transparent
-    );
+    --_sw-track-bg: color-mix(in srgb, var(--md-sys-color-surface-container-highest) var(--md-sys-state-disabled-container-pct), transparent);
+    --_sw-track-border: var(--md-sys-color-disabled-container);
+    --_sw-thumb-bg: var(--md-sys-color-disabled-content);
     --_sw-icon-color: var(--md-sys-color-surface-container-highest);
   }
 
-  .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:disabled, .m3-switch__input[aria-disabled="true"])):is(:has(.m3-switch__input:checked, .m3-switch__input[aria-checked="true"]), [data-checked="true"]) {
-    --_sw-track-bg: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%),
-      transparent
-    );
+  .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))) :is(.m3-switch__input, .m3-switch__label) {
+    cursor: not-allowed;
+  }
+
+  .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) {
+    --_sw-track-bg: var(--md-sys-color-disabled-container);
     --_sw-track-border: transparent;
     --_sw-thumb-bg: var(--md-sys-color-surface);
-    --_sw-icon-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
-      transparent
-    );
+    --_sw-icon-color: var(--md-sys-color-disabled-content);
   }
 
   @media (forced-colors: active) {
     .m3-switch__track {
-      border: 2px solid CanvasText;
-      box-shadow: none;
+      border-color: CanvasText;
     }
 
     .m3-switch__thumb::before {
       background-color: CanvasText;
     }
 
-    .m3-switch:is(:has(.m3-switch__input:checked, .m3-switch__input[aria-checked="true"]), [data-checked="true"]) .m3-switch__track {
+    .m3-switch:is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) .m3-switch__track {
       border-color: Highlight;
       background-color: Highlight;
     }
 
-    .m3-switch:is(:has(.m3-switch__input:checked, .m3-switch__input[aria-checked="true"]), [data-checked="true"]) .m3-switch__thumb::before {
+    .m3-switch:is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) .m3-switch__thumb::before {
       background-color: HighlightText;
     }
 
-    .m3-switch:is(:has(.m3-switch__input:checked, .m3-switch__input[aria-checked="true"]), [data-checked="true"]) .m3-switch__thumb {
+    .m3-switch:is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) .m3-switch__thumb {
       color: Highlight;
     }
 
-    .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:disabled)) .m3-switch__track {
+    .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))) .m3-switch__track {
       border-color: GrayText;
     }
 
-    .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:disabled)) .m3-switch__thumb::before {
+    .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))) .m3-switch__thumb::before {
       background-color: GrayText;
     }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    .m3-switch__track,
-    .m3-switch__thumb-anchor,
-    .m3-switch__halo,
-    .m3-switch__thumb,
-    .m3-switch__thumb::before,
-    .m3-switch__icon {
-      transition: none;
+    .m3-switch__input:focus-visible ~ .m3-switch__track {
+      outline-color: Highlight;
     }
   }
 }

@@ -1,18 +1,18 @@
 <div class="m3-layout-container">
-  <div class="m3-layout-grid m3-layout-grid--fluid m3-layout-grid--container" aria-label="Responsive 4/8/12 column layout grid">
-    <div class="m3-col-span-4 m3-col-span-md-4 m3-col-span-lg-6 m3-grid-cell-demo m3-grid-cell-demo--primary">
+  <div class="m3-layout-grid m3-layout-grid--fluid m3-layout-grid--container">
+    <div class="m3-col-span-4 m3-col-span-md-4 m3-col-span-lg-6 m3-pane m3-pane--tonal">
       Primary (6 lg · 4 md · 4 sm)
     </div>
-    <div class="m3-col-span-4 m3-col-span-md-4 m3-col-span-lg-6 m3-grid-cell-demo m3-grid-cell-demo--primary">
+    <div class="m3-col-span-4 m3-col-span-md-4 m3-col-span-lg-6 m3-pane m3-pane--tonal">
       Secondary (6 lg · 4 md · 4 sm)
     </div>
-    <div class="m3-col-span-2 m3-col-span-md-4 m3-col-span-lg-4 m3-grid-cell-demo">
+    <div class="m3-col-span-2 m3-col-span-md-4 m3-col-span-lg-4 m3-pane">
       Tile 1 (4 lg · 4 md · 2 sm)
     </div>
-    <div class="m3-col-span-2 m3-col-span-md-4 m3-col-span-lg-4 m3-grid-cell-demo">
+    <div class="m3-col-span-2 m3-col-span-md-4 m3-col-span-lg-4 m3-pane">
       Tile 2 (4 lg · 4 md · 2 sm)
     </div>
-    <div class="m3-col-span-4 m3-col-span-md-8 m3-col-span-lg-4 m3-grid-cell-demo m3-grid-cell-demo--tertiary">
+    <div class="m3-col-span-4 m3-col-span-md-8 m3-col-span-lg-4 m3-pane m3-pane--elevated">
       Tile 3 (4 lg · 8 md · 4 sm)
     </div>
   </div>
@@ -21,12 +21,12 @@
 <div class="m3-layout-container" style="margin-block-start: 16px;">
   <section class="m3-pane-layout m3-pane-layout--list-detail m3-pane-layout--container" aria-label="Canonical List-Detail layout">
     <aside class="m3-pane">
-      <h3 class="m3-title-medium" style="margin: 0 0 6px;">List Pane</h3>
-      <p class="m3-body-medium" style="margin: 0;">Adapts from stacked on Compact to side pane on Medium/Expanded+.</p>
+      <h2 class="m3-title-medium" style="margin: 0 0 6px;">List Pane</h2>
+      <p class="m3-body-medium" style="margin: 0;">Adapts from stacked on Compact to side pane on Expanded+.</p>
     </aside>
-    <main class="m3-pane m3-pane--elevated">
-      <h3 class="m3-title-medium" style="margin: 0 0 6px;">Detail Pane</h3>
+    <div class="m3-pane m3-pane--elevated">
+      <h2 class="m3-title-medium" style="margin: 0 0 6px;">Detail Pane</h2>
       <p class="m3-body-medium" style="margin: 0;">Fluid remaining area using minmax(0, 1fr) with safe overflow containment.</p>
-    </main>
+    </div>
   </section>
 </div>

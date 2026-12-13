@@ -12,13 +12,7 @@
     --m3-banner-border: var(--md-sys-color-outline-variant);
 
     box-sizing: border-box;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
     inline-size: 100%;
-    padding-block: var(--md-sys-spacing-3);
-    padding-inline: var(--md-sys-spacing-4);
     background-color: var(--m3-banner-bg);
     color: var(--m3-banner-fg);
     border-block-end: 1px solid var(--m3-banner-border);
@@ -27,24 +21,51 @@
     line-height: var(--md-sys-typescale-body-medium-line-height);
     letter-spacing: var(--md-sys-typescale-body-medium-tracking);
     opacity: 1;
-    transform: translateY(0);
     transition:
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
-      block-size var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
-      padding-block var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+      opacity var(--md-sys-motion-default-effects),
+      border-block-end-color var(--md-sys-motion-default-effects),
+      display var(--md-sys-motion-default-effects);
+    transition-behavior: allow-discrete;
   }
 
-  .m3-banner[data-m3-banner-animating="true"] {
+  .m3-banner:has(> .m3-banner__inner) {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows var(--md-sys-motion-default-effects),
+      opacity var(--md-sys-motion-default-effects),
+      border-block-end-color var(--md-sys-motion-default-effects),
+      display var(--md-sys-motion-default-effects);
+    transition-behavior: allow-discrete;
+  }
+
+  .m3-banner__inner,
+  .m3-banner:not(:has(> .m3-banner__inner)) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+    padding-block: var(--md-sys-spacing-3);
+    padding-inline: var(--md-sys-spacing-4);
+  }
+
+  .m3-banner__inner {
+    min-block-size: 0;
     overflow: hidden;
   }
 
   .m3-banner--closing {
+    grid-template-rows: 0fr;
     opacity: 0;
-    transform: translateY(-6px);
-    padding-block: 0;
     border-block-end-color: transparent;
     pointer-events: none;
+  }
+
+  @starting-style {
+    .m3-banner:not([hidden]):not(.m3-banner--closing) {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
   }
 
   .m3-banner[hidden] {
@@ -115,7 +136,13 @@
     margin-inline-start: auto;
   }
 
-  .m3-banner__action {
+  .m3-banner__action.m3-button--text {
+    --_btn-color: var(--m3-banner-action-fg);
+    --m3-state-color: var(--m3-banner-action-fg);
+    color: var(--m3-banner-action-fg);
+  }
+
+  .m3-banner__action:not(.m3-button) {
     --m3-state-color: var(--m3-banner-action-fg);
 
     position: relative;
@@ -138,45 +165,33 @@
     text-decoration: none;
   }
 
-  .m3-banner__action::before {
+  .m3-banner__action:not(.m3-button)::before {
     content: "";
     position: absolute;
     inset-inline: 0;
     inset-block: -4px;
   }
 
-  .m3-banner__action::after {
+  .m3-banner__action:not(.m3-button)::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     border-radius: inherit;
     background-color: transparent;
-    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
-  .m3-banner__action:hover::after {
-    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
+  .m3-banner__action:not(.m3-button):hover::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) var(--md-sys-state-hover-pct), transparent);
   }
 
-  .m3-banner__action:focus-visible {
-    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
-    outline-offset: var(--md-sys-focus-ring-offset);
+  .m3-banner__action:not(.m3-button):focus-visible::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) var(--md-sys-state-focus-pct), transparent);
   }
 
-  .m3-banner__action:focus-visible::after {
-    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
-  }
-
-  .m3-banner__action:active::after {
-    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-pressed-opacity) * 100%), transparent);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .m3-banner,
-    .m3-banner__action::after {
-      transition-duration: 0ms;
-    }
+  .m3-banner__action:not(.m3-button):active::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) var(--md-sys-state-pressed-pct), transparent);
   }
 
   @media (forced-colors: active) {

@@ -1,8 +1,8 @@
 /**
  * M3X Progress Indicator Component
  * Supports Linear & Circular, Determinate & Indeterminate, and M3 Expressive Wavy tracks
- * with 4px track/indicator gap, 4px end stop dot, declarative aria-valuenow sync,
- * and reduced-motion fallbacks.
+ * with 4px track/indicator gap, 4px end stop dot, seamless linear cubic-Bezier wave,
+ * typed-array r="20" circular wavy animation, and declarative aria-valuenow sync.
  */
 
 import {
@@ -12,22 +12,47 @@ import {
   prefersReducedMotion,
   registerComponent,
   setInstance,
-  uid,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'progress-indicator';
-const TRIGGER_KEY = 'progress-indicator-trigger';
+const SELECTOR = '.m3-progress';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CIRCLE_RADIUS = 20;
 const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * CIRCLE_RADIUS;
 const GAP_CENTER_TO_CENTER = 8; // 4px visual gap + 2 * 2px round stroke-linecap radius
-const CIRCULAR_WAVE_INTERVAL_MS = 32; // ~31fps smooth ripple, 60-75% less CPU
+const CIRCULAR_WAVE_INTERVAL_MS = 32;
+const WAVE_PERIODS = 42;
+const WAVE_VIEWBOX_W = WAVE_PERIODS * 40; // 1680
+
+const MAX_CIRC_PTS = 64;
+const CIRC_X = new Float64Array(MAX_CIRC_PTS);
+const CIRC_Y = new Float64Array(MAX_CIRC_PTS);
 
 const activeCircularWavyInstances = new Set();
+const progressTriggerCleanups = new WeakMap();
 let sharedWaveRaf = 0;
 let sharedWavePhase = 0;
 let lastWaveTimestamp = 0;
 let lastWavePaintMs = 0;
+
+function linkTriggerToTargets(targets, cleanupFn) {
+  let alive = targets.length;
+  const perTarget = new Map();
+  for (const target of targets) {
+    const release = () => {
+      perTarget.delete(target);
+      alive -= 1;
+      if (alive <= 0) cleanupFn();
+    };
+    perTarget.set(target, release);
+    let set = progressTriggerCleanups.get(target);
+    if (!set) {
+      set = new Set();
+      progressTriggerCleanups.set(target, set);
+    }
+    set.add(release);
+  }
+}
 
 function clampPercent(value) {
   const num = Number(value);
@@ -35,17 +60,17 @@ function clampPercent(value) {
   return Math.max(0, Math.min(100, num));
 }
 
-function buildLinearWavePath(periods = 42, wavelength = 40, midY = 6, amplitude = 3.2) {
+function buildLinearWavePath(periods = WAVE_PERIODS, wavelength = 40, midY = 6, amplitude = 3.2) {
   const half = wavelength / 2;
   const ctrlX = half * 0.4244;
   const ctrlAmp = amplitude * (4 / 3);
+  const yUp = (midY - ctrlAmp).toFixed(2);
+  const yDown = (midY + ctrlAmp).toFixed(2);
   const parts = [`M 0 ${midY}`];
   for (let i = 0; i < periods; i += 1) {
     const x0 = i * wavelength;
     const xMid = x0 + half;
     const xEnd = x0 + wavelength;
-    const yUp = (midY - ctrlAmp).toFixed(2);
-    const yDown = (midY + ctrlAmp).toFixed(2);
     parts.push(
       `C ${(x0 + ctrlX).toFixed(2)} ${yUp}, ${(xMid - ctrlX).toFixed(2)} ${yUp}, ${xMid.toFixed(2)} ${midY}`,
       `C ${(xMid + ctrlX).toFixed(2)} ${yDown}, ${(xEnd - ctrlX).toFixed(2)} ${yDown}, ${xEnd.toFixed(2)} ${midY}`,
@@ -54,96 +79,89 @@ function buildLinearWavePath(periods = 42, wavelength = 40, midY = 6, amplitude 
   return parts.join(' ');
 }
 
-// Single 40px wavelength (2 cubic Bezier curves instead of 84!) for SVG <pattern>
-const SINGLE_PERIOD_WAVE_PATH = buildLinearWavePath(1, 40, 6, 3.2);
+const LINEAR_WAVE_PATH = buildLinearWavePath();
 
-function upgradeLinearWaveSvgToPattern(svgEl) {
-  if (!svgEl || svgEl.dataset.m3WaveUpgraded === 'true') return;
+function ensureLinearWaveSvg(svgEl) {
+  if (!svgEl || svgEl.dataset?.m3WavePrepared === 'true') return;
   const doc = svgEl.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  if (!doc || typeof doc.createElementNS !== 'function') return;
+  let path = svgEl.querySelector?.('.m3-progress__wave-path');
 
-  const patId = uid('m3-wave-pat');
-  svgEl.removeAttribute('viewBox');
-  svgEl.removeAttribute('width');
+  svgEl.setAttribute('viewBox', `0 0 ${WAVE_VIEWBOX_W} 12`);
+  svgEl.setAttribute('width', String(WAVE_VIEWBOX_W));
   svgEl.setAttribute('height', '12');
 
-  const defs = doc.createElementNS(SVG_NS, 'defs');
-  const pattern = doc.createElementNS(SVG_NS, 'pattern');
-  pattern.setAttribute('id', patId);
-  pattern.setAttribute('width', '40');
-  pattern.setAttribute('height', '12');
-  pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+  if (!path && doc && typeof doc.createElementNS === 'function') {
+    path = doc.createElementNS(SVG_NS, 'path');
+    path.setAttribute('class', 'm3-progress__wave-path');
+    svgEl.replaceChildren?.(path);
+  }
+  if (path && !path.getAttribute('d')) {
+    path.setAttribute('d', LINEAR_WAVE_PATH);
+  }
+  if (svgEl.dataset) {
+    svgEl.dataset.m3WavePrepared = 'true';
+  }
+}
 
-  const path = doc.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', SINGLE_PERIOD_WAVE_PATH);
-  path.setAttribute('fill', 'none');
-  path.setAttribute('stroke', 'currentColor');
-  path.setAttribute('stroke-width', '4');
-  path.setAttribute('stroke-linecap', 'round');
-  path.setAttribute('stroke-linejoin', 'round');
-
-  pattern.appendChild(path);
-  defs.appendChild(pattern);
-
-  const rect = doc.createElementNS(SVG_NS, 'rect');
-  rect.setAttribute('width', '100%');
-  rect.setAttribute('height', '12');
-  rect.setAttribute('fill', `url(#${patId})`);
-  rect.setAttribute('stroke', 'none');
-
-  svgEl.replaceChildren(defs, rect);
-  svgEl.dataset.m3WaveUpgraded = 'true';
+function computeCircularAmplitude(ratio, indeterminate, baseAmp = 1.55) {
+  if (indeterminate) return baseAmp;
+  if (ratio <= 0.005 || ratio >= 0.995) return 0;
+  const env = Math.min(1, ratio / 0.1, (1 - ratio) / 0.1);
+  return baseAmp * env * env * (3 - 2 * env);
 }
 
 function buildCircularWavyPath({
   cx = 24,
   cy = 24,
-  radius = 18.9,
+  radius = CIRCLE_RADIUS,
   amplitude = 1.55,
   cycles = 9,
   ratio = 1,
   phase = 0,
   indeterminate = false,
 } = {}) {
-  const spanRatio = indeterminate ? 0.72 : Math.max(0, Math.min(1, ratio));
+  const spanRatio = Math.max(0, Math.min(1, ratio));
   if (spanRatio <= 0.005) return '';
 
+  const effAmp = computeCircularAmplitude(spanRatio, indeterminate, amplitude);
   const fullCircle = spanRatio >= 0.999;
   const startAngle = -Math.PI / 2;
   const endAngle = startAngle + spanRatio * Math.PI * 2;
-  const steps = Math.max(12, Math.round(48 * spanRatio));
-  const points = [];
+  const steps = Math.min(MAX_CIRC_PTS - 1, Math.max(12, Math.round(48 * spanRatio)));
 
+  let count = 0;
   for (let i = 0; i <= steps; i += 1) {
     if (fullCircle && i === steps) continue;
     const t = i / steps;
     const theta = startAngle + t * (endAngle - startAngle);
-    const wave = amplitude * Math.sin(cycles * theta - phase);
+    const wave = effAmp * Math.sin(cycles * theta - phase);
     const r = radius + wave;
-    points.push({
-      x: cx + r * Math.cos(theta),
-      y: cy + r * Math.sin(theta),
-    });
+    CIRC_X[count] = cx + r * Math.cos(theta);
+    CIRC_Y[count] = cy + r * Math.sin(theta);
+    count += 1;
   }
 
-  if (points.length < 2) return '';
+  if (count < 2) return '';
 
-  const n = points.length;
-  let d = `M${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-  const segCount = fullCircle ? n : n - 1;
+  let d = `M${CIRC_X[0].toFixed(1)} ${CIRC_Y[0].toFixed(1)}`;
+  const segCount = fullCircle ? count : count - 1;
 
   for (let i = 0; i < segCount; i += 1) {
-    const p0 = points[fullCircle ? (i - 1 + n) % n : Math.max(0, i - 1)];
-    const p1 = points[i];
-    const p2 = points[fullCircle ? (i + 1) % n : Math.min(n - 1, i + 1)];
-    const p3 = points[fullCircle ? (i + 2) % n : Math.min(n - 1, i + 2)];
+    const i0 = fullCircle ? (i - 1 + count) % count : Math.max(0, i - 1);
+    const i2 = fullCircle ? (i + 1) % count : Math.min(count - 1, i + 1);
+    const i3 = fullCircle ? (i + 2) % count : Math.min(count - 1, i + 2);
 
-    const c1x = p1.x + (p2.x - p0.x) / 6;
-    const c1y = p1.y + (p2.y - p0.y) / 6;
-    const c2x = p2.x - (p3.x - p1.x) / 6;
-    const c2y = p2.y - (p3.y - p1.y) / 6;
+    const x1 = CIRC_X[i];
+    const y1 = CIRC_Y[i];
+    const x2 = CIRC_X[i2];
+    const y2 = CIRC_Y[i2];
 
-    d += `C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    const c1x = x1 + (x2 - CIRC_X[i0]) / 6;
+    const c1y = y1 + (y2 - CIRC_Y[i0]) / 6;
+    const c2x = x2 - (CIRC_X[i3] - x1) / 6;
+    const c2y = y2 - (CIRC_Y[i3] - y1) / 6;
+
+    d += `C${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
   }
 
   return fullCircle ? `${d}Z` : d;
@@ -172,7 +190,7 @@ function tickCircularWaves(now) {
   if (now - lastWavePaintMs >= CIRCULAR_WAVE_INTERVAL_MS) {
     lastWavePaintMs = now;
     for (const updater of Array.from(activeCircularWavyInstances)) {
-      updater(sharedWavePhase);
+      updater(sharedWavePhase, now);
     }
   }
 
@@ -243,21 +261,47 @@ export function createProgressIndicator(el, options = {}) {
 
   const linearWaveSvg = el.querySelector('.m3-progress__wave-svg');
   if (linearWaveSvg && isWavy) {
-    upgradeLinearWaveSvgToPattern(linearWaveSvg);
+    ensureLinearWaveSvg(linearWaveSvg);
   }
 
   const circularTrack = el.querySelector('.m3-progress__circle-track');
   const circularActive = el.querySelector('.m3-progress__circle-active');
   const circularWavy = el.querySelector('.m3-progress__circle-wavy');
 
-  function updateCircularWave(phase = 0) {
+  function applyCircularTrackGap(ratio) {
+    if (!circularTrack) return;
+    if (ratio <= 0) {
+      circularTrack.style.strokeDasharray = `${CIRCLE_CIRCUMFERENCE.toFixed(2)} ${CIRCLE_CIRCUMFERENCE.toFixed(2)}`;
+      circularTrack.style.strokeDashoffset = '0';
+    } else if (ratio >= 1) {
+      circularTrack.style.strokeDasharray = `0 ${CIRCLE_CIRCUMFERENCE.toFixed(2)}`;
+      circularTrack.style.strokeDashoffset = '0';
+    } else {
+      const activeLen = ratio * CIRCLE_CIRCUMFERENCE;
+      const trackStart = activeLen + GAP_CENTER_TO_CENTER;
+      const trackLen = Math.max(0, CIRCLE_CIRCUMFERENCE - activeLen - GAP_CENTER_TO_CENTER * 2);
+      circularTrack.style.strokeDasharray = `${trackLen.toFixed(2)} ${CIRCLE_CIRCUMFERENCE.toFixed(2)}`;
+      circularTrack.style.strokeDashoffset = `${(-trackStart).toFixed(2)}`;
+    }
+  }
+
+  function updateCircularWave(phase = 0, nowMs = 0) {
     if (!circularWavy || !el.isConnected || !isVisible) {
       if (!el.isConnected) unregisterCircularWaveLoop(updateCircularWave);
       return;
     }
     const isCircular = el.classList.contains('m3-progress--circular');
     if (!isCircular || !isWavy) return;
-    const ratio = isIndeterminate ? 0.72 : currentValue / 100;
+
+    let ratio = currentValue / 100;
+    if (isIndeterminate) {
+      const breath = prefersReducedMotion()
+        ? 0.85
+        : 0.5 - 0.5 * Math.cos((nowMs / 1500) * Math.PI * 2);
+      ratio = 0.16 + 0.58 * breath;
+      applyCircularTrackGap(ratio);
+    }
+
     const d = buildCircularWavyPath({
       ratio,
       phase,
@@ -273,7 +317,11 @@ export function createProgressIndicator(el, options = {}) {
   function syncCircularWaveLoop() {
     const isCircular = el.classList.contains('m3-progress--circular');
     const needsLoop =
-      isVisible && isCircular && isWavy && !isIndeterminate && currentValue > 0 && !prefersReducedMotion();
+      isVisible &&
+      isCircular &&
+      isWavy &&
+      (isIndeterminate || currentValue > 0) &&
+      !prefersReducedMotion();
     if (needsLoop) {
       registerCircularWaveLoop(updateCircularWave);
     } else {
@@ -296,7 +344,7 @@ export function createProgressIndicator(el, options = {}) {
     el.style.setProperty('--_m3-progress-ratio', (currentValue / 100).toFixed(4));
 
     if (linearWaveSvg && isWavy) {
-      upgradeLinearWaveSvgToPattern(linearWaveSvg);
+      ensureLinearWaveSvg(linearWaveSvg);
     }
 
     if (isIndeterminate) {
@@ -310,7 +358,7 @@ export function createProgressIndicator(el, options = {}) {
       }
     }
 
-    // Drain any self-triggered attribute mutations before the microtask checkpoint
+    // Drain self-triggered attribute mutations before the microtask checkpoint
     if (mo && typeof mo.takeRecords === 'function') {
       mo.takeRecords();
     }
@@ -329,21 +377,15 @@ export function createProgressIndicator(el, options = {}) {
     }
 
     if (circularTrack) {
-      if (isIndeterminate || ratio <= 0) {
-        circularTrack.style.strokeDasharray = isIndeterminate ? '' : `${CIRCLE_CIRCUMFERENCE.toFixed(2)} ${CIRCLE_CIRCUMFERENCE.toFixed(2)}`;
-        circularTrack.style.strokeDashoffset = '0';
-      } else if (ratio >= 1) {
-        circularTrack.style.strokeDasharray = `0 ${CIRCLE_CIRCUMFERENCE.toFixed(2)}`;
-        circularTrack.style.strokeDashoffset = '0';
-      } else {
-        const trackStart = activeLen + GAP_CENTER_TO_CENTER;
-        const trackLen = Math.max(0, CIRCLE_CIRCUMFERENCE - activeLen - GAP_CENTER_TO_CENTER * 2);
-        circularTrack.style.strokeDasharray = `${trackLen.toFixed(2)} ${CIRCLE_CIRCUMFERENCE.toFixed(2)}`;
-        circularTrack.style.strokeDashoffset = `${(-trackStart).toFixed(2)}`;
+      if (isIndeterminate && !isWavy) {
+        circularTrack.style.strokeDasharray = '';
+        circularTrack.style.strokeDashoffset = '';
+      } else if (!isIndeterminate) {
+        applyCircularTrackGap(ratio);
       }
     }
 
-    updateCircularWave(sharedWavePhase);
+    updateCircularWave(sharedWavePhase, typeof performance !== 'undefined' ? performance.now() : 0);
     syncCircularWaveLoop();
   }
 
@@ -370,7 +412,6 @@ export function createProgressIndicator(el, options = {}) {
     render();
   }
 
-  // Observe declarative updates to aria-valuenow / aria-valuemax / class modifiers
   if (typeof MutationObserver === 'function') {
     mo = new MutationObserver((mutations) => {
       let shouldRender = false;
@@ -412,7 +453,6 @@ export function createProgressIndicator(el, options = {}) {
     scope.add(() => mo.disconnect());
   }
 
-  // Pause CSS wave & JS circular wave loop when scrolled off-screen
   if (typeof IntersectionObserver === 'function') {
     const io = new IntersectionObserver(
       (entries) => {
@@ -443,9 +483,8 @@ export function createProgressIndicator(el, options = {}) {
 
   if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onMotionChange = () => syncCircularWaveLoop();
     if (typeof mq.addEventListener === 'function') {
-      scope.on(mq, 'change', onMotionChange);
+      scope.on(mq, 'change', () => syncCircularWaveLoop());
     }
   }
 
@@ -459,6 +498,11 @@ export function createProgressIndicator(el, options = {}) {
     setIndeterminate,
     setWavy,
     destroy: () => {
+      const linked = progressTriggerCleanups.get(el);
+      if (linked) {
+        for (const release of [...linked]) release();
+        linked.clear();
+      }
       unregisterCircularWaveLoop(updateCircularWave);
       scope.cleanup();
       deleteInstance(el, COMPONENT_NAME);
@@ -476,7 +520,10 @@ export function initProgressIndicator(root = typeof document !== 'undefined' ? d
   if (!root || typeof root.querySelectorAll !== 'function') return [];
 
   const instances = [];
-  for (const el of root.querySelectorAll('.m3-progress')) {
+  if (root.nodeType === 1 && root.matches?.(SELECTOR)) {
+    instances.push(createProgressIndicator(root));
+  }
+  for (const el of root.querySelectorAll(SELECTOR)) {
     instances.push(createProgressIndicator(el));
   }
 
@@ -514,12 +561,13 @@ export function initProgressIndicator(root = typeof document !== 'undefined' ? d
   }
 
   for (const trigger of root.querySelectorAll('[data-m3-progress-target]')) {
-    if (getInstance(trigger, TRIGGER_KEY)) continue;
+    if (getInstance(trigger, COMPONENT_NAME)) continue;
     const scope = createScope();
+    const selector = trigger.getAttribute('data-m3-progress-target');
+    const initialTargets = resolveProgressTargets(selector);
 
     if (trigger.tagName === 'INPUT') {
       scope.on(trigger, 'input', () => {
-        const selector = trigger.getAttribute('data-m3-progress-target');
         const nextVal = Number(trigger.value);
         if (!Number.isFinite(nextVal)) return;
         for (const target of resolveProgressTargets(selector)) {
@@ -530,7 +578,6 @@ export function initProgressIndicator(root = typeof document !== 'undefined' ? d
       });
     } else {
       scope.on(trigger, 'click', () => {
-        const selector = trigger.getAttribute('data-m3-progress-target');
         const targets = resolveProgressTargets(selector);
         let lastVal = null;
 
@@ -554,10 +601,18 @@ export function initProgressIndicator(root = typeof document !== 'undefined' ? d
         }
       });
     }
-    setInstance(trigger, TRIGGER_KEY, { destroy: () => scope.cleanup() });
+
+    const teardownTrigger = () => {
+      scope.cleanup();
+      deleteInstance(trigger, COMPONENT_NAME);
+    };
+    setInstance(trigger, COMPONENT_NAME, { destroy: teardownTrigger });
+    if (initialTargets.length > 0) {
+      linkTriggerToTargets(initialTargets, teardownTrigger);
+    }
   }
 
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initProgressIndicator);
+registerComponent(COMPONENT_NAME, initProgressIndicator, SELECTOR);

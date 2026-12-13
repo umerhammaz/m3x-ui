@@ -2,7 +2,7 @@
   "$schema": "./registry.schema.json",
   "name": "m3x-ui",
   "version": "1.0.0",
-  "generatedAt": "2026-12-12T23:53:18.587Z",
+  "generatedAt": "2026-12-13T23:04:43.251Z",
   "categories": [
     "Actions",
     "Forms and Inputs",
@@ -21,19 +21,19 @@
       "title": "M3X Design Tokens",
       "description": "Material 3 Expressive design tokens (colors, typography, shapes, analytical spring motion, elevation, state layers, spacing, and base layer).",
       "registryDependencies": [],
-      "sha256": "d4df9a7474e548395da3c1319ae986946b6d6aa42688b0ceaca700fa6031d523",
+      "sha256": "dd54a7be6a784a335f8728d5f6a2bda3d7fef6afe05186c0f4536ce102f11b8a",
       "files": [
         {
           "path": "src/tokens/colors.css",
           "target": "tokens/colors.css",
           "type": "registry:style",
-          "sha256": "eb2559ab799d1ff1f1131f728ce2264177582e709bed5daa85e2ff6ee983bd47"
+          "sha256": "165bbab794198e40ee79e3ee47c8cc2ab496cca7be434759670e9261f6dc3f12"
         },
         {
           "path": "src/tokens/typography.css",
           "target": "tokens/typography.css",
           "type": "registry:style",
-          "sha256": "6ef358cab6eebf0aa6f121681385d0a0903bd505dcf9765ac860500012d9fdde"
+          "sha256": "1be35c329cbb939f2d7381966c9b9fdc3d9ebc38a036901929f1a01967f0e5fa"
         },
         {
           "path": "src/tokens/shapes.css",
@@ -45,7 +45,7 @@
           "path": "src/tokens/motion.css",
           "target": "tokens/motion.css",
           "type": "registry:style",
-          "sha256": "d3420880db55c86e7cada21c06e915dd803c388802f4fdaf2ab2ca79911c5740"
+          "sha256": "e2455dd0df3e9d191ff3273373adc9a274fdb7e11bd7838f37c11f25a10e80d2"
         },
         {
           "path": "src/tokens/elevation.css",
@@ -57,7 +57,7 @@
           "path": "src/tokens/state-layers.css",
           "target": "tokens/state-layers.css",
           "type": "registry:style",
-          "sha256": "68de38f1eded999040d9296a1e471d819a3f693dbc8489cb2e66728ce45bac74"
+          "sha256": "888bca104bd0660da019c2b035887aaf0734ba4996def6b55046b568d1aaddfc"
         },
         {
           "path": "src/tokens/spacing.css",
@@ -69,7 +69,7 @@
           "path": "src/tokens/index.css",
           "target": "tokens/index.css",
           "type": "registry:style",
-          "sha256": "34fb2c0132cdcef276bf0c588761e7efb89b179b12659920b480eb9099e99e49"
+          "sha256": "435acbdd6c937935309f3b7d8ee66c11423d6740563f3b898810f80a733a3dfb"
         }
       ]
     },
@@ -79,13 +79,13 @@
       "title": "M3X Core Runtime",
       "description": "Zero-dependency vanilla ES6+ runtime utilities (component lifecycle, focus trap, roving tabindex, floating positioning, spring solver, OKLCH theme & WCAG contrast engine).",
       "registryDependencies": [],
-      "sha256": "5ece8a390e46a5b1ae81ae6668a6e197d05d9a56cfac002e2b761523880f247f",
+      "sha256": "3c10e4c342ba07a2a9c1486f219e5c5868f716d7b917bf632aabf503f29fa2f4",
       "files": [
         {
           "path": "src/core/m3x.js",
           "target": "core/m3x.js",
           "type": "registry:lib",
-          "sha256": "77c5733ca605390552583d04a27b7c49769ccf59f522dcc1718d47cb3cd86fd6"
+          "sha256": "22b47e860c566c1b1097ed304c849dc48ebcd3d54b5b963795167abc113e773c"
         },
         {
           "path": "src/core/spring.js",
@@ -97,7 +97,7 @@
           "path": "src/core/theme.js",
           "target": "core/theme.js",
           "type": "registry:lib",
-          "sha256": "9884c8826dc982abe5fa6a87d7718e5c8e22c78105ec7c462299accc0cfc905d"
+          "sha256": "ce4913752ef3232cda551a061c6dbd466e8cca21ce547dc7199b06ef8aae27a6"
         }
       ]
     },
@@ -112,7 +112,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "c62c96aac799c1f51a24f8b67716703b28f2b14dfca16f8181d596f6c5720598",
+      "sha256": "aad7426918034666b6c557da0e5ca1c72ff4f2b2fa01d0df56f379da59034fad",
       "files": [
         {
           "path": "src/components/accordion/accordion.html",
@@ -124,13 +124,13 @@
           "path": "src/components/accordion/accordion.css",
           "target": "components/accordion/accordion.css",
           "type": "registry:component",
-          "sha256": "98203207bfd620fecca36eeb2ff0cb020f550f02866a6c9c47a099c52b2a5f0a"
+          "sha256": "3d0ba3e20bd1f4f11a40c91764098c85be1a56be148cfdb3a0d2eb562dfa22d5"
         },
         {
           "path": "src/components/accordion/accordion.js",
           "target": "components/accordion/accordion.js",
           "type": "registry:component",
-          "sha256": "08ec935ada808ca7cb822d04b65fe4adefa9bc613c81fc3972b7af1ac99612c5"
+          "sha256": "bc6c63425892d4d0ffa9d9c848708aaabfa600ee7ffda97ba407ac5dccd28c8c"
         }
       ]
     },
@@ -145,7 +145,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "99eccd1599f8b00cab45c074d715e7cf0074ceafd99216127399ee9eede64417",
+      "sha256": "0277fbff8637cdf87d769c5e8f17b9edc9e9635abd968dcff90f68d2b5f9b953",
       "files": [
         {
           "path": "src/components/app-bar/app-bar.html",
@@ -157,13 +157,13 @@
           "path": "src/components/app-bar/app-bar.css",
           "target": "components/app-bar/app-bar.css",
           "type": "registry:component",
-          "sha256": "56dd15059150722743992c13c2de4c3f4ebbc37f30296692c0f875df57ef7bb9"
+          "sha256": "99bf7f0835956c0f3cb1ddcbaa406d93751a57d3f622de7e90899975fae514e1"
         },
         {
           "path": "src/components/app-bar/app-bar.js",
           "target": "components/app-bar/app-bar.js",
           "type": "registry:component",
-          "sha256": "1883b44e1697ffa32d698c34c8ac4b45ee5d41cf5b25ffcc6052125050b3c1cb"
+          "sha256": "b62cc11af1e443084b62218d3e5269b7e8c9c9eb4fa1be601667d89bafcb55f9"
         }
       ]
     },
@@ -176,19 +176,19 @@
       "interactive": false,
       "registryDependencies": [],
       "coreDependencies": [],
-      "sha256": "a38eacbd790851d979ef7258c7326255a52b381f338c84ffeac1557c2ff449ea",
+      "sha256": "fc6bb9e5dde1547e7ca25b82377802eb509ea68196e2e2be628820d5ce680ad5",
       "files": [
         {
           "path": "src/components/avatar/avatar.html",
           "target": "components/avatar/avatar.html",
           "type": "registry:component",
-          "sha256": "fc82af7ecc82c77a43606d8589059d6ee9733362cb6c7302719f4f7df3cf6ab4"
+          "sha256": "86245816e2cd0c3c31338c162244d00374dea79c41e4999911943c158c3b2e02"
         },
         {
           "path": "src/components/avatar/avatar.css",
           "target": "components/avatar/avatar.css",
           "type": "registry:component",
-          "sha256": "de02827ac5e85b2ff2bef521c9dce4cf3b81e67cc57144c0022ad7b458080068"
+          "sha256": "380bd0d299409681ea7fbb8f27f38edc0f0bb1d313fab7df19b819178912324c"
         }
       ]
     },
@@ -197,23 +197,25 @@
       "type": "registry:component",
       "title": "Badge",
       "category": "Data Display",
-      "description": "Material 3 Expressive 6px dot and 16px numeric pill badges with 999+ overflow truncation, logical corner anchoring via .m3-badge-anchor, and surface cutout ring contrast.",
+      "description": "Material 3 Expressive 6px dot, 16px numeric pill, and inline text tag badges with 999+ overflow truncation, logical corner anchoring via .m3-badge-anchor, and parameterized --m3-badge-outline-color cutout ring.",
       "interactive": false,
-      "registryDependencies": [],
+      "registryDependencies": [
+        "icon-button"
+      ],
       "coreDependencies": [],
-      "sha256": "d22b96ff3237885436e396faeb16d7b317249894cd18d375a14246470d756ff2",
+      "sha256": "757e649c68ec67ff2e8921c20d6112f745c2ca65359677ac3cace8139d7c18d6",
       "files": [
         {
           "path": "src/components/badge/badge.html",
           "target": "components/badge/badge.html",
           "type": "registry:component",
-          "sha256": "cb78b4a89d6046812b9328926220ee996373538b88ce67e1e14ec4bb35c34ceb"
+          "sha256": "3459f31b81a192e3273a929237f65480a1e3c48f81021294788eafa263fb780b"
         },
         {
           "path": "src/components/badge/badge.css",
           "target": "components/badge/badge.css",
           "type": "registry:component",
-          "sha256": "fd072b38a308488782cbaa1d37e3e549c7bc0757ea0952f746c49158fd2ccc58"
+          "sha256": "416635035a73688e4aaee7870035d77170f4cef35a51b610c4d5a1934bd9bea0"
         }
       ]
     },
@@ -224,29 +226,31 @@
       "category": "Feedback and Notifications",
       "description": "Full-width non-modal inline alert banner displaying an optional leading icon, concise message, and one or two text action buttons with optional dismissible trigger.",
       "interactive": true,
-      "registryDependencies": [],
+      "registryDependencies": [
+        "button"
+      ],
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "c42490507adfda17fbbb861f360ab111c86078ec98d6655bd632927776068c76",
+      "sha256": "f06c74e9f50cbf0d869b59cb1e8d537ede54933200ffb4971335bb642520198a",
       "files": [
         {
           "path": "src/components/banner/banner.html",
           "target": "components/banner/banner.html",
           "type": "registry:component",
-          "sha256": "71f8435f17bc4b78693d82ee20bc0e4b903af9b8fca1246e4a5fece1848eb39a"
+          "sha256": "521d7323351ac9b713a5607a9d23d1c8beae3da9abf0b2abd6809fa9471d96d8"
         },
         {
           "path": "src/components/banner/banner.css",
           "target": "components/banner/banner.css",
           "type": "registry:component",
-          "sha256": "7951cb1fea0aecf6a1bb0c40e5282314e2569170a7607ccb1d6b1402cb72ad82"
+          "sha256": "8d3b2c7ed084dcbbf3b978ed0124b00d9cf2a5b8cbd53a93f145f5b9df440a0a"
         },
         {
           "path": "src/components/banner/banner.js",
           "target": "components/banner/banner.js",
           "type": "registry:component",
-          "sha256": "a0c724fb60f38404a8efc38bd82317a84e0c58be850f8e84fe8edfb1c7f7c3d2"
+          "sha256": "8a4f3b30323b3b1a307c9c65514c16dbdd5a063381240b9bb0e30adda88a4e7c"
         }
       ]
     },
@@ -261,25 +265,25 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "66c7ccf4dea9e966bc9e182ee785e00165ee09f0df73ec9234d4f3fb4184b577",
+      "sha256": "0b8de363294b78a9468f4062b56ec3dd5e297b3374f54334188f355720e8b9fb",
       "files": [
         {
           "path": "src/components/breadcrumbs/breadcrumbs.html",
           "target": "components/breadcrumbs/breadcrumbs.html",
           "type": "registry:component",
-          "sha256": "fa8a59dca8a3f3709b007d1fa3d1cb0f2d81d27c2ccb6eadd715aa6e76a9eef6"
+          "sha256": "af82c510dcdb1e2af6fd1bd637ededc2d4f3628104349dc619328a0910176f40"
         },
         {
           "path": "src/components/breadcrumbs/breadcrumbs.css",
           "target": "components/breadcrumbs/breadcrumbs.css",
           "type": "registry:component",
-          "sha256": "476516147ae92e8e9290ca115cfc09f921040c37a6496c8ec1c283b8bd0791f5"
+          "sha256": "4f1d9fa13e39b43c05addc6f28e7f4676209cf22065c3f917bc50c137b118426"
         },
         {
           "path": "src/components/breadcrumbs/breadcrumbs.js",
           "target": "components/breadcrumbs/breadcrumbs.js",
           "type": "registry:component",
-          "sha256": "558a34370bd9a3c2876591c2cf0e2e746bdc31a8d13043063ffeded20bd184f7"
+          "sha256": "66bb77fbc27a6c019ab50a43f1a0c470387899f01946fcfe50a8209f1298616e"
         }
       ]
     },
@@ -294,7 +298,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "58e05b472df95c6168d2316455af087e376e3936067c58bf18df959a7b080eab",
+      "sha256": "ee039263a6ca2db3c2476f0d4fd0e24d9d551399723e1394f9a4e6cb95314c17",
       "files": [
         {
           "path": "src/components/button/button.html",
@@ -306,13 +310,13 @@
           "path": "src/components/button/button.css",
           "target": "components/button/button.css",
           "type": "registry:component",
-          "sha256": "7e804f2c9a860f6679bfbe58e3e227f38e9b52850fa88a79defdc41efcee8986"
+          "sha256": "27469c01bb355b41e61ba3420d37241292197d230550e403608491a92610229b"
         },
         {
           "path": "src/components/button/button.js",
           "target": "components/button/button.js",
           "type": "registry:component",
-          "sha256": "0c355a982ee7d910d8a4c10fbc98124792a42e79642e623e91c39257a841f930"
+          "sha256": "450fd2860391dad077431674bcd0b479f2301e0a4bdb534c874b4b1bbabad848"
         }
       ]
     },
@@ -327,7 +331,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "6f655c9234ed985132e8362fb6d289d42334b0b6521f13da7c4e024d7419a84d",
+      "sha256": "3c494cb9db23ffd8849c9754780fb9d484f7c42a6892b77005ffaf90d784243f",
       "files": [
         {
           "path": "src/components/button-group/button-group.html",
@@ -339,13 +343,13 @@
           "path": "src/components/button-group/button-group.css",
           "target": "components/button-group/button-group.css",
           "type": "registry:component",
-          "sha256": "cacb826e5d72d05e807625fe4ff7d4b1c963a11616a4653d095f1bebb509bb54"
+          "sha256": "f682039f1025ae637fd7516ddfde10c8e975720ed1fc6b19e65a0e3b24a2787f"
         },
         {
           "path": "src/components/button-group/button-group.js",
           "target": "components/button-group/button-group.js",
           "type": "registry:component",
-          "sha256": "59444ee636ea9ec3414b4ad9062e50eacd88de0b0ce5a8d60a50329a04b87322"
+          "sha256": "6c6a56cdbd6543ccd89165c9359ba132145d3a08249834b89b42ca5113b61ef0"
         }
       ]
     },
@@ -358,19 +362,19 @@
       "interactive": false,
       "registryDependencies": [],
       "coreDependencies": [],
-      "sha256": "2fc46679919177511aee990a17bbc03798d227ea49f6e756f365d5294e0b6934",
+      "sha256": "38a86ea639f9aa0da153fa9853788cb745a04d63179a69cf4ac1d041beefa47b",
       "files": [
         {
           "path": "src/components/card/card.html",
           "target": "components/card/card.html",
           "type": "registry:component",
-          "sha256": "4740a32862e71ecf521fc8f10e26a9db77749e7fdffcd7dbf11f82affa9ddf25"
+          "sha256": "c8649e61b5034b9f25b5149bb02912b7fd564f5ce4f74bfb61c41bc075986efe"
         },
         {
           "path": "src/components/card/card.css",
           "target": "components/card/card.css",
           "type": "registry:component",
-          "sha256": "f968af8d21d64f5337a406fd7c410c4435e3fe5d3e7f7efc146b0bce87043b72"
+          "sha256": "1680e748f3236d608dafc8e180befa7df016a95e0d48d518bec5b9a5a19c43da"
         }
       ]
     },
@@ -385,7 +389,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "48f39dd10604a29011428701cc08838b89e1d8abde3ced7b3ea49c20ce5eee9b",
+      "sha256": "35fa181ecceb06a8352acef7c5cf44b95c00c9e2443d46de58626eaf7e8ff835",
       "files": [
         {
           "path": "src/components/carousel/carousel.html",
@@ -397,13 +401,13 @@
           "path": "src/components/carousel/carousel.css",
           "target": "components/carousel/carousel.css",
           "type": "registry:component",
-          "sha256": "f2e8d6e816e1fb1acf6294e5e3a9bcccd140373ac4076c2e71f9e181326e909b"
+          "sha256": "570978080d5f329e87eb32425bf4f9681830471f335ecdaa9131b32442865930"
         },
         {
           "path": "src/components/carousel/carousel.js",
           "target": "components/carousel/carousel.js",
           "type": "registry:component",
-          "sha256": "c24291df843f4383aeab151d7caa65385f8c2f4d1771aecc999e015f69749a26"
+          "sha256": "9a996381e4419fd356c473d6db123c87418490ecc84ce89370ec0cf92fea741e"
         }
       ]
     },
@@ -418,7 +422,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "b05cff17ebed530df51f9a1aac0d892a56eb481dc1f7c1cdd93a8243b395f4e4",
+      "sha256": "b9995b80d9465a72f883d947018b7a1fa8d0bf382da3fbf64e2bf7db87e514e9",
       "files": [
         {
           "path": "src/components/checkbox/checkbox.html",
@@ -430,13 +434,13 @@
           "path": "src/components/checkbox/checkbox.css",
           "target": "components/checkbox/checkbox.css",
           "type": "registry:component",
-          "sha256": "a31de09c24bd17a26bbd466eb9a6c72e2afd92c48d56c06b2ae532d7c5fc5a0a"
+          "sha256": "d0b31a21d9d337db941882a5acef6c15d54e2272739b00b4662e7c78d09c044c"
         },
         {
           "path": "src/components/checkbox/checkbox.js",
           "target": "components/checkbox/checkbox.js",
           "type": "registry:component",
-          "sha256": "41087fd62cacf6f41e3633850397aa4a6bc10ab924c4e54d30d4f2a32181fa1e"
+          "sha256": "7aadfff0f144ac3a928995c1fcaa58835a20bc369d33e5efe3eb33ae43b81d5d"
         }
       ]
     },
@@ -453,7 +457,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "2600de7b12d04c345ba80e09f98d532559caf42e26d9743ce34ff7311583a283",
+      "sha256": "acef7590d08b6b0d7b83285ea53506c205a96b9deddae308a9c9334ad3589246",
       "files": [
         {
           "path": "src/components/chip/chip.html",
@@ -465,13 +469,13 @@
           "path": "src/components/chip/chip.css",
           "target": "components/chip/chip.css",
           "type": "registry:component",
-          "sha256": "cbbbd4c80c1ca1973740836a44ebed4600de41fbee2ff519304b1d3bf665c56d"
+          "sha256": "1ad1a631c1277c08b5b0753907a00565aca927dad789c8bc7c610de4c3452fa5"
         },
         {
           "path": "src/components/chip/chip.js",
           "target": "components/chip/chip.js",
           "type": "registry:component",
-          "sha256": "f9ce6fb4d98efa048e4fc56fb088265aacd7b9cf0ece76668610e3b5dbfadf68"
+          "sha256": "9c5fbe5b58d470c45aa685d1c46cf75284daffc1634f5eaaf5c3e54b98808e98"
         }
       ]
     },
@@ -486,25 +490,25 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "e4506560e488bb7d9e20f7556f14f748dcc422900835b130fd8817d6e4dfcdb9",
+      "sha256": "26b3cc8f1f5e78d846ba25d2ab0e2e1434daa40a063a5b18a23f8e1961f7b91b",
       "files": [
         {
           "path": "src/components/dialog/dialog.html",
           "target": "components/dialog/dialog.html",
           "type": "registry:component",
-          "sha256": "8bbc7e0504f4bf8f28ff2606e2aaa828b8a2932611acff582bde37bdf398d05f"
+          "sha256": "625c60233e4f088f6bfc3632bd667a31f4ad4fcd670fecf23464d1ede0f9761f"
         },
         {
           "path": "src/components/dialog/dialog.css",
           "target": "components/dialog/dialog.css",
           "type": "registry:component",
-          "sha256": "79dca7034db11d859a1bf100c368c02052a480377a843e77221492aed8838ea7"
+          "sha256": "f20c00242b4fbef1d85411d9f44d6e8ae72db151199cf638f44d44675dd4a6d6"
         },
         {
           "path": "src/components/dialog/dialog.js",
           "target": "components/dialog/dialog.js",
           "type": "registry:component",
-          "sha256": "70da18306d520d52477a6993dacf48f6f8ea14787e126d248f5dbea005242148"
+          "sha256": "5068d53773e5bb1ba5cb4a65d74d3faae1128b0fda99d28495f95838afe361b7"
         }
       ]
     },
@@ -517,19 +521,19 @@
       "interactive": false,
       "registryDependencies": [],
       "coreDependencies": [],
-      "sha256": "75b9740944bbcfd37c6b0dce5ce9e8d6f66479bb5099b1a3eebd12d29abeed51",
+      "sha256": "8d528be2e8580191a282968ea1c67138e8876132e641498c7008f59954fe6b57",
       "files": [
         {
           "path": "src/components/divider/divider.html",
           "target": "components/divider/divider.html",
           "type": "registry:component",
-          "sha256": "6272b1bcbfbc7b53e382c02a522161ec3e9959d34cbf1cfa0875c8e0c0daae16"
+          "sha256": "8d0516c9073c6ea1569f904470ec3611cef8cff96c7ba81cd569c237924beddf"
         },
         {
           "path": "src/components/divider/divider.css",
           "target": "components/divider/divider.css",
           "type": "registry:component",
-          "sha256": "f4cb74cdfee794316242a0b5260c545a267de7d1aa80db5f9a439acabb3907fc"
+          "sha256": "a8c5c05456f638437c8a18a78f391bc663b3c47dae39a3176eee1e0d99613944"
         }
       ]
     },
@@ -538,31 +542,31 @@
       "type": "registry:component",
       "title": "Expressive Shapes",
       "category": "Layout and Structure",
-      "description": "Reusable Material 3 Expressive geometry library of 26 organic SVG shapes (cookies, clovers, bursts, sunny, ghostish, arch, flower, heart, etc.) with safe createElementNS DOM construction, image clipping, and [data-m3-shape] auto-hydration.",
+      "description": "Reusable Material 3 Expressive geometry library of all 35 official organic SVG shapes (plus hexagon alias) with compact procedural Bezier generation, smooth path morphing on hover/click, safe createElementNS DOM construction, and aspect-safe image clipping.",
       "interactive": true,
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "0c6258238c30232dece8b252aec85817bdb800fd0666b273687fce7322da96ed",
+      "sha256": "443a7aa10883d34624aa86b279cff73b979af2e80f6f5bbf47fed6ffc640f94c",
       "files": [
         {
           "path": "src/components/expressive-shapes/expressive-shapes.html",
           "target": "components/expressive-shapes/expressive-shapes.html",
           "type": "registry:component",
-          "sha256": "cebb8a8d6e074ef5038c79bb6109f63f5061c419872c12a2aa4677a9540d9c17"
+          "sha256": "40d042bb6a10d17a13efef6a3fe5492d266c249130f43d93c1dbfa24072d31e8"
         },
         {
           "path": "src/components/expressive-shapes/expressive-shapes.css",
           "target": "components/expressive-shapes/expressive-shapes.css",
           "type": "registry:component",
-          "sha256": "af422babf51929bae129d51d3dd6257d54c8b9645d1c02ee490148958dc4aadf"
+          "sha256": "7896268d145263faf45331a1c739707ffaa4582bc0dafafb473f61b9a0ec61a4"
         },
         {
           "path": "src/components/expressive-shapes/expressive-shapes.js",
           "target": "components/expressive-shapes/expressive-shapes.js",
           "type": "registry:component",
-          "sha256": "8886d8e022d545c0c7898bfe8873ad2f081b780283874b48ef19a53fbc3b4497"
+          "sha256": "64b3e97ee2741b9c2b22a593ec2e7fa594e585bd574a8412d58c65717ee7b4e9"
         }
       ]
     },
@@ -575,7 +579,7 @@
       "interactive": false,
       "registryDependencies": [],
       "coreDependencies": [],
-      "sha256": "46cb9557817b5cf1933178e86932f9831a940a8b197e2e917313f91edec19fea",
+      "sha256": "44fc613a18c8f0a7c70b559a835ad2678c8351f72c1281050184f45d82796396",
       "files": [
         {
           "path": "src/components/fab/fab.html",
@@ -587,7 +591,7 @@
           "path": "src/components/fab/fab.css",
           "target": "components/fab/fab.css",
           "type": "registry:component",
-          "sha256": "299ce4a84c971164ffaac800fa9d8b29f12183980aa7dd8c941bd2d5f8ce2224"
+          "sha256": "5f6c9ce0d0bbd9b9e561a02ca71a2977fd11436cde7dad750481da0a67e046c9"
         }
       ]
     },
@@ -604,7 +608,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "ecdffa3d82bf77e55e031207d82428bb9e7f4e195ca3402e082d9ef1dc5e9ebc",
+      "sha256": "6c8770da2875faa5ab95a792ddf6dc083a2d02883959792b5124506aebeff4b5",
       "files": [
         {
           "path": "src/components/fab-menu/fab-menu.html",
@@ -616,13 +620,13 @@
           "path": "src/components/fab-menu/fab-menu.css",
           "target": "components/fab-menu/fab-menu.css",
           "type": "registry:component",
-          "sha256": "4b8241b0b5ea74f72e29b347d8aa25f88dcd81a6d9fc09a519ad4d5fbbabbbc9"
+          "sha256": "eda981ba217980ab1882660a941a7ac52bb9f8c561d8bb17e19909a6663bccc7"
         },
         {
           "path": "src/components/fab-menu/fab-menu.js",
           "target": "components/fab-menu/fab-menu.js",
           "type": "registry:component",
-          "sha256": "ac125808ad1d8c33cae8d35be77a4a030c936d2b8d250aa7186cce1c93da46b5"
+          "sha256": "0afc07861d854f39e7b0955a19465558779aeea22d7a4f4a5cdac944bdd03a5b"
         }
       ]
     },
@@ -639,7 +643,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "eb26f4c675b26f6a3830be3c2ea4676cc768c18d1fd44532b629beeb74d1a5cf",
+      "sha256": "4062290fc391950e8c8632463c0cc779718a63552605e9496e3594de312366f3",
       "files": [
         {
           "path": "src/components/floating-toolbar/floating-toolbar.html",
@@ -651,13 +655,13 @@
           "path": "src/components/floating-toolbar/floating-toolbar.css",
           "target": "components/floating-toolbar/floating-toolbar.css",
           "type": "registry:component",
-          "sha256": "96ec3f46d4a358577c8c4734d48c6d4a591a14221ea63885156f74b72ce3aff2"
+          "sha256": "c8b12f1d68e3506ab2d7155a7ab83ed99c1d4042c2d172b44f57785baa4373a9"
         },
         {
           "path": "src/components/floating-toolbar/floating-toolbar.js",
           "target": "components/floating-toolbar/floating-toolbar.js",
           "type": "registry:component",
-          "sha256": "43046fa84a080f9d8474e106c83265c79db55ec749928e09b8064e6af4554f2f"
+          "sha256": "18a6e4b92e6b3308bef86f6f06a3e7a055afdc0877a2b456472e3e5f423c2dc0"
         }
       ]
     },
@@ -670,19 +674,19 @@
       "interactive": false,
       "registryDependencies": [],
       "coreDependencies": [],
-      "sha256": "deebddb93c6e1489add1af373f819074c0f47c2685c00160ec9748a6fe8a7544",
+      "sha256": "4069f7f21ac669d9e049d13a6165cf3268abb1bcf2cd50bd20006a6623ac1970",
       "files": [
         {
           "path": "src/components/focus-ring/focus-ring.html",
           "target": "components/focus-ring/focus-ring.html",
           "type": "registry:component",
-          "sha256": "ba66dbc862afa99e43dc7529cf5d653e8140028203aae45dbb98b71260a3bc7f"
+          "sha256": "5e45a8c81d57d945cb247914657f06fbec083ed12c7f09651136e14f3adf87ab"
         },
         {
           "path": "src/components/focus-ring/focus-ring.css",
           "target": "components/focus-ring/focus-ring.css",
           "type": "registry:component",
-          "sha256": "74a838dd71f84e232ab1bb987b02e8e635bb98114ab72f08264738492af4a03f"
+          "sha256": "ead3d706c82da03b618789387b92dcf6c90b772731905fb65d3e72c18377e321"
         }
       ]
     },
@@ -697,7 +701,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "05b40ae6ce1824632de8f3b2bcb9508951f9f80636d92ae06a1e8ec904534348",
+      "sha256": "e3954b484ad62f36889dcec201014d84177991475f0ab64f9b892ea4852bf77c",
       "files": [
         {
           "path": "src/components/icon-button/icon-button.html",
@@ -709,13 +713,13 @@
           "path": "src/components/icon-button/icon-button.css",
           "target": "components/icon-button/icon-button.css",
           "type": "registry:component",
-          "sha256": "a10463ef30ce023fcd5cad8ac8a67977f41f25feafe1551b14cd2376a73eae25"
+          "sha256": "7bb341238f461ea3f81eb513e92028f154aaab2325f77ad541a80b111eeb809a"
         },
         {
           "path": "src/components/icon-button/icon-button.js",
           "target": "components/icon-button/icon-button.js",
           "type": "registry:component",
-          "sha256": "870871cbc6bdf0245894232dc3fb86224e2b04aac5fc93a3500b119b09a0fcc7"
+          "sha256": "67df9419ef82457dad25967443218284200a2c7de99a70cc6c1bc1d478c20b87"
         }
       ]
     },
@@ -728,19 +732,19 @@
       "interactive": false,
       "registryDependencies": [],
       "coreDependencies": [],
-      "sha256": "f70c4cbcd6719443851cd0762e4c6f6c57db93484867e8f9af01a103c66aeb96",
+      "sha256": "9cdd60b4f6661d312b965f9a30827b8e2991a2f12147723efcea30f304f1c51b",
       "files": [
         {
           "path": "src/components/layout-grid/layout-grid.html",
           "target": "components/layout-grid/layout-grid.html",
           "type": "registry:component",
-          "sha256": "9c8193618cf78274de5337c7855cf8557a2332ea2f0407983383276f620f5a58"
+          "sha256": "156ad107e606dbc46c35f6e459f019e6ad54d3718ab2cc657c1c533a69d981a7"
         },
         {
           "path": "src/components/layout-grid/layout-grid.css",
           "target": "components/layout-grid/layout-grid.css",
           "type": "registry:component",
-          "sha256": "1ef26edf3debe0e10f365e763fbfb9e1b851ca7590fc9c32823ca12c489e90c4"
+          "sha256": "09906d89d7901312c2aa6e66493bfb8bce1e7710cbc24de9072c76afdcfbd4a5"
         }
       ]
     },
@@ -757,7 +761,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "981fe679af5621093ee3ce0f6f8e9108b9dfbc9888ff6194c45ec0659bdb4c13",
+      "sha256": "58962d05003d3273154af91318cbd0e7038741204c9bf09ee6ea649d47adcb58",
       "files": [
         {
           "path": "src/components/list/list.html",
@@ -769,13 +773,13 @@
           "path": "src/components/list/list.css",
           "target": "components/list/list.css",
           "type": "registry:component",
-          "sha256": "04727e0b724a5766af3193f5f7bb30cc4ad0eb17e22fd12b646a1d116d25f3d4"
+          "sha256": "fe0de70582f6b04ac436631833e6a0de0072a4fdcfa51db6d324ac1ae35faa61"
         },
         {
           "path": "src/components/list/list.js",
           "target": "components/list/list.js",
           "type": "registry:component",
-          "sha256": "ee9863ad43f81bc9ddcc71e0fd0c143bbb0320c56521cf945291bf3f7d22d148"
+          "sha256": "2b1e37ae133c63e94c31de8d50a21b3a25be3d8ea0417c43887059fe837ddf29"
         }
       ]
     },
@@ -784,32 +788,32 @@
       "type": "registry:component",
       "title": "Loading Indicator",
       "category": "Feedback and Notifications",
-      "description": "Brand-new Material 3 Expressive shape-morphing loading indicator that cycles smoothly across organic SVG geometries (soft-burst, cookie-9, pentagon, pill, sunny, clover-4) with analytical spring rhythm.",
+      "description": "Material 3 Expressive shape-morphing loading indicator cycling smoothly across 7 organic SVG geometries (soft-burst, cookie-9, pentagon, pill, sunny, clover-4, oval) with 60-point polar splines and analytical spring rhythm.",
       "interactive": true,
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js",
         "spring.js"
       ],
-      "sha256": "4c3b9f4d616c5e8d8afd83d2543a62cbbf28bbb23a86e987f8fadf4bd27580cb",
+      "sha256": "64adf3269648dc1dba44e8c8617f0efd7d7cf4185ebcb80c2dc9db0f52cbd026",
       "files": [
         {
           "path": "src/components/loading-indicator/loading-indicator.html",
           "target": "components/loading-indicator/loading-indicator.html",
           "type": "registry:component",
-          "sha256": "a9f209372c55d75dbdb7fa808b445d6fc1e514288b0efed27a052c8a17eb685c"
+          "sha256": "1119e4fa3e1592ac731ded81dbe1dc5b4afeeff23a2fb66b05b5fd533af0afa0"
         },
         {
           "path": "src/components/loading-indicator/loading-indicator.css",
           "target": "components/loading-indicator/loading-indicator.css",
           "type": "registry:component",
-          "sha256": "f13b0a03d01b4f2e501ce2be402639f5c3258aca6e5364ad3e2b80990340b891"
+          "sha256": "214016e4addb91b0cb77f7b2b685281c22df680a679646b620909a71aa76abc3"
         },
         {
           "path": "src/components/loading-indicator/loading-indicator.js",
           "target": "components/loading-indicator/loading-indicator.js",
           "type": "registry:component",
-          "sha256": "75441fcc5ce0e1a8f8fb13ed683e61e028afb1437c3086fea50637fb8daefbdb"
+          "sha256": "b2198dd693cf9c30c69471876c6e7db8b53133b1a664399ad5cd9adaa88acc7a"
         }
       ]
     },
@@ -824,7 +828,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "50a6ceb602642cc0b07b9780e8e25885699556693e92e05496ffb6590d6dabc6",
+      "sha256": "df63e272c5cf71bd1dee6a1bb75b5ddd2420c30594651747b811e8258c0efb1d",
       "files": [
         {
           "path": "src/components/menu/menu.html",
@@ -836,13 +840,13 @@
           "path": "src/components/menu/menu.css",
           "target": "components/menu/menu.css",
           "type": "registry:component",
-          "sha256": "90a5eeddbbef4d57f9114aec4662daf93f8d507f298485b29b2d3936d00c86bc"
+          "sha256": "a58406a01873478071c4a8ac89dad1252d6caa4b20f74cdde864d00c82820997"
         },
         {
           "path": "src/components/menu/menu.js",
           "target": "components/menu/menu.js",
           "type": "registry:component",
-          "sha256": "3719e368cc4d148b142a85368a72241474f0ce9e16253e8405163656721d20bb"
+          "sha256": "6951ace3deaae1a7c5527179febee05bd38ddcc27bf517fab5f8cd6fd3b0c260"
         }
       ]
     },
@@ -857,25 +861,25 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "05eb84758f88a09a9b36cf6ca8802ff9242cad8a5566444ab8b39d4b0a748cac",
+      "sha256": "81cf236d6f3eb3562f9a8a422e0d9d296498b85191bb21dab5de0a63b48dc5b9",
       "files": [
         {
           "path": "src/components/navigation-bar/navigation-bar.html",
           "target": "components/navigation-bar/navigation-bar.html",
           "type": "registry:component",
-          "sha256": "6fc0d9384e4952494fd205c2b9f25691e53e0708b94c4d35e6490c9a3b5b50f9"
+          "sha256": "11efc6e7200c15aae4471022eab98ddb8134e97e6a2caa06c32c1fd36d97c023"
         },
         {
           "path": "src/components/navigation-bar/navigation-bar.css",
           "target": "components/navigation-bar/navigation-bar.css",
           "type": "registry:component",
-          "sha256": "5b8d2e3b4faf3fe0add841cb4e8401f5602eb315ffd07a4a900fbbd66c2265fa"
+          "sha256": "a889259e260b5250193693911b319f3b7022a71e6d709f8f4358b71e240b249f"
         },
         {
           "path": "src/components/navigation-bar/navigation-bar.js",
           "target": "components/navigation-bar/navigation-bar.js",
           "type": "registry:component",
-          "sha256": "82ed99dd2a166bb83124b3285e049ed72247e6d9250d8a7a64bda1725fdfc88e"
+          "sha256": "1a8443e48c8651b31d38b5daeafdf2cd7dbffb8c96f9286aa83885090c71652d"
         }
       ]
     },
@@ -890,25 +894,25 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "f5d167b1d1d3174eec3adb66bfaa600f11d202e7e90a0a0b01cf1e374acfb341",
+      "sha256": "f51a3e9f4c152b2fa42c6e184687cf8e425965afda27ddfdd61b17767a8a8ce3",
       "files": [
         {
           "path": "src/components/navigation-drawer/navigation-drawer.html",
           "target": "components/navigation-drawer/navigation-drawer.html",
           "type": "registry:component",
-          "sha256": "db94eb9165520137f099daf9e11ff225be0b2c21044d1f1d634f63d8ea7dfe3e"
+          "sha256": "eabd9fd0d5dc19f4ce4ed243630aaf8c726095d569cb07355042ef7db5b12fa2"
         },
         {
           "path": "src/components/navigation-drawer/navigation-drawer.css",
           "target": "components/navigation-drawer/navigation-drawer.css",
           "type": "registry:component",
-          "sha256": "e7b02a7d2d2e2f2ba76170be50f955557d948843a65cf6190027ebcf9c8a49b9"
+          "sha256": "5b321a4f87012efbb3590a34c2ef7db4ff4c190eba9a0f10b116c601aff3d0bf"
         },
         {
           "path": "src/components/navigation-drawer/navigation-drawer.js",
           "target": "components/navigation-drawer/navigation-drawer.js",
           "type": "registry:component",
-          "sha256": "cd3050e5ed1cb5502e7e234764399dba756d0ef1fe4007e98c9ee06312e542d2"
+          "sha256": "924a1cc052b2f1e819755d03bf695e28904947bfe8ac3be481b6d315f4b34858"
         }
       ]
     },
@@ -923,25 +927,25 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "21fb198ea734ad1dea6a462da79f9117835455a1ac55eeec64f7d17549a1c764",
+      "sha256": "6df8fa4b91d81396294f9dfbea879eb9f8aee799e89e666c220c6a9a226bf1ca",
       "files": [
         {
           "path": "src/components/navigation-rail/navigation-rail.html",
           "target": "components/navigation-rail/navigation-rail.html",
           "type": "registry:component",
-          "sha256": "aa26ced41f0ec97a0365c5fb0480e546dca9fd0541166d9250c76a11988502b4"
+          "sha256": "48918e0b3a6352a90e026314c2740a76256aac3b05a287638e98c2c3ad04c768"
         },
         {
           "path": "src/components/navigation-rail/navigation-rail.css",
           "target": "components/navigation-rail/navigation-rail.css",
           "type": "registry:component",
-          "sha256": "2f11ea8f8a2b65855c0c3927076523d3ed27195a045c2584b2eb86109648ca0d"
+          "sha256": "801e70563e5e8c86f590a55a83d4fb15eed6182ebcdfc5716616596900cfcffb"
         },
         {
           "path": "src/components/navigation-rail/navigation-rail.js",
           "target": "components/navigation-rail/navigation-rail.js",
           "type": "registry:component",
-          "sha256": "c1057140c7d7a424a53ee1a47f6e42b5ffad2b4b77534c93229554cd7dbf4c6c"
+          "sha256": "85d53a391b571179b2aafac2aec59d6f5bb3d19efa7dcb30c508ccadba3e6999"
         }
       ]
     },
@@ -956,7 +960,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "5efce874e8dd9030de2e352de93def3b154cb387f981bfef3a2d756c7a3f6f1a",
+      "sha256": "c237cae24fce30fe63e8d96ec01b8b367dc89b703da4476d1664152a6d1eb9e5",
       "files": [
         {
           "path": "src/components/popover/popover.html",
@@ -968,13 +972,13 @@
           "path": "src/components/popover/popover.css",
           "target": "components/popover/popover.css",
           "type": "registry:component",
-          "sha256": "9eb8def69d565845b96b6f3129d5116e7f4ae3ce46207a20a3ccdd24f938bbe5"
+          "sha256": "09be44afd7e6e64e4caec3929246b94db6997f3ff341163cc1d00e6a2928c74a"
         },
         {
           "path": "src/components/popover/popover.js",
           "target": "components/popover/popover.js",
           "type": "registry:component",
-          "sha256": "4aa85c2ea8cc1b4dd255870fdff85f5a04a11525750a46135c25f923e0f937bb"
+          "sha256": "6c57cceac6df06020f1e7ce85a54df3fd0262e776232a0f41843fa73892072f2"
         }
       ]
     },
@@ -989,25 +993,25 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "2227cbf5c998540fac0820db88fe420e1c2079e52cf3022132ae7529890ba7ee",
+      "sha256": "fa75c7e82570c3edf93b2b31b5a63e6eba7de762ff76988b84b736ddd512bde0",
       "files": [
         {
           "path": "src/components/progress-indicator/progress-indicator.html",
           "target": "components/progress-indicator/progress-indicator.html",
           "type": "registry:component",
-          "sha256": "680ad6953a6e4cc88917c78601605c4e8a761f4b0f73b11fea29c4d5a51bf7cf"
+          "sha256": "60db1587b46ff15383a8f3c9276379cd457813fedfbb79ecd22dc04b4e17fd65"
         },
         {
           "path": "src/components/progress-indicator/progress-indicator.css",
           "target": "components/progress-indicator/progress-indicator.css",
           "type": "registry:component",
-          "sha256": "f4a1d06fab3fff0a90a64a429489db0cf10a4c158787bb1bb18aed16f46446b1"
+          "sha256": "626ebf5ba6c543dfef7a18b06315f6e7b1211516989662827316329ffc28373d"
         },
         {
           "path": "src/components/progress-indicator/progress-indicator.js",
           "target": "components/progress-indicator/progress-indicator.js",
           "type": "registry:component",
-          "sha256": "a605cf65f2f518c592da58cc337249fd4e8ed2bb4c29587b78f3034068eef8e3"
+          "sha256": "2cd4634e647dbd7e0c8597c39168bfa77ec0ac0cecda2d07c2fdaca91a9c2ce4"
         }
       ]
     },
@@ -1022,7 +1026,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "4ba87ea47413950d35757d089c599b147a3590be01e51989ade22e5fb6c28d3e",
+      "sha256": "f71290c9b335a6ca55de1f6707d5a1932a8a5237161b9037458463fb74225592",
       "files": [
         {
           "path": "src/components/radio/radio.html",
@@ -1034,13 +1038,13 @@
           "path": "src/components/radio/radio.css",
           "target": "components/radio/radio.css",
           "type": "registry:component",
-          "sha256": "55368146acc96fb9749a236411e77c4af10180559bcbfbc23fd1adfde60de196"
+          "sha256": "440d7715e6033903a482eb0943f36bc7fe70dfcf93582f546f69dcb3ba7d5ba0"
         },
         {
           "path": "src/components/radio/radio.js",
           "target": "components/radio/radio.js",
           "type": "registry:component",
-          "sha256": "c95d32a29dda4b49d5fda9ef79f1ed308d35f32bf225c9532e8e653cc870f8a6"
+          "sha256": "8d900f178464f2c4e55e37850ba2bb26e559b4c102e8007dae6f3be235bd390b"
         }
       ]
     },
@@ -1055,25 +1059,25 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "09202cb34396d936104b6c8f0286a95531a9ab08567ae5e01b0f3c364c16f1f3",
+      "sha256": "14607800849c94c07ab8abb526f92065f14ae0acf7cfdac8d1448f0ccd9d7eaf",
       "files": [
         {
           "path": "src/components/ripple/ripple.html",
           "target": "components/ripple/ripple.html",
           "type": "registry:component",
-          "sha256": "5c671013385796b4c89d5b36dc8c6256d1df49df3e286859fd00114ac0846162"
+          "sha256": "d07e5b9e0681648b65765957aff4c5b557c5d8b5d0c72489fde9fbc7116c4541"
         },
         {
           "path": "src/components/ripple/ripple.css",
           "target": "components/ripple/ripple.css",
           "type": "registry:component",
-          "sha256": "a0ef291116897f6e5420a6cb9f36d696a75db9082087cf8382b055b7eed0a561"
+          "sha256": "823453d2a28e13d7cd1576e2f17875c5ae6d5aa4e535811139ebef0c8b6ed61f"
         },
         {
           "path": "src/components/ripple/ripple.js",
           "target": "components/ripple/ripple.js",
           "type": "registry:component",
-          "sha256": "1ab6bf034ccc9fdf3e8f0b53d2b522b72d1b8463580a2ea28b996ac0f1012fc8"
+          "sha256": "205709d144689ed166ddbd2185f1e68eabff3efd1afd7c6dc26fc33342bd3fb6"
         }
       ]
     },
@@ -1088,25 +1092,25 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "d7b43263b3099d35a7d8b4452e95ff5ae41e6d30ae8583bebb665191a8f78ac3",
+      "sha256": "ba07923f207521ab6a3e140767c272cb689ae033a9449206a7c44b37992715a6",
       "files": [
         {
           "path": "src/components/search-bar/search-bar.html",
           "target": "components/search-bar/search-bar.html",
           "type": "registry:component",
-          "sha256": "388e4babd043ec7e83ae842fa8321766d7f9ff883fb87930226995f5f59cb9ef"
+          "sha256": "334eb09ba9208db3f2627455b39c4910892550d271657bca6b2d5d934fa908f3"
         },
         {
           "path": "src/components/search-bar/search-bar.css",
           "target": "components/search-bar/search-bar.css",
           "type": "registry:component",
-          "sha256": "bb18703b98d568595a5662bc99c904fbd9e30a93d03db0e90c02b043d812f6b6"
+          "sha256": "792aa2faf59db1242cb3bac9cc51965148a8f5d01fe786fd917cf4f5f4153f83"
         },
         {
           "path": "src/components/search-bar/search-bar.js",
           "target": "components/search-bar/search-bar.js",
           "type": "registry:component",
-          "sha256": "1933e4895655eaf7aa255584c514ed23aa94247beff3d63b002fc31402dc438c"
+          "sha256": "07b14ce9bd683b0718252c8f5a88a8b7524861eb24890b8dc68c6bcb35d79e4b"
         }
       ]
     },
@@ -1121,7 +1125,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "9db2ac9e6221aa1014d5f6964f8b7c0e2032c5bd02767d3f9553906337209213",
+      "sha256": "0f6947f41eca4df67418d64c670ee166d93107c2c5f5410d5d074d8813f942b4",
       "files": [
         {
           "path": "src/components/select/select.html",
@@ -1133,13 +1137,13 @@
           "path": "src/components/select/select.css",
           "target": "components/select/select.css",
           "type": "registry:component",
-          "sha256": "e6f7b461eb7cba52489ae22ec9c3798e6dbac5f26e46eec6b00107790e21c093"
+          "sha256": "e5caf0551a3aba276986ae0bd8167cef144af5452b19c6ef7fc3965b181a8b9f"
         },
         {
           "path": "src/components/select/select.js",
           "target": "components/select/select.js",
           "type": "registry:component",
-          "sha256": "2deec14d83b2ea64c4bed3017cef398f8c2d2755e9ecd3a8079106486114d087"
+          "sha256": "dd9ef7efdc81dacb120a046eb36386006a0495d3e48b660a3dee9c09b3cf66b4"
         }
       ]
     },
@@ -1155,7 +1159,7 @@
         "m3x.js",
         "spring.js"
       ],
-      "sha256": "d7418676fd3c3f57f9d1a55e4b2a7314ea46fd21d845f22d07b40932ce8c06ef",
+      "sha256": "f76a0947e626e99ddcad1aee693b76f242bb0fef6b9ea71d066cce32c4c49702",
       "files": [
         {
           "path": "src/components/sheet/sheet.html",
@@ -1167,13 +1171,13 @@
           "path": "src/components/sheet/sheet.css",
           "target": "components/sheet/sheet.css",
           "type": "registry:component",
-          "sha256": "1d1059287a6efb1b5a8c2d10cb0233fbd64d910500fb9b6280919e1978019484"
+          "sha256": "5d8fbbe77c5bb835acae22df78ff9b58983f2307c6ed84f0232eb786dd17249e"
         },
         {
           "path": "src/components/sheet/sheet.js",
           "target": "components/sheet/sheet.js",
           "type": "registry:component",
-          "sha256": "9b942c627217a8883f13fdafa3be8beedb70549f569163a303f48a6c484544bc"
+          "sha256": "816481f71946315c499b50eedbe950cdeb9734da86d089d83c245b716b6f6a2e"
         }
       ]
     },
@@ -1188,7 +1192,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "42751a4d5303bd1e9037c1625b4e60a40e804654e806381329652093ebe8c45c",
+      "sha256": "7d2d8aa4bddf6d99ea37c137e827518ac0eed2aa83fbaa01bd9635b5a4caed62",
       "files": [
         {
           "path": "src/components/slider/slider.html",
@@ -1200,13 +1204,13 @@
           "path": "src/components/slider/slider.css",
           "target": "components/slider/slider.css",
           "type": "registry:component",
-          "sha256": "4c8fe09bba20ac9bf03d0fdd1fdad1fc96715b2b4c5aee48c0183addf77cf611"
+          "sha256": "dba1e5ef0332e2abd659d9f8b1f53029935f17c5be708f932fc45fee9e96874e"
         },
         {
           "path": "src/components/slider/slider.js",
           "target": "components/slider/slider.js",
           "type": "registry:component",
-          "sha256": "303a246a47daf92a2c03fb590528c91d2f2b8272a9e704a75b0a0cf9b1c4da10"
+          "sha256": "9baf7e3bd09853cd8eaa2136be630ac26ff7a790ecdb27d5aafdb15c388afb83"
         }
       ]
     },
@@ -1221,7 +1225,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "e03141f703d2ca11889ea5ff7154f2de491e6e2afdaf6576b4e836486e48ce81",
+      "sha256": "25e35b20a79ac1a0f5f1832124778c4444dec9ceca8c25f7bc69320b390b9291",
       "files": [
         {
           "path": "src/components/snackbar/snackbar.html",
@@ -1233,13 +1237,13 @@
           "path": "src/components/snackbar/snackbar.css",
           "target": "components/snackbar/snackbar.css",
           "type": "registry:component",
-          "sha256": "ae75e8ad27d0f097cf151314b78843f69823dfb5d839bdc3535d2a1991442fef"
+          "sha256": "bae4b5817c4e0a78179d3a9a93740a51cc1a1dec2b4d9d127e3ff50d1f072f6c"
         },
         {
           "path": "src/components/snackbar/snackbar.js",
           "target": "components/snackbar/snackbar.js",
           "type": "registry:component",
-          "sha256": "34d3b5fa6ddff303b3178d6e598855eb10d5d720d4bbfc8980a81803514dcc0b"
+          "sha256": "75a8b862fd86836d6b48a765a951d9c1c0010c4d7ab71f06c56f50948e5a1910"
         }
       ]
     },
@@ -1254,7 +1258,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "c060a76e730703583d6c91ecf337a92c5b772d6f20b43347522dfbdc77aafe5f",
+      "sha256": "9d3a5e0de907a2681df1c5a4ddd96c40393dec96ab3fc7bf8374bb526ceb2fd1",
       "files": [
         {
           "path": "src/components/split-button/split-button.html",
@@ -1266,13 +1270,13 @@
           "path": "src/components/split-button/split-button.css",
           "target": "components/split-button/split-button.css",
           "type": "registry:component",
-          "sha256": "c5aa7cde3da53edb634a99eb64ab97ceca5ac3669a96fd4505372025442e3428"
+          "sha256": "ef0c04f96563679d0df519d63fe244dfa26da1ff1f9392bc84df7e86ec1d890c"
         },
         {
           "path": "src/components/split-button/split-button.js",
           "target": "components/split-button/split-button.js",
           "type": "registry:component",
-          "sha256": "d64087af44d5007581872c3417b1253aa4d2a8c1ef9a58a600c6b93baf358f1c"
+          "sha256": "71cea36a062d55ab75212a936ebd93f68826afb139a83b9f8b94441519aec511"
         }
       ]
     },
@@ -1287,7 +1291,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "031d638588d9e36a2dd7b93ca014b83bed7c2754e482707d674005517079b77d",
+      "sha256": "0687e17802b687062e7ad2446324a88e366095a85e6800268d274ae22472d171",
       "files": [
         {
           "path": "src/components/switch/switch.html",
@@ -1299,13 +1303,13 @@
           "path": "src/components/switch/switch.css",
           "target": "components/switch/switch.css",
           "type": "registry:component",
-          "sha256": "06558b456b26ddba8c89a2179ff18b7ecf5c7d02197a10e8f441723d1a584f57"
+          "sha256": "e706c4a85c86d299a305988fd21b017cc046b6d70754d3b9c93025b51ffb9f7f"
         },
         {
           "path": "src/components/switch/switch.js",
           "target": "components/switch/switch.js",
           "type": "registry:component",
-          "sha256": "c4d9d510a1f4e18e82d8336adca22b14a23dd249fcedda77da4116744696c80b"
+          "sha256": "b6365ab6ba61508bb5baf6200a167e5ad65e2ebf17594370c86144d5b7727d65"
         }
       ]
     },
@@ -1320,7 +1324,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "16d879c66f6e086a93b9e294de4e4b6201f45e3bf10fd12d7a0c69c252961eb1",
+      "sha256": "e27b359a613b0c1dfdbfe1ea9c24a2877ecbfda87908acb9b3158a3f74a7c335",
       "files": [
         {
           "path": "src/components/table/table.html",
@@ -1332,13 +1336,13 @@
           "path": "src/components/table/table.css",
           "target": "components/table/table.css",
           "type": "registry:component",
-          "sha256": "d0372cf1e0b6da9d0c7123a63c088327258299b5156e68a3d3d1252903a22c45"
+          "sha256": "f94f3cf33751c6cfc9a80c9d22b937e04e4a2671eac1f310ab87c4e7b61b361e"
         },
         {
           "path": "src/components/table/table.js",
           "target": "components/table/table.js",
           "type": "registry:component",
-          "sha256": "a7b9810d256611009a1399f6d984217a2175a222f8332246be63b0d93b00228d"
+          "sha256": "228cdf806c678bd863c2ad241657f531187dbe74d36d1d6ff057138edda883d5"
         }
       ]
     },
@@ -1353,7 +1357,7 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "860496d2e88850a1625a7d73506c917bdd17089785c88ae0c8f72489564ed3bd",
+      "sha256": "7c733fa7e396be860d1658f4c600ecb7b6d4c1a726e069ae97acd590e029b4f4",
       "files": [
         {
           "path": "src/components/tabs/tabs.html",
@@ -1365,13 +1369,13 @@
           "path": "src/components/tabs/tabs.css",
           "target": "components/tabs/tabs.css",
           "type": "registry:component",
-          "sha256": "94d986fb562d800ff96683fd6f3ff4b2437075b9f2bae4ba3f1b9ba2ff438fac"
+          "sha256": "8bf65c4a855fb439ad9ef56e513199817d8f7a31e23f339df5d5c3523688e53f"
         },
         {
           "path": "src/components/tabs/tabs.js",
           "target": "components/tabs/tabs.js",
           "type": "registry:component",
-          "sha256": "d1f7e2fd672dbb8636e136138fa4d64c9d384eb04b477167e14a4328f0f01fe1"
+          "sha256": "79684309baa051dd73a39e9650dfe134cc17420a1d5b9c8abf345193748967a1"
         }
       ]
     },
@@ -1386,25 +1390,25 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "a024c2b31416d5ac3e0497cc935cdb193266f5691b266d996431b425b72cbf9b",
+      "sha256": "11077c280a0beab1464146a3d3a61a8d1c887257952785c25670a99c8d4a7479",
       "files": [
         {
           "path": "src/components/text-field/text-field.html",
           "target": "components/text-field/text-field.html",
           "type": "registry:component",
-          "sha256": "e7d07434ca8ca4f2a01d44c742825abfefef5a17d7a3f703f0dbaa7c0426c69a"
+          "sha256": "50ee9e6a4cb19ee96d0485ee80f756247594337839551d659c612979a1483708"
         },
         {
           "path": "src/components/text-field/text-field.css",
           "target": "components/text-field/text-field.css",
           "type": "registry:component",
-          "sha256": "7d2a71be103ad7bc1b489f1f4281c1d7a744f1bbf6614b27bc4102c277d19b09"
+          "sha256": "d81e9a96c04c4c212a25973119fa54fb537d99ff3cea938619f9c49f614f2ab9"
         },
         {
           "path": "src/components/text-field/text-field.js",
           "target": "components/text-field/text-field.js",
           "type": "registry:component",
-          "sha256": "270ccc930af27a173651fad98b599e8769880a819eb2a022f7bb62e8ded014ac"
+          "sha256": "7a616c041b497a7d981928e4f77109edcfded3316113da3554509c15a9ae3044"
         }
       ]
     },
@@ -1420,7 +1424,7 @@
         "m3x.js",
         "theme.js"
       ],
-      "sha256": "37a6ec5dec715704e6fe5272ca75cf11171d68f0077014bc25fc771eeede20da",
+      "sha256": "17230c04112c39e77b898765c2945c0b80aee02959a7f5417272646b2f41d587",
       "files": [
         {
           "path": "src/components/theme-controller/theme-controller.html",
@@ -1432,13 +1436,13 @@
           "path": "src/components/theme-controller/theme-controller.css",
           "target": "components/theme-controller/theme-controller.css",
           "type": "registry:component",
-          "sha256": "f4c68fbc6782564e1b30c3395535a692ef031b759e624c5d2a7b4909dd68c829"
+          "sha256": "93fded41381fd3e207f1a4d3aa0087e6bded4cba275dbeb478127722bbc665c6"
         },
         {
           "path": "src/components/theme-controller/theme-controller.js",
           "target": "components/theme-controller/theme-controller.js",
           "type": "registry:component",
-          "sha256": "5cbe8e48506e46eb7c412b97fa8e1c145e1d70871b6a7a43319afd8087087e23"
+          "sha256": "a08116b42f7fddb5e34494cb59f79c2e17d68d94928eaf8cfe182e7a5116564e"
         }
       ]
     },
@@ -1453,25 +1457,25 @@
       "coreDependencies": [
         "m3x.js"
       ],
-      "sha256": "9f301a812ad7c1e9669e1381553694756cbbc2fbf3952a07df7a3a2ade8eaa11",
+      "sha256": "4658d0de6fa53f40c9b3687bbcc81b772844f061acaa0b19465265d57c1a5d9c",
       "files": [
         {
           "path": "src/components/tooltip/tooltip.html",
           "target": "components/tooltip/tooltip.html",
           "type": "registry:component",
-          "sha256": "9f55d406b95b9658870543f18823f81601294f745ce95a36814f122d09663404"
+          "sha256": "456192d81881bd7f7adc69e6d5966975495503d49ede99187a390523e3adbb71"
         },
         {
           "path": "src/components/tooltip/tooltip.css",
           "target": "components/tooltip/tooltip.css",
           "type": "registry:component",
-          "sha256": "0fe10e1145a0ca625039f7bdea39ed8f33fa00a62e87b12ebd37dfff19e4791e"
+          "sha256": "105c5a6b14ec3f2c861191b142301d8f028551839f37585d61963a827dcc37d2"
         },
         {
           "path": "src/components/tooltip/tooltip.js",
           "target": "components/tooltip/tooltip.js",
           "type": "registry:component",
-          "sha256": "1532a575ae9066f972a89fd9ed0df5620763fe268ee97f0c388dd1d44aeeaefd"
+          "sha256": "fb87533a9c5341ee9d382706c8dcc6b8cad20ac936969ade55dd2d77d5f95a88"
         }
       ]
     }

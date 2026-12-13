@@ -13,7 +13,15 @@
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -26,6 +34,9 @@ import {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLI_REPO_ROOT = resolve(__dirname, '..');
 const DEFAULT_BUILTIN_REGISTRY = resolve(CLI_REPO_ROOT, 'registry');
+const DEFAULT_SCHEMA_URL = 'https://m3x.umer.ai/registry/m3x.schema.json';
+const MAX_REMOTE_PAYLOAD_BYTES = 5 * 1024 * 1024;
+const SHA256_HEX_RE = /^[a-f0-9]{64}$/;
 
 const COMPONENT_ID_RE = /^[a-z0-9-]+$/;
 const SAFE_TARGET_PATH_RE = /^[a-zA-Z0-9._/-]+$/;
@@ -81,17 +92,99 @@ export function assertSafeTargetRelPath(targetRel) {
   return targetRel;
 }
 
+function normalizePathForCompare(pathValue) {
+  return process.platform === 'win32' ? pathValue.toLowerCase() : pathValue;
+}
+
+function isPathContained(basePath, targetPath) {
+  const normBase = normalizePathForCompare(basePath);
+  const normTarget = normalizePathForCompare(targetPath);
+  const prefix = normBase.endsWith(sep) ? normBase : normBase + sep;
+  return normTarget === normBase || normTarget.startsWith(prefix);
+}
+
+function resolveNearestExistingRealpath(pathToCheck) {
+  let cur = resolve(pathToCheck);
+  while (true) {
+    let st = null;
+    try {
+      st = lstatSync(cur);
+    } catch (err) {
+      if (err && err.code === 'ENOENT') {
+        const parent = dirname(cur);
+        if (parent === cur) return null;
+        cur = parent;
+        continue;
+      }
+      throw err;
+    }
+    if (st.isSymbolicLink() && !existsSync(cur)) {
+      throw new Error(`Security error: dangling symlink detected at "${cur}".`);
+    }
+    return realpathSync(cur);
+  }
+}
+
 export function assertSafeTargetPath(baseRoot, targetPath) {
   assertNoNullByte(baseRoot, 'base root');
   assertNoNullByte(targetPath, 'target path');
   const resolvedBase = resolve(baseRoot);
   const resolvedTarget = resolve(targetPath);
-  const prefix = resolvedBase.endsWith(sep) ? resolvedBase : resolvedBase + sep;
-  if (resolvedTarget !== resolvedBase && !resolvedTarget.startsWith(prefix)) {
+
+  if (!isPathContained(resolvedBase, resolvedTarget)) {
     throw new Error(
       `Security error: target path "${resolvedTarget}" escapes project root "${resolvedBase}".`,
     );
   }
+
+  let baseExists = false;
+  try {
+    const baseStat = lstatSync(resolvedBase);
+    if (baseStat.isSymbolicLink() && !existsSync(resolvedBase)) {
+      throw new Error(`Security error: dangling symlink at base root "${resolvedBase}".`);
+    }
+    baseExists = true;
+  } catch (err) {
+    if (!err || err.code !== 'ENOENT') throw err;
+  }
+
+  const realBase = baseExists
+    ? realpathSync(resolvedBase)
+    : resolveNearestExistingRealpath(resolvedBase);
+
+  let cur = resolvedTarget;
+  while (true) {
+    let st = null;
+    try {
+      st = lstatSync(cur);
+    } catch (err) {
+      if (err && err.code === 'ENOENT') {
+        if (normalizePathForCompare(cur) === normalizePathForCompare(resolvedBase)) break;
+        const parent = dirname(cur);
+        if (parent === cur) break;
+        cur = parent;
+        continue;
+      }
+      throw err;
+    }
+
+    if (st.isSymbolicLink() && !existsSync(cur)) {
+      throw new Error(`Security error: dangling symlink detected at "${cur}".`);
+    }
+
+    const realCur = realpathSync(cur);
+    if (realBase && !isPathContained(realBase, realCur)) {
+      throw new Error(
+        `Security error: symlink at "${cur}" resolves to "${realCur}", escaping "${realBase}".`,
+      );
+    }
+
+    if (normalizePathForCompare(cur) === normalizePathForCompare(resolvedBase)) break;
+    const parent = dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+
   return resolvedTarget;
 }
 
@@ -118,18 +211,27 @@ export function validateRegistryLocation(rawRegistry, cwd) {
     if (url.username || url.password) {
       throw new Error('Registry URL must not include embedded credentials.');
     }
-    if (url.protocol === 'https:') {
-      return { kind: 'remote', baseUrl: input.replace(/\/+$/, '').replace(/\/registry\.json$/i, '') };
-    }
-    if (
+    const isHttps = url.protocol === 'https:';
+    const isLocalHttp =
       url.protocol === 'http:' &&
-      (url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '[::1]')
-    ) {
-      return { kind: 'remote', baseUrl: input.replace(/\/+$/, '').replace(/\/registry\.json$/i, '') };
+      (url.hostname === '127.0.0.1' || url.hostname === 'localhost' || url.hostname === '[::1]');
+    if (!isHttps && !isLocalHttp) {
+      throw new Error(
+        `Insecure remote registry URL "${input}". Remote registries must use https:// (http:// is allowed only for localhost / 127.0.0.1).`,
+      );
     }
-    throw new Error(
-      `Insecure remote registry URL "${input}". Remote registries must use https:// (http:// is allowed only for localhost / 127.0.0.1).`,
-    );
+
+    url.search = '';
+    url.hash = '';
+    let pathname = url.pathname || '/';
+    if (pathname.toLowerCase().endsWith('/registry.json')) {
+      pathname = pathname.slice(0, -'/registry.json'.length) || '/';
+    }
+    pathname = pathname.replace(/\/+$/, '');
+    url.pathname = pathname || '/';
+    const baseUrl = pathname ? url.href.replace(/\/+$/, '') : url.origin;
+    const dirHref = `${baseUrl}/`;
+    return { kind: 'remote', baseUrl, dirHref };
   }
 
   if (ANY_SCHEME_RE.test(input) && !WINDOWS_DRIVE_RE.test(input)) {
@@ -170,7 +272,7 @@ function validateRegistryIndexPayload(data, sourceLabel) {
   return data;
 }
 
-function validateRegistryItemPayload(data, expectedName, sourceLabel) {
+function validateRegistryItemPayload(data, expectedName, sourceLabel, { requireSha256 = false } = {}) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error(`Invalid registry item payload for "${expectedName}" from ${sourceLabel}.`);
   }
@@ -198,13 +300,36 @@ function validateRegistryItemPayload(data, expectedName, sourceLabel) {
     if (typeof file.content !== 'string') {
       throw new Error(`Missing string content for "${file.target}" in "${expectedName}".`);
     }
-    if (typeof file.sha256 === 'string' && sha256(file.content) !== file.sha256) {
+    if (requireSha256 && (typeof file.sha256 !== 'string' || !SHA256_HEX_RE.test(file.sha256))) {
       throw new Error(
-        `Integrity check failed (SHA-256 mismatch) for "${file.target}" in "${expectedName}".`,
+        `Integrity check failed: missing or invalid SHA-256 checksum for "${file.target}" in "${expectedName}" from ${sourceLabel}.`,
       );
+    }
+    if (file.sha256 !== undefined) {
+      if (typeof file.sha256 !== 'string' || !SHA256_HEX_RE.test(file.sha256)) {
+        throw new Error(
+          `Integrity check failed: invalid SHA-256 checksum format for "${file.target}" in "${expectedName}".`,
+        );
+      }
+      if (sha256(file.content) !== file.sha256) {
+        throw new Error(
+          `Integrity check failed (SHA-256 mismatch) for "${file.target}" in "${expectedName}".`,
+        );
+      }
     }
   }
   return data;
+}
+
+function resolveRemoteRegistryUrl(reg, relPath) {
+  const base = new URL(reg.dirHref || `${String(reg.baseUrl).replace(/\/+$/, '')}/`);
+  const resolved = new URL(relPath, base);
+  if (resolved.origin !== base.origin || !resolved.pathname.startsWith(base.pathname)) {
+    throw new Error(
+      `Security error: resolved registry URL "${resolved.href}" escapes registry base "${base.href}".`,
+    );
+  }
+  return resolved.href;
 }
 
 async function fetchJsonStrict(url) {
@@ -213,12 +338,65 @@ async function fetchJsonStrict(url) {
     : undefined;
   const response = await fetch(url, {
     headers: { Accept: 'application/json' },
+    redirect: 'error',
     signal,
   });
   if (!response.ok) {
     throw new Error(`Failed to fetch "${url}": HTTP ${response.status} ${response.statusText}`);
   }
-  return response.json();
+
+  const contentLength = response.headers?.get?.('content-length');
+  if (contentLength !== null && contentLength !== undefined) {
+    const declaredBytes = Number(contentLength);
+    if (Number.isFinite(declaredBytes) && declaredBytes > MAX_REMOTE_PAYLOAD_BYTES) {
+      throw new Error(
+        `Remote registry payload "${url}" exceeds ${MAX_REMOTE_PAYLOAD_BYTES} byte limit (${declaredBytes} bytes).`,
+      );
+    }
+  }
+
+  let rawText;
+  if (response.body && typeof response.body.getReader === 'function') {
+    const reader = response.body.getReader();
+    const chunks = [];
+    let totalBytes = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+        totalBytes += chunk.byteLength;
+        if (totalBytes > MAX_REMOTE_PAYLOAD_BYTES) {
+          if (typeof reader.cancel === 'function') {
+            await reader.cancel().catch(() => {});
+          }
+          throw new Error(
+            `Remote registry payload "${url}" exceeds ${MAX_REMOTE_PAYLOAD_BYTES} byte limit.`,
+          );
+        }
+        chunks.push(chunk);
+      }
+    } finally {
+      reader.releaseLock?.();
+    }
+    rawText = Buffer.concat(
+      chunks.map((c) => Buffer.from(c.buffer, c.byteOffset, c.byteLength)),
+    ).toString('utf8');
+  } else {
+    const buf = Buffer.from(await response.arrayBuffer());
+    if (buf.byteLength > MAX_REMOTE_PAYLOAD_BYTES) {
+      throw new Error(
+        `Remote registry payload "${url}" exceeds ${MAX_REMOTE_PAYLOAD_BYTES} byte limit (${buf.byteLength} bytes).`,
+      );
+    }
+    rawText = buf.toString('utf8');
+  }
+
+  try {
+    return JSON.parse(rawText);
+  } catch (err) {
+    throw new Error(`Invalid JSON in remote registry payload "${url}": ${err.message}`);
+  }
 }
 
 async function loadRegistryIndex(reg) {
@@ -227,10 +405,15 @@ async function loadRegistryIndex(reg) {
     if (!existsSync(indexPath)) {
       throw new Error(`Registry index not found at "${indexPath}". Run "build-registry.mjs" first.`);
     }
-    const parsed = JSON.parse(readFileSync(indexPath, 'utf8'));
+    let parsed;
+    try {
+      parsed = JSON.parse(readFileSync(indexPath, 'utf8'));
+    } catch (err) {
+      throw new Error(`Invalid JSON in registry index "${indexPath}": ${err.message}`);
+    }
     return validateRegistryIndexPayload(parsed, indexPath);
   }
-  const url = `${reg.baseUrl}/registry.json`;
+  const url = resolveRemoteRegistryUrl(reg, 'registry.json');
   const parsed = await fetchJsonStrict(url);
   return validateRegistryIndexPayload(parsed, url);
 }
@@ -243,50 +426,122 @@ async function loadRegistryItem(reg, name) {
     if (!existsSync(itemPath)) {
       throw new Error(`Registry item "${name}" not found at "${itemPath}".`);
     }
-    const parsed = JSON.parse(readFileSync(itemPath, 'utf8'));
-    return validateRegistryItemPayload(parsed, name, itemPath);
+    let parsed;
+    try {
+      parsed = JSON.parse(readFileSync(itemPath, 'utf8'));
+    } catch (err) {
+      throw new Error(`Invalid JSON in registry item "${itemPath}": ${err.message}`);
+    }
+    return validateRegistryItemPayload(parsed, name, itemPath, { requireSha256: false });
   }
-  const url = `${reg.baseUrl}/items/${name}.json`;
+  const url = resolveRemoteRegistryUrl(reg, `items/${encodeURIComponent(name)}.json`);
   const parsed = await fetchJsonStrict(url);
-  return validateRegistryItemPayload(parsed, name, url);
+  return validateRegistryItemPayload(parsed, name, url, { requireSha256: true });
 }
 
 function readLocalConfig(cwd) {
   const cfgPath = resolve(cwd, 'm3x.json');
   if (!existsSync(cfgPath)) return null;
+  let parsed;
   try {
-    const parsed = JSON.parse(readFileSync(cfgPath, 'utf8'));
-    return parsed && typeof parsed === 'object' ? parsed : null;
-  } catch {
-    return null;
+    parsed = JSON.parse(readFileSync(cfgPath, 'utf8'));
+  } catch (err) {
+    throw new Error(`Malformed m3x.json at "${cfgPath}": ${err.message}`);
   }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error(`Invalid m3x.json at "${cfgPath}": expected a JSON object.`);
+  }
+  return parsed;
+}
+
+function validateOutputDirField(cwd, rawValue, label) {
+  if (typeof rawValue !== 'string' || !rawValue.trim()) {
+    throw new Error(`Invalid "${label}" in m3x.json: expected a non-empty path string.`);
+  }
+  assertNoNullByte(rawValue, label);
+  return assertSafeTargetPath(cwd, resolve(cwd, rawValue.trim()));
+}
+
+function resolveOutputDirs(flags, cwd, localCfg) {
+  if (flags.dir) {
+    assertNoNullByte(flags.dir, '--dir');
+    const baseDir = resolve(cwd, flags.dir);
+    return {
+      baseDir,
+      tokensDir: resolve(baseDir, 'tokens'),
+      coreDir: resolve(baseDir, 'core'),
+      componentsDir: resolve(baseDir, 'components'),
+    };
+  }
+
+  if (localCfg !== null && localCfg.output !== undefined) {
+    if (!localCfg.output || typeof localCfg.output !== 'object' || Array.isArray(localCfg.output)) {
+      throw new Error('Invalid "output" in m3x.json: expected an object.');
+    }
+    const out = localCfg.output;
+    const hasTokens = out.tokensDir !== undefined;
+    const hasCore = out.coreDir !== undefined;
+    const hasComps = out.componentsDir !== undefined;
+
+    const defaultBase = resolve(cwd, 'm3x');
+    const componentsDir = hasComps
+      ? validateOutputDirField(cwd, out.componentsDir, 'output.componentsDir')
+      : resolve(defaultBase, 'components');
+
+    const inferredBase = hasComps && posix.basename(componentsDir.replace(/\\/g, '/')) === 'components'
+      ? dirname(componentsDir)
+      : defaultBase;
+
+    const tokensDir = hasTokens
+      ? validateOutputDirField(cwd, out.tokensDir, 'output.tokensDir')
+      : resolve(inferredBase, 'tokens');
+    const coreDir = hasCore
+      ? validateOutputDirField(cwd, out.coreDir, 'output.coreDir')
+      : resolve(inferredBase, 'core');
+
+    const baseDir = hasComps && posix.basename(componentsDir.replace(/\\/g, '/')) === 'components'
+      ? dirname(componentsDir)
+      : inferredBase;
+
+    return { baseDir, tokensDir, coreDir, componentsDir };
+  }
+
+  const defaultBase = resolve(cwd, 'm3x');
+  return {
+    baseDir: defaultBase,
+    tokensDir: resolve(defaultBase, 'tokens'),
+    coreDir: resolve(defaultBase, 'core'),
+    componentsDir: resolve(defaultBase, 'components'),
+  };
 }
 
 function resolveTargetDir(flags, cwd, localCfg) {
-  if (flags.dir) {
-    assertNoNullByte(flags.dir, '--dir');
-    return resolve(cwd, flags.dir);
+  return resolveOutputDirs(flags, cwd, localCfg).baseDir;
+}
+
+function resolveTargetFileDestination(dirs, relTarget) {
+  assertSafeTargetRelPath(relTarget);
+  if (relTarget.startsWith('tokens/')) {
+    return { baseDir: dirs.tokensDir, relPath: relTarget.slice('tokens/'.length) };
   }
-  if (localCfg?.output?.componentsDir) {
-    const compDir = resolve(cwd, String(localCfg.output.componentsDir));
-    if (posix.basename(compDir.replace(/\\/g, '/')) === 'components') {
-      return dirname(compDir);
-    }
+  if (relTarget.startsWith('core/')) {
+    return { baseDir: dirs.coreDir, relPath: relTarget.slice('core/'.length) };
   }
-  return resolve(cwd, 'm3x');
+  if (relTarget.startsWith('components/')) {
+    return { baseDir: dirs.componentsDir, relPath: relTarget.slice('components/'.length) };
+  }
+  return { baseDir: dirs.baseDir, relPath: relTarget };
 }
 
 function resolveRegistrySource(flags, cwd, localCfg) {
   if (flags.registry) {
     return validateRegistryLocation(flags.registry, cwd);
   }
-  if (localCfg?.registry) {
-    const candidate = String(localCfg.registry);
-    try {
-      return validateRegistryLocation(candidate, cwd);
-    } catch {
-      // Fallback to built-in CLI registry if local config points to non-existent relative dir
+  if (localCfg !== null && Object.prototype.hasOwnProperty.call(localCfg, 'registry')) {
+    if (typeof localCfg.registry !== 'string' || !localCfg.registry.trim()) {
+      throw new Error('Invalid "registry" field in m3x.json: must be a non-empty path or URL.');
     }
+    return validateRegistryLocation(localCfg.registry, cwd);
   }
   return validateRegistryLocation(DEFAULT_BUILTIN_REGISTRY, cwd);
 }
@@ -373,7 +628,7 @@ function parseCliArgs(argv) {
           flags[rawKey] = inlineVal;
         } else {
           const next = argv[++i];
-          if (!next || next.startsWith('--')) {
+          if (!next || next.startsWith('-')) {
             throw new Error(`Flag "--${rawKey}" requires a value.`);
           }
           flags[rawKey] = next;
@@ -406,11 +661,11 @@ function printHelp() {
   console.log(`M3X UI CLI — Material 3 Expressive Vanilla Component Registry
 
 Usage:
-  m3x init [--dir <path>] [--registry <pathOrHttpsUrl>] [--overwrite] [--dry-run] [--yes]
+  m3x init [--dir <path>] [--registry <pathOrHttpsUrl>] [--overwrite] [--dry-run] [--yes|-y]
   m3x list [--category <name>] [--registry <pathOrHttpsUrl>] [--json]
-  m3x add <names...> [--all] [--dir <path>] [--registry <pathOrHttpsUrl>] [--overwrite] [--dry-run]
+  m3x add <names...> [--all] [--dir <path>] [--registry <pathOrHttpsUrl>] [--overwrite] [--dry-run] [--yes|-y]
   m3x diff <name> [--dir <path>] [--registry <pathOrHttpsUrl>]
-  m3x theme <hex> [--dir <path>] [--dry-run]
+  m3x theme <hex> [--dir <path>] [--overwrite] [--dry-run] [--yes|-y]
   m3x help
 
 Examples:
@@ -425,39 +680,42 @@ Examples:
 
 async function handleInit(flags, cwd) {
   const localCfg = readLocalConfig(cwd);
-  const targetDir = resolveTargetDir(flags, cwd, localCfg);
+  const dirs = resolveOutputDirs(flags, cwd, localCfg);
   const reg = resolveRegistrySource(flags, cwd, localCfg);
   const index = await loadRegistryIndex(reg);
 
   const tokensItem = await loadRegistryItem(reg, 'tokens');
   const coreItem = await loadRegistryItem(reg, 'core');
 
-  const cwdConfigPath = resolve(cwd, 'm3x.json');
-  const defaultProjectTarget = resolve(cwd, 'm3x');
-  const writeConfigInsideTarget =
-    existsSync(cwdConfigPath) && flags.dir && targetDir !== defaultProjectTarget;
-
-  const configBaseDir = writeConfigInsideTarget ? targetDir : cwd;
+  const configBaseDir = cwd;
   const configFileName = 'm3x.json';
   const configDest = assertSafeTargetPath(configBaseDir, resolve(configBaseDir, configFileName));
 
   const registryField =
     reg.kind === 'remote' ? reg.baseUrl : formatRelPosix(configBaseDir, reg.dir);
 
+  const existingTheme =
+    localCfg?.theme && typeof localCfg.theme === 'object' && !Array.isArray(localCfg.theme)
+      ? localCfg.theme
+      : {};
+
   const configPayload = {
-    $schema: './registry/m3x.schema.json',
-    name: 'm3x-ui-project',
+    $schema: DEFAULT_SCHEMA_URL,
+    name:
+      typeof localCfg?.name === 'string' && localCfg.name.trim()
+        ? localCfg.name.trim()
+        : 'm3x-ui-project',
     registry: registryField,
     output: {
-      tokensDir: formatRelPosix(configBaseDir, resolve(targetDir, 'tokens')),
-      coreDir: formatRelPosix(configBaseDir, resolve(targetDir, 'core')),
-      componentsDir: formatRelPosix(configBaseDir, resolve(targetDir, 'components')),
+      tokensDir: formatRelPosix(configBaseDir, dirs.tokensDir),
+      coreDir: formatRelPosix(configBaseDir, dirs.coreDir),
+      componentsDir: formatRelPosix(configBaseDir, dirs.componentsDir),
     },
     theme: {
-      mode: 'light',
-      scheme: 'baseline',
-      seedColor: '#6750A4',
-      motion: 'expressive',
+      mode: existingTheme.mode || 'light',
+      scheme: existingTheme.scheme || 'baseline',
+      seedColor: existingTheme.seedColor || '#6750A4',
+      motion: existingTheme.motion || 'expressive',
     },
   };
 
@@ -470,21 +728,21 @@ async function handleInit(flags, cwd) {
   );
 
   for (const file of [...tokensItem.files, ...coreItem.files]) {
-    results.push(
-      writeManagedFile(targetDir, file.target, file.content, {
-        overwrite: flags.overwrite,
-        dryRun: flags.dryRun,
-      }),
-    );
+    const dest = resolveTargetFileDestination(dirs, file.target);
+    const res = writeManagedFile(dest.baseDir, dest.relPath, file.content, {
+      overwrite: flags.overwrite,
+      dryRun: flags.dryRun,
+    });
+    results.push({ ...res, target: file.target });
   }
 
-  const modeTag = flags.dryRun ? ' [dry-run]' : '';
-  console.log(`[m3x init${modeTag}] Registry "${index.name}" v${index.version || '1.0.0'} -> ${targetDir}`);
+  const modeTag = `${flags.dryRun ? ' [dry-run]' : ''}${flags.yes ? ' [yes]' : ''}`;
+  console.log(`[m3x init${modeTag}] Registry "${index.name}" v${index.version || '1.0.0'} -> ${dirs.baseDir}`);
   console.log(`  config: ${configDest} (${results[0].status})`);
 
   const counts = summarizeStatuses(results.slice(1));
   console.log(`  files: ${formatCounts(counts)}`);
-  if (counts.skipped > 0 && !flags.overwrite) {
+  if ((results[0].status === 'skipped' || counts.skipped > 0) && !flags.overwrite) {
     console.log('  note: existing modified files were skipped (pass --overwrite to replace).');
   }
 }
@@ -558,7 +816,6 @@ async function handleList(flags, cwd) {
 
 async function resolveAddQueue(reg, index, requestedNames) {
   const indexByName = new Map(index.items.map((item) => [item.name, item]));
-  const loadedItems = new Map();
   const visiting = new Set();
   const visited = new Set();
   const ordered = [];
@@ -578,7 +835,6 @@ async function resolveAddQueue(reg, index, requestedNames) {
 
     visiting.add(name);
     const item = await loadRegistryItem(reg, name);
-    loadedItems.set(name, item);
 
     for (const dep of item.registryDependencies ?? []) {
       await visit(dep, [...stack, name]);
@@ -598,7 +854,7 @@ async function resolveAddQueue(reg, index, requestedNames) {
 
 async function handleAdd(args, flags, cwd) {
   const localCfg = readLocalConfig(cwd);
-  const targetDir = resolveTargetDir(flags, cwd, localCfg);
+  const dirs = resolveOutputDirs(flags, cwd, localCfg);
   const reg = resolveRegistrySource(flags, cwd, localCfg);
   const index = await loadRegistryIndex(reg);
 
@@ -620,44 +876,46 @@ async function handleAdd(args, flags, cwd) {
     .map((c) => c.name)
     .filter((name) => !requestedSet.has(name));
 
-  // Ensure tokens & core prerequisites exist if missing
+  // Ensure tokens & core prerequisites exist (and allow --overwrite to update them)
   const tokensItem = await loadRegistryItem(reg, 'tokens');
   const coreItem = await loadRegistryItem(reg, 'core');
 
   const prereqResults = [];
   for (const file of [...tokensItem.files, ...coreItem.files]) {
-    const dest = assertSafeTargetPath(targetDir, resolve(targetDir, file.target));
-    if (!existsSync(dest)) {
-      prereqResults.push(
-        writeManagedFile(targetDir, file.target, file.content, {
-          overwrite: false,
-          dryRun: flags.dryRun,
-        }),
-      );
+    const dest = resolveTargetFileDestination(dirs, file.target);
+    const res = writeManagedFile(dest.baseDir, dest.relPath, file.content, {
+      overwrite: flags.overwrite,
+      dryRun: flags.dryRun,
+    });
+    if (res.status !== 'unchanged') {
+      prereqResults.push({ ...res, target: file.target });
     }
   }
 
   const compResults = [];
   for (const item of orderedComponents) {
     for (const file of item.files) {
-      compResults.push(
-        writeManagedFile(targetDir, file.target, file.content, {
-          overwrite: flags.overwrite,
-          dryRun: flags.dryRun,
-        }),
-      );
+      const dest = resolveTargetFileDestination(dirs, file.target);
+      const res = writeManagedFile(dest.baseDir, dest.relPath, file.content, {
+        overwrite: flags.overwrite,
+        dryRun: flags.dryRun,
+      });
+      compResults.push({ ...res, target: file.target });
     }
   }
 
-  const modeTag = flags.dryRun ? ' [dry-run]' : '';
+  const modeTag = `${flags.dryRun ? ' [dry-run]' : ''}${flags.yes ? ' [yes]' : ''}`;
   console.log(
-    `[m3x add${modeTag}] Target: ${targetDir} | Components: ${orderedComponents.map((c) => c.name).join(', ')}`,
+    `[m3x add${modeTag}] Target: ${dirs.componentsDir} | Components: ${orderedComponents.map((c) => c.name).join(', ')}`,
   );
   if (dependencyNames.length > 0) {
-    console.log(`  resolved registryDependencies: ${dependencyNames.join(', ')}`);
+    console.log(
+      `  resolved registryDependencies${flags.yes ? ' (auto-confirmed)' : ''}: ${dependencyNames.join(', ')}`,
+    );
   }
+  const prereqCounts = summarizeStatuses(prereqResults);
   if (prereqResults.length > 0) {
-    console.log(`  prerequisites (tokens/core): ${formatCounts(summarizeStatuses(prereqResults))}`);
+    console.log(`  prerequisites (tokens/core): ${formatCounts(prereqCounts)}`);
   }
   const compCounts = summarizeStatuses(compResults);
   console.log(`  component files: ${formatCounts(compCounts)}`);
@@ -666,37 +924,100 @@ async function handleAdd(args, flags, cwd) {
       console.log(`    [${r.status}] ${r.target}`);
     }
   }
-  if (compCounts.skipped > 0 && !flags.overwrite) {
+  if ((compCounts.skipped > 0 || prereqCounts.skipped > 0) && !flags.overwrite) {
     console.log('  note: existing modified files were skipped (pass --overwrite to replace).');
   }
 }
 
+function normalizeLineEndings(text) {
+  return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+}
+
 function summarizeLineDiff(localText, registryText) {
-  const localLines = localText.split(/\r?\n/);
-  const regLines = registryText.split(/\r?\n/);
+  const localLines = normalizeLineEndings(localText).split('\n');
+  const regLines = normalizeLineEndings(registryText).split('\n');
 
-  const localSet = new Set(localLines);
-  const regSet = new Set(regLines);
+  let prefix = 0;
+  const minLen = Math.min(localLines.length, regLines.length);
+  while (prefix < minLen && localLines[prefix] === regLines[prefix]) {
+    prefix++;
+  }
 
+  let localEnd = localLines.length;
+  let regEnd = regLines.length;
+  while (
+    localEnd > prefix &&
+    regEnd > prefix &&
+    localLines[localEnd - 1] === regLines[regEnd - 1]
+  ) {
+    localEnd--;
+    regEnd--;
+  }
+
+  const midLocal = localLines.slice(prefix, localEnd);
+  const midReg = regLines.slice(prefix, regEnd);
   const preview = [];
-  const maxLen = Math.max(localLines.length, regLines.length);
-  let changedLines = 0;
+  let addedLines = 0;
+  let removedLines = 0;
 
-  for (let i = 0; i < maxLen; i++) {
-    const l = localLines[i];
-    const r = regLines[i];
-    if (l === r) continue;
-    changedLines++;
-    if (preview.length < 16) {
-      if (r !== undefined && !localSet.has(r)) preview.push(`  L${i + 1} - (registry) ${r}`);
-      if (l !== undefined && !regSet.has(l)) preview.push(`  L${i + 1} + (local)    ${l}`);
+  if (midReg.length * midLocal.length <= 250000) {
+    const m = midReg.length;
+    const n = midLocal.length;
+    const dp = Array.from({ length: m + 1 }, () => new Uint32Array(n + 1));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        if (midReg[i] === midLocal[j]) {
+          dp[i][j] = dp[i + 1][j + 1] + 1;
+        } else {
+          dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+        }
+      }
+    }
+
+    let i = 0;
+    let j = 0;
+    while (i < m || j < n) {
+      if (i < m && j < n && midReg[i] === midLocal[j]) {
+        i++;
+        j++;
+      } else if (j < n && (i === m || dp[i][j + 1] >= dp[i + 1][j])) {
+        addedLines++;
+        if (preview.length < 20) {
+          preview.push(`  L${prefix + j + 1} + (local)    ${midLocal[j]}`);
+        }
+        j++;
+      } else {
+        removedLines++;
+        if (preview.length < 20) {
+          preview.push(`  R${prefix + i + 1} - (registry) ${midReg[i]}`);
+        }
+        i++;
+      }
+    }
+  } else {
+    const midMax = Math.max(midLocal.length, midReg.length);
+    for (let k = 0; k < midMax; k++) {
+      if (k < midReg.length) {
+        removedLines++;
+        if (preview.length < 20) {
+          preview.push(`  R${prefix + k + 1} - (registry) ${midReg[k]}`);
+        }
+      }
+      if (k < midLocal.length) {
+        addedLines++;
+        if (preview.length < 20) {
+          preview.push(`  L${prefix + k + 1} + (local)    ${midLocal[k]}`);
+        }
+      }
     }
   }
 
   return {
     localLineCount: localLines.length,
     registryLineCount: regLines.length,
-    changedLines,
+    addedLines,
+    removedLines,
+    changedLines: addedLines + removedLines,
     preview,
   };
 }
@@ -707,16 +1028,16 @@ async function handleDiff(args, flags, cwd) {
   }
   const name = assertValidComponentId(args[0]);
   const localCfg = readLocalConfig(cwd);
-  const targetDir = resolveTargetDir(flags, cwd, localCfg);
+  const dirs = resolveOutputDirs(flags, cwd, localCfg);
   const reg = resolveRegistrySource(flags, cwd, localCfg);
   const item = await loadRegistryItem(reg, name);
 
-  console.log(`[m3x diff] Component "${name}" in ${targetDir}`);
+  console.log(`[m3x diff] Component "${name}" in ${dirs.componentsDir}`);
   let anyDiff = false;
 
   for (const file of item.files) {
-    assertSafeTargetRelPath(file.target);
-    const localPath = assertSafeTargetPath(targetDir, resolve(targetDir, file.target));
+    const dest = resolveTargetFileDestination(dirs, file.target);
+    const localPath = assertSafeTargetPath(dest.baseDir, resolve(dest.baseDir, dest.relPath));
     if (!existsSync(localPath)) {
       anyDiff = true;
       console.log(`  [MISSING]   ${file.target} (not installed locally)`);
@@ -724,7 +1045,7 @@ async function handleDiff(args, flags, cwd) {
     }
 
     const localContent = readFileSync(localPath, 'utf8');
-    if (sha256(localContent) === sha256(file.content)) {
+    if (sha256(normalizeLineEndings(localContent)) === sha256(normalizeLineEndings(file.content))) {
       console.log(`  [UNCHANGED] ${file.target}`);
       continue;
     }
@@ -732,7 +1053,7 @@ async function handleDiff(args, flags, cwd) {
     anyDiff = true;
     const summary = summarizeLineDiff(localContent, file.content);
     console.log(
-      `  [MODIFIED]  ${file.target} (${summary.changedLines} differing line position(s); local ${summary.localLineCount} lines vs registry ${summary.registryLineCount} lines)`,
+      `  [MODIFIED]  ${file.target} (+${summary.addedLines}/-${summary.removedLines} differing lines; local ${summary.localLineCount} lines vs registry ${summary.registryLineCount} lines)`,
     );
     for (const line of summary.preview) {
       console.log(`  ${line}`);
@@ -747,9 +1068,45 @@ async function handleDiff(args, flags, cwd) {
   }
 }
 
+function isUntouchedManagedColorsCss(currentContent, localRegDir = null) {
+  const norm = normalizeLineEndings(currentContent);
+  const candidates = [resolve(CLI_REPO_ROOT, 'src', 'tokens', 'colors.css')];
+  for (const regDir of [localRegDir, DEFAULT_BUILTIN_REGISTRY]) {
+    if (!regDir) continue;
+    const regTokensPath = resolve(regDir, 'items', 'tokens.json');
+    if (existsSync(regTokensPath)) {
+      try {
+        const item = JSON.parse(readFileSync(regTokensPath, 'utf8'));
+        const entry = Array.isArray(item?.files)
+          ? item.files.find((f) => f?.target === 'tokens/colors.css' && typeof f.content === 'string')
+          : null;
+        if (entry && normalizeLineEndings(entry.content) === norm) {
+          return true;
+        }
+      } catch {
+        // Ignore malformed fallback registry check
+      }
+    }
+  }
+  for (const pathCandidate of candidates) {
+    if (existsSync(pathCandidate)) {
+      const baseline = normalizeLineEndings(readFileSync(pathCandidate, 'utf8'));
+      if (norm === baseline) return true;
+    }
+  }
+  const seedMatch = /^\/\* M3X UI Custom Color Theme — Seed: (#[0-9A-Fa-f]{6}) \*\//.exec(norm);
+  if (seedMatch) {
+    const expected = generateThemeFromSeed(seedMatch[1]);
+    if (expected && normalizeLineEndings(expected.cssText) === norm) {
+      return true;
+    }
+  }
+  return false;
+}
+
 function handleTheme(args, flags, cwd) {
   if (args.length !== 1) {
-    throw new Error('Usage: m3x theme <6-digit-hex> [--dir <path>] [--dry-run]');
+    throw new Error('Usage: m3x theme <6-digit-hex> [--dir <path>] [--overwrite] [--dry-run] [--yes|-y]');
   }
   const rawHex = args[0];
   const normalized = normalizeHex(rawHex);
@@ -770,16 +1127,51 @@ function handleTheme(args, flags, cwd) {
   const darkSurfaceRatio = contrastRatio(theme.dark['on-surface'], theme.dark.surface);
 
   const localCfg = readLocalConfig(cwd);
-  const targetDir = resolveTargetDir(flags, cwd, localCfg);
-  const relTarget = 'tokens/colors.css';
-  const destPath = assertSafeTargetPath(targetDir, resolve(targetDir, relTarget));
+  const dirs = resolveOutputDirs(flags, cwd, localCfg);
+  const relFile = 'colors.css';
+  const destPath = assertSafeTargetPath(dirs.tokensDir, resolve(dirs.tokensDir, relFile));
 
-  if (!flags.dryRun) {
-    mkdirSync(dirname(destPath), { recursive: true });
-    writeFileSync(destPath, theme.cssText, 'utf8');
+  let localRegDir = null;
+  if (localCfg?.registry && typeof localCfg.registry === 'string') {
+    try {
+      const reg = validateRegistryLocation(localCfg.registry, cwd);
+      if (reg.kind === 'local') localRegDir = reg.dir;
+    } catch {
+      // Ignore invalid registry during local baseline comparison
+    }
   }
 
-  const modeTag = flags.dryRun ? ' [dry-run]' : '';
+  let allowOverwrite = Boolean(flags.overwrite || flags.yes);
+  if (!allowOverwrite && existsSync(destPath)) {
+    allowOverwrite = isUntouchedManagedColorsCss(readFileSync(destPath, 'utf8'), localRegDir);
+  }
+
+  const writeRes = writeManagedFile(dirs.tokensDir, relFile, theme.cssText, {
+    overwrite: allowOverwrite,
+    dryRun: flags.dryRun,
+  });
+
+  let cfgResult = null;
+  if (localCfg !== null && writeRes.status !== 'skipped') {
+    const existingTheme =
+      localCfg.theme && typeof localCfg.theme === 'object' && !Array.isArray(localCfg.theme)
+        ? localCfg.theme
+        : {};
+    const updatedCfg = {
+      ...localCfg,
+      theme: {
+        ...existingTheme,
+        scheme: 'custom',
+        seedColor: theme.seed,
+      },
+    };
+    cfgResult = writeManagedFile(cwd, 'm3x.json', `${JSON.stringify(updatedCfg, null, 2)}\n`, {
+      overwrite: true,
+      dryRun: flags.dryRun,
+    });
+  }
+
+  const modeTag = `${flags.dryRun ? ' [dry-run]' : ''}${flags.yes ? ' [yes]' : ''}`;
   console.log(`[m3x theme${modeTag}] Seed: ${theme.seed}`);
   console.log(
     `  Light Primary Contrast: ${lightPrimaryRatio.toFixed(2)}:1 (${wcagLevel(lightPrimaryRatio)}) | ` +
@@ -790,8 +1182,14 @@ function handleTheme(args, flags, cwd) {
       `Surface: ${darkSurfaceRatio.toFixed(2)}:1 (${wcagLevel(darkSurfaceRatio)})`,
   );
   console.log(
-    `  ${flags.dryRun ? 'Would write' : 'Wrote'}: ${destPath} (${Buffer.byteLength(theme.cssText, 'utf8')} bytes)`,
+    `  [${writeRes.status}] ${destPath} (${Buffer.byteLength(theme.cssText, 'utf8')} bytes)`,
   );
+  if (writeRes.status === 'skipped') {
+    console.log('  note: existing customized colors.css was skipped (pass --overwrite to replace).');
+  }
+  if (cfgResult && cfgResult.status !== 'unchanged') {
+    console.log(`  config: ${cfgResult.path} (${cfgResult.status})`);
+  }
 
   if (flags.dryRun) {
     const previewLines = theme.cssText.split('\n').slice(0, 14).join('\n');
@@ -859,10 +1257,19 @@ export async function runCli(argv = process.argv.slice(2), cwd = process.cwd()) 
   }
 }
 
-const isDirectRun =
-  process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
+function isCliEntrypoint() {
+  if (!process.argv?.[1]) return false;
+  try {
+    return (
+      normalizePathForCompare(realpathSync(process.argv[1])) ===
+      normalizePathForCompare(realpathSync(fileURLToPath(import.meta.url)))
+    );
+  } catch {
+    return false;
+  }
+}
 
-if (isDirectRun) {
+if (isCliEntrypoint()) {
   runCli().catch((err) => {
     console.error(`[m3x error] ${err instanceof Error ? err.message : String(err)}`);
     process.exit(1);

@@ -19,9 +19,8 @@
     border-radius: var(--m3-accordion-inner-radius);
     overflow: clip;
     transition:
-      border-radius var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
-      margin-block var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      border-radius var(--md-sys-motion-default-effects),
+      background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-accordion__item:first-of-type {
@@ -123,8 +122,8 @@
     flex-shrink: 0;
     transform: rotate(0deg);
     transition:
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      transform var(--md-sys-motion-fast-spatial),
+      color var(--md-sys-motion-fast-effects);
   }
 
   .m3-accordion__item[open]:not([data-m3-closing]) > .m3-accordion__trigger .m3-accordion__chevron {
@@ -163,8 +162,8 @@
   @media (prefers-reduced-motion: no-preference) {
     .m3-accordion__item:not([data-m3-animating])::details-content {
       transition-property: block-size, content-visibility;
-      transition-duration: var(--md-sys-motion-duration-default-effects, 230ms);
-      transition-timing-function: var(--md-sys-motion-easing-default-effects, ease-out);
+      transition-duration: var(--md-sys-motion-duration-default-effects);
+      transition-timing-function: var(--md-sys-motion-easing-default-effects);
       transition-behavior: allow-discrete;
     }
   }
@@ -176,14 +175,6 @@
 
     .m3-accordion__trigger:focus-visible {
       outline: var(--md-sys-focus-ring-width, 3px) solid Highlight;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .m3-accordion__item,
-    .m3-accordion__chevron,
-    .m3-accordion__item::details-content {
-      transition: none;
     }
   }
 }

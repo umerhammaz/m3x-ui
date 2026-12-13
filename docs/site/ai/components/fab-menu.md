@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/fab-menu.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/fab-menu.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add fab-menu --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add fab-menu --registry https://m3x.umer.ai/registry`
 - **Component Dependencies:** `fab`
 - **Core Dependencies:** `m3x.js`
 

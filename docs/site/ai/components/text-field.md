@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/text-field.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/text-field.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add text-field --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add text-field --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -25,7 +25,7 @@
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-clear`, `data-m3-count`, `data-m3-text-field`
-- **Other `data-*`:** `data-invalid`, `data-maxlength`
+- **Other `data-*`:** `data-disabled`, `data-has-error-text`, `data-has-label`, `data-has-leading`, `data-has-trailing`, `data-maxlength`, `data-readonly`
 
 ## JavaScript API & Events
 
@@ -98,7 +98,7 @@
   </div>
   <div class="m3-text-field__supporting">
     <span id="tf-budget-support" class="m3-text-field__supporting-text">Enter an amount in USD</span>
-    <span class="m3-text-field__error-text">Please enter a valid dollar amount.</span>
+    <span class="m3-text-field__error-text" role="alert">Please enter a valid dollar amount.</span>
   </div>
 </div>
 ```

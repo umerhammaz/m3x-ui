@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/select.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/select.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add select --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add select --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -25,7 +25,7 @@
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-select`
-- **Other `data-*`:** `data-invalid`, `data-name`, `data-open`, `data-placement`, `data-required`, `data-value`
+- **Other `data-*`:** `data-has-error-text`, `data-has-leading`, `data-name`, `data-open`, `data-placement`, `data-required`, `data-value`
 
 ## JavaScript API & Events
 

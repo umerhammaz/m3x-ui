@@ -13,8 +13,6 @@
     --_sl-p2: 0.5;
     --_sl-w: 0px;
     --_sl-dir: 1;
-    --_sl-jump-dur: var(--md-sys-motion-spring-standard-fast-spatial-duration, 223ms);
-    --_sl-jump-ease: var(--md-sys-motion-spring-standard-fast-spatial, cubic-bezier(0.2, 0, 0, 1));
 
     position: relative;
     display: flex;
@@ -70,7 +68,6 @@
     margin-block-start: 28px;
   }
 
-  /* Native range input overlay for single-thumb form compatibility */
   .m3-slider__native {
     position: absolute;
     inset: 0;
@@ -91,8 +88,6 @@
     pointer-events: none;
   }
 
-  /* Full-width compositor-friendly track segments clipped via clip-path: inset()
-     so dragging updates zero layout geometry (inline-size/left never change) */
   .m3-slider__track {
     position: absolute;
     inset-block-start: 0;
@@ -101,11 +96,11 @@
     block-size: var(--_sl-track-h);
     overflow: hidden;
     transition:
-      clip-path var(--_sl-jump-dur) var(--_sl-jump-ease),
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      clip-path var(--md-sys-motion-fast-spatial),
+      background-color var(--md-sys-motion-fast-effects);
   }
 
-  /* Single-thumb active & inactive tracks with exact 6px handle gap */
+  /* Single-thumb active & inactive tracks with 6px handle gap */
   .m3-slider:not(.m3-slider--range) .m3-slider__active {
     background-color: var(--_sl-active-bg);
     clip-path: inset(
@@ -148,7 +143,7 @@
     );
   }
 
-  /* Dual-thumb range tracks with exact 6px handle gaps around both handles */
+  /* Dual-thumb range tracks with 6px handle gaps around both handles */
   .m3-slider--range .m3-slider__inactive--start {
     background-color: var(--_sl-inactive-bg);
     clip-path: inset(
@@ -212,11 +207,12 @@
     );
   }
 
-  /* Inset Icon inside Large Expressive Active Track */
+  /* Inset Icon rendered in unclipped track-wrap overlay above active track */
   .m3-slider__inset-icon {
     position: absolute;
     inset-block-start: 50%;
     inset-inline-start: 10px;
+    z-index: 2;
     transform: translateY(-50%);
     display: inline-flex;
     align-items: center;
@@ -225,6 +221,18 @@
     block-size: 24px;
     color: var(--md-sys-color-on-primary);
     pointer-events: none;
+    transition: opacity var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-slider--range .m3-slider__inset-icon {
+    inset-inline-start: calc(2px + var(--_sl-p1) * (100% - 4px) + var(--_sl-cut) + 6px);
+    transition:
+      inset-inline-start var(--md-sys-motion-fast-spatial),
+      opacity var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-slider__inset-icon[data-inset-hidden="true"] {
+    opacity: 0;
   }
 
   .m3-slider__inset-icon .m3-icon {
@@ -233,7 +241,7 @@
     fill: currentColor;
   }
 
-  /* Discrete Stop Dots */
+  /* Stop Dots (Discrete Stops & Continuous 4dp End Stop) */
   .m3-slider__stops {
     position: absolute;
     inset: 0;
@@ -249,7 +257,7 @@
     border-radius: var(--md-sys-shape-corner-full);
     transform: translate(-50%, -50%);
     background-color: var(--md-sys-color-on-secondary-container);
-    transition: opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-slider__stop:dir(rtl) {
@@ -281,15 +289,14 @@
     pointer-events: none;
     outline: none;
     transition:
-      inset-inline-start var(--_sl-jump-dur) var(--_sl-jump-ease),
-      transform var(--_sl-jump-dur) var(--_sl-jump-ease);
+      inset-inline-start var(--md-sys-motion-fast-spatial),
+      transform var(--md-sys-motion-fast-spatial);
   }
 
   .m3-slider__thumb:dir(rtl) {
     transform: translate3d(50%, -50%, 0);
   }
 
-  /* Pure GPU compositor positioning once JS measures track width (--_sl-w) */
   .m3-slider[data-m3-ready="true"] .m3-slider__thumb {
     inset-inline-start: 0;
     transform: translate3d(
@@ -297,7 +304,7 @@
       -50%,
       0
     );
-    transition: transform var(--_sl-jump-dur) var(--_sl-jump-ease);
+    transition: transform var(--md-sys-motion-fast-spatial);
   }
 
   .m3-slider--range .m3-slider__thumb {
@@ -309,13 +316,11 @@
     --_sl-thumb-p: var(--_sl-p2);
   }
 
-  .m3-slider--range .m3-slider__thumb[data-active="true"],
-  .m3-slider--range .m3-slider__thumb:focus-visible {
+  .m3-slider--range .m3-slider__thumb:is([data-active="true"], :focus-visible) {
     z-index: 5;
   }
 
-  .m3-slider[data-m3-dragging="true"] .m3-slider__thumb,
-  .m3-slider[data-dragging="true"] .m3-slider__thumb {
+  .m3-slider:is([data-m3-dragging="true"], [data-dragging="true"]) .m3-slider__thumb {
     cursor: grabbing;
   }
 
@@ -326,19 +331,14 @@
     background-color: var(--_sl-handle-bg);
     transform: scaleX(1);
     transition:
-      transform var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      transform var(--md-sys-motion-fast-effects),
+      background-color var(--md-sys-motion-fast-effects);
   }
 
-  /* Zero transition during active pointer drag for instant 0ms pointer lock */
-  .m3-slider[data-m3-dragging="true"] .m3-slider__track,
-  .m3-slider[data-m3-dragging="true"] .m3-slider__thumb,
-  .m3-slider[data-dragging="true"] .m3-slider__track,
-  .m3-slider[data-dragging="true"] .m3-slider__thumb {
-    transition: none;
+  .m3-slider:is([data-m3-dragging="true"], [data-dragging="true"]) :is(.m3-slider__track, .m3-slider__thumb, .m3-slider__inset-icon) {
+    transition-duration: 0ms;
   }
 
-  /* GPU-composited handle squeeze (4px -> 2px visual width) during press/drag */
   .m3-slider:is([data-m3-pressed="true"], [data-m3-dragging="true"], [data-dragging="true"])
     .m3-slider__thumb[data-active="true"] .m3-slider__handle,
   .m3-slider:not(.m3-slider--range):is([data-m3-pressed="true"], [data-m3-dragging="true"], [data-dragging="true"])
@@ -346,14 +346,13 @@
     transform: scaleX(0.5);
   }
 
-  /* Focus Ring on Handle */
   .m3-slider__native:focus-visible ~ .m3-slider__track-wrap .m3-slider__handle,
   .m3-slider__thumb:focus-visible .m3-slider__handle {
     outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
     outline-offset: var(--md-sys-focus-ring-offset);
   }
 
-  /* Floating Spring Value Tooltip (edge-clamped so 0% and 100% never clip horizontally) */
+  /* Floating Spring Value Tooltip */
   .m3-slider__value-label {
     --_sl-tip-shift: calc(var(--_sl-dir) * -50% + var(--_sl-dir) * (0.5 - var(--_sl-thumb-p)) * 18px);
 
@@ -382,46 +381,45 @@
     transform-origin: bottom center;
     transform: translate3d(var(--_sl-tip-shift), 6px, 0) scale(0.72);
     transition:
-      transform var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      transform var(--md-sys-motion-fast-effects),
+      opacity var(--md-sys-motion-fast-effects);
   }
 
-  .m3-slider__control:hover .m3-slider__value-label,
+  .m3-slider:not(.m3-slider--range) .m3-slider__control:hover .m3-slider__value-label,
   .m3-slider__native:focus-visible ~ .m3-slider__track-wrap .m3-slider__value-label,
-  .m3-slider__thumb:focus-visible .m3-slider__value-label,
-  .m3-slider:is([data-m3-pressed="true"], [data-m3-dragging="true"], [data-dragging="true"])
-    .m3-slider__thumb[data-active="true"] .m3-slider__value-label,
   .m3-slider:not(.m3-slider--range):is([data-m3-pressed="true"], [data-m3-dragging="true"], [data-dragging="true"])
     .m3-slider__value-label,
-  .m3-slider--labeled .m3-slider__value-label {
+  .m3-slider:not(.m3-slider--range).m3-slider--labeled .m3-slider__value-label,
+  .m3-slider--range:not([data-m3-pressed="true"]):not([data-m3-dragging="true"]):not([data-dragging="true"])
+    .m3-slider__thumb:hover .m3-slider__value-label,
+  .m3-slider--range .m3-slider__thumb:focus-visible .m3-slider__value-label,
+  .m3-slider--range .m3-slider__thumb[data-active="true"] .m3-slider__value-label {
     opacity: 1;
     transform: translate3d(var(--_sl-tip-shift), 0, 0) scale(1);
     transition:
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      transform var(--md-sys-motion-fast-spatial),
+      opacity var(--md-sys-motion-fast-effects);
   }
 
   /* Disabled State */
-  .m3-slider--disabled,
-  .m3-slider:has(.m3-slider__native:disabled) {
-    --_sl-active-bg: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
-    --_sl-inactive-bg: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%), transparent);
-    --_sl-handle-bg: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
+  .m3-slider:is(.m3-slider--disabled, :has(.m3-slider__native:disabled)) {
+    --_sl-active-bg: var(--md-sys-color-disabled-content);
+    --_sl-inactive-bg: var(--md-sys-color-disabled-container);
+    --_sl-handle-bg: var(--md-sys-color-disabled-content);
     pointer-events: none;
   }
 
-  .m3-slider--disabled .m3-slider__header,
-  .m3-slider:has(.m3-slider__native:disabled) .m3-slider__header {
-    color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
+  .m3-slider:is(.m3-slider--disabled, :has(.m3-slider__native:disabled)) .m3-slider__header {
+    color: var(--md-sys-color-disabled-content);
   }
 
-  .m3-slider--disabled .m3-slider__value-label,
-  .m3-slider:has(.m3-slider__native:disabled) .m3-slider__value-label {
+  .m3-slider:is(.m3-slider--disabled, :has(.m3-slider__native:disabled)) .m3-slider__value-label {
     display: none;
   }
 
   @media (forced-colors: active) {
-    .m3-slider__active {
+    .m3-slider__active,
+    .m3-slider__handle {
       background-color: Highlight;
     }
 
@@ -431,24 +429,12 @@
       background-color: Canvas;
     }
 
-    .m3-slider__handle {
-      background-color: Highlight;
-    }
-
     .m3-slider__value-label {
       border: 1px solid CanvasText;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .m3-slider__track,
-    .m3-slider__thumb,
-    .m3-slider__handle,
-    .m3-slider__stop,
-    .m3-slider__value-label {
-      transition: none;
-    }
-
     .m3-slider__value-label {
       transform: translate3d(var(--_sl-tip-shift), 0, 0) scale(1);
     }

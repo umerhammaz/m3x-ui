@@ -3,6 +3,7 @@ import {
   createScope,
   deleteInstance,
   getInstance,
+  isDisabledElement,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
@@ -47,6 +48,12 @@ export function createNavigationRail(el, opts = {}) {
     return Array.from(el.querySelectorAll('.m3-navigation-rail__item'));
   }
 
+  function getActiveIndex() {
+    return getItems().findIndex(
+      (item) => item.classList.contains('is-active') || item.getAttribute('aria-current') === 'page',
+    );
+  }
+
   function syncExpandedState({ emit = false, announceChange = false } = {}) {
     el.classList.toggle('m3-navigation-rail--expanded', expanded);
     el.setAttribute('data-expanded', expanded ? 'true' : 'false');
@@ -54,7 +61,7 @@ export function createNavigationRail(el, opts = {}) {
     for (const toggleBtn of getToggles()) {
       toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
       const currentLabel = toggleBtn.getAttribute('aria-label') || '';
-      if (/^(expand|collapse)\s+navigation\s+rail$/i.test(currentLabel)) {
+      if (/^(toggle|expand|collapse)\s+navigation\s+rail$/i.test(currentLabel)) {
         toggleBtn.setAttribute(
           'aria-label',
           expanded ? 'Collapse navigation rail' : 'Expand navigation rail',
@@ -98,7 +105,7 @@ export function createNavigationRail(el, opts = {}) {
       activeItem = target;
     }
 
-    if (!activeItem) return null;
+    if (!activeItem || isDisabledElement(activeItem)) return null;
 
     for (const item of items) {
       const isSelected = item === activeItem;
@@ -131,17 +138,30 @@ export function createNavigationRail(el, opts = {}) {
   scope.on(el, 'click', (event) => {
     const toggleBtn = event.target?.closest?.('[data-m3-rail-toggle]');
     if (toggleBtn && el.contains(toggleBtn)) {
+      if (isDisabledElement(toggleBtn)) {
+        event.preventDefault();
+        return;
+      }
       setExpanded(!expanded, { emit: true, announceChange: true });
       return;
     }
 
     const item = event.target?.closest?.('.m3-navigation-rail__item');
     if (item && el.contains(item)) {
-      if (item.hasAttribute('disabled') || item.getAttribute('aria-disabled') === 'true') {
+      if (isDisabledElement(item)) {
         event.preventDefault();
         return;
       }
       if (item.tagName === 'A') {
+        if (
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          (typeof event.button === 'number' && event.button !== 0)
+        ) {
+          return;
+        }
         const href = item.getAttribute('href');
         if (preventAnchorDefault || !href || href.startsWith('#')) {
           event.preventDefault();
@@ -160,6 +180,11 @@ export function createNavigationRail(el, opts = {}) {
     collapse: () => setExpanded(false, { emit: true }),
     toggle: () => setExpanded(!expanded, { emit: true }),
     setExpanded,
+    getActiveIndex,
+    getActiveItem: () => {
+      const idx = getActiveIndex();
+      return idx >= 0 ? getItems()[idx] ?? null : null;
+    },
     setActive,
     destroy() {
       scope.cleanup();
@@ -180,4 +205,4 @@ export function initNavigationRail(root = typeof document !== 'undefined' ? docu
   return Array.from(root.querySelectorAll('.m3-navigation-rail')).map((el) => createNavigationRail(el));
 }
 
-registerComponent(COMPONENT_NAME, initNavigationRail);
+registerComponent(COMPONENT_NAME, initNavigationRail, '.m3-navigation-rail');

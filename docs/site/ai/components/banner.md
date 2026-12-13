@@ -6,7 +6,8 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/banner.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/banner.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add banner --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add banner --registry https://m3x.umer.ai/registry`
+- **Component Dependencies:** `button`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -18,13 +19,13 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-banner`
-- **Modifiers:** `.m3-banner--closing`, `.m3-banner--error`, `.m3-banner--tonal`
-- **Elements:** `.m3-banner__action`, `.m3-banner__actions`, `.m3-banner__content`, `.m3-banner__leading`, `.m3-banner__message`, `.m3-banner__title`
+- **Root / Containers:** `.m3-banner`, `.m3-button`
+- **Modifiers:** `.m3-banner--closing`, `.m3-banner--error`, `.m3-banner--tonal`, `.m3-button--text`
+- **Elements:** `.m3-banner__action`, `.m3-banner__actions`, `.m3-banner__content`, `.m3-banner__inner`, `.m3-banner__leading`, `.m3-banner__message`, `.m3-banner__title`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-banner-animating`, `data-m3-banner-dismiss`, `data-m3-banner-feedback`, `data-m3-banner-show`
+- **`data-m3-*`:** `data-m3-banner-dismiss`, `data-m3-banner-feedback`, `data-m3-banner-open`, `data-m3-banner-show`
 
 ## JavaScript API & Events
 
@@ -49,8 +50,8 @@
     </p>
   </div>
   <div class="m3-banner__actions">
-    <button type="button" class="m3-banner__action" data-m3-banner-dismiss>Dismiss</button>
-    <button type="button" class="m3-banner__action">Retry sync</button>
+    <button type="button" class="m3-button m3-button--text m3-banner__action" data-m3-banner-dismiss>Dismiss</button>
+    <button type="button" class="m3-button m3-button--text m3-banner__action">Retry sync</button>
   </div>
 </div>
 ```

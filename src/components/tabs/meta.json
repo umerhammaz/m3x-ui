@@ -47,7 +47,7 @@
     "keyboard": [
       "ArrowLeft / ArrowRight moves focus and activates adjacent enabled tabs (RTL-aware)",
       "Home / End jumps to the first or last enabled tab",
-      "Tab moves focus out of the tablist into the active tabpanel"
+      "Tab moves focus out of the tablist into the active tabpanel (panel exposes tabindex=\"0\" when it lacks focusable elements)"
     ],
     "aria": [
       "Tabs expose role=\"tab\", aria-selected, and aria-controls pointing to their panel ID",
@@ -64,11 +64,9 @@
     "--md-sys-typescale-title-small-font",
     "--md-sys-typescale-title-small-emphasized-weight",
     "--md-sys-typescale-body-medium-font",
-    "--md-sys-state-disabled-content-opacity",
-    "--md-sys-motion-duration-fast-spatial",
-    "--md-sys-motion-easing-fast-spatial",
-    "--md-sys-motion-duration-fast-effects",
-    "--md-sys-motion-easing-fast-effects"
+    "--md-sys-color-disabled-content",
+    "--md-sys-motion-fast-spatial",
+    "--md-sys-motion-fast-effects"
   ],
   "demos": [
     {

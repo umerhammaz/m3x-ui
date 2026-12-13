@@ -19,6 +19,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
@@ -42,21 +43,42 @@ export const OFFICIAL_CATEGORIES = Object.freeze([
 ]);
 
 const COMPONENT_ID_RE = /^[a-z0-9-]+$/;
-const DEMO_ONLY_CLASS_RE = /^\.m3-(?:grid-cell-demo|ripple-demo-[a-z0-9-]+)$/;
+const DEMO_ONLY_CLASS_RE =
+  /^\.m3-(?:app-bar-viewport(?:__[a-z0-9-]+)?|grid-bp-[a-z0-9_-]+|grid-ruler|grid-cell-demo(?:--[a-z0-9-]+)?|focus-ring-(?:group|surface(?:--[a-z0-9-]+)?|inverse-frame|clipped)|shape-(?:gallery|tile(?:__[a-z0-9-]+)?)|badge-(?:row|icon-btn)|ripple-demo(?:-[a-z0-9-]+)?)$/;
 const INTERNAL_DATA_ATTRS = new Set([
+  'data-active',
+  'data-animating',
+  'data-checked',
   'data-closing',
+  'data-dragging',
+  'data-entering',
   'data-interacted',
+  'data-invalid',
+  'data-m3-animating',
+  'data-m3-badge-count',
+  'data-m3-banner-animating',
+  'data-m3-breadcrumbs-status',
+  'data-m3-checked',
+  'data-m3-closing',
+  'data-m3-dragging',
+  'data-m3-loading-active',
+  'data-m3-loading-managed',
+  'data-m3-measuring',
   'data-m3-notched',
   'data-m3-offscreen',
+  'data-m3-orig-name',
   'data-m3-positioned',
+  'data-m3-pressed',
+  'data-m3-ready',
+  'data-m3-view-animating',
   'data-m3-wave-upgraded',
   'data-near-handle',
   'data-populated',
   'data-pressed',
   'data-pressed-feedback',
   'data-pressing',
-  'data-dragging',
-  'data-active',
+  'data-scrolled',
+  'data-state',
 ]);
 
 // ============================================================================
@@ -161,13 +183,13 @@ function extractCssClasses(cssText) {
   };
 }
 
-function extractBalancedBlock(code, openBraceIdx) {
+function extractBalancedDelimited(code, openIdx, openCh, closeCh) {
   let depth = 0;
   let inStr = null;
   let inLineComment = false;
   let inBlockComment = false;
 
-  for (let i = openBraceIdx; i < code.length; i++) {
+  for (let i = openIdx; i < code.length; i++) {
     const ch = code[i];
     const next = code[i + 1];
     if (inLineComment) {
@@ -203,14 +225,22 @@ function extractBalancedBlock(code, openBraceIdx) {
       inStr = ch;
       continue;
     }
-    if (ch === '{') {
+    if (ch === openCh) {
       depth++;
-    } else if (ch === '}') {
+    } else if (ch === closeCh) {
       depth--;
-      if (depth === 0) return code.slice(openBraceIdx + 1, i);
+      if (depth === 0) return code.slice(openIdx + 1, i);
     }
   }
   return '';
+}
+
+function extractBalancedBlock(code, openBraceIdx) {
+  return extractBalancedDelimited(code, openBraceIdx, '{', '}');
+}
+
+function extractBalancedParens(code, openParenIdx) {
+  return extractBalancedDelimited(code, openParenIdx, '(', ')');
 }
 
 function extractTopLevelObjectMembers(objBody, fullJsText = '') {
@@ -310,7 +340,9 @@ function extractTopLevelObjectMembers(objBody, fullJsText = '') {
 function cleanParamList(rawParams) {
   return rawParams
     .replace(/\s+/g, ' ')
+    .replace(/\(\s*typeof document !== ['"]undefined['"] \? document : null\s*\)/g, 'document')
     .replace(/typeof document !== ['"]undefined['"] \? document : null/g, 'document')
+    .replace(/\(\s*typeof document !== ['"]undefined['"] \? document\.documentElement : null\s*\)/g, 'document.documentElement')
     .replace(/typeof document !== ['"]undefined['"] \? document\.documentElement : null/g, 'document.documentElement')
     .trim();
 }
@@ -329,9 +361,11 @@ function extractJsApi(jsText) {
 
   const exports = [];
   const exportSignatures = [];
-  for (const m of jsText.matchAll(/export\s+(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(([^)]*)\)/g)) {
+  for (const m of jsText.matchAll(/export\s+(?:async\s+)?function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g)) {
+    const openParenIdx = m.index + m[0].length - 1;
+    const rawParams = extractBalancedParens(jsText, openParenIdx);
     exports.push(m[1]);
-    exportSignatures.push(`${m[1]}(${cleanParamList(m[2])})`);
+    exportSignatures.push(`${m[1]}(${cleanParamList(rawParams)})`);
   }
   for (const m of jsText.matchAll(/export\s+const\s+([A-Za-z_$][A-Za-z0-9_$]*)/g)) {
     exports.push(m[1]);
@@ -815,8 +849,8 @@ const COMPONENT_GUIDANCE = Object.freeze({
     pairWith: ['card', 'navigation-rail', 'app-bar', 'table'],
   },
   'expressive-shapes': {
-    oneLiner: '26 organic SVG polygons with hover morphing and image masking.',
-    useWhen: 'Decorative brand accents, hero illustrations, organic icon containers, hover shape morphing (`data-m3-shape-hover`), or polygon-clipped media (`data-m3-src`).',
+    oneLiner: '35 official Material 3 Expressive SVG shapes with smooth path morphing and image masking.',
+    useWhen: 'Decorative brand accents, hero illustrations, organic icon containers, smooth path hover morphing (`data-m3-shape-hover`), or polygon-clipped media (`data-m3-src`).',
     avoidWhen: 'Interactive text buttons (`button`) or user presence avatars (`avatar`).',
     alternatives: ['avatar', 'loading-indicator', 'card'],
     pairWith: ['card', 'app-bar', 'badge', 'layout-grid'],
@@ -945,7 +979,7 @@ const DECISION_MATRIX = Object.freeze([
     question: 'Layout Grid vs Multi-Pane Layouts vs Expressive Shapes',
     rows: [
       { component: 'layout-grid', chooseWhen: 'Responsive 4/8/12-col Window Size Class grid or canonical list-detail/supporting panes', modal: 'Structural', trigger: 'Viewport or `@container`' },
-      { component: 'expressive-shapes', chooseWhen: 'Organic 26-polygon decorative containers, hover morphs, or clipped imagery', modal: 'Decorative', trigger: 'Hover (`data-m3-shape-hover`)' },
+      { component: 'expressive-shapes', chooseWhen: '35 official M3 Expressive SVG containers, smooth path hover morphs, or clipped imagery', modal: 'Decorative', trigger: 'Hover (`data-m3-shape-hover`)' },
     ],
   },
   {
@@ -964,14 +998,15 @@ const DECISION_MATRIX = Object.freeze([
 // 5 Verified Copy-Paste Composition Recipes (Auto-Checked Against Real CSS!)
 // ============================================================================
 
-const COMPOSITION_RECIPES = Object.freeze([
+function buildCompositionRecipes(baseUrl, major) {
+  return [
   {
     id: 'app-shell',
     title: 'Recipe 1: Responsive App Shell (App Bar + Navigation Rail + Mobile Bar + Theme Side Sheet)',
     summary: 'Full M3 Expressive responsive layout with sticky scroll-reactive App Bar, expandable desktop Navigation Rail, mobile Navigation Bar, 12-column Layout Grid, and a trailing Theme Studio Sheet.',
     html: `<html lang="en" data-m3-theme="light" data-m3-scheme="baseline" data-m3-motion="expressive">
 <head>
-  <link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css">
+  <link rel="stylesheet" href="${baseUrl}/cdn/${major}/m3x.min.css">
 </head>
 <body>
   <div style="display:grid;grid-template-columns:auto 1fr;min-block-size:100dvh;">
@@ -1002,7 +1037,7 @@ const COMPOSITION_RECIPES = Object.freeze([
       </ul>
     </nav>
 
-    <div>
+    <div style="display:grid;grid-template-rows:auto 1fr auto;min-block-size:100dvh;">
       <header class="m3-app-bar m3-app-bar--sticky">
         <div class="m3-app-bar__row">
           <h1 class="m3-app-bar__title">Workspace</h1>
@@ -1027,6 +1062,29 @@ const COMPOSITION_RECIPES = Object.freeze([
           <div class="m3-card__body"><p>Supporting metrics and recent events.</p></div>
         </article>
       </main>
+
+      <!-- Compact / Mobile Bottom Navigation Bar -->
+      <nav class="m3-navigation-bar m3-navigation-bar--adaptive" aria-label="Mobile navigation">
+        <ul class="m3-navigation-bar__list">
+          <li class="m3-navigation-bar__entry">
+            <a href="#home" class="m3-navigation-bar__item is-active" aria-current="page" data-value="home">
+              <span class="m3-navigation-bar__icon-wrap">
+                <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+              </span>
+              <span class="m3-navigation-bar__label">Home</span>
+            </a>
+          </li>
+          <li class="m3-navigation-bar__entry">
+            <a href="#projects" class="m3-navigation-bar__item" data-value="projects">
+              <span class="m3-navigation-bar__icon-wrap">
+                <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                <span class="m3-navigation-bar__badge">4</span>
+              </span>
+              <span class="m3-navigation-bar__label">Projects</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
     </div>
   </div>
 
@@ -1044,7 +1102,7 @@ const COMPOSITION_RECIPES = Object.freeze([
     </div>
   </div>
 
-  <script src="https://m3x.umer.ai/cdn/v1/m3x.min.js"></script>
+  <script src="${baseUrl}/cdn/${major}/m3x.min.js"></script>
   <script>
     M3X.initTheme();
     M3X.init();
@@ -1332,7 +1390,8 @@ const COMPOSITION_RECIPES = Object.freeze([
   });
 </script>`,
   },
-]);
+];
+}
 
 const GLOBAL_PITFALLS = Object.freeze([
   {
@@ -1386,7 +1445,7 @@ function buildMinimalExample(comp, shapeNames) {
     const sample = shapeNames.slice(0, 4);
     const hoverTargets = ['very-sunny', 'cookie-12', 'clover-8', 'burst'];
     const lines = [
-      '<div class="m3-shape-gallery" aria-label="Expressive shapes">',
+      '<div class="m3-shape-gallery" role="group" aria-label="Expressive shapes">',
       ...sample.map(
         (s, idx) =>
           `  <div class="m3-shape m3-shape--interactive m3-shape--primary" data-m3-shape="${s}" data-m3-shape-hover="${hoverTargets[idx] || 'sunny'}"></div>`,
@@ -1402,7 +1461,7 @@ function buildMinimalExample(comp, shapeNames) {
   return comp.rawHtml.trim();
 }
 
-function collectAllComponents(rootDir, baseUrl, shapeNames) {
+function collectAllComponents(rootDir, baseUrl, major, shapeNames) {
   const componentsDir = join(rootDir, 'src', 'components');
   if (!existsSync(componentsDir)) {
     throw new Error(`[m3x build-ai-docs] Missing components directory: ${componentsDir}`);
@@ -1461,7 +1520,7 @@ function collectAllComponents(rootDir, baseUrl, shapeNames) {
         const sel = `.${tok}`;
         allRealClasses.add(sel);
         const isOwnHook = [...ownPrefixes].some((p) => sel.startsWith(`${p}__`));
-        if (isOwnHook && !classes.elements.includes(sel)) {
+        if (isOwnHook && !DEMO_ONLY_CLASS_RE.test(sel) && !classes.elements.includes(sel)) {
           classes.elements.push(sel);
           classes.elements.sort();
         }
@@ -1486,8 +1545,8 @@ function collectAllComponents(rootDir, baseUrl, shapeNames) {
       pairWith: [...guidance.pairWith],
       registryDependencies: Array.isArray(meta.registryDependencies) ? [...meta.registryDependencies] : [],
       coreDependencies: jsApi.coreDependencies,
-      cdnCss: `${baseUrl}/cdn/v1/components/${name}.min.css`,
-      cdnJs: jsFile ? `${baseUrl}/cdn/v1/components/${name}.min.js` : null,
+      cdnCss: `${baseUrl}/cdn/${major}/components/${name}.min.css`,
+      cdnJs: jsFile ? `${baseUrl}/cdn/${major}/components/${name}.min.js` : null,
       specUrl: `${baseUrl}/ai/components/${name}.md`,
       classes: {
         blocks: classes.blocks,
@@ -1563,7 +1622,7 @@ function formatInlineCodeList(items, fallback = 'None') {
   return items.map((item) => `\`${item}\``).join(', ');
 }
 
-function renderLlmsTxt({ baseUrl, version, components, tokens }) {
+function renderLlmsTxt({ baseUrl, version, major, components, tokens }) {
   const byCategory = new Map(OFFICIAL_CATEGORIES.map((cat) => [cat, []]));
   for (const comp of components) {
     byCategory.get(comp.category)?.push(comp);
@@ -1577,13 +1636,13 @@ function renderLlmsTxt({ baseUrl, version, components, tokens }) {
     '## Quick CDN & CLI',
     '',
     '```html',
-    `<link rel="stylesheet" href="${baseUrl}/cdn/v1/m3x.min.css">`,
-    `<script src="${baseUrl}/cdn/v1/m3x.min.js"></script>`,
+    `<link rel="stylesheet" href="${baseUrl}/cdn/${major}/m3x.min.css">`,
+    `<script src="${baseUrl}/cdn/${major}/m3x.min.js"></script>`,
     '<!-- Auto-inits on DOMContentLoaded (pass data-m3-auto-init="false" to disable) -->',
     '```',
     '',
-    `- **ESM:** \`${baseUrl}/cdn/v1/m3x.esm.min.js\` | **Modular:** \`${baseUrl}/cdn/v1/tokens/tokens.min.css\` + \`components/<name>.min.{css,js}\``,
-    `- **CLI:** \`bun cli/m3x.mjs add <name> --registry ${baseUrl}/registry\``,
+    `- **ESM:** \`${baseUrl}/cdn/${major}/m3x.esm.min.js\` | **Modular:** \`${baseUrl}/cdn/${major}/tokens/tokens.min.css\` + \`components/<name>.min.{css,js}\` (imports shared \`../core/m3x.min.js\`)`,
+    `- **CLI:** \`npx m3x add <name> --registry ${baseUrl}/registry\``,
     `- **\`window.M3X\`:** \`init(root?)\`, \`destroy(root?)\`, \`getInstance(el, name)\`, \`setTheme({ theme, scheme, seed, motion })\`, \`toast(opts)\`, \`openDialog(sel)\`, \`closeDialog(sel)\`, \`openSheet(sel)\`, \`closeSheet(sel)\`, \`applySeedColor('#hex')\``,
     `- **Root Attrs:** \`data-m3-theme\`, \`data-m3-scheme="${tokens.schemes.join('|')}"\`, \`data-m3-motion="expressive|standard"\`, \`data-m3-seed-color\``,
     '',
@@ -1598,7 +1657,7 @@ function renderLlmsTxt({ baseUrl, version, components, tokens }) {
     '| **Forms** | Text: `text-field`; search: `search-bar`; 5+ options: `select`; 2–5 visible: `radio`; instant toggle: `switch`; form multi-select: `checkbox`; range: `slider` |',
     '| **Surfaces** | Grouped unit: `card`; collapsible details: `accordion`; media strip: `carousel`; 1px rule: `divider` |',
     '| **Data Display** | Sortable/selectable grid: `table`; 1–3 line/segmented rows: `list`; filter/input pills: `chip`; count/dot: `badge`; identity: `avatar` |',
-    '| **Layout** | 4/8/12-col responsive grid & panes: `layout-grid`; 26 organic SVG polygons: `expressive-shapes` |',
+    '| **Layout** | 4/8/12-col responsive grid & panes: `layout-grid`; 35 official M3 Expressive SVG shapes (smooth path morphing): `expressive-shapes` |',
     '| **Utilities** | Theme switcher UI: `theme-controller`; ink wave: `ripple`; 3px focus ring: `focus-ring` |',
     '',
     '## Docs & Indexes',
@@ -1635,7 +1694,7 @@ function renderComponentMarkdown(comp, { fullHtml = true, shapeNames = [], baseU
     lines.push(`- **Runtime:** ${comp.interactive ? 'Interactive (CSS + JS)' : 'CSS-only (no JS required)'}`);
     lines.push(`- **CDN CSS:** \`${comp.cdnCss}\``);
     lines.push(`- **CDN JS:** ${comp.cdnJs ? `\`${comp.cdnJs}\`` : 'None (CSS-only)'}`);
-    lines.push(`- **CLI Install:** \`bun cli/m3x.mjs add ${comp.name} --registry ${baseUrl}/registry\``);
+    lines.push(`- **CLI Install:** \`npx m3x add ${comp.name} --registry ${baseUrl}/registry\``);
     if (comp.registryDependencies.length > 0) {
       lines.push(`- **Component Dependencies:** ${formatInlineCodeList(comp.registryDependencies)}`);
     }
@@ -1771,7 +1830,7 @@ function renderComponentMarkdown(comp, { fullHtml = true, shapeNames = [], baseU
   return lines.join('\n');
 }
 
-function renderLlmsFullTxt({ baseUrl, version, components, tokens, coreApi, shapeNames, cdnManifest }) {
+function renderLlmsFullTxt({ baseUrl, version, major, components, tokens, coreApi, shapeNames, cdnManifest, recipes }) {
   const byCategory = new Map(OFFICIAL_CATEGORIES.map((cat) => [cat, []]));
   for (const comp of components) {
     byCategory.get(comp.category)?.push(comp);
@@ -1779,10 +1838,10 @@ function renderLlmsFullTxt({ baseUrl, version, components, tokens, coreApi, shap
 
   const tokensCdnHint = cdnManifest?.tokens?.['tokens.min.css']?.majorUrl
     ? cdnManifest.tokens['tokens.min.css'].majorUrl
-    : `${baseUrl}/cdn/v1/tokens/tokens.min.css`;
+    : `${baseUrl}/cdn/${major}/tokens/tokens.min.css`;
   const coreCdnHint = cdnManifest?.core?.['m3x.min.js']?.majorUrl
     ? cdnManifest.core['m3x.min.js'].majorUrl
-    : `${baseUrl}/cdn/v1/core/m3x.min.js`;
+    : `${baseUrl}/cdn/${major}/core/m3x.min.js`;
 
   const lines = [
     '# M3X UI — Complete AI Reference (`llms-full.txt`)',
@@ -1803,13 +1862,13 @@ function renderLlmsFullTxt({ baseUrl, version, components, tokens, coreApi, shap
     '<head>',
     '  <meta charset="utf-8">',
     '  <meta name="viewport" content="width=device-width, initial-scale=1.0">',
-    `  <link rel="stylesheet" href="${baseUrl}/cdn/v1/m3x.min.css">`,
+    `  <link rel="stylesheet" href="${baseUrl}/cdn/${major}/m3x.min.css">`,
     '</head>',
     '<body>',
     '  <button type="button" class="m3-button m3-button--filled" data-m3-snackbar-trigger data-m3-snackbar-message="Hello from M3X UI!">',
     '    <span class="m3-button__label">Say Hello</span>',
     '  </button>',
-    `  <script src="${baseUrl}/cdn/v1/m3x.min.js"></script>`,
+    `  <script src="${baseUrl}/cdn/${major}/m3x.min.js"></script>`,
     '  <!-- Automatically runs M3X.init(document) on DOMContentLoaded. Add data-m3-auto-init="false" to opt out. -->',
     '</body>',
     '</html>',
@@ -1818,9 +1877,9 @@ function renderLlmsFullTxt({ baseUrl, version, components, tokens, coreApi, shap
     '### Option B: ES Module CDN (`m3x.esm.min.js`)',
     '',
     '```html',
-    `<link rel="stylesheet" href="${baseUrl}/cdn/v1/m3x.min.css">`,
+    `<link rel="stylesheet" href="${baseUrl}/cdn/${major}/m3x.min.css">`,
     '<script type="module">',
-    `  import M3X from '${baseUrl}/cdn/v1/m3x.esm.min.js';`,
+    `  import M3X from '${baseUrl}/cdn/${major}/m3x.esm.min.js';`,
     '  M3X.initTheme();',
     '  M3X.init();',
     '  M3X.toast({ message: "M3X ESM ready!" });',
@@ -1829,20 +1888,21 @@ function renderLlmsFullTxt({ baseUrl, version, components, tokens, coreApi, shap
     '',
     '### Option C: Modular Per-Component CDN',
     '',
-    `- Standalone design tokens CSS: \`${tokensCdnHint}\` (individual token layers also available at \`${baseUrl}/cdn/v1/tokens/{colors,typography,shapes,motion,elevation,state-layers,spacing}.min.css\`)`,
+    `- Standalone design tokens CSS: \`${tokensCdnHint}\` (individual token layers also available at \`${baseUrl}/cdn/${major}/tokens/{colors,typography,shapes,motion,elevation,state-layers,spacing}.min.css\`)`,
     `- Core JS helpers: \`${coreCdnHint}\` (plus \`spring.min.js\` and \`theme.min.js\`)`,
-    `- Component CSS: \`${baseUrl}/cdn/v1/components/<name>.min.css\``,
-    `- Component JS (interactive components only): \`${baseUrl}/cdn/v1/components/<name>.min.js\``,
-    `- Channels & Integrity: \`/cdn/v1/\` (major), \`/cdn/v${version}/\` (immutable w/ SHA-384 SRI hashes in \`${baseUrl}/cdn/manifest.json\`), \`/cdn/latest/\`.`,
+    `- Component CSS: \`${baseUrl}/cdn/${major}/components/<name>.min.css\``,
+    `- Component JS (interactive components only): \`${baseUrl}/cdn/${major}/components/<name>.min.js\``,
+    `- Shared Core Singletons: Interactive \`components/<name>.min.js\` ESM bundles automatically import shared \`../core/m3x.min.js\` (and \`../core/spring.min.js\` / \`../core/theme.min.js\` when needed) so \`escapeStack\`, focus traps, live announcer, and \`instanceStore\` singletons stay shared across modular components with zero core duplication. Preload with \`<link rel="modulepreload" href="${coreCdnHint}">\` for zero-waterfall loading.`,
+    `- Channels & Integrity: \`/cdn/${major}/\` (major), \`/cdn/v${version}/\` (immutable w/ SHA-384 SRI hashes in \`${baseUrl}/cdn/manifest.json\`), \`/cdn/latest/\`.`,
     '- Dependency notes: `chip` & `list` depend on `ripple`; `fab-menu` & `floating-toolbar` depend on `fab`.',
     '',
     '### Option D: Copy-Paste Source Ownership via Zero-Dependency CLI',
     '',
     '```bash',
-    `bun cli/m3x.mjs init --registry ${baseUrl}/registry`,
-    `bun cli/m3x.mjs add button dialog snackbar text-field --registry ${baseUrl}/registry`,
-    'bun cli/m3x.mjs theme "#006874"   # Generate accessible OKLCH custom color tokens',
-    'bun cli/m3x.mjs diff button       # Inspect local customizations vs registry',
+    `npx m3x init --registry ${baseUrl}/registry`,
+    `npx m3x add button dialog snackbar text-field --registry ${baseUrl}/registry`,
+    'npx m3x theme "#006874"   # Generate accessible OKLCH custom color tokens',
+    'npx m3x diff button       # Inspect local customizations vs registry',
     '```',
     '',
     '---',
@@ -1910,7 +1970,7 @@ function renderLlmsFullTxt({ baseUrl, version, components, tokens, coreApi, shap
   }
 
   lines.push('---', '', '## 5. Complete Copy-Paste Composition Recipes (Verified Markup)', '');
-  for (const recipe of COMPOSITION_RECIPES) {
+  for (const recipe of recipes) {
     lines.push(`### ${recipe.title}`);
     lines.push('');
     lines.push(recipe.summary);
@@ -1941,13 +2001,13 @@ function renderLlmsFullTxt({ baseUrl, version, components, tokens, coreApi, shap
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
-function buildManifestJson({ baseUrl, version, components, tokens, coreApi, shapeNames, cdnManifest }) {
+function buildManifestJson({ baseUrl, version, major, components, tokens, coreApi, shapeNames, cdnManifest }) {
   return {
     name: 'm3x-ui',
     version,
     generatedAt: new Date().toISOString(),
     baseUrl,
-    cdnBaseUrl: `${baseUrl}/cdn/v1`,
+    cdnBaseUrl: `${baseUrl}/cdn/${major}`,
     llmsTxtUrl: `${baseUrl}/llms.txt`,
     llmsFullTxtUrl: `${baseUrl}/llms-full.txt`,
     cdnManifestUrl: `${baseUrl}/cdn/manifest.json`,
@@ -1955,11 +2015,11 @@ function buildManifestJson({ baseUrl, version, components, tokens, coreApi, shap
     componentCount: components.length,
     categories: [...OFFICIAL_CATEGORIES],
     cdnBundles: {
-      css: `${baseUrl}/cdn/v1/m3x.min.css`,
-      jsClassic: `${baseUrl}/cdn/v1/m3x.min.js`,
-      jsEsm: `${baseUrl}/cdn/v1/m3x.esm.min.js`,
-      tokensCss: `${baseUrl}/cdn/v1/tokens/tokens.min.css`,
-      coreJs: `${baseUrl}/cdn/v1/core/m3x.min.js`,
+      css: `${baseUrl}/cdn/${major}/m3x.min.css`,
+      jsClassic: `${baseUrl}/cdn/${major}/m3x.min.js`,
+      jsEsm: `${baseUrl}/cdn/${major}/m3x.esm.min.js`,
+      tokensCss: `${baseUrl}/cdn/${major}/tokens/tokens.min.css`,
+      coreJs: `${baseUrl}/cdn/${major}/core/m3x.min.js`,
       ...(cdnManifest?.bundles
         ? {
             sizes: {
@@ -2071,21 +2131,24 @@ export function buildAiDocs({
   const normalizedBaseUrl = normalizeBaseUrl(baseUrl);
 
   const pkg = JSON.parse(readFileSync(join(resolvedRoot, 'package.json'), 'utf8'));
-  const version = String(pkg.version || '1.0.0');
+  const version = String(pkg.version || '1.0.0').trim();
+  const majorMatch = /^(\d+)/.exec(version);
+  const major = `v${majorMatch ? majorMatch[1] : '1'}`;
 
   const tokens = extractTokens(join(resolvedRoot, 'src', 'tokens'));
   const coreApi = extractCoreApi(join(resolvedRoot, 'src', 'core'));
   const shapeNames = extractExpressiveShapeNames(join(resolvedRoot, 'src', 'components'));
-  const { components, allRealClasses } = collectAllComponents(resolvedRoot, normalizedBaseUrl, shapeNames);
+  const { components, allRealClasses } = collectAllComponents(resolvedRoot, normalizedBaseUrl, major, shapeNames);
 
   // Merge token utility classes + component CSS classes and verify every recipe class!
+  const recipes = buildCompositionRecipes(normalizedBaseUrl, major);
   const validClassesSet = new Set([...allRealClasses, ...tokens.utilityClasses]);
-  verifyRecipeClasses(COMPOSITION_RECIPES, validClassesSet);
+  verifyRecipeClasses(recipes, validClassesSet);
 
   const cdnManifest = readOptionalCdnManifest(resolvedRoot, resolvedOut);
 
   // 1. Write llms.txt
-  const llmsTxtContent = renderLlmsTxt({ baseUrl: normalizedBaseUrl, version, components, tokens });
+  const llmsTxtContent = renderLlmsTxt({ baseUrl: normalizedBaseUrl, version, major, components, tokens });
   const llmsTxtPath = join(resolvedOut, 'llms.txt');
   const llmsTxtBytes = writeTextSafe(resolvedOut, llmsTxtPath, llmsTxtContent);
 
@@ -2093,11 +2156,13 @@ export function buildAiDocs({
   const llmsFullContent = renderLlmsFullTxt({
     baseUrl: normalizedBaseUrl,
     version,
+    major,
     components,
     tokens,
     coreApi,
     shapeNames,
     cdnManifest,
+    recipes,
   });
   const llmsFullPath = join(resolvedOut, 'llms-full.txt');
   const llmsFullBytes = writeTextSafe(resolvedOut, llmsFullPath, llmsFullContent);
@@ -2115,6 +2180,7 @@ export function buildAiDocs({
   const manifestObj = buildManifestJson({
     baseUrl: normalizedBaseUrl,
     version,
+    major,
     components,
     tokens,
     coreApi,
@@ -2167,13 +2233,16 @@ function parseCliArgs(argv) {
   return opts;
 }
 
-const isMain =
-  typeof process !== 'undefined' &&
-  Array.isArray(process.argv) &&
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+function isBuildAiDocsEntrypoint() {
+  if (typeof process === 'undefined' || !Array.isArray(process.argv) || !process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+  }
+}
 
-if (isMain) {
+if (isBuildAiDocsEntrypoint()) {
   const opts = parseCliArgs(process.argv.slice(2));
   const result = buildAiDocs(opts);
   const fmtKb = (b) => `${(b / 1024).toFixed(1)} KiB`;

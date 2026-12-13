@@ -17,7 +17,15 @@
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, posix, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -745,6 +753,7 @@ function buildBundledJs(coreFiles, components) {
     'registerComponent',
     'getRegisteredComponents',
     'initAll',
+    'destroyAll',
     'getInstance',
     'setInstance',
     'deleteInstance',
@@ -757,6 +766,12 @@ function buildBundledJs(coreFiles, components) {
     'uid',
     'el',
     'prefersReducedMotion',
+    'isDisabledElement',
+    'isRtl',
+    'waitForAnimations',
+    'acquireScrollLock',
+    'releaseScrollLock',
+    'createTypeahead',
   ].filter((sym) => m3xExports.has(sym));
 
   const desiredSpring = [
@@ -1121,10 +1136,16 @@ export async function buildSingleEsmBundle(m3xAllPath = resolve(DOCS_SITE_DIR, '
   return { outPath, bytes: 0, bundled: false };
 }
 
-const isDirectRun =
-  process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
+function isBuildRegistryEntrypoint() {
+  if (!process.argv?.[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
+  }
+}
 
-if (isDirectRun) {
+if (isBuildRegistryEntrypoint()) {
   try {
     const summary = buildRegistry();
     const bundleInfo = await buildSingleEsmBundle(summary.m3xAllPath);

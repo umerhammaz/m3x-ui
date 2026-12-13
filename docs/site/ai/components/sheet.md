@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/sheet.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/sheet.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add sheet --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add sheet --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`, `spring.js`
 
 ## When to Use
@@ -19,13 +19,13 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-sheet`
-- **Modifiers:** `.m3-sheet--leading`, `.m3-sheet--open`, `.m3-sheet--side`, `.m3-sheet--trailing`
+- **Modifiers:** `.m3-sheet--leading`, `.m3-sheet--open`, `.m3-sheet--side`, `.m3-sheet--standard`, `.m3-sheet--trailing`
 - **Elements:** `.m3-sheet__body`, `.m3-sheet__close`, `.m3-sheet__drag-area`, `.m3-sheet__footer`, `.m3-sheet__handle`, `.m3-sheet__header`, `.m3-sheet__panel`, `.m3-sheet__scrim`, `.m3-sheet__title`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-sheet-close`, `data-m3-sheet-open`
-- **Other `data-*`:** `data-animating`, `data-state`
+- **Other `data-*`:** `data-at-top`, `data-modal`
 
 ## JavaScript API & Events
 

@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/snackbar.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/snackbar.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add snackbar --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add snackbar --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -24,7 +24,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-snackbar-action`, `data-m3-snackbar-action-announce`, `data-m3-snackbar-dismiss`, `data-m3-snackbar-dismissible`, `data-m3-snackbar-duration`, `data-m3-snackbar-message`, `data-m3-snackbar-multiline`, `data-m3-snackbar-replace`, `data-m3-snackbar-show`, `data-m3-snackbar-trigger`
+- **`data-m3-*`:** `data-m3-keep-open`, `data-m3-snackbar-action`, `data-m3-snackbar-action-announce`, `data-m3-snackbar-dismiss`, `data-m3-snackbar-dismissible`, `data-m3-snackbar-duration`, `data-m3-snackbar-message`, `data-m3-snackbar-multiline`, `data-m3-snackbar-replace`, `data-m3-snackbar-show`, `data-m3-snackbar-singleton`, `data-m3-snackbar-trigger`
 
 ## JavaScript API & Events
 
@@ -72,7 +72,7 @@
 - **Roles:** region / polite live region
 - **Keyboard:** Tab moves focus to action or dismiss buttons without stealing initial focus; Escape dismisses the snackbar when focus is inside it
 - **ARIA:** Messages announced non-disruptively via announce(msg, 'polite'); Dismiss button uses explicit aria-label="Dismiss notification"; Timer pauses on focusin and pointerenter so assistive tech users have ample time to act
-- **Notes:** Reduced motion: Replaces slide/scale motion with a calm 100ms opacity fade.
+- **Notes:** Reduced motion: Removes slide/scale motion and resolves snackbar transitions to 0ms.
 
 ## Design Tokens Used
 

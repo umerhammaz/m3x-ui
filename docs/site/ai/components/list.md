@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/list.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/list.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add list --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add list --registry https://m3x.umer.ai/registry`
 - **Component Dependencies:** `ripple`
 - **Core Dependencies:** `m3x.js`
 
@@ -104,4 +104,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-color-surface`, `--md-sys-color-surface-container-low`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-outline-variant`, `--md-sys-shape-corner-extra-small`, `--md-sys-shape-corner-medium`, `--md-sys-shape-corner-large-increased`, `--md-sys-shape-corner-extra-large`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-spatial`
+`--md-sys-color-surface`, `--md-sys-color-surface-container-low`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-outline-variant`, `--md-sys-shape-corner-extra-small`, `--md-sys-shape-corner-medium`, `--md-sys-shape-corner-large-increased`, `--md-sys-shape-corner-extra-large`, `--md-sys-motion-fast-spatial`, `--md-sys-motion-fast-effects`, `--md-sys-state-hover-pct`, `--md-sys-state-pressed-pct`, `--md-sys-color-disabled-container`, `--md-sys-color-disabled-content`

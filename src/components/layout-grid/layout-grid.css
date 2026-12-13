@@ -53,7 +53,7 @@
     }
   }
 
-  @media (min-width: 1600px) {
+  @media (min-width: 1200px) {
     .m3-layout-grid:not(.m3-layout-grid--container) {
       --m3-grid-columns: 12;
       --m3-grid-margin: var(--md-sys-spacing-8);
@@ -61,7 +61,13 @@
     }
   }
 
-  /* Column Spans (auto-clamped on narrower Compact 4-column screens) */
+  @media (min-width: 1600px) {
+    .m3-layout-grid:not(.m3-layout-grid--container) {
+      --m3-grid-max-width: 1600px;
+    }
+  }
+
+  /* Unprefixed Base Column Spans (placed BEFORE responsive -md/-lg/-xl classes so breakpoints win cleanly) */
   .m3-col-span-1 { grid-column: span 1; }
   .m3-col-span-2 { grid-column: span 2; }
   .m3-col-span-3 { grid-column: span 3; }
@@ -83,11 +89,6 @@
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-6 { grid-column: span 6; }
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-7 { grid-column: span 7; }
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-8 { grid-column: span 8; }
-
-    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-2 { grid-column: span 2; }
-    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-4 { grid-column: span 4; }
-    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-6 { grid-column: span 6; }
-    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-8 { grid-column: span 8; }
   }
 
   @media (min-width: 840px) {
@@ -95,13 +96,48 @@
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-10 { grid-column: span 10; }
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-11 { grid-column: span 11; }
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-12 { grid-column: span 12; }
+  }
 
+  /* Responsive Viewport Span Overrides (md -> lg -> xl in cascade order) */
+  @media (min-width: 600px) {
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-1 { grid-column: span 1; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-2 { grid-column: span 2; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-3 { grid-column: span 3; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-4 { grid-column: span 4; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-5 { grid-column: span 5; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-6 { grid-column: span 6; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-7 { grid-column: span 7; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-md-8 { grid-column: span 8; }
+  }
+
+  @media (min-width: 840px) {
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-1 { grid-column: span 1; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-2 { grid-column: span 2; }
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-3 { grid-column: span 3; }
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-4 { grid-column: span 4; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-5 { grid-column: span 5; }
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-6 { grid-column: span 6; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-7 { grid-column: span 7; }
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-8 { grid-column: span 8; }
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-9 { grid-column: span 9; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-10 { grid-column: span 10; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-11 { grid-column: span 11; }
     .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-lg-12 { grid-column: span 12; }
+  }
+
+  @media (min-width: 1200px) {
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-1 { grid-column: span 1; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-2 { grid-column: span 2; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-3 { grid-column: span 3; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-4 { grid-column: span 4; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-5 { grid-column: span 5; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-6 { grid-column: span 6; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-7 { grid-column: span 7; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-8 { grid-column: span 8; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-9 { grid-column: span 9; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-10 { grid-column: span 10; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-11 { grid-column: span 11; }
+    .m3-layout-grid:not(.m3-layout-grid--container) > .m3-col-span-xl-12 { grid-column: span 12; }
   }
 
   /* Container-Query Responsive Grid Mode (must live inside .m3-layout-container) */
@@ -121,14 +157,9 @@
     .m3-layout-grid--container > .m3-col-span-6 { grid-column: span 6; }
     .m3-layout-grid--container > .m3-col-span-7 { grid-column: span 7; }
     .m3-layout-grid--container > .m3-col-span-8 { grid-column: span 8; }
-
-    .m3-layout-grid--container > .m3-col-span-md-2 { grid-column: span 2; }
-    .m3-layout-grid--container > .m3-col-span-md-4 { grid-column: span 4; }
-    .m3-layout-grid--container > .m3-col-span-md-6 { grid-column: span 6; }
-    .m3-layout-grid--container > .m3-col-span-md-8 { grid-column: span 8; }
   }
 
-  @container m3-grid (width >= 800px) {
+  @container m3-grid (width >= 840px) {
     .m3-layout-grid--container {
       --m3-grid-columns: 12;
       --m3-grid-gutter: var(--md-sys-spacing-4);
@@ -138,18 +169,57 @@
     .m3-layout-grid--container > .m3-col-span-10 { grid-column: span 10; }
     .m3-layout-grid--container > .m3-col-span-11 { grid-column: span 11; }
     .m3-layout-grid--container > .m3-col-span-12 { grid-column: span 12; }
+  }
 
+  @container m3-grid (width >= 1200px) {
+    .m3-layout-grid--container {
+      --m3-grid-gutter: var(--md-sys-spacing-6);
+    }
+  }
+
+  /* Responsive Container Span Overrides (md -> lg -> xl in cascade order) */
+  @container m3-grid (width >= 600px) {
+    .m3-layout-grid--container > .m3-col-span-md-1 { grid-column: span 1; }
+    .m3-layout-grid--container > .m3-col-span-md-2 { grid-column: span 2; }
+    .m3-layout-grid--container > .m3-col-span-md-3 { grid-column: span 3; }
+    .m3-layout-grid--container > .m3-col-span-md-4 { grid-column: span 4; }
+    .m3-layout-grid--container > .m3-col-span-md-5 { grid-column: span 5; }
+    .m3-layout-grid--container > .m3-col-span-md-6 { grid-column: span 6; }
+    .m3-layout-grid--container > .m3-col-span-md-7 { grid-column: span 7; }
+    .m3-layout-grid--container > .m3-col-span-md-8 { grid-column: span 8; }
+  }
+
+  @container m3-grid (width >= 840px) {
+    .m3-layout-grid--container > .m3-col-span-lg-1 { grid-column: span 1; }
+    .m3-layout-grid--container > .m3-col-span-lg-2 { grid-column: span 2; }
     .m3-layout-grid--container > .m3-col-span-lg-3 { grid-column: span 3; }
     .m3-layout-grid--container > .m3-col-span-lg-4 { grid-column: span 4; }
+    .m3-layout-grid--container > .m3-col-span-lg-5 { grid-column: span 5; }
     .m3-layout-grid--container > .m3-col-span-lg-6 { grid-column: span 6; }
+    .m3-layout-grid--container > .m3-col-span-lg-7 { grid-column: span 7; }
     .m3-layout-grid--container > .m3-col-span-lg-8 { grid-column: span 8; }
     .m3-layout-grid--container > .m3-col-span-lg-9 { grid-column: span 9; }
+    .m3-layout-grid--container > .m3-col-span-lg-10 { grid-column: span 10; }
+    .m3-layout-grid--container > .m3-col-span-lg-11 { grid-column: span 11; }
     .m3-layout-grid--container > .m3-col-span-lg-12 { grid-column: span 12; }
   }
 
-  /* ------------------------------------------------------------------------
-   * Canonical M3 Adaptive 2-Pane Layouts (List-Detail & Supporting-Pane)
-   * ------------------------------------------------------------------------ */
+  @container m3-grid (width >= 1200px) {
+    .m3-layout-grid--container > .m3-col-span-xl-1 { grid-column: span 1; }
+    .m3-layout-grid--container > .m3-col-span-xl-2 { grid-column: span 2; }
+    .m3-layout-grid--container > .m3-col-span-xl-3 { grid-column: span 3; }
+    .m3-layout-grid--container > .m3-col-span-xl-4 { grid-column: span 4; }
+    .m3-layout-grid--container > .m3-col-span-xl-5 { grid-column: span 5; }
+    .m3-layout-grid--container > .m3-col-span-xl-6 { grid-column: span 6; }
+    .m3-layout-grid--container > .m3-col-span-xl-7 { grid-column: span 7; }
+    .m3-layout-grid--container > .m3-col-span-xl-8 { grid-column: span 8; }
+    .m3-layout-grid--container > .m3-col-span-xl-9 { grid-column: span 9; }
+    .m3-layout-grid--container > .m3-col-span-xl-10 { grid-column: span 10; }
+    .m3-layout-grid--container > .m3-col-span-xl-11 { grid-column: span 11; }
+    .m3-layout-grid--container > .m3-col-span-xl-12 { grid-column: span 12; }
+  }
+
+  /* Canonical M3 Adaptive 2-Pane Layouts (List-Detail & Supporting-Pane) */
   .m3-pane-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -186,17 +256,27 @@
     }
   }
 
-  @container m3-grid (width >= 680px) {
+  @container m3-grid (width >= 840px) {
     .m3-pane-layout--container {
       gap: var(--md-sys-spacing-5);
     }
 
     .m3-pane-layout--container.m3-pane-layout--list-detail {
-      grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
+      grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
     }
 
     .m3-pane-layout--container.m3-pane-layout--supporting {
-      grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
+      grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+    }
+  }
+
+  @container m3-grid (width >= 1200px) {
+    .m3-pane-layout--container.m3-pane-layout--list-detail {
+      grid-template-columns: minmax(300px, 396px) minmax(0, 1fr);
+    }
+
+    .m3-pane-layout--container.m3-pane-layout--supporting {
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
     }
   }
 
@@ -219,122 +299,8 @@
     background-color: var(--md-sys-color-surface-container);
   }
 
-  /* Visual Grid Demo Cells & Live Breakpoint Indicator */
-  .m3-grid-bp-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--md-sys-spacing-2);
-    margin-block-end: var(--md-sys-spacing-3);
-  }
-
-  .m3-grid-bp-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 12px;
-    border-radius: var(--md-sys-shape-corner-full);
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-    font-family: var(--md-sys-typescale-label-medium-font);
-    font-size: var(--md-sys-typescale-label-medium-size);
-    font-weight: var(--md-sys-typescale-label-medium-emphasized-weight);
-  }
-
-  .m3-grid-bp-chip__medium,
-  .m3-grid-bp-chip__expanded {
-    display: none;
-  }
-
-  @container m3-grid (width >= 600px) {
-    .m3-grid-bp-chip__compact {
-      display: none;
-    }
-
-    .m3-grid-bp-chip__medium {
-      display: inline;
-    }
-  }
-
-  @container m3-grid (width >= 800px) {
-    .m3-grid-bp-chip__medium {
-      display: none;
-    }
-
-    .m3-grid-bp-chip__expanded {
-      display: inline;
-    }
-  }
-
-  .m3-grid-cell-demo {
-    padding: var(--md-sys-spacing-4) var(--md-sys-spacing-3);
-    border-radius: var(--md-sys-shape-corner-medium);
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size);
-    font-weight: var(--md-sys-typescale-label-large-weight);
-    text-align: center;
-  }
-
-  .m3-grid-cell-demo--primary {
-    background-color: var(--md-sys-color-primary-container);
-    color: var(--md-sys-color-on-primary-container);
-  }
-
-  .m3-grid-cell-demo--tertiary {
-    background-color: var(--md-sys-color-tertiary-container);
-    color: var(--md-sys-color-on-tertiary-container);
-  }
-
-  .m3-grid-cell-demo--track {
-    padding: var(--md-sys-spacing-2) var(--md-sys-spacing-1);
-    border-radius: var(--md-sys-shape-corner-small);
-    background-color: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-label-small-size);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Responsive Column Track Ruler: always 1 aligned row matching active 4 / 8 / 12 columns */
-  .m3-grid-ruler > .m3-grid-cell-demo--track:nth-child(n + 5),
-  .m3-layout-grid:has(> .m3-grid-cell-demo--track) > .m3-grid-cell-demo--track:nth-child(n + 5) {
-    display: none;
-  }
-
-  @media (min-width: 600px) {
-    .m3-grid-ruler:not(.m3-layout-grid--container) > .m3-grid-cell-demo--track:nth-child(n + 5):nth-child(-n + 8),
-    .m3-layout-grid:not(.m3-layout-grid--container):has(> .m3-grid-cell-demo--track) > .m3-grid-cell-demo--track:nth-child(n + 5):nth-child(-n + 8) {
-      display: block;
-    }
-  }
-
-  @media (min-width: 840px) {
-    .m3-grid-ruler:not(.m3-layout-grid--container) > .m3-grid-cell-demo--track:nth-child(n + 9),
-    .m3-layout-grid:not(.m3-layout-grid--container):has(> .m3-grid-cell-demo--track) > .m3-grid-cell-demo--track:nth-child(n + 9) {
-      display: block;
-    }
-  }
-
-  @container m3-grid (width >= 600px) {
-    .m3-grid-ruler.m3-layout-grid--container > .m3-grid-cell-demo--track:nth-child(n + 5):nth-child(-n + 8),
-    .m3-layout-grid--container:has(> .m3-grid-cell-demo--track) > .m3-grid-cell-demo--track:nth-child(n + 5):nth-child(-n + 8) {
-      display: block;
-    }
-  }
-
-  @container m3-grid (width >= 800px) {
-    .m3-grid-ruler.m3-layout-grid--container > .m3-grid-cell-demo--track:nth-child(n + 9),
-    .m3-layout-grid--container:has(> .m3-grid-cell-demo--track) > .m3-grid-cell-demo--track:nth-child(n + 9) {
-      display: block;
-    }
-  }
-
   @media (forced-colors: active) {
-    .m3-pane,
-    .m3-grid-cell-demo {
+    .m3-pane {
       border: 1px solid CanvasText;
     }
   }

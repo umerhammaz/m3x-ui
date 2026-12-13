@@ -17,14 +17,12 @@
     --_ib-radius-round: calc(min(var(--_ib-width), var(--_ib-height)) / 2);
     --_ib-radius-square: var(--md-sys-shape-corner-medium, 12px);
     --_ib-radius-pressed: var(--md-sys-shape-corner-small, 8px);
-    --_ib-press-scale: 0.94;
     --_ib-radius: var(--_ib-radius-round);
 
     --_ib-bg: transparent;
     --_ib-color: var(--md-sys-color-on-surface-variant);
     --_ib-border-width: 0px;
     --_ib-border-color: transparent;
-    --_ib-state-color: var(--_ib-color);
 
     position: relative;
     isolation: isolate;
@@ -45,11 +43,10 @@
     flex: none;
     -webkit-tap-highlight-color: transparent;
     transition:
-      border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      border-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
+      border-radius var(--md-sys-motion-fast-spatial),
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects),
+      border-color var(--md-sys-motion-fast-effects);
   }
 
   /* Guarantee 48x48 accessible touch target on XS/SM sizes */
@@ -73,7 +70,7 @@
     pointer-events: none;
     background-color: transparent;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-icon-button .m3-icon {
@@ -82,20 +79,23 @@
     flex: none;
     fill: currentColor;
     display: block;
-    transition: transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
   }
 
-  /* Optional dual-icon toggle swap */
+  /* Smooth dual-icon toggle crossfade */
+  .m3-icon-button__icon--unselected,
   .m3-icon-button__icon--selected {
-    display: none;
+    position: absolute;
+    pointer-events: none;
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
+  .m3-icon-button__icon--selected,
   .m3-icon-button[aria-pressed="true"] .m3-icon-button__icon--unselected {
-    display: none;
+    opacity: 0;
   }
 
   .m3-icon-button[aria-pressed="true"] .m3-icon-button__icon--selected {
-    display: block;
+    opacity: 1;
   }
 
   /* ------------------------------------------------------------------------
@@ -108,19 +108,11 @@
     --_ib-width-wide: 40px;
     --_ib-width: var(--_ib-width-default);
     --_ib-icon-size: 20px;
-    --_ib-radius-square: var(--md-sys-shape-corner-medium, 12px);
-    --_ib-radius-pressed: var(--md-sys-shape-corner-small, 8px);
   }
 
   .m3-icon-button--sm {
     --_ib-height: 40px;
-    --_ib-width-narrow: 32px;
-    --_ib-width-default: 40px;
-    --_ib-width-wide: 52px;
     --_ib-width: var(--_ib-width-default);
-    --_ib-icon-size: 24px;
-    --_ib-radius-square: var(--md-sys-shape-corner-medium, 12px);
-    --_ib-radius-pressed: var(--md-sys-shape-corner-small, 8px);
   }
 
   .m3-icon-button--md {
@@ -129,7 +121,6 @@
     --_ib-width-default: 56px;
     --_ib-width-wide: 72px;
     --_ib-width: var(--_ib-width-default);
-    --_ib-icon-size: 24px;
     --_ib-radius-square: var(--md-sys-shape-corner-large, 16px);
     --_ib-radius-pressed: var(--md-sys-shape-corner-medium, 12px);
   }
@@ -143,7 +134,6 @@
     --_ib-icon-size: 32px;
     --_ib-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
     --_ib-radius-pressed: var(--md-sys-shape-corner-large, 16px);
-    --_ib-press-scale: 0.97;
   }
 
   .m3-icon-button--xl {
@@ -155,7 +145,6 @@
     --_ib-icon-size: 40px;
     --_ib-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
     --_ib-radius-pressed: var(--md-sys-shape-corner-large, 16px);
-    --_ib-press-scale: 0.97;
   }
 
   /* Width Modifiers */
@@ -178,10 +167,7 @@
     --_ib-radius: var(--_ib-radius-round);
   }
 
-  .m3-icon-button--square {
-    --_ib-radius: var(--_ib-radius-square);
-  }
-
+  .m3-icon-button--square,
   .m3-icon-button[aria-pressed="true"] {
     --_ib-radius: var(--_ib-radius-square);
   }
@@ -202,7 +188,8 @@
     --_ib-color: var(--md-sys-color-primary);
   }
 
-  .m3-icon-button--filled {
+  .m3-icon-button--filled,
+  .m3-icon-button--filled[aria-pressed="true"] {
     --_ib-bg: var(--md-sys-color-primary);
     --_ib-color: var(--md-sys-color-on-primary);
   }
@@ -212,24 +199,14 @@
     --_ib-color: var(--md-sys-color-primary);
   }
 
-  .m3-icon-button--filled[aria-pressed="true"] {
-    --_ib-bg: var(--md-sys-color-primary);
-    --_ib-color: var(--md-sys-color-on-primary);
-  }
-
   .m3-icon-button--tonal {
     --_ib-bg: var(--md-sys-color-secondary-container);
     --_ib-color: var(--md-sys-color-on-secondary-container);
   }
 
-  .m3-icon-button--tonal[aria-pressed="false"] {
-    --_ib-bg: var(--md-sys-color-surface-container-highest);
-    --_ib-color: var(--md-sys-color-on-surface-variant);
-  }
-
   .m3-icon-button--tonal[aria-pressed="true"] {
-    --_ib-bg: var(--md-sys-color-secondary-container);
-    --_ib-color: var(--md-sys-color-on-secondary-container);
+    --_ib-bg: var(--md-sys-color-secondary);
+    --_ib-color: var(--md-sys-color-on-secondary);
   }
 
   .m3-icon-button--outlined {
@@ -249,47 +226,19 @@
    * Interactive States (Hover, Focus-Visible, Active Press Morph)
    * ------------------------------------------------------------------------ */
   .m3-icon-button:not(:disabled, [aria-disabled="true"]):hover::after {
-    background-color: color-mix(
-      in srgb,
-      var(--_ib-state-color) calc(var(--md-sys-state-hover-opacity, 0.08) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--_ib-color) var(--md-sys-state-hover-pct), transparent);
   }
 
   .m3-icon-button:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(
-      in srgb,
-      var(--_ib-state-color) calc(var(--md-sys-state-focus-opacity, 0.10) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--_ib-color) var(--md-sys-state-focus-pct), transparent);
   }
 
-  .m3-icon-button:not(:disabled, [aria-disabled="true"]):active,
-  .m3-icon-button:not(:disabled, [aria-disabled="true"])[data-pressed-feedback="true"] {
+  .m3-icon-button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressed-feedback="true"]) {
     border-radius: var(--_ib-radius-pressed);
-    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-icon-button:not(:disabled, [aria-disabled="true"]):active,
-    .m3-icon-button:not(:disabled, [aria-disabled="true"])[data-pressed-feedback="true"] {
-      transform: scale(var(--_ib-press-scale));
-    }
-  }
-
-  .m3-icon-button:not(:disabled, [aria-disabled="true"]):active::after,
-  .m3-icon-button:not(:disabled, [aria-disabled="true"])[data-pressed-feedback="true"]::after {
-    background-color: color-mix(
-      in srgb,
-      var(--_ib-state-color) calc(var(--md-sys-state-pressed-opacity, 0.10) * 100%),
-      transparent
-    );
-  }
-
-  .m3-icon-button:focus-visible {
-    outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
-    outline-offset: var(--md-sys-focus-ring-offset, 2px);
+  .m3-icon-button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressed-feedback="true"])::after {
+    background-color: color-mix(in srgb, var(--_ib-color) var(--md-sys-state-pressed-pct), transparent);
   }
 
   /* ------------------------------------------------------------------------
@@ -298,16 +247,8 @@
   .m3-icon-button:disabled,
   .m3-icon-button[aria-disabled="true"] {
     cursor: not-allowed;
-    --_ib-bg: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity, 0.12) * 100%),
-      transparent
-    );
-    --_ib-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity, 0.38) * 100%),
-      transparent
-    );
+    --_ib-bg: var(--md-sys-color-disabled-container);
+    --_ib-color: var(--md-sys-color-disabled-content);
   }
 
   .m3-icon-button--standard:is(:disabled, [aria-disabled="true"]) {
@@ -316,22 +257,7 @@
 
   .m3-icon-button--outlined:is(:disabled, [aria-disabled="true"]) {
     --_ib-bg: transparent;
-    --_ib-border-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity, 0.12) * 100%),
-      transparent
-    );
-  }
-
-  /* ------------------------------------------------------------------------
-   * Accessibility: Reduced Motion & High Contrast
-   * ------------------------------------------------------------------------ */
-  @media (prefers-reduced-motion: reduce) {
-    .m3-icon-button,
-    .m3-icon-button::after,
-    .m3-icon-button .m3-icon {
-      transition: none;
-    }
+    --_ib-border-color: var(--md-sys-color-disabled-container);
   }
 
   @media (forced-colors: active) {
@@ -349,10 +275,6 @@
     .m3-icon-button[aria-disabled="true"] {
       border-color: GrayText;
       color: GrayText;
-    }
-
-    .m3-icon-button:focus-visible {
-      outline: var(--md-sys-focus-ring-width, 3px) solid Highlight;
     }
   }
 }

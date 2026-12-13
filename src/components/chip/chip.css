@@ -1,7 +1,6 @@
 /* ==========================================================================
  * Material 3 Expressive Chip
- * Assist, Filter (animated check + smooth pill radius morph), Input (dismissible),
- * and Suggestion chips in Flat & Elevated variants
+ * Assist, Filter, Input, and Suggestion chips in Flat & Elevated variants
  * ========================================================================== */
 
 @layer m3.components {
@@ -18,6 +17,7 @@
     --m3-chip-border: var(--md-sys-color-outline);
     --m3-chip-icon-color: var(--md-sys-color-primary);
     --m3-chip-radius: var(--md-sys-shape-corner-small);
+    --m3-state-color: var(--m3-chip-fg);
 
     position: relative;
     display: inline-flex;
@@ -42,17 +42,14 @@
     user-select: none;
     isolation: isolate;
     transition:
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      padding-inline-start var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      border-radius var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
-      box-shadow var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects),
+      border-color var(--md-sys-motion-fast-effects),
+      border-radius var(--md-sys-motion-fast-spatial),
+      transform var(--md-sys-motion-fast-spatial),
+      opacity var(--md-sys-motion-fast-effects);
   }
 
-  /* 48px accessible touch target extender without altering 32px visual chip height */
   .m3-chip::before {
     content: "";
     position: absolute;
@@ -61,25 +58,20 @@
   }
 
   .m3-chip--assist {
-    --m3-chip-fg: var(--md-sys-color-on-surface);
     --m3-chip-border: var(--md-sys-color-outline-variant);
-    --m3-chip-icon-color: var(--md-sys-color-primary);
   }
 
   .m3-chip--filter,
   .m3-chip--suggestion {
     --m3-chip-fg: var(--md-sys-color-on-surface-variant);
-    --m3-chip-border: var(--md-sys-color-outline);
   }
 
   .m3-chip--input {
     --m3-chip-fg: var(--md-sys-color-on-surface-variant);
-    --m3-chip-border: var(--md-sys-color-outline);
     padding-inline-end: var(--md-sys-spacing-2);
     cursor: default;
   }
 
-  /* Tighter 8px start padding ONLY when a leading visual (icon/avatar/active checkmark) is visible */
   .m3-chip--has-leading,
   .m3-chip:has(> .m3-chip__icon, > .m3-chip__avatar),
   .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected):has(> :is(.m3-chip__check, .m3-chip__checkmark)) {
@@ -97,30 +89,23 @@
     box-shadow: var(--md-sys-elevation-level2);
   }
 
-  /* Hover / Active / Press Morph */
-  .m3-chip:where(:not(:disabled, [aria-disabled="true"], .m3-chip--input)):hover {
-    background-color: color-mix(
-      in srgb,
-      var(--m3-chip-fg) calc(var(--md-sys-state-hover-opacity) * 100%),
-      var(--m3-chip-bg)
-    );
+  /* Hover fallback ONLY for chips not already using .m3-state-layer */
+  .m3-chip:where(:not(:disabled, [aria-disabled="true"], .m3-chip--input, .m3-state-layer)):hover {
+    background-color: color-mix(in srgb, var(--m3-chip-fg) var(--md-sys-state-hover-pct), var(--m3-chip-bg));
   }
 
   .m3-chip:where(:not(:disabled, [aria-disabled="true"], .m3-chip--input)):active {
     border-radius: var(--md-sys-shape-corner-medium);
-    transition-duration: var(--md-sys-motion-duration-fast-effects);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
+    transform: scale(0.96);
+    transition:
+      border-radius var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-effects);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-chip:where(:not(:disabled, [aria-disabled="true"], .m3-chip--input)):active {
-      transform: scale(0.96);
-    }
-  }
-
-  /* Filter Selected State: Tonal Fill + Exact 16px Pill Morph (avoids 9999px snap) + Checkmark */
+  /* Filter Selected State */
   .m3-chip--filter:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected),
-  .m3-chip--input:is(.is-selected, .m3-chip--selected) {
+  .m3-chip--input:is(.is-selected, .m3-chip--selected),
+  .m3-chip--elevated:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) {
     --m3-chip-bg: var(--md-sys-color-secondary-container);
     --m3-chip-fg: var(--md-sys-color-on-secondary-container);
     --m3-chip-border: transparent;
@@ -128,21 +113,7 @@
     --m3-chip-radius: 16px;
   }
 
-  .m3-chip--filter:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected):hover {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-secondary-container) calc(var(--md-sys-state-hover-opacity) * 100%),
-      var(--md-sys-color-secondary-container)
-    );
-  }
-
-  .m3-chip--elevated:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) {
-    --m3-chip-bg: var(--md-sys-color-secondary-container);
-    --m3-chip-fg: var(--md-sys-color-on-secondary-container);
-    --m3-chip-icon-color: var(--md-sys-color-on-secondary-container);
-  }
-
-  /* Icons & Checkmark (critically damped width reveal prevents sibling wobble!) */
+  /* Compositor-only Icons & Checkmark Reveal */
   .m3-chip__icon,
   .m3-chip__check,
   .m3-chip__checkmark {
@@ -155,15 +126,6 @@
     inline-size: 18px;
     block-size: 18px;
     color: var(--m3-chip-icon-color);
-  }
-
-  .m3-chip__icon {
-    overflow: hidden;
-    transition:
-      inline-size var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      margin-inline-end var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
   }
 
   .m3-chip__icon .m3-icon,
@@ -179,16 +141,14 @@
 
   .m3-chip__check,
   .m3-chip__checkmark {
-    inline-size: 0;
-    overflow: hidden;
+    display: none;
     opacity: 0;
-    transform: scale(0.75);
-    margin-inline-end: calc(var(--md-sys-spacing-2) * -1);
+    transform: scale(0.7);
     transition:
-      inline-size var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      margin-inline-end var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial),
+      display var(--md-sys-motion-fast-effects);
+    transition-behavior: allow-discrete;
   }
 
   .m3-chip__check path,
@@ -198,33 +158,23 @@
     stroke-width: 2.25;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-dasharray: 24;
-    stroke-dashoffset: 24;
-    transition: stroke-dashoffset var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
   }
 
   .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) > :is(.m3-chip__check, .m3-chip__checkmark) {
-    inline-size: 18px;
-    margin-inline-end: 0;
+    display: inline-flex;
     opacity: 1;
     transform: scale(1);
-    transition:
-      inline-size var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      margin-inline-end var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
   }
 
-  .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) > :is(.m3-chip__check, .m3-chip__checkmark) path {
-    stroke-dashoffset: 0;
-    transition: stroke-dashoffset var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+  @starting-style {
+    .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) > :is(.m3-chip__check, .m3-chip__checkmark) {
+      opacity: 0;
+      transform: scale(0.7);
+    }
   }
 
   .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) > :is(.m3-chip__check, .m3-chip__checkmark) ~ .m3-chip__icon {
-    inline-size: 0;
-    margin-inline-end: calc(var(--md-sys-spacing-2) * -1);
-    opacity: 0;
-    transform: scale(0.6);
+    display: none;
   }
 
   .m3-chip__avatar {
@@ -272,23 +222,21 @@
     color: var(--md-sys-color-on-surface-variant);
     cursor: pointer;
     transition:
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-effects);
   }
 
   .m3-chip__remove::before {
     content: "";
     position: absolute;
-    inset: -12px;
+    inset-block: -12px;
+    inset-inline-start: -4px;
+    inset-inline-end: -10px;
   }
 
   .m3-chip__remove:hover {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface-variant) calc(var(--md-sys-state-hover-opacity) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) var(--md-sys-state-hover-pct), transparent);
     color: var(--md-sys-color-on-surface);
   }
 
@@ -296,49 +244,39 @@
     transform: scale(0.9);
   }
 
-  /* Smooth Dismissible Exit Animation (scales, fades, and collapses slot cleanly) */
+  /* Compositor-only Dismiss Exit */
   .m3-chip.is-removing {
     opacity: 0;
     transform: scale(0.84);
-    max-inline-size: 0 !important;
-    min-inline-size: 0;
-    padding-inline: 0;
-    margin-inline: calc(var(--md-sys-spacing-1) * -1);
-    border-inline-width: 0;
-    overflow: hidden;
     pointer-events: none;
     transition:
-      opacity 140ms var(--md-sys-motion-easing-fast-effects),
-      transform 170ms var(--md-sys-motion-easing-fast-effects),
-      max-inline-size 190ms var(--md-sys-motion-easing-fast-effects),
-      padding-inline 190ms var(--md-sys-motion-easing-fast-effects),
-      margin-inline 190ms var(--md-sys-motion-easing-fast-effects),
-      border-inline-width 190ms var(--md-sys-motion-easing-fast-effects);
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial);
   }
 
-  /* Disabled State */
+  /* Disabled State (M3 12%/38% tokens) */
   .m3-chip:where(:disabled, [aria-disabled="true"]) {
+    --m3-chip-fg: var(--md-sys-color-disabled-content);
+    --m3-chip-icon-color: var(--md-sys-color-disabled-content);
+    --m3-chip-border: var(--md-sys-color-disabled-container);
     cursor: not-allowed;
-    opacity: var(--md-sys-state-disabled-content-opacity);
     box-shadow: none;
+  }
+
+  .m3-chip--elevated:where(:disabled, [aria-disabled="true"]),
+  .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected):where(:disabled, [aria-disabled="true"]) {
+    --m3-chip-bg: var(--md-sys-color-disabled-container);
+    --m3-chip-border: transparent;
   }
 
   .m3-chip:where(:disabled, [aria-disabled="true"]) .m3-chip__remove {
     cursor: not-allowed;
     pointer-events: none;
+    color: var(--md-sys-color-disabled-content);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .m3-chip,
-    .m3-chip__icon,
-    .m3-chip__check,
-    .m3-chip__checkmark,
-    .m3-chip__check path,
-    .m3-chip__checkmark path,
-    .m3-chip__remove {
-      transition: none;
-    }
-
+    .m3-chip:where(:not(:disabled, [aria-disabled="true"], .m3-chip--input)):active,
     .m3-chip.is-removing {
       transform: none;
     }
@@ -357,9 +295,9 @@
     }
 
     .m3-chip:where(:disabled, [aria-disabled="true"]) {
-      opacity: 1;
       border-color: GrayText;
       color: GrayText;
+      --m3-chip-icon-color: GrayText;
     }
   }
 }

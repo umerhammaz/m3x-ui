@@ -1,14 +1,18 @@
 import {
   createRovingTabindex,
   createScope,
+  createTypeahead,
   deleteInstance,
   el,
   escapeStack,
   getInstance,
+  isDisabledElement,
   positionFloating,
   registerComponent,
   setInstance,
+  supportsTopLayerExit,
   uid,
+  waitForAnimations,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'select';
@@ -43,8 +47,8 @@ function buildOutlineDom(labelText) {
 /**
  * Creates an M3 Expressive Select combobox/listbox component with top-layer
  * popover promotion, viewport-aware floating positioning, roving tabindex
- * keyboard navigation, Escape stack integration, typeahead search, and a
- * synchronized hidden `<input>` for native form submission.
+ * keyboard navigation, Escape stack integration, shared typeahead search,
+ * and a synchronized hidden `<input>` for native form submission.
  *
  * @param {HTMLElement} rootEl
  * @param {{ value?: string, error?: boolean, required?: boolean }} [opts]
@@ -68,21 +72,25 @@ export function createSelect(rootEl, opts = {}) {
   const doc = rootEl.ownerDocument || document;
   const supportsPopover =
     typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
+  const addedPopover = supportsPopover && !listbox.hasAttribute('popover');
 
   let isOpen = false;
   let floatingCtrl = null;
   let openScope = null;
   let removeEscape = null;
   let outlineDom = null;
-  let typeBuffer = '';
-  let typeTimer = null;
+  let closeToken = 0;
+  let lastTriggerWidth = 0;
+  const injectedChecks = [];
 
-  const isRequired = typeof opts.required === 'boolean'
-    ? opts.required
-    : rootEl.hasAttribute('data-required') || trigger.getAttribute('aria-required') === 'true';
+  const isRequired =
+    typeof opts.required === 'boolean'
+      ? opts.required
+      : rootEl.hasAttribute('data-required') || trigger.getAttribute('aria-required') === 'true';
 
   let explicitError = typeof opts.error === 'boolean' ? opts.error : false;
-  let initialMarkupError = typeof opts.error !== 'boolean' && rootEl.classList.contains('m3-select--error');
+  let initialMarkupError =
+    typeof opts.error !== 'boolean' && rootEl.classList.contains('m3-select--error');
 
   if (!trigger.id) trigger.id = uid('m3-sel');
   if (!listbox.id) listbox.id = uid('m3-sel-list');
@@ -93,15 +101,19 @@ export function createSelect(rootEl, opts = {}) {
       labelEl.setAttribute('for', trigger.id);
     }
   }
-  if (errorEl && !errorEl.id) errorEl.id = uid('m3-sel-err');
+  if (errorEl) {
+    if (!errorEl.id) errorEl.id = uid('m3-sel-err');
+    if (!errorEl.hasAttribute('role')) errorEl.setAttribute('role', 'alert');
+  }
+
+  rootEl.dataset.hasLeading = trigger.querySelector('.m3-select__leading') ? 'true' : 'false';
+  rootEl.dataset.hasErrorText = errorEl ? 'true' : 'false';
 
   trigger.setAttribute('role', 'combobox');
   trigger.setAttribute('aria-haspopup', 'listbox');
   trigger.setAttribute('aria-expanded', 'false');
   trigger.setAttribute('aria-controls', listbox.id);
-  if (isRequired) {
-    trigger.setAttribute('aria-required', 'true');
-  }
+  if (isRequired) trigger.setAttribute('aria-required', 'true');
   if (labelEl && valueDisplay && !trigger.hasAttribute('aria-labelledby')) {
     trigger.setAttribute('aria-labelledby', `${labelEl.id} ${valueDisplay.id}`);
   }
@@ -109,7 +121,7 @@ export function createSelect(rootEl, opts = {}) {
   if (labelEl && !listbox.hasAttribute('aria-labelledby')) {
     listbox.setAttribute('aria-labelledby', labelEl.id);
   }
-  if (supportsPopover && !listbox.hasAttribute('popover')) {
+  if (addedPopover) {
     listbox.setAttribute('popover', 'manual');
   }
 
@@ -126,9 +138,7 @@ export function createSelect(rootEl, opts = {}) {
   }
 
   function getEnabledOptions() {
-    return getOptions().filter(
-      (opt) => opt.getAttribute('aria-disabled') !== 'true' && !opt.hasAttribute('disabled'),
-    );
+    return getOptions().filter((opt) => !isDisabledElement(opt));
   }
 
   function getOptionValue(opt) {
@@ -140,21 +150,20 @@ export function createSelect(rootEl, opts = {}) {
     return (textNode ? textNode.textContent : opt.textContent).trim();
   }
 
-  // Ensure every option has role="option" and a check icon slot.
   for (const opt of getOptions()) {
     opt.setAttribute('role', 'option');
     if (!opt.hasAttribute('aria-selected')) {
       opt.setAttribute('aria-selected', 'false');
     }
     if (!opt.querySelector('.m3-select__check')) {
-      opt.appendChild(createCheckIcon());
+      const check = createCheckIcon();
+      opt.appendChild(check);
+      injectedChecks.push(check);
     }
   }
 
-  // Mount outlined transparent notch border.
   if (rootEl.classList.contains('m3-select--outlined') && !trigger.querySelector('.m3-select__outline')) {
-    const labelText = labelEl ? labelEl.textContent.trim() : '';
-    outlineDom = buildOutlineDom(labelText);
+    outlineDom = buildOutlineDom(labelEl ? labelEl.textContent.trim() : '');
     trigger.prepend(outlineDom.outline);
     trigger.setAttribute('data-m3-notched', 'true');
   }
@@ -165,9 +174,19 @@ export function createSelect(rootEl, opts = {}) {
   });
 
   function isDisabled() {
-    return rootEl.classList.contains('m3-select--disabled') ||
-      trigger.disabled ||
-      trigger.getAttribute('aria-disabled') === 'true';
+    return (
+      rootEl.classList.contains('m3-select--disabled') ||
+      Boolean(trigger.disabled) ||
+      isDisabledElement(trigger)
+    );
+  }
+
+  function syncListboxWidth() {
+    const width = Math.round(trigger.getBoundingClientRect().width);
+    if (width > 0 && width !== lastTriggerWidth) {
+      lastTriggerWidth = width;
+      listbox.style.minWidth = `${width}px`;
+    }
   }
 
   function findInitialOption() {
@@ -184,7 +203,7 @@ export function createSelect(rootEl, opts = {}) {
   }
 
   const initialOption = findInitialOption();
-  let currentValue = initialOption ? getOptionValue(initialOption) : (hiddenInput?.value || '');
+  let currentValue = initialOption ? getOptionValue(initialOption) : hiddenInput?.value || '';
   const defaultValue = currentValue;
 
   function syncErrorState(isInvalid) {
@@ -212,16 +231,10 @@ export function createSelect(rootEl, opts = {}) {
       opt.setAttribute('aria-selected', opt === option ? 'true' : 'false');
     }
 
-    if (valueDisplay) {
-      valueDisplay.textContent = nextLabel;
-    }
-    if (hiddenInput) {
-      hiddenInput.value = nextVal;
-    }
+    if (valueDisplay) valueDisplay.textContent = nextLabel;
+    if (hiddenInput) hiddenInput.value = nextVal;
     rootEl.dataset.populated = nextVal !== '' || nextLabel !== '' ? 'true' : 'false';
-    if (option) {
-      roving.setActive(option, { focus: false });
-    }
+    if (option) roving.setActive(option, { focus: false });
 
     if (nextVal !== '' && !explicitError) {
       initialMarkupError = false;
@@ -229,20 +242,39 @@ export function createSelect(rootEl, opts = {}) {
     }
 
     if (emit && changed) {
+      rootEl.dataset.interacted = 'true';
       const detail = { value: nextVal, label: nextLabel, option };
       rootEl.dispatchEvent(new CustomEvent('m3:change', { bubbles: true, detail }));
-      rootEl.dispatchEvent(new Event('change', { bubbles: true }));
-      hiddenInput?.dispatchEvent(new Event('change', { bubbles: true }));
+      if (hiddenInput) {
+        hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        rootEl.dispatchEvent(new Event('change', { bubbles: true }));
+      }
     }
   }
 
-  function close({ restoreFocus = false } = {}) {
-    if (!isOpen) return;
-    isOpen = false;
-    rootEl.dataset.open = 'false';
-    trigger.setAttribute('aria-expanded', 'false');
-    delete listbox.dataset.open;
+  const triggerTypeahead = createTypeahead({
+    getItems: getEnabledOptions,
+    getLabel: getOptionLabel,
+    getActiveIndex: () =>
+      getEnabledOptions().findIndex((opt) => opt.getAttribute('aria-selected') === 'true'),
+    onMatch: (opt) => applySelection(opt, true),
+  });
 
+  const listboxTypeahead = createTypeahead({
+    getItems: getEnabledOptions,
+    getLabel: getOptionLabel,
+    getActiveIndex: () =>
+      getEnabledOptions().findIndex(
+        (opt) => opt === doc.activeElement || opt.getAttribute('aria-selected') === 'true',
+      ),
+    onMatch: (opt) => {
+      roving.setActive(opt, { focus: true });
+      opt.scrollIntoView?.({ block: 'nearest' });
+    },
+  });
+
+  function hideTopLayer() {
     if (supportsPopover && typeof listbox.hidePopover === 'function' && listbox.hasAttribute('popover')) {
       try {
         if (listbox.matches(':popover-open')) {
@@ -252,10 +284,26 @@ export function createSelect(rootEl, opts = {}) {
         // Ignore fallback close error.
       }
     }
-    listbox.hidden = true;
+  }
 
+  function finishClose() {
+    hideTopLayer();
+    listbox.hidden = true;
+    delete listbox.dataset.closing;
     floatingCtrl?.destroy();
     floatingCtrl = null;
+  }
+
+  async function close({ restoreFocus = false, immediate = false } = {}) {
+    if (!isOpen && !immediate) return;
+    const token = ++closeToken;
+    isOpen = false;
+    rootEl.dataset.open = 'false';
+    trigger.setAttribute('aria-expanded', 'false');
+    delete listbox.dataset.open;
+    triggerTypeahead.reset();
+    listboxTypeahead.reset();
+
     openScope?.cleanup();
     openScope = null;
     removeEscape?.();
@@ -268,25 +316,40 @@ export function createSelect(rootEl, opts = {}) {
         trigger.focus();
       }
     }
+
+    if (immediate) {
+      finishClose();
+      return;
+    }
+
+    listbox.dataset.closing = 'true';
+    const topLayerTransitions =
+      supportsPopover && listbox.hasAttribute('popover') && supportsTopLayerExit();
+    if (topLayerTransitions) {
+      hideTopLayer();
+    }
+
+    await waitForAnimations(listbox, 250);
+    if (token !== closeToken || isOpen) return;
+    finishClose();
   }
 
   function open({ focusMode = 'selected' } = {}) {
     if (isDisabled()) return;
     if (isOpen) {
+      syncListboxWidth();
       floatingCtrl?.update();
       return;
     }
 
+    closeToken++;
+    delete listbox.dataset.closing;
     isOpen = true;
     rootEl.dataset.interacted = 'true';
     rootEl.dataset.open = 'true';
     trigger.setAttribute('aria-expanded', 'true');
 
-    const triggerRect = trigger.getBoundingClientRect();
-    if (triggerRect.width > 0) {
-      listbox.style.minWidth = `${Math.round(triggerRect.width)}px`;
-    }
-
+    syncListboxWidth();
     listbox.hidden = false;
     delete listbox.dataset.open;
 
@@ -300,7 +363,7 @@ export function createSelect(rootEl, opts = {}) {
       }
     }
 
-    // Measure & position BEFORE starting scale entrance animation for exact alignment.
+    floatingCtrl?.destroy();
     floatingCtrl = positionFloating(trigger, listbox, {
       placement: 'bottom-start',
       offset: 4,
@@ -311,6 +374,17 @@ export function createSelect(rootEl, opts = {}) {
 
     openScope?.cleanup();
     openScope = createScope();
+
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(() => {
+        if (!isOpen) return;
+        syncListboxWidth();
+        floatingCtrl?.update();
+      });
+      ro.observe(trigger);
+      openScope.add(() => ro.disconnect());
+    }
+
     openScope.on(
       doc,
       'pointerdown',
@@ -321,6 +395,7 @@ export function createSelect(rootEl, opts = {}) {
       },
       true,
     );
+
     openScope.on(doc, 'focusin', (event) => {
       if (isOpen && event.target && !rootEl.contains(event.target) && !listbox.contains(event.target)) {
         close({ restoreFocus: false });
@@ -340,49 +415,13 @@ export function createSelect(rootEl, opts = {}) {
     } else if (focusMode === 'last') {
       targetOption = enabled[enabled.length - 1] || null;
     } else {
-      targetOption = enabled.find((opt) => opt.getAttribute('aria-selected') === 'true') || enabled[0] || null;
+      targetOption =
+        enabled.find((opt) => opt.getAttribute('aria-selected') === 'true') || enabled[0] || null;
     }
     if (targetOption) {
       roving.setActive(targetOption, { focus: true });
       targetOption.scrollIntoView?.({ block: 'nearest' });
     }
-  }
-
-  function handleTypeahead(key, selectDirectly = false) {
-    if (key.length !== 1 || /\s/.test(key)) return false;
-    const enabled = getEnabledOptions();
-    if (enabled.length === 0) return false;
-
-    clearTimeout(typeTimer);
-    const char = key.toLowerCase();
-    const isRepeatChar = typeBuffer.length > 0 && typeBuffer === char;
-    typeBuffer = isRepeatChar ? char : typeBuffer + char;
-    typeTimer = setTimeout(() => {
-      typeBuffer = '';
-    }, 500);
-
-    const activeIndex = enabled.findIndex(
-      (opt) => opt === doc.activeElement || opt.getAttribute('aria-selected') === 'true',
-    );
-    const ordered = activeIndex >= 0
-      ? [...enabled.slice(activeIndex + 1), ...enabled.slice(0, activeIndex + 1)]
-      : enabled;
-
-    let match = ordered.find((opt) => getOptionLabel(opt).toLowerCase().startsWith(typeBuffer));
-    if (!match && typeBuffer.length > 1) {
-      typeBuffer = char;
-      match = ordered.find((opt) => getOptionLabel(opt).toLowerCase().startsWith(char));
-    }
-
-    if (!match) return false;
-
-    if (selectDirectly) {
-      applySelection(match, true);
-    } else {
-      roving.setActive(match, { focus: true });
-      match.scrollIntoView?.({ block: 'nearest' });
-    }
-    return true;
   }
 
   applySelection(initialOption, false);
@@ -423,7 +462,7 @@ export function createSelect(rootEl, opts = {}) {
       return;
     }
     if (!event.ctrlKey && !event.metaKey && !event.altKey) {
-      if (handleTypeahead(event.key, true)) {
+      if (triggerTypeahead.handleKey(event.key)) {
         event.preventDefault();
       }
     }
@@ -435,14 +474,9 @@ export function createSelect(rootEl, opts = {}) {
     }
   });
 
-  scope.on(trigger, 'focus', () => {
-    rootEl.dataset.interacted = 'true';
-  });
-
   scope.on(listbox, 'click', (event) => {
     const option = event.target?.closest?.('[role="option"]');
-    if (!option || !listbox.contains(option)) return;
-    if (option.getAttribute('aria-disabled') === 'true') return;
+    if (!option || !listbox.contains(option) || isDisabledElement(option)) return;
     applySelection(option, true);
     close({ restoreFocus: true });
   });
@@ -450,7 +484,7 @@ export function createSelect(rootEl, opts = {}) {
   scope.on(listbox, 'keydown', (event) => {
     const option = event.target?.closest?.('[role="option"]');
     if (event.key === 'Enter' || event.key === ' ') {
-      if (option && option.getAttribute('aria-disabled') !== 'true') {
+      if (option && !isDisabledElement(option)) {
         event.preventDefault();
         applySelection(option, true);
         close({ restoreFocus: true });
@@ -458,11 +492,18 @@ export function createSelect(rootEl, opts = {}) {
       return;
     }
     if (event.key === 'Tab') {
-      close({ restoreFocus: false });
+      if (trigger.isConnected) {
+        try {
+          trigger.focus({ preventScroll: true });
+        } catch {
+          trigger.focus();
+        }
+      }
+      close({ restoreFocus: false, immediate: true });
       return;
     }
-    if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.length === 1) {
-      if (handleTypeahead(event.key, false)) {
+    if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (listboxTypeahead.handleKey(event.key)) {
         event.preventDefault();
       }
     }
@@ -471,25 +512,34 @@ export function createSelect(rootEl, opts = {}) {
   const form = hiddenInput?.form || rootEl.closest('form');
   if (form) {
     scope.on(form, 'reset', () => {
-      explicitError = false;
-      initialMarkupError = false;
-      delete rootEl.dataset.interacted;
-      syncErrorState(false);
-      const resetOpt = getOptions().find((opt) => getOptionValue(opt) === defaultValue) || null;
-      applySelection(resetOpt, false);
+      queueMicrotask(() => {
+        explicitError = false;
+        initialMarkupError = false;
+        delete rootEl.dataset.interacted;
+        syncErrorState(false);
+        const resetOpt = getOptions().find((opt) => getOptionValue(opt) === defaultValue) || null;
+        applySelection(resetOpt, false);
+      });
     });
   }
 
   scope.add(() => {
-    clearTimeout(typeTimer);
-    floatingCtrl?.destroy();
-    openScope?.cleanup();
-    removeEscape?.();
+    triggerTypeahead.reset();
+    listboxTypeahead.reset();
     roving.destroy();
+    for (const check of injectedChecks) {
+      check.remove();
+    }
+    if (addedPopover) {
+      listbox.removeAttribute('popover');
+    }
+    listbox.style.minWidth = '';
     if (outlineDom?.outline && outlineDom.outline.parentNode === trigger) {
       outlineDom.outline.remove();
       trigger.removeAttribute('data-m3-notched');
     }
+    delete rootEl.dataset.hasLeading;
+    delete rootEl.dataset.hasErrorText;
   });
 
   const instance = {
@@ -518,10 +568,10 @@ export function createSelect(rootEl, opts = {}) {
       const disabled = Boolean(flag);
       trigger.disabled = disabled;
       rootEl.classList.toggle('m3-select--disabled', disabled);
-      if (disabled) close({ restoreFocus: false });
+      if (disabled) close({ restoreFocus: false, immediate: true });
     },
     destroy() {
-      close({ restoreFocus: false });
+      close({ restoreFocus: false, immediate: true });
       scope.cleanup();
       deleteInstance(rootEl, COMPONENT_NAME);
     },
@@ -549,4 +599,4 @@ export function initSelect(root = typeof document !== 'undefined' ? document : n
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initSelect);
+registerComponent(COMPONENT_NAME, initSelect, SELECTOR);

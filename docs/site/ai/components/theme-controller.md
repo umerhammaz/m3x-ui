@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/theme-controller.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/theme-controller.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add theme-controller --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add theme-controller --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`, `theme.js`
 
 ## When to Use
@@ -19,12 +19,13 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-theme-controller`
-- **Modifiers:** `.m3-theme-controller--compact`
+- **Modifiers:** `.m3-theme-controller--compact`, `.m3-theme-controller--flush`
 - **Elements:** `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--ocean`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-clear-seed`, `data-m3-motion`, `data-m3-scheme`, `data-m3-seed-color`, `data-m3-set-motion`, `data-m3-set-scheme`, `data-m3-set-seed`, `data-m3-set-theme`, `data-m3-theme`, `data-m3-theme-controller`, `data-m3-theme-mode`
+- **Other `data-*`:** `data-default`
 
 ## JavaScript API & Events
 
@@ -106,4 +107,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-color-surface-container-low`, `--md-sys-color-surface-container-high`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-outline-variant`, `--md-sys-shape-corner-large-increased`, `--md-sys-shape-corner-full`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-spatial`
+`--md-sys-color-surface-container-low`, `--md-sys-color-surface-container-high`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-outline-variant`, `--md-sys-shape-corner-large-increased`, `--md-sys-shape-corner-full`, `--md-sys-motion-fast-spatial`, `--md-sys-motion-fast-effects`, `--md-sys-state-hover-pct`

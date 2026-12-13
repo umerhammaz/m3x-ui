@@ -45,7 +45,7 @@
       "Header close button exposes aria-label=\"Close popover\"",
       "Uses overscroll-behavior: contain inside scrollable popover content"
     ],
-    "reducedMotion": "Removes scale/translate transform and shortens opacity transition to 90ms."
+    "reducedMotion": "Removes scale/translate transform and resolves transitions to 0ms."
   },
   "tokens": [
     "--md-sys-color-surface-container-high",

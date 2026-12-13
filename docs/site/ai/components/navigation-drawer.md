@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/navigation-drawer.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/navigation-drawer.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add navigation-drawer --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add navigation-drawer --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -25,7 +25,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-drawer-close`, `data-m3-drawer-open`
+- **`data-m3-*`:** `data-m3-drawer-close`, `data-m3-drawer-dismissible`, `data-m3-drawer-open`
 - **Other `data-*`:** `data-open`, `data-value`
 
 ## JavaScript API & Events
@@ -55,7 +55,7 @@
   aria-labelledby="demo-nav-drawer-title"
 >
   <div class="m3-navigation-drawer__header">
-    <h1 id="demo-nav-drawer-title" class="m3-navigation-drawer__title">Mail</h1>
+    <h2 id="demo-nav-drawer-title" class="m3-navigation-drawer__title">Mail</h2>
     <button
       type="button"
       class="m3-navigation-drawer__close m3-state-layer"
@@ -128,4 +128,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-color-surface-container-low`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-outline-variant`, `--md-sys-color-scrim`, `--md-sys-elevation-level1`, `--md-sys-shape-corner-large`, `--md-sys-shape-corner-full`, `--md-sys-typescale-title-medium-emphasized-weight`, `--md-sys-typescale-title-small-font`, `--md-sys-typescale-label-large-emphasized-weight`, `--md-sys-motion-duration-default-spatial`, `--md-sys-motion-easing-default-spatial`, `--md-sys-motion-duration-default-effects`, `--md-sys-motion-easing-default-effects`
+`--md-sys-color-surface-container-low`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-outline-variant`, `--md-sys-color-scrim`, `--md-sys-elevation-level1`, `--md-sys-shape-corner-large`, `--md-sys-shape-corner-full`, `--md-sys-typescale-title-medium-emphasized-weight`, `--md-sys-typescale-title-small-font`, `--md-sys-typescale-label-large-emphasized-weight`, `--md-sys-motion-default-spatial`, `--md-sys-motion-default-effects`, `--md-sys-motion-fast-effects`, `--md-sys-color-disabled-content`

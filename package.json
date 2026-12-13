@@ -42,9 +42,11 @@
   "scripts": {
     "springs": "bun scripts/generate-springs.mjs",
     "build": "bun scripts/build-registry.mjs",
+    "build:registry": "node scripts/build-registry.mjs",
     "build:cdn": "node scripts/build-cdn.mjs",
+    "build:ai": "node scripts/build-ai-docs.mjs",
     "build:pages": "node scripts/build-pages.mjs",
-    "build:all": "bun scripts/build-registry.mjs && bun scripts/build-pages.mjs",
+    "build:all": "npm run build:registry && npm run build:cdn && npm run build:ai && npm run build:pages",
     "serve": "bun scripts/serve.mjs",
     "test": "bun test tests/registry-and-cli.test.mjs"
   },

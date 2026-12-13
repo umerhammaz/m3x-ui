@@ -1,31 +1,31 @@
 # Expressive Shapes (`expressive-shapes`)
 
-> Reusable Material 3 Expressive geometry library of 26 organic SVG shapes (cookies, clovers, bursts, sunny, ghostish, arch, flower, heart, etc.) with safe createElementNS DOM construction, image clipping, and [data-m3-shape] auto-hydration.
+> Reusable Material 3 Expressive geometry library of all 35 official organic SVG shapes (plus hexagon alias) with compact procedural Bezier generation, smooth path morphing on hover/click, safe createElementNS DOM construction, and aspect-safe image clipping.
 
 - **Category:** Layout and Structure
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/expressive-shapes.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/expressive-shapes.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add expressive-shapes --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add expressive-shapes --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
 
-- **Use when:** Decorative brand accents, hero illustrations, organic icon containers, hover shape morphing (`data-m3-shape-hover`), or polygon-clipped media (`data-m3-src`).
+- **Use when:** Decorative brand accents, hero illustrations, organic icon containers, smooth path hover morphing (`data-m3-shape-hover`), or polygon-clipped media (`data-m3-src`).
 - **Avoid when:** Interactive text buttons (`button`) or user presence avatars (`avatar`).
 - **Alternatives:** `avatar`, `loading-indicator`, `card`
 - **Pairs well with:** `card`, `app-bar`, `badge`, `layout-grid`
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-shape`, `.m3-shape-gallery`, `.m3-shape-tile`
+- **Root / Containers:** `.m3-shape`
 - **Modifiers:** `.m3-shape--interactive`, `.m3-shape--lg`, `.m3-shape--md`, `.m3-shape--outlined`, `.m3-shape--paused`, `.m3-shape--primary`, `.m3-shape--secondary`, `.m3-shape--sm`, `.m3-shape--spin`, `.m3-shape--surface`, `.m3-shape--tertiary`, `.m3-shape--xl`, `.m3-shape--xs`
-- **Elements:** `.m3-shape-tile__label`, `.m3-shape__clip-defs`, `.m3-shape__content`, `.m3-shape__path`, `.m3-shape__svg`
+- **Elements:** `.m3-shape__clip-defs`, `.m3-shape__content`, `.m3-shape__path`, `.m3-shape__svg`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-label`, `data-m3-shape`, `data-m3-shape-hover`, `data-m3-src`
-- **Valid `data-m3-shape` values (26):** `circle`, `square`, `slanted`, `arch`, `semicircle`, `oval`, `pill`, `triangle`, `diamond`, `pentagon`, `gem`, `sunny`, `very-sunny`, `cookie-4`, `cookie-6`, `cookie-9`, `cookie-12`, `ghostish`, `clover-4`, `clover-8`, `burst`, `soft-burst`, `flower`, `heart`, `hexagon`, `fan`
+- **Valid `data-m3-shape` values (36):** `circle`, `square`, `slanted`, `arch`, `semicircle`, `oval`, `pill`, `triangle`, `arrow`, `fan`, `diamond`, `clam-shell`, `pentagon`, `gem`, `sunny`, `very-sunny`, `cookie-4`, `cookie-6`, `cookie-7`, `cookie-9`, `cookie-12`, `clover-4`, `clover-8`, `burst`, `soft-burst`, `boom`, `soft-boom`, `flower`, `puffy`, `puffy-diamond`, `ghostish`, `pixel-circle`, `pixel-triangle`, `bun`, `heart`, `hexagon`
 
 ## JavaScript API & Events
 
@@ -37,121 +37,52 @@
 ## Minimal Working HTML
 
 ```html
-<div class="m3-shape-gallery" role="group" aria-label="Material 3 Expressive organic shapes">
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="circle"></div>
-    <span class="m3-shape-tile__label">circle</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="square"></div>
-    <span class="m3-shape-tile__label">square</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="slanted"></div>
-    <span class="m3-shape-tile__label">slanted</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="arch"></div>
-    <span class="m3-shape-tile__label">arch</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="semicircle"></div>
-    <span class="m3-shape-tile__label">semicircle</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="oval"></div>
-    <span class="m3-shape-tile__label">oval</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="pill"></div>
-    <span class="m3-shape-tile__label">pill</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="triangle"></div>
-    <span class="m3-shape-tile__label">triangle</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="diamond"></div>
-    <span class="m3-shape-tile__label">diamond</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="pentagon"></div>
-    <span class="m3-shape-tile__label">pentagon</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="gem"></div>
-    <span class="m3-shape-tile__label">gem</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape m3-shape--tertiary" data-m3-shape="sunny"></div>
-    <span class="m3-shape-tile__label">sunny</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape m3-shape--tertiary" data-m3-shape="very-sunny"></div>
-    <span class="m3-shape-tile__label">very-sunny</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape m3-shape--secondary" data-m3-shape="cookie-4"></div>
-    <span class="m3-shape-tile__label">cookie-4</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape m3-shape--secondary" data-m3-shape="cookie-6"></div>
-    <span class="m3-shape-tile__label">cookie-6</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape m3-shape--secondary" data-m3-shape="cookie-9"></div>
-    <span class="m3-shape-tile__label">cookie-9</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape m3-shape--secondary" data-m3-shape="cookie-12"></div>
-    <span class="m3-shape-tile__label">cookie-12</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="ghostish"></div>
-    <span class="m3-shape-tile__label">ghostish</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="clover-4"></div>
-    <span class="m3-shape-tile__label">clover-4</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="clover-8"></div>
-    <span class="m3-shape-tile__label">clover-8</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape m3-shape--primary" data-m3-shape="burst"></div>
-    <span class="m3-shape-tile__label">burst</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape m3-shape--primary" data-m3-shape="soft-burst"></div>
-    <span class="m3-shape-tile__label">soft-burst</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape m3-shape--tertiary" data-m3-shape="flower"></div>
-    <span class="m3-shape-tile__label">flower</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape m3-shape--tertiary" data-m3-shape="heart"></div>
-    <span class="m3-shape-tile__label">heart</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape" data-m3-shape="hexagon"></div>
-    <span class="m3-shape-tile__label">hexagon</span>
-  </div>
-  <div class="m3-shape-tile">
-    <div class="m3-shape m3-shape--secondary" data-m3-shape="fan"></div>
-    <span class="m3-shape-tile__label">fan</span>
-  </div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;" role="group" aria-label="All 35 official Material 3 Expressive shapes">
+  <div class="m3-shape" data-m3-shape="circle" data-m3-label="circle"></div>
+  <div class="m3-shape" data-m3-shape="square" data-m3-label="square"></div>
+  <div class="m3-shape" data-m3-shape="slanted" data-m3-label="slanted"></div>
+  <div class="m3-shape" data-m3-shape="arch" data-m3-label="arch"></div>
+  <div class="m3-shape" data-m3-shape="semicircle" data-m3-label="semicircle"></div>
+  <div class="m3-shape" data-m3-shape="oval" data-m3-label="oval"></div>
+  <div class="m3-shape" data-m3-shape="pill" data-m3-label="pill"></div>
+  <div class="m3-shape" data-m3-shape="triangle" data-m3-label="triangle"></div>
+  <div class="m3-shape" data-m3-shape="arrow" data-m3-label="arrow"></div>
+  <div class="m3-shape" data-m3-shape="fan" data-m3-label="fan"></div>
+  <div class="m3-shape" data-m3-shape="diamond" data-m3-label="diamond"></div>
+  <div class="m3-shape m3-shape--secondary" data-m3-shape="clam-shell" data-m3-label="clam-shell"></div>
+  <div class="m3-shape" data-m3-shape="pentagon" data-m3-label="pentagon"></div>
+  <div class="m3-shape" data-m3-shape="gem" data-m3-label="gem"></div>
+  <div class="m3-shape m3-shape--tertiary" data-m3-shape="sunny" data-m3-label="sunny"></div>
+  <div class="m3-shape m3-shape--tertiary" data-m3-shape="very-sunny" data-m3-label="very-sunny"></div>
+  <div class="m3-shape m3-shape--secondary" data-m3-shape="cookie-4" data-m3-label="cookie-4"></div>
+  <div class="m3-shape m3-shape--secondary" data-m3-shape="cookie-6" data-m3-label="cookie-6"></div>
+  <div class="m3-shape m3-shape--secondary" data-m3-shape="cookie-7" data-m3-label="cookie-7"></div>
+  <div class="m3-shape m3-shape--secondary" data-m3-shape="cookie-9" data-m3-label="cookie-9"></div>
+  <div class="m3-shape m3-shape--secondary" data-m3-shape="cookie-12" data-m3-label="cookie-12"></div>
+  <div class="m3-shape" data-m3-shape="clover-4" data-m3-label="clover-4"></div>
+  <div class="m3-shape" data-m3-shape="clover-8" data-m3-label="clover-8"></div>
+  <div class="m3-shape m3-shape--primary" data-m3-shape="burst" data-m3-label="burst"></div>
+  <div class="m3-shape m3-shape--primary" data-m3-shape="soft-burst" data-m3-label="soft-burst"></div>
+  <div class="m3-shape m3-shape--primary" data-m3-shape="boom" data-m3-label="boom"></div>
+  <div class="m3-shape m3-shape--primary" data-m3-shape="soft-boom" data-m3-label="soft-boom"></div>
+  <div class="m3-shape m3-shape--tertiary" data-m3-shape="flower" data-m3-label="flower"></div>
+  <div class="m3-shape m3-shape--secondary" data-m3-shape="puffy" data-m3-label="puffy"></div>
+  <div class="m3-shape m3-shape--secondary" data-m3-shape="puffy-diamond" data-m3-label="puffy-diamond"></div>
+  <div class="m3-shape" data-m3-shape="ghostish" data-m3-label="ghostish"></div>
+  <div class="m3-shape" data-m3-shape="pixel-circle" data-m3-label="pixel-circle"></div>
+  <div class="m3-shape" data-m3-shape="pixel-triangle" data-m3-label="pixel-triangle"></div>
+  <div class="m3-shape m3-shape--secondary" data-m3-shape="bun" data-m3-label="bun"></div>
+  <div class="m3-shape m3-shape--tertiary" data-m3-shape="heart" data-m3-label="heart"></div>
 </div>
 ```
 
 ## Accessibility
 
-- **Roles:** Decorative aria-hidden="true" by default; role="img" + <title> when data-m3-label is provided
-- **Keyboard:** Non-interactive decorative containers by default; wrap in a native <button> with .m3-focus-ring--within when interactive
+- **Roles:** Decorative aria-hidden="true" by default; role="img" + <title> when data-m3-label is set on unlabeled hosts
+- **Keyboard:** Button hosts toggle active shape on Enter/Space with aria-pressed and preserve focus ring
 - **ARIA:** data-m3-shape; data-m3-shape-hover; data-m3-label; data-m3-src
-- **Notes:** Rejects unsafe javascript:/vbscript: URIs when rendering clipped images. Disables spin and hover rotation under prefers-reduced-motion: reduce.
+- **Notes:** Rejects unsafe javascript:/vbscript:/data:text/html/data:application/xhtml+xml URIs on clipped images. Disables path morphing, spin, and hover rotation under prefers-reduced-motion: reduce.
 
 ## Design Tokens Used
 
-`--md-sys-color-primary-container`, `--md-sys-color-on-primary-container`, `--md-sys-color-primary`, `--md-sys-color-secondary-container`, `--md-sys-color-tertiary-container`, `--md-sys-color-surface-container-low`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-spatial`
+`--md-sys-color-primary-container`, `--md-sys-color-on-primary-container`, `--md-sys-color-primary`, `--md-sys-color-secondary-container`, `--md-sys-color-tertiary-container`, `--md-sys-color-surface-container-low`, `--md-sys-touch-target`, `--md-sys-motion-fast-spatial`, `--md-sys-motion-fast-effects`

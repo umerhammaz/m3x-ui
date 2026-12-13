@@ -16,14 +16,15 @@ import {
   escapeStack,
   uid,
   announce,
+  isDisabledElement,
+  waitForAnimations,
+  createTypeahead,
+  prefersReducedMotion,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'split-button';
+const SELECTOR = '.m3-split-button';
 const MENUITEM_SELECTOR = '.m3-split-button__menuitem, [role="menuitem"]';
-
-function isDisabled(el) {
-  return !el || el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
-}
 
 function getItemLabel(item) {
   return (
@@ -81,7 +82,9 @@ export function createSplitButton(el, opts = {}) {
   triggerBtn.setAttribute('aria-controls', menu.id);
   triggerBtn.setAttribute('aria-expanded', 'false');
   if (!menu.hasAttribute('role')) menu.setAttribute('role', 'menu');
-  if (!menu.hasAttribute('aria-labelledby')) menu.setAttribute('aria-labelledby', triggerBtn.id);
+  if (!menu.hasAttribute('aria-labelledby') && !menu.hasAttribute('aria-label')) {
+    menu.setAttribute('aria-labelledby', triggerBtn.id);
+  }
 
   // Promote to top-layer via manual popover when supported so menus never clip inside cards.
   const supportsPopover =
@@ -92,32 +95,38 @@ export function createSplitButton(el, opts = {}) {
 
   menu.hidden = true;
   delete menu.dataset.open;
+  delete menu.dataset.closing;
 
   let isOpen = false;
+  let closeSeq = 0;
   let openScope = null;
   let floatingCtrl = null;
   let rovingCtrl = null;
   let removeEscape = null;
-  let typeQuery = '';
-  let typeTimer = 0;
 
   function getEnabledItems() {
-    return Array.from(menu.querySelectorAll(MENUITEM_SELECTOR)).filter((item) => !isDisabled(item));
+    return Array.from(menu.querySelectorAll(MENUITEM_SELECTOR)).filter((item) => !isDisabledElement(item));
   }
 
-  function close({ restoreFocus = false } = {}) {
-    if (!isOpen) return;
-    isOpen = false;
+  const typeahead = createTypeahead({
+    getItems: getEnabledItems,
+    getLabel: getItemLabel,
+    getActiveIndex: () => {
+      const doc = el.ownerDocument || document;
+      const items = getEnabledItems();
+      const active = doc.activeElement?.closest?.(MENUITEM_SELECTOR);
+      return active ? items.indexOf(active) : -1;
+    },
+    onMatch: (candidate) => {
+      rovingCtrl?.setActive(candidate, { focus: true });
+    },
+    timeoutMs: 500,
+  });
 
-    if (typeTimer) {
-      clearTimeout(typeTimer);
-      typeTimer = 0;
-    }
-    typeQuery = '';
-
-    triggerBtn.setAttribute('aria-expanded', 'false');
-    delete menu.dataset.open;
-
+  function finalizeClose() {
+    delete menu.dataset.closing;
+    menu.removeAttribute('inert');
+    menu.removeAttribute('aria-hidden');
     if (supportsPopover && typeof menu.hidePopover === 'function' && menu.hasAttribute('popover')) {
       try {
         if (menu.matches(':popover-open')) {
@@ -128,6 +137,22 @@ export function createSplitButton(el, opts = {}) {
       }
     }
     menu.hidden = true;
+  }
+
+  function close({ restoreFocus = false, immediate = false } = {}) {
+    if (!isOpen) {
+      if (immediate) {
+        ++closeSeq;
+        finalizeClose();
+      }
+      return;
+    }
+    isOpen = false;
+    const seq = ++closeSeq;
+
+    typeahead.reset();
+    triggerBtn.setAttribute('aria-expanded', 'false');
+    delete menu.dataset.open;
 
     removeEscape?.();
     removeEscape = null;
@@ -146,27 +171,40 @@ export function createSplitButton(el, opts = {}) {
       }
     }
 
+    if (immediate || prefersReducedMotion() || !menu.isConnected) {
+      finalizeClose();
+    } else {
+      menu.setAttribute('aria-hidden', 'true');
+      menu.setAttribute('inert', '');
+      menu.dataset.closing = 'true';
+      waitForAnimations(menu, 180).then(() => {
+        if (closeSeq !== seq || isOpen) return;
+        finalizeClose();
+      });
+    }
+
     el.dispatchEvent(new CustomEvent('m3:close', { bubbles: true, detail: { target: el } }));
   }
 
   function open({ focusTarget = null } = {}) {
-    if (isDisabled(triggerBtn)) return;
+    if (isDisabledElement(triggerBtn)) return;
     if (isOpen) {
       floatingCtrl?.update();
-      if (focusTarget === 'first') {
+      if (focusTarget === 'first' || focusTarget === 'last') {
         const items = getEnabledItems();
-        if (items[0]) rovingCtrl?.setActive(items[0], { focus: true });
-      } else if (focusTarget === 'last') {
-        const items = getEnabledItems();
-        const last = items[items.length - 1];
-        if (last) rovingCtrl?.setActive(last, { focus: true });
+        const target = focusTarget === 'last' ? items[items.length - 1] : items[0];
+        if (target) rovingCtrl?.setActive(target, { focus: true });
       }
       return;
     }
 
+    ++closeSeq;
     isOpen = true;
-    menu.hidden = false;
+    delete menu.dataset.closing;
     delete menu.dataset.open;
+    menu.removeAttribute('inert');
+    menu.removeAttribute('aria-hidden');
+    menu.hidden = false;
     triggerBtn.setAttribute('aria-expanded', 'true');
 
     if (supportsPopover && typeof menu.showPopover === 'function' && menu.hasAttribute('popover')) {
@@ -204,20 +242,33 @@ export function createSplitButton(el, opts = {}) {
 
     openScope.on(menu, 'keydown', (event) => {
       if (event.key === 'Tab') {
+        // Restore focus to trigger before making menu inert/hidden so Tab advances cleanly without dropping to <body>.
+        if (triggerBtn.isConnected && typeof triggerBtn.focus === 'function') {
+          try {
+            triggerBtn.focus({ preventScroll: true });
+          } catch {
+            triggerBtn.focus();
+          }
+        }
         close({ restoreFocus: false });
         return;
       }
 
       const item = event.target?.closest?.(MENUITEM_SELECTOR);
-      if (item && menu.contains(item) && !isDisabled(item)) {
-        if (event.key === ' ' || (event.key === 'Enter' && item.tagName !== 'A')) {
-          event.preventDefault();
-          selectItem(item);
-          return;
+      if (event.key === ' ' || event.key === 'Enter') {
+        if (item && menu.contains(item)) {
+          if (isDisabledElement(item)) {
+            event.preventDefault();
+            return;
+          }
+          if (event.key === ' ' || (item.tagName !== 'A' || !item.hasAttribute('href'))) {
+            event.preventDefault();
+            if (!event.repeat) item.click();
+            return;
+          }
         }
       }
 
-      // Printable character typeahead inside menu.
       if (
         event.key.length === 1 &&
         event.key !== ' ' &&
@@ -225,23 +276,8 @@ export function createSplitButton(el, opts = {}) {
         !event.metaKey &&
         !event.altKey
       ) {
-        const enabled = getEnabledItems();
-        if (enabled.length === 0) return;
-
-        typeQuery += event.key.toLowerCase();
-        if (typeTimer) clearTimeout(typeTimer);
-        typeTimer = setTimeout(() => {
-          typeQuery = '';
-        }, 500);
-
-        const curIdx = item ? enabled.indexOf(item) : -1;
-        const startIdx = typeQuery.length === 1 ? (curIdx + 1) % enabled.length : Math.max(0, curIdx);
-        for (let i = 0; i < enabled.length; i += 1) {
-          const candidate = enabled[(startIdx + i) % enabled.length];
-          if (getItemLabel(candidate).toLowerCase().startsWith(typeQuery)) {
-            rovingCtrl?.setActive(candidate, { focus: true });
-            break;
-          }
+        if (typeahead.handleKey(event.key)) {
+          event.preventDefault();
         }
       }
     });
@@ -269,19 +305,30 @@ export function createSplitButton(el, opts = {}) {
     el.dispatchEvent(new CustomEvent('m3:open', { bubbles: true, detail: { target: el } }));
   }
 
+  function updateActionLabel(label) {
+    if (!actionBtn) return;
+    const actionLabel = actionBtn.querySelector('.m3-split-button__label, span:not(.m3-icon)');
+    if (actionLabel) {
+      actionLabel.textContent = label;
+      return;
+    }
+    const textNodes = Array.from(actionBtn.childNodes).filter((n) => n.nodeType === 3);
+    const targetText = textNodes.find((n) => n.textContent.trim().length > 0) || textNodes[textNodes.length - 1];
+    if (targetText) {
+      targetText.textContent = label;
+    } else {
+      actionBtn.append((el.ownerDocument || document).createTextNode(label));
+    }
+  }
+
   function selectItem(item) {
-    if (!item || !menu.contains(item) || isDisabled(item)) return;
+    if (!item || !menu.contains(item) || isDisabledElement(item)) return;
 
     const label = getItemLabel(item);
     const value = item.dataset.value ?? item.getAttribute('value') ?? label;
 
-    if (syncLabel && actionBtn) {
-      const actionLabel = actionBtn.querySelector('.m3-split-button__label');
-      if (actionLabel) {
-        actionLabel.textContent = label;
-      } else {
-        actionBtn.textContent = label;
-      }
+    if (syncLabel) {
+      updateActionLabel(label);
     }
 
     const detail = { item, value, label };
@@ -303,7 +350,7 @@ export function createSplitButton(el, opts = {}) {
 
   if (actionBtn) {
     scope.on(actionBtn, 'click', (event) => {
-      if (isDisabled(actionBtn)) {
+      if (isDisabledElement(actionBtn)) {
         event.preventDefault();
         event.stopImmediatePropagation();
         return;
@@ -321,7 +368,7 @@ export function createSplitButton(el, opts = {}) {
   }
 
   scope.on(triggerBtn, 'click', (event) => {
-    if (isDisabled(triggerBtn)) {
+    if (isDisabledElement(triggerBtn)) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
@@ -335,7 +382,7 @@ export function createSplitButton(el, opts = {}) {
   });
 
   scope.on(triggerBtn, 'keydown', (event) => {
-    if (isDisabled(triggerBtn)) return;
+    if (isDisabledElement(triggerBtn)) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       open({ focusTarget: 'first' });
@@ -347,12 +394,17 @@ export function createSplitButton(el, opts = {}) {
 
   scope.on(menu, 'click', (event) => {
     const item = event.target?.closest?.(MENUITEM_SELECTOR);
-    if (!item || !menu.contains(item) || isDisabled(item)) return;
+    if (!item || !menu.contains(item)) return;
+    if (isDisabledElement(item)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     selectItem(item);
   });
 
   scope.add(() => {
-    close({ restoreFocus: false });
+    close({ restoreFocus: false, immediate: true });
     if (getInstance(triggerBtn, 'menu-trigger')?.managedBy === COMPONENT_NAME) {
       deleteInstance(triggerBtn, 'menu-trigger');
     }
@@ -378,15 +430,15 @@ export function createSplitButton(el, opts = {}) {
 export function initSplitButton(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
   const instances = [];
-  if (root.nodeType === 1 && root.matches?.('.m3-split-button')) {
+  if (root.nodeType === 1 && root.matches?.(SELECTOR)) {
     const inst = createSplitButton(root);
     if (inst) instances.push(inst);
   }
-  for (const el of root.querySelectorAll('.m3-split-button')) {
+  for (const el of root.querySelectorAll(SELECTOR)) {
     const inst = createSplitButton(el);
     if (inst) instances.push(inst);
   }
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initSplitButton);
+registerComponent(COMPONENT_NAME, initSplitButton, SELECTOR);

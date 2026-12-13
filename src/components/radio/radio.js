@@ -5,15 +5,12 @@ import {
   registerComponent,
   setInstance,
   uid,
+  isDisabledElement,
+  supportsUserInvalid,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'radio';
 const SELECTOR = '.m3-radio-group, [data-m3-radio-group], .m3-radio, [data-m3-radio]';
-
-const supportsUserInvalid = () =>
-  typeof CSS !== 'undefined' &&
-  typeof CSS.supports === 'function' &&
-  CSS.supports('selector(:user-invalid)');
 
 /**
  * Enhances an M3 Radio button or Radio Group (`<fieldset class="m3-radio-group">`)
@@ -31,28 +28,56 @@ export function createRadio(rootEl, opts = {}) {
   const scope = createScope();
   const isGroup = rootEl.matches('.m3-radio-group, [data-m3-radio-group]');
 
-  // Skip individual .m3-radio when already inside an initialized group unless explicitly created standalone.
-  const inputs = Array.from(rootEl.querySelectorAll('input[type="radio"]'));
-  if (inputs.length === 0) return null;
+  function getInputs() {
+    if (rootEl.matches('input[type="radio"]')) return [rootEl];
+    return Array.from(rootEl.querySelectorAll('input[type="radio"]'));
+  }
+
+  const initialInputs = getInputs();
+  if (initialInputs.length === 0) return null;
 
   let explicitError = typeof opts.error === 'boolean' ? opts.error : false;
   let initialMarkupError =
     typeof opts.error !== 'boolean' &&
     (rootEl.classList.contains('m3-radio--error') || rootEl.classList.contains('m3-radio-group--error'));
   let hasInteracted = false;
+  const boundForms = new WeakSet();
 
-  for (const input of inputs) {
-    const item = input.closest('.m3-radio') || rootEl;
-    const label = item.querySelector('.m3-radio__label, label');
-    if (label && !input.id) {
-      input.id = uid('m3-rd');
+  function bindFormReset(form) {
+    if (!form || boundForms.has(form)) return;
+    boundForms.add(form);
+    scope.on(form, 'reset', () => {
+      hasInteracted = false;
+      explicitError = false;
+      initialMarkupError = false;
+      queueMicrotask(() => syncState());
+    });
+  }
+
+  function syncInputsSetup(inputs) {
+    for (const input of inputs) {
+      const item = input.closest('.m3-radio') || rootEl;
+      if (item.classList.contains('m3-radio--disabled') && !isDisabledElement(input)) {
+        input.disabled = true;
+      }
+      const label = item.querySelector('.m3-radio__label, label');
+      if (label && !input.id) {
+        input.id = uid('m3-rd');
+      }
+      if (label && input.id && !label.getAttribute('for') && !label.contains(input)) {
+        label.setAttribute('for', input.id);
+      }
+      bindFormReset(input.form);
     }
-    if (label && input.id && !label.getAttribute('for') && !label.contains(input)) {
-      label.setAttribute('for', input.id);
+    if ('form' in rootEl && rootEl.form) {
+      bindFormReset(rootEl.form);
     }
   }
 
   function syncState() {
+    const inputs = getInputs();
+    syncInputsSetup(inputs);
+
     const nativeInvalid = inputs.some((input) =>
       supportsUserInvalid()
         ? input.matches(':user-invalid')
@@ -73,7 +98,8 @@ export function createRadio(rootEl, opts = {}) {
     for (const input of inputs) {
       const item = input.closest('.m3-radio');
       if (item) {
-        item.classList.toggle('m3-radio--disabled', Boolean(input.disabled));
+        const disabled = isDisabledElement(input) || item.getAttribute('aria-disabled') === 'true';
+        item.classList.toggle('m3-radio--disabled', disabled);
         item.dataset.invalid = isInvalid ? 'true' : 'false';
       }
       input.setAttribute('aria-invalid', isInvalid ? 'true' : 'false');
@@ -82,38 +108,49 @@ export function createRadio(rootEl, opts = {}) {
 
   syncState();
 
-  for (const input of inputs) {
-    scope.on(input, 'change', () => {
-      hasInteracted = true;
-      syncState();
-    });
-    scope.on(input, 'invalid', () => {
-      hasInteracted = true;
-      syncState();
-    });
-  }
+  scope.on(rootEl, 'click', (event) => {
+    const input = event.target?.closest?.('input[type="radio"]');
+    if (!input || !rootEl.contains(input)) return;
+    if (isDisabledElement(input)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  });
 
-  const form = inputs[0]?.form;
-  if (form) {
-    scope.on(form, 'reset', () => {
-      hasInteracted = false;
-      explicitError = false;
-      initialMarkupError = false;
-      queueMicrotask(() => syncState());
-    });
-  }
+  scope.on(rootEl, 'change', (event) => {
+    if (!event.target?.matches?.('input[type="radio"]')) return;
+    hasInteracted = true;
+    syncState();
+  });
+
+  scope.on(
+    rootEl,
+    'invalid',
+    (event) => {
+      if (!event.target?.matches?.('input[type="radio"]')) return;
+      hasInteracted = true;
+      syncState();
+    },
+    true,
+  );
 
   const instance = {
     element: rootEl,
-    inputs,
+    get inputs() {
+      return getInputs();
+    },
     get value() {
-      const checked = inputs.find((input) => input.checked);
+      const checked = getInputs().find((input) => input.checked);
       return checked ? checked.value : null;
     },
     set value(next) {
-      const targetVal = next == null ? '' : String(next);
+      if (next == null) return;
+      const targetVal = String(next);
+      const inputs = getInputs();
+      const match = inputs.find((input) => input.value === targetVal && !isDisabledElement(input));
+      if (!match) return;
       for (const input of inputs) {
-        input.checked = input.value === targetVal;
+        input.checked = input === match;
       }
       syncState();
     },
@@ -159,4 +196,4 @@ export function initRadio(root = typeof document !== 'undefined' ? document : nu
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initRadio);
+registerComponent(COMPONENT_NAME, initRadio, SELECTOR);

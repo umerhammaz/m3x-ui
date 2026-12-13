@@ -3,6 +3,7 @@ import {
   createScope,
   deleteInstance,
   getInstance,
+  isRtl,
   prefersReducedMotion,
   registerComponent,
   setInstance,
@@ -12,8 +13,8 @@ const COMPONENT_NAME = 'carousel';
 
 /**
  * Enhances a Material 3 Expressive Carousel with accessible Prev/Next scroll-snap controls,
- * keyboard Arrow/Home/End navigation, zero-reflow marker synchronization, end-of-track
- * clamping accuracy, and polite slide announcements.
+ * keyboard Arrow/Home/End navigation, cached slide metrics (zero getBoundingClientRect inside
+ * scroll loops), zero-reflow marker synchronization, and single-source slide announcements.
  *
  * @param {HTMLElement} el
  * @param {{
@@ -35,7 +36,6 @@ export function createCarousel(el, opts = {}) {
   } = opts;
 
   const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
   const scope = createScope();
 
   const track = el.querySelector('.m3-carousel__track');
@@ -69,15 +69,49 @@ export function createCarousel(el, opts = {}) {
   let scrollDebounceTimer = 0;
   let pendingFallbackTimer = 0;
 
+  let cachedRtl = isRtl(track);
+  let cachedMaxScroll = 0;
+  let cachedTrackWidth = 0;
+  let cachedSlideIdealScrolls = [];
+
   function getSlides() {
     return Array.from(track.querySelectorAll('.m3-carousel__slide'));
   }
 
-  function isRtl() {
-    if (win && typeof win.getComputedStyle === 'function') {
-      return win.getComputedStyle(track).direction === 'rtl';
+  function refreshMetrics() {
+    cachedRtl = isRtl(track);
+    cachedMaxScroll = Math.max(0, (track.scrollWidth || 0) - (track.clientWidth || 0));
+    const slides = getSlides();
+    const trackRect = track.getBoundingClientRect();
+    cachedTrackWidth = trackRect.width;
+
+    if (cachedTrackWidth <= 0) {
+      cachedSlideIdealScrolls = slides.map((_, idx) => idx * (track.clientWidth || 1) * (cachedRtl ? -1 : 1));
+      return;
     }
-    return Boolean(track.closest('[dir="rtl"]'));
+
+    const currentScroll = track.scrollLeft || 0;
+    const anchorScreenX = isCenterAligned
+      ? trackRect.left + trackRect.width / 2
+      : cachedRtl
+        ? trackRect.right
+        : trackRect.left;
+
+    cachedSlideIdealScrolls = slides.map((slide) => {
+      const rect = slide.getBoundingClientRect();
+      const slideScreenX = isCenterAligned
+        ? rect.left + rect.width / 2
+        : cachedRtl
+          ? rect.right
+          : rect.left;
+      return currentScroll + (slideScreenX - anchorScreenX);
+    });
+  }
+
+  function clampScrollLeft(raw) {
+    return cachedRtl
+      ? Math.max(-cachedMaxScroll, Math.min(0, raw))
+      : Math.max(0, Math.min(cachedMaxScroll, raw));
   }
 
   function syncSlideLabels() {
@@ -163,69 +197,34 @@ export function createCarousel(el, opts = {}) {
   }
 
   function computeNearestSlideIndex() {
-    const slides = getSlides();
-    if (slides.length === 0) return 0;
-
-    const trackRect = track.getBoundingClientRect();
-    if (trackRect.width === 0) return currentIndex;
-
-    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-    const absScroll = Math.abs(track.scrollLeft);
-
-    if (absScroll <= 2) return 0;
-    if (maxScroll > 2 && Math.abs(maxScroll - absScroll) <= 2) {
-      return slides.length - 1;
+    if (cachedSlideIdealScrolls.length === 0 || cachedTrackWidth <= 0) {
+      return currentIndex;
     }
 
-    const rtl = isRtl();
-    const anchorPos = isCenterAligned
-      ? trackRect.left + trackRect.width / 2
-      : rtl
-        ? trackRect.right
-        : trackRect.left;
+    const currentScroll = track.scrollLeft || 0;
+    if (Math.abs(currentScroll) <= 2) return 0;
 
     let bestIdx = 0;
     let bestDist = Infinity;
 
-    slides.forEach((slide, idx) => {
-      const rect = slide.getBoundingClientRect();
-      const slidePos = isCenterAligned
-        ? rect.left + rect.width / 2
-        : rtl
-          ? rect.right
-          : rect.left;
-      const dist = Math.abs(slidePos - anchorPos);
+    for (let idx = 0; idx < cachedSlideIdealScrolls.length; idx++) {
+      const dist = Math.abs(cachedSlideIdealScrolls[idx] - currentScroll);
       if (dist < bestDist) {
         bestDist = dist;
         bestIdx = idx;
       }
-    });
+    }
 
     return bestIdx;
-  }
-
-  function computeTargetScrollLeft(slide) {
-    const trackRect = track.getBoundingClientRect();
-    const slideRect = slide.getBoundingClientRect();
-    const rtl = isRtl();
-    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
-
-    const delta = isCenterAligned
-      ? slideRect.left + slideRect.width / 2 - (trackRect.left + trackRect.width / 2)
-      : rtl
-        ? slideRect.right - trackRect.right
-        : slideRect.left - trackRect.left;
-
-    const rawNext = track.scrollLeft + delta;
-    if (rtl) {
-      return Math.max(-maxScroll, Math.min(0, rawNext));
-    }
-    return Math.max(0, Math.min(maxScroll, rawNext));
   }
 
   function scrollToSlide(index) {
     const slides = getSlides();
     if (slides.length === 0) return null;
+
+    if (cachedSlideIdealScrolls.length !== slides.length) {
+      refreshMetrics();
+    }
 
     const total = slides.length;
     const clamped = loop
@@ -242,25 +241,23 @@ export function createCarousel(el, opts = {}) {
 
     clearTimeout(pendingFallbackTimer);
 
-    const canScroll = typeof track.scrollTo === 'function' && track.scrollWidth > track.clientWidth + 1;
+    const canScroll = typeof track.scrollTo === 'function' && cachedMaxScroll > 1;
     let moved = false;
 
     if (canScroll) {
-      const nextLeft = computeTargetScrollLeft(slide);
-      if (Math.abs(nextLeft - track.scrollLeft) >= 1) {
+      const targetLeft = clampScrollLeft(cachedSlideIdealScrolls[clamped] ?? 0);
+      if (Math.abs(targetLeft - (track.scrollLeft || 0)) >= 1) {
         moved = true;
         track.scrollTo({
-          left: nextLeft,
+          left: targetLeft,
           behavior: prefersReducedMotion() ? 'auto' : 'smooth',
         });
       }
     }
 
-    // Settle immediately when reduced motion is enabled or when clamped edge requires 0px scroll
     if (!moved || prefersReducedMotion()) {
       handleScrollSettled(clamped);
     } else {
-      // Safety fallback if a browser skips scrollend on a short/interrupted programmatic scroll
       pendingFallbackTimer = setTimeout(() => {
         if (pendingTargetIndex !== null) {
           handleScrollSettled(pendingTargetIndex);
@@ -296,8 +293,9 @@ export function createCarousel(el, opts = {}) {
       const msg = `Slide ${nextIdx + 1} of ${slides.length}`;
       if (statusEl) {
         statusEl.textContent = msg;
+      } else {
+        announce(msg, 'polite');
       }
-      announce(msg, 'polite');
 
       if (typeof onChange === 'function') {
         onChange({ index: nextIdx, total: slides.length, slide });
@@ -336,22 +334,21 @@ export function createCarousel(el, opts = {}) {
       }
     });
 
-    // Support Left/Right/Home/End directly when focus is on pagination markers
     scope.on(markersNav, 'keydown', (event) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const markers = getMarkers();
       if (markers.length === 0) return;
 
-      const rtl = isRtl();
-      const base = pendingTargetIndex !== null ? pendingTargetIndex : currentIndex;
+      const focusedIdx = markers.indexOf(doc?.activeElement);
+      const base = focusedIdx !== -1 ? focusedIdx : pendingTargetIndex ?? currentIndex;
       let targetIdx = null;
 
       switch (event.key) {
         case 'ArrowRight':
-          targetIdx = base + (rtl ? -1 : 1);
+          targetIdx = base + (cachedRtl ? -1 : 1);
           break;
         case 'ArrowLeft':
-          targetIdx = base + (rtl ? 1 : -1);
+          targetIdx = base + (cachedRtl ? 1 : -1);
           break;
         case 'Home':
           targetIdx = 0;
@@ -374,21 +371,19 @@ export function createCarousel(el, opts = {}) {
   }
 
   scope.on(track, 'keydown', (event) => {
-    // Only navigate when focus is directly on the track, preserving nested interactive controls.
     if (event.target !== track) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 
-    const rtl = isRtl();
     const base = pendingTargetIndex !== null ? pendingTargetIndex : currentIndex;
 
     switch (event.key) {
       case 'ArrowRight':
         event.preventDefault();
-        scrollToSlide(base + (rtl ? -1 : 1));
+        scrollToSlide(base + (cachedRtl ? -1 : 1));
         break;
       case 'ArrowLeft':
         event.preventDefault();
-        scrollToSlide(base + (rtl ? 1 : -1));
+        scrollToSlide(base + (cachedRtl ? 1 : -1));
         break;
       case 'Home':
         event.preventDefault();
@@ -434,6 +429,7 @@ export function createCarousel(el, opts = {}) {
 
   if (typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(() => {
+      refreshMetrics();
       if (pendingTargetIndex === null) {
         syncControlButtons(currentIndex);
       }
@@ -453,6 +449,7 @@ export function createCarousel(el, opts = {}) {
 
   syncSlideLabels();
   buildMarkersIfEmpty();
+  refreshMetrics();
   syncMarkers(0);
   syncSlidesActiveClass(0);
   syncControlButtons(0);
@@ -460,6 +457,7 @@ export function createCarousel(el, opts = {}) {
   const instance = {
     el,
     getCurrentIndex: () => currentIndex,
+    refresh: refreshMetrics,
     goTo: (index) => scrollToSlide(index),
     next: () => scrollToSlide((pendingTargetIndex ?? currentIndex) + 1),
     prev: () => scrollToSlide((pendingTargetIndex ?? currentIndex) - 1),
@@ -482,4 +480,4 @@ export function initCarousel(root = typeof document !== 'undefined' ? document :
   return Array.from(root.querySelectorAll('.m3-carousel')).map((el) => createCarousel(el));
 }
 
-registerComponent(COMPONENT_NAME, initCarousel);
+registerComponent(COMPONENT_NAME, initCarousel, '.m3-carousel');

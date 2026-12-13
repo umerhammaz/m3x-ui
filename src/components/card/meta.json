@@ -46,6 +46,7 @@
     "hover",
     "focus-visible",
     "pressed",
+    "dragged",
     "disabled"
   ],
   "accessibility": {
@@ -74,13 +75,17 @@
     "--md-sys-elevation-level0",
     "--md-sys-elevation-level1",
     "--md-sys-elevation-level2",
+    "--md-sys-elevation-level4",
     "--md-sys-shape-corner-medium",
     "--md-sys-shape-corner-large",
     "--md-sys-shape-corner-full",
     "--md-sys-typescale-title-large-emphasized-weight",
     "--md-sys-typescale-body-medium-font",
-    "--md-sys-motion-duration-fast-spatial",
-    "--md-sys-motion-easing-fast-spatial"
+    "--md-sys-color-disabled-container",
+    "--md-sys-color-disabled-content",
+    "--md-sys-state-dragged-pct",
+    "--md-sys-motion-fast-spatial",
+    "--md-sys-motion-fast-effects"
   ],
   "demos": [
     {

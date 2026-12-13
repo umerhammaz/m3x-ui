@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/navigation-rail.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/navigation-rail.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add navigation-rail --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add navigation-rail --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -32,7 +32,7 @@
 
 - **Exports:** `createNavigationRail(el, opts = {})`, `initNavigationRail(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'navigation-rail')`
-- **Controller Methods / Props:** `el`, `isExpanded()`, `expand()`, `collapse()`, `toggle()`, `setExpanded()`, `setActive()`, `destroy()`
+- **Controller Methods / Props:** `el`, `isExpanded()`, `expand()`, `collapse()`, `toggle()`, `setExpanded()`, `getActiveIndex()`, `getActiveItem()`, `setActive()`, `destroy()`
 - **Custom Events:** `m3:navigation-rail-toggle` (`detail: { expanded }`); `m3:navigation-rail-change` (`detail: { index, item: activeItem, value }`)
 
 ## Minimal Working HTML
@@ -64,12 +64,12 @@
 
   <ul class="m3-navigation-rail__list">
     <li>
-      <a href="#inbox" class="m3-navigation-rail__item is-active" aria-current="page" data-value="inbox">
+      <a href="#inbox" class="m3-navigation-rail__item is-active" aria-current="page" data-value="inbox" aria-label="Inbox, 16 unread">
         <span class="m3-navigation-rail__pill">
           <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M19 3H4.99c-1.11 0-1.98.89-1.98 2L3 19c0 1.1.88 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.11-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H4.99V5H19v10z" />
           </svg>
-          <span class="m3-navigation-rail__badge" aria-label="16 unread">16</span>
+          <span class="m3-navigation-rail__badge" aria-hidden="true">16</span>
         </span>
         <span class="m3-navigation-rail__label">Inbox</span>
       </a>
@@ -106,4 +106,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-color-surface`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-primary-container`, `--md-sys-color-on-primary-container`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-error`, `--md-sys-color-on-error`, `--md-sys-color-outline-variant`, `--md-sys-elevation-level1`, `--md-sys-elevation-level2`, `--md-sys-shape-corner-large`, `--md-sys-shape-corner-full`, `--md-sys-motion-duration-default-spatial`, `--md-sys-motion-easing-default-spatial`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-spatial`
+`--md-sys-color-surface`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-primary-container`, `--md-sys-color-on-primary-container`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-error`, `--md-sys-color-on-error`, `--md-sys-color-outline-variant`, `--md-sys-elevation-level1`, `--md-sys-elevation-level2`, `--md-sys-shape-corner-large`, `--md-sys-shape-corner-full`, `--md-sys-motion-default-spatial`, `--md-sys-motion-fast-spatial`, `--md-sys-motion-default-effects`, `--md-sys-motion-fast-effects`, `--md-sys-state-hover-pct`, `--md-sys-state-focus-pct`, `--md-sys-state-pressed-pct`

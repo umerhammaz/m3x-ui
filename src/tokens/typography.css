@@ -6,6 +6,7 @@
   :root {
     --md-ref-typeface-brand: 'Roboto Flex', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --md-ref-typeface-plain: 'Roboto', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --md-ref-typeface-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace;
 
     /* Display */
     --md-sys-typescale-display-large-font: var(--md-ref-typeface-brand);
@@ -136,232 +137,157 @@
 
 @layer m3.utilities {
   /* Display */
-  .m3-display-large {
-    font-family: var(--md-sys-typescale-display-large-font);
-    font-size: var(--md-sys-typescale-display-large-size);
-    line-height: var(--md-sys-typescale-display-large-line-height);
-    font-weight: var(--md-sys-typescale-display-large-weight);
-    letter-spacing: var(--md-sys-typescale-display-large-tracking);
-  }
+  .m3-display-large { font-weight: var(--md-sys-typescale-display-large-weight); }
+  .m3-display-large-emphasized { font-weight: var(--md-sys-typescale-display-large-emphasized-weight); }
+  .m3-display-large,
   .m3-display-large-emphasized {
     font-family: var(--md-sys-typescale-display-large-font);
     font-size: var(--md-sys-typescale-display-large-size);
     line-height: var(--md-sys-typescale-display-large-line-height);
-    font-weight: var(--md-sys-typescale-display-large-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-display-large-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-display-large-tracking);
   }
 
-  .m3-display-medium {
-    font-family: var(--md-sys-typescale-display-medium-font);
-    font-size: var(--md-sys-typescale-display-medium-size);
-    line-height: var(--md-sys-typescale-display-medium-line-height);
-    font-weight: var(--md-sys-typescale-display-medium-weight);
-    letter-spacing: var(--md-sys-typescale-display-medium-tracking);
-  }
+  .m3-display-medium { font-weight: var(--md-sys-typescale-display-medium-weight); }
+  .m3-display-medium-emphasized { font-weight: var(--md-sys-typescale-display-medium-emphasized-weight); }
+  .m3-display-medium,
   .m3-display-medium-emphasized {
     font-family: var(--md-sys-typescale-display-medium-font);
     font-size: var(--md-sys-typescale-display-medium-size);
     line-height: var(--md-sys-typescale-display-medium-line-height);
-    font-weight: var(--md-sys-typescale-display-medium-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-display-medium-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-display-medium-tracking);
   }
 
-  .m3-display-small {
-    font-family: var(--md-sys-typescale-display-small-font);
-    font-size: var(--md-sys-typescale-display-small-size);
-    line-height: var(--md-sys-typescale-display-small-line-height);
-    font-weight: var(--md-sys-typescale-display-small-weight);
-    letter-spacing: var(--md-sys-typescale-display-small-tracking);
-  }
+  .m3-display-small { font-weight: var(--md-sys-typescale-display-small-weight); }
+  .m3-display-small-emphasized { font-weight: var(--md-sys-typescale-display-small-emphasized-weight); }
+  .m3-display-small,
   .m3-display-small-emphasized {
     font-family: var(--md-sys-typescale-display-small-font);
     font-size: var(--md-sys-typescale-display-small-size);
     line-height: var(--md-sys-typescale-display-small-line-height);
-    font-weight: var(--md-sys-typescale-display-small-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-display-small-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-display-small-tracking);
   }
 
   /* Headline */
-  .m3-headline-large {
-    font-family: var(--md-sys-typescale-headline-large-font);
-    font-size: var(--md-sys-typescale-headline-large-size);
-    line-height: var(--md-sys-typescale-headline-large-line-height);
-    font-weight: var(--md-sys-typescale-headline-large-weight);
-    letter-spacing: var(--md-sys-typescale-headline-large-tracking);
-  }
+  .m3-headline-large { font-weight: var(--md-sys-typescale-headline-large-weight); }
+  .m3-headline-large-emphasized { font-weight: var(--md-sys-typescale-headline-large-emphasized-weight); }
+  .m3-headline-large,
   .m3-headline-large-emphasized {
     font-family: var(--md-sys-typescale-headline-large-font);
     font-size: var(--md-sys-typescale-headline-large-size);
     line-height: var(--md-sys-typescale-headline-large-line-height);
-    font-weight: var(--md-sys-typescale-headline-large-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-headline-large-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-headline-large-tracking);
   }
 
-  .m3-headline-medium {
-    font-family: var(--md-sys-typescale-headline-medium-font);
-    font-size: var(--md-sys-typescale-headline-medium-size);
-    line-height: var(--md-sys-typescale-headline-medium-line-height);
-    font-weight: var(--md-sys-typescale-headline-medium-weight);
-    letter-spacing: var(--md-sys-typescale-headline-medium-tracking);
-  }
+  .m3-headline-medium { font-weight: var(--md-sys-typescale-headline-medium-weight); }
+  .m3-headline-medium-emphasized { font-weight: var(--md-sys-typescale-headline-medium-emphasized-weight); }
+  .m3-headline-medium,
   .m3-headline-medium-emphasized {
     font-family: var(--md-sys-typescale-headline-medium-font);
     font-size: var(--md-sys-typescale-headline-medium-size);
     line-height: var(--md-sys-typescale-headline-medium-line-height);
-    font-weight: var(--md-sys-typescale-headline-medium-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-headline-medium-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-headline-medium-tracking);
   }
 
-  .m3-headline-small {
-    font-family: var(--md-sys-typescale-headline-small-font);
-    font-size: var(--md-sys-typescale-headline-small-size);
-    line-height: var(--md-sys-typescale-headline-small-line-height);
-    font-weight: var(--md-sys-typescale-headline-small-weight);
-    letter-spacing: var(--md-sys-typescale-headline-small-tracking);
-  }
+  .m3-headline-small { font-weight: var(--md-sys-typescale-headline-small-weight); }
+  .m3-headline-small-emphasized { font-weight: var(--md-sys-typescale-headline-small-emphasized-weight); }
+  .m3-headline-small,
   .m3-headline-small-emphasized {
     font-family: var(--md-sys-typescale-headline-small-font);
     font-size: var(--md-sys-typescale-headline-small-size);
     line-height: var(--md-sys-typescale-headline-small-line-height);
-    font-weight: var(--md-sys-typescale-headline-small-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-headline-small-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-headline-small-tracking);
   }
 
   /* Title */
-  .m3-title-large {
-    font-family: var(--md-sys-typescale-title-large-font);
-    font-size: var(--md-sys-typescale-title-large-size);
-    line-height: var(--md-sys-typescale-title-large-line-height);
-    font-weight: var(--md-sys-typescale-title-large-weight);
-    letter-spacing: var(--md-sys-typescale-title-large-tracking);
-  }
+  .m3-title-large { font-weight: var(--md-sys-typescale-title-large-weight); }
+  .m3-title-large-emphasized { font-weight: var(--md-sys-typescale-title-large-emphasized-weight); }
+  .m3-title-large,
   .m3-title-large-emphasized {
     font-family: var(--md-sys-typescale-title-large-font);
     font-size: var(--md-sys-typescale-title-large-size);
     line-height: var(--md-sys-typescale-title-large-line-height);
-    font-weight: var(--md-sys-typescale-title-large-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-title-large-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-title-large-tracking);
   }
 
-  .m3-title-medium {
-    font-family: var(--md-sys-typescale-title-medium-font);
-    font-size: var(--md-sys-typescale-title-medium-size);
-    line-height: var(--md-sys-typescale-title-medium-line-height);
-    font-weight: var(--md-sys-typescale-title-medium-weight);
-    letter-spacing: var(--md-sys-typescale-title-medium-tracking);
-  }
+  .m3-title-medium { font-weight: var(--md-sys-typescale-title-medium-weight); }
+  .m3-title-medium-emphasized { font-weight: var(--md-sys-typescale-title-medium-emphasized-weight); }
+  .m3-title-medium,
   .m3-title-medium-emphasized {
     font-family: var(--md-sys-typescale-title-medium-font);
     font-size: var(--md-sys-typescale-title-medium-size);
     line-height: var(--md-sys-typescale-title-medium-line-height);
-    font-weight: var(--md-sys-typescale-title-medium-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-title-medium-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-title-medium-tracking);
   }
 
-  .m3-title-small {
-    font-family: var(--md-sys-typescale-title-small-font);
-    font-size: var(--md-sys-typescale-title-small-size);
-    line-height: var(--md-sys-typescale-title-small-line-height);
-    font-weight: var(--md-sys-typescale-title-small-weight);
-    letter-spacing: var(--md-sys-typescale-title-small-tracking);
-  }
+  .m3-title-small { font-weight: var(--md-sys-typescale-title-small-weight); }
+  .m3-title-small-emphasized { font-weight: var(--md-sys-typescale-title-small-emphasized-weight); }
+  .m3-title-small,
   .m3-title-small-emphasized {
     font-family: var(--md-sys-typescale-title-small-font);
     font-size: var(--md-sys-typescale-title-small-size);
     line-height: var(--md-sys-typescale-title-small-line-height);
-    font-weight: var(--md-sys-typescale-title-small-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-title-small-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-title-small-tracking);
   }
 
   /* Body */
-  .m3-body-large {
-    font-family: var(--md-sys-typescale-body-large-font);
-    font-size: var(--md-sys-typescale-body-large-size);
-    line-height: var(--md-sys-typescale-body-large-line-height);
-    font-weight: var(--md-sys-typescale-body-large-weight);
-    letter-spacing: var(--md-sys-typescale-body-large-tracking);
-  }
+  .m3-body-large { font-weight: var(--md-sys-typescale-body-large-weight); }
+  .m3-body-large-emphasized { font-weight: var(--md-sys-typescale-body-large-emphasized-weight); }
+  .m3-body-large,
   .m3-body-large-emphasized {
     font-family: var(--md-sys-typescale-body-large-font);
     font-size: var(--md-sys-typescale-body-large-size);
     line-height: var(--md-sys-typescale-body-large-line-height);
-    font-weight: var(--md-sys-typescale-body-large-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-body-large-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-body-large-tracking);
   }
 
-  .m3-body-medium {
-    font-family: var(--md-sys-typescale-body-medium-font);
-    font-size: var(--md-sys-typescale-body-medium-size);
-    line-height: var(--md-sys-typescale-body-medium-line-height);
-    font-weight: var(--md-sys-typescale-body-medium-weight);
-    letter-spacing: var(--md-sys-typescale-body-medium-tracking);
-  }
+  .m3-body-medium { font-weight: var(--md-sys-typescale-body-medium-weight); }
+  .m3-body-medium-emphasized { font-weight: var(--md-sys-typescale-body-medium-emphasized-weight); }
+  .m3-body-medium,
   .m3-body-medium-emphasized {
     font-family: var(--md-sys-typescale-body-medium-font);
     font-size: var(--md-sys-typescale-body-medium-size);
     line-height: var(--md-sys-typescale-body-medium-line-height);
-    font-weight: var(--md-sys-typescale-body-medium-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-body-medium-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-body-medium-tracking);
   }
 
-  .m3-body-small {
-    font-family: var(--md-sys-typescale-body-small-font);
-    font-size: var(--md-sys-typescale-body-small-size);
-    line-height: var(--md-sys-typescale-body-small-line-height);
-    font-weight: var(--md-sys-typescale-body-small-weight);
-    letter-spacing: var(--md-sys-typescale-body-small-tracking);
-  }
+  .m3-body-small { font-weight: var(--md-sys-typescale-body-small-weight); }
+  .m3-body-small-emphasized { font-weight: var(--md-sys-typescale-body-small-emphasized-weight); }
+  .m3-body-small,
   .m3-body-small-emphasized {
     font-family: var(--md-sys-typescale-body-small-font);
     font-size: var(--md-sys-typescale-body-small-size);
     line-height: var(--md-sys-typescale-body-small-line-height);
-    font-weight: var(--md-sys-typescale-body-small-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-body-small-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-body-small-tracking);
   }
 
   /* Label */
-  .m3-label-large {
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size);
-    line-height: var(--md-sys-typescale-label-large-line-height);
-    font-weight: var(--md-sys-typescale-label-large-weight);
-    letter-spacing: var(--md-sys-typescale-label-large-tracking);
-  }
+  .m3-label-large { font-weight: var(--md-sys-typescale-label-large-weight); }
+  .m3-label-large-emphasized { font-weight: var(--md-sys-typescale-label-large-emphasized-weight); }
+  .m3-label-large,
   .m3-label-large-emphasized {
     font-family: var(--md-sys-typescale-label-large-font);
     font-size: var(--md-sys-typescale-label-large-size);
     line-height: var(--md-sys-typescale-label-large-line-height);
-    font-weight: var(--md-sys-typescale-label-large-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-label-large-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-label-large-tracking);
   }
 
-  .m3-label-medium {
-    font-family: var(--md-sys-typescale-label-medium-font);
-    font-size: var(--md-sys-typescale-label-medium-size);
-    line-height: var(--md-sys-typescale-label-medium-line-height);
-    font-weight: var(--md-sys-typescale-label-medium-weight);
-    letter-spacing: var(--md-sys-typescale-label-medium-tracking);
-  }
+  .m3-label-medium { font-weight: var(--md-sys-typescale-label-medium-weight); }
+  .m3-label-medium-emphasized { font-weight: var(--md-sys-typescale-label-medium-emphasized-weight); }
+  .m3-label-medium,
   .m3-label-medium-emphasized {
     font-family: var(--md-sys-typescale-label-medium-font);
     font-size: var(--md-sys-typescale-label-medium-size);
     line-height: var(--md-sys-typescale-label-medium-line-height);
-    font-weight: var(--md-sys-typescale-label-medium-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-label-medium-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-label-medium-tracking);
   }
 
-  .m3-label-small {
-    font-family: var(--md-sys-typescale-label-small-font);
-    font-size: var(--md-sys-typescale-label-small-size);
-    line-height: var(--md-sys-typescale-label-small-line-height);
-    font-weight: var(--md-sys-typescale-label-small-weight);
-    letter-spacing: var(--md-sys-typescale-label-small-tracking);
-  }
+  .m3-label-small { font-weight: var(--md-sys-typescale-label-small-weight); }
+  .m3-label-small-emphasized { font-weight: var(--md-sys-typescale-label-small-emphasized-weight); }
+  .m3-label-small,
   .m3-label-small-emphasized {
     font-family: var(--md-sys-typescale-label-small-font);
     font-size: var(--md-sys-typescale-label-small-size);
     line-height: var(--md-sys-typescale-label-small-line-height);
-    font-weight: var(--md-sys-typescale-label-small-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-label-small-emphasized-tracking);
+    letter-spacing: var(--md-sys-typescale-label-small-tracking);
   }
 }

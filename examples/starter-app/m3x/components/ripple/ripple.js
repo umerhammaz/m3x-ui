@@ -2,68 +2,48 @@ import {
   createScope,
   deleteInstance,
   getInstance,
+  isDisabledElement,
   prefersReducedMotion,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'ripple';
-const EXPAND_DURATION_MS = 280;
-const MIN_HOLD_MS = 130;
-const FADE_DURATION_MS = 180;
+const EXPAND_DURATION_MS = 400;
+const MIN_HOLD_MS = 180;
+const FADE_DURATION_MS = 220;
+const TOUCH_DELAY_MS = 75;
+const TOUCH_SCROLL_SLOP_PX = 8;
 const MAX_ACTIVE_WAVES = 4;
 
+const rootDelegators = new WeakMap();
+const delegatedHosts = new WeakSet();
+const RIPPLE_SELECTOR = '[data-m3-ripple]:not([data-m3-ripple="false"])';
+
 function isDisabledHost(element) {
-  if (
-    element.hasAttribute('disabled') ||
-    element.getAttribute('aria-disabled') === 'true' ||
-    element.dataset.m3Ripple === 'false'
-  ) {
-    return true;
-  }
-  try {
-    return typeof element.matches === 'function' && element.matches(':disabled');
-  } catch {
-    return false;
-  }
+  return element.dataset.m3Ripple === 'false' || isDisabledElement(element);
 }
 
-function readWaveOpacity(element, waveNode) {
-  const win = element.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
-  if (win && typeof win.getComputedStyle === 'function') {
-    const raw = Number.parseFloat(win.getComputedStyle(waveNode).opacity);
-    if (Number.isFinite(raw) && raw > 0) {
-      return Math.min(1, raw);
-    }
-  }
-  return 0.1;
-}
-
-/**
- * Attaches an M3 Expressive radial press ripple to `element`.
- * Honors `prefers-reduced-motion: reduce` by bypassing spatial waves cleanly.
- *
- * @param {HTMLElement} element
- * @param {{ centered?: boolean, color?: string }} [options]
- */
-export function createRipple(element, options = {}) {
-  if (!element || element.nodeType !== 1) return null;
-
-  const existing = getInstance(element, COMPONENT_NAME);
-  if (existing) return existing;
-
-  const scope = createScope();
+function createHostState(element, options = {}) {
   const activeWaves = new Set();
   const timers = new Set();
-  let pressedWave = null;
-  let keyboardPressed = false;
-  let releaseWindowListeners = null;
-
-  const centeredDefault =
-    Boolean(options.centered) || element.dataset.m3RippleCentered === 'true';
+  const state = {
+    element,
+    activeWaves,
+    timers,
+    pressedWave: null,
+    pressToken: 0,
+    keyboardPressed: false,
+    pendingTouch: null,
+    releaseWindowListeners: null,
+    destroyed: false,
+  };
 
   if (options.color && element.style) {
     element.style.setProperty('--m3-ripple-color', String(options.color));
+  }
+  if (options.centered) {
+    element.dataset.m3RippleCentered = 'true';
   }
 
   function clearTimer(id) {
@@ -76,24 +56,30 @@ export function createRipple(element, options = {}) {
   function scheduleTimer(fn, ms) {
     const id = setTimeout(() => {
       timers.delete(id);
-      if (!scope.aborted) fn();
+      if (!state.destroyed) fn();
     }, ms);
     timers.add(id);
     return id;
   }
 
   function detachWindowRelease() {
-    if (releaseWindowListeners) {
-      releaseWindowListeners();
-      releaseWindowListeners = null;
+    if (state.releaseWindowListeners) {
+      state.releaseWindowListeners();
+      state.releaseWindowListeners = null;
     }
+  }
+
+  function cancelPendingTouch() {
+    if (!state.pendingTouch) return;
+    clearTimer(state.pendingTouch.timer);
+    state.pendingTouch = null;
   }
 
   function removeWave(waveState) {
     if (!waveState || waveState.removed) return;
     waveState.removed = true;
     activeWaves.delete(waveState);
-    if (pressedWave === waveState) pressedWave = null;
+    if (state.pressedWave === waveState) state.pressedWave = null;
     if (waveState.holdTimer) clearTimer(waveState.holdTimer);
     if (waveState.safetyTimer) clearTimer(waveState.safetyTimer);
     try {
@@ -112,7 +98,7 @@ export function createRipple(element, options = {}) {
     const node = waveState.node;
     if (typeof node.animate === 'function') {
       const fadeAnim = node.animate(
-        [{ opacity: waveState.opacity }, { opacity: 0 }],
+        [{ opacity: 1 }, { opacity: 0 }],
         {
           duration: FADE_DURATION_MS,
           easing: 'cubic-bezier(0.2, 0, 0, 1)',
@@ -120,7 +106,6 @@ export function createRipple(element, options = {}) {
         },
       );
       waveState.fadeAnim = fadeAnim;
-      // Defensive timer guarantees zero orphaned DOM nodes if an animation is stalled or canceled.
       waveState.safetyTimer = scheduleTimer(() => removeWave(waveState), FADE_DURATION_MS + 120);
       if (fadeAnim.finished && typeof fadeAnim.finished.then === 'function') {
         fadeAnim.finished.then(() => removeWave(waveState), () => removeWave(waveState));
@@ -141,9 +126,8 @@ export function createRipple(element, options = {}) {
   }
 
   function spawnWave(clientX, clientY, forceCentered = false) {
-    if (isDisabledHost(element) || prefersReducedMotion()) return null;
+    if (state.destroyed || isDisabledHost(element) || prefersReducedMotion()) return null;
 
-    // Bound concurrent waves so rapid spam-taps never bloat the DOM or compositor layers.
     if (activeWaves.size >= MAX_ACTIVE_WAVES) {
       const oldest = activeWaves.values().next().value;
       if (oldest) removeWave(oldest);
@@ -154,7 +138,7 @@ export function createRipple(element, options = {}) {
     const width = Math.max(rect.width, 1);
     const height = Math.max(rect.height, 1);
 
-    const isCentered = forceCentered || centeredDefault || clientX == null || clientY == null;
+    const isCentered = forceCentered || element.dataset.m3RippleCentered === 'true' || clientX == null || clientY == null;
     const x = isCentered ? width / 2 : clientX - rect.left;
     const y = isCentered ? height / 2 : clientY - rect.top;
 
@@ -173,10 +157,8 @@ export function createRipple(element, options = {}) {
 
     element.appendChild(waveNode);
 
-    const waveOpacity = readWaveOpacity(element, waveNode);
     const waveState = {
       node: waveNode,
-      opacity: waveOpacity,
       readyToFade: false,
       released: false,
       fading: false,
@@ -196,15 +178,13 @@ export function createRipple(element, options = {}) {
       }
     };
 
-    // Allow crisp fade overlap after minimum visual hold on quick taps while keeping
-    // full expansion intact for held presses.
     waveState.holdTimer = scheduleTimer(markReadyToFade, MIN_HOLD_MS);
 
     if (typeof waveNode.animate === 'function') {
       const expandAnim = waveNode.animate(
         [
-          { transform: 'translate(-50%, -50%) scale(0.15)', opacity: waveOpacity },
-          { transform: 'translate(-50%, -50%) scale(1.04)', opacity: waveOpacity },
+          { transform: 'translate(-50%, -50%) scale(0.15)', opacity: 0.72 },
+          { transform: 'translate(-50%, -50%) scale(1.06)', opacity: 1 },
         ],
         {
           duration: EXPAND_DURATION_MS,
@@ -228,92 +208,244 @@ export function createRipple(element, options = {}) {
     return waveState;
   }
 
-  function handlePointerRelease() {
+  function releaseCurrent() {
     detachWindowRelease();
-    if (!pressedWave) return;
-    const wave = pressedWave;
-    pressedWave = null;
+    if (state.pendingTouch) {
+      const pending = state.pendingTouch;
+      cancelPendingTouch();
+      const quickWave = spawnWave(pending.clientX, pending.clientY, false);
+      if (quickWave) releaseWave(quickWave);
+      return;
+    }
+    if (!state.pressedWave) return;
+    const wave = state.pressedWave;
+    state.pressedWave = null;
     releaseWave(wave);
   }
 
-  function handlePointerDown(event) {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if (pressedWave) releaseWave(pressedWave);
+  function cancelCurrent() {
     detachWindowRelease();
-
-    pressedWave = spawnWave(event.clientX, event.clientY, false);
-    if (pressedWave) {
-      const win = element.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
-      if (win) {
-        const offUp = scope.on(win, 'pointerup', handlePointerRelease, { capture: true });
-        const offCancel = scope.on(win, 'pointercancel', handlePointerRelease, { capture: true });
-        releaseWindowListeners = () => {
-          offUp();
-          offCancel();
-        };
-      }
-    }
+    cancelPendingTouch();
+    if (!state.pressedWave) return;
+    const wave = state.pressedWave;
+    state.pressedWave = null;
+    releaseWave(wave);
   }
 
-  function handleKeyDown(event) {
-    if (event.repeat || isDisabledHost(element)) return;
+  function bindWindowRelease(watchTouchMove) {
+    const win = element.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+    if (!win) return;
+
+    const onUp = () => releaseCurrent();
+    const onCancel = () => cancelCurrent();
+    const onMove = (moveEvt) => {
+      if (!state.pendingTouch) return;
+      if (Math.hypot(moveEvt.clientX - state.pendingTouch.startX, moveEvt.clientY - state.pendingTouch.startY) > TOUCH_SCROLL_SLOP_PX) {
+        cancelCurrent();
+      }
+    };
+
+    win.addEventListener('pointerup', onUp, { capture: true, passive: true });
+    win.addEventListener('pointercancel', onCancel, { capture: true, passive: true });
+    if (watchTouchMove) {
+      win.addEventListener('pointermove', onMove, { capture: true, passive: true });
+    }
+    state.releaseWindowListeners = () => {
+      win.removeEventListener('pointerup', onUp, { capture: true });
+      win.removeEventListener('pointercancel', onCancel, { capture: true });
+      if (watchTouchMove) {
+        win.removeEventListener('pointermove', onMove, { capture: true });
+      }
+    };
+  }
+
+  state.onPointerDown = (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (isDisabledHost(element) || prefersReducedMotion()) return;
+
+    if (state.pressedWave) releaseWave(state.pressedWave);
+    cancelPendingTouch();
+    detachWindowRelease();
+
+    if (event.pointerType === 'touch') {
+      const pending = {
+        clientX: event.clientX,
+        clientY: event.clientY,
+        startX: event.clientX,
+        startY: event.clientY,
+        timer: null,
+      };
+      pending.timer = scheduleTimer(() => {
+        if (state.pendingTouch !== pending) return;
+        state.pendingTouch = null;
+        state.pressedWave = spawnWave(pending.clientX, pending.clientY, false);
+      }, TOUCH_DELAY_MS);
+      state.pendingTouch = pending;
+      bindWindowRelease(true);
+      return;
+    }
+
+    state.pressedWave = spawnWave(event.clientX, event.clientY, false);
+    if (state.pressedWave) {
+      bindWindowRelease(false);
+    }
+  };
+
+  state.onKeyDown = (event) => {
+    if (event.repeat || isDisabledHost(element) || prefersReducedMotion()) return;
     if (event.target !== element && !element.contains(event.target)) return;
     const tag = event.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (event.key === 'Enter' || event.key === ' ') {
-      if (!keyboardPressed) {
-        keyboardPressed = true;
-        const wave = spawnWave(null, null, true);
-        if (event.key === 'Enter' && wave) {
-          scheduleTimer(() => {
-            keyboardPressed = false;
-            releaseWave(wave);
-          }, 90);
-        } else {
-          pressedWave = wave;
-        }
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+
+    if (!state.keyboardPressed) {
+      state.keyboardPressed = true;
+      const token = ++state.pressToken;
+      const wave = spawnWave(null, null, true);
+      if (event.key === 'Enter' && wave) {
+        state.pressedWave = wave;
+        scheduleTimer(() => {
+          if (state.pressToken !== token) return;
+          state.keyboardPressed = false;
+          if (state.pressedWave === wave) state.pressedWave = null;
+          releaseWave(wave);
+        }, 90);
+      } else {
+        state.pressedWave = wave;
       }
     }
-  }
+  };
 
-  function handleKeyUp(event) {
+  state.onKeyUp = (event) => {
     if (event.key === ' ' || event.key === 'Enter') {
-      keyboardPressed = false;
-      handlePointerRelease();
+      state.pressToken += 1;
+      state.keyboardPressed = false;
+      releaseCurrent();
     }
-  }
+  };
 
-  function handleBlur() {
-    keyboardPressed = false;
-    handlePointerRelease();
-  }
+  state.onBlur = () => {
+    state.pressToken += 1;
+    state.keyboardPressed = false;
+    cancelCurrent();
+  };
 
-  scope.on(element, 'pointerdown', handlePointerDown);
-  scope.on(element, 'pointerup', handlePointerRelease);
-  scope.on(element, 'pointercancel', handlePointerRelease);
-  scope.on(element, 'pointerleave', handlePointerRelease);
-  scope.on(element, 'keydown', handleKeyDown);
-  scope.on(element, 'keyup', handleKeyUp);
-  scope.on(element, 'blur', handleBlur);
+  state.trigger = (clientX = null, clientY = null) => {
+    const wave = spawnWave(clientX, clientY, clientX == null || clientY == null);
+    if (wave) releaseWave(wave);
+    return wave;
+  };
 
-  scope.add(() => {
+  state.cleanup = () => {
+    state.destroyed = true;
+    state.pressToken += 1;
+    state.keyboardPressed = false;
     detachWindowRelease();
-    keyboardPressed = false;
+    cancelPendingTouch();
     for (const id of Array.from(timers)) clearTimer(id);
     for (const wave of Array.from(activeWaves)) removeWave(wave);
     activeWaves.clear();
-    pressedWave = null;
+    state.pressedWave = null;
+  };
+
+  return state;
+}
+
+function attachDelegatedRoot(root) {
+  let entry = rootDelegators.get(root);
+  if (entry) return entry;
+
+  const scope = createScope();
+  const refs = new Set();
+
+  function resolveRippleState(eventTarget) {
+    const host = eventTarget?.closest?.(RIPPLE_SELECTOR);
+    if (!host) return null;
+    if (root.nodeType === 1 && !root.contains(host) && root !== host) return null;
+    let inst = getInstance(host, COMPONENT_NAME);
+    if (!inst) {
+      delegatedHosts.add(host);
+      inst = createRipple(host);
+      delegatedHosts.delete(host);
+    }
+    return inst?._state || null;
+  }
+
+  scope.on(root, 'pointerdown', (event) => {
+    resolveRippleState(event.target)?.onPointerDown(event);
   });
+
+  scope.on(root, 'keydown', (event) => {
+    resolveRippleState(event.target)?.onKeyDown(event);
+  });
+
+  scope.on(root, 'keyup', (event) => {
+    const host = event.target?.closest?.(RIPPLE_SELECTOR);
+    const inst = host ? getInstance(host, COMPONENT_NAME) : null;
+    inst?._state?.onKeyUp(event);
+  });
+
+  scope.on(root, 'blur', (event) => {
+    const host = event.target?.closest?.(RIPPLE_SELECTOR);
+    const inst = host ? getInstance(host, COMPONENT_NAME) : null;
+    inst?._state?.onBlur(event);
+  }, { capture: true });
+
+  entry = {
+    scope,
+    refs,
+    release(el) {
+      refs.delete(el);
+      if (refs.size === 0) {
+        scope.cleanup();
+        rootDelegators.delete(root);
+      }
+    },
+  };
+  rootDelegators.set(root, entry);
+  return entry;
+}
+
+/**
+ * Attaches or configures an M3 Expressive radial press ripple on `element`.
+ * Honors `prefers-reduced-motion: reduce`, O(1) root delegation when initialized via
+ * `initRipple(root)`, touch scroll cancellation, and zero forced reflows.
+ *
+ * @param {HTMLElement} element
+ * @param {{ centered?: boolean, color?: string }} [options]
+ */
+export function createRipple(element, options = {}) {
+  if (!element || element.nodeType !== 1) return null;
+
+  const existing = getInstance(element, COMPONENT_NAME);
+  if (existing) return existing;
+
+  const state = createHostState(element, options);
+  let directScope = null;
+  let releaseRoot = null;
+
+  if (!delegatedHosts.has(element)) {
+    const rootEntry = rootDelegators.get(element.ownerDocument || document);
+    if (rootEntry) {
+      rootEntry.refs.add(element);
+      releaseRoot = () => rootEntry.release(element);
+    } else {
+      directScope = createScope();
+      directScope.on(element, 'pointerdown', state.onPointerDown);
+      directScope.on(element, 'keydown', state.onKeyDown);
+      directScope.on(element, 'keyup', state.onKeyUp);
+      directScope.on(element, 'blur', state.onBlur);
+    }
+  }
 
   const instance = {
     element,
-    trigger(clientX = null, clientY = null) {
-      const wave = spawnWave(clientX, clientY, clientX == null || clientY == null);
-      if (wave) releaseWave(wave);
-      return wave;
-    },
+    _state: state,
+    trigger: state.trigger,
     destroy() {
-      scope.cleanup();
+      state.cleanup();
+      directScope?.cleanup();
+      releaseRoot?.();
       deleteInstance(element, COMPONENT_NAME);
     },
   };
@@ -322,17 +454,37 @@ export function createRipple(element, options = {}) {
 }
 
 /**
- * Auto-initializes all `[data-m3-ripple]` elements within `root`.
+ * Auto-initializes all `[data-m3-ripple]` elements within `root` using O(1) root delegation.
  * @param {ParentNode} [root=document]
  */
 export function initRipple(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
+
+  const rootEntry = attachDelegatedRoot(root);
   const targets = [];
-  if (root.nodeType === 1 && root.matches?.('[data-m3-ripple]')) {
+  if (root.nodeType === 1 && root.matches?.(RIPPLE_SELECTOR)) {
     targets.push(root);
   }
-  targets.push(...root.querySelectorAll('[data-m3-ripple]'));
-  return targets.map((node) => createRipple(node)).filter(Boolean);
+  targets.push(...root.querySelectorAll(RIPPLE_SELECTOR));
+
+  return targets
+    .map((node) => {
+      const existing = getInstance(node, COMPONENT_NAME);
+      if (existing) return existing;
+      delegatedHosts.add(node);
+      const inst = createRipple(node);
+      delegatedHosts.delete(node);
+      if (inst) {
+        rootEntry.refs.add(node);
+        const origDestroy = inst.destroy;
+        inst.destroy = () => {
+          origDestroy();
+          rootEntry.release(node);
+        };
+      }
+      return inst;
+    })
+    .filter(Boolean);
 }
 
-registerComponent(COMPONENT_NAME, initRipple);
+registerComponent(COMPONENT_NAME, initRipple, '[data-m3-ripple]');

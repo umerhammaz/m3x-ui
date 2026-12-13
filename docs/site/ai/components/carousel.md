@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/carousel.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/carousel.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add carousel --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add carousel --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -31,7 +31,7 @@
 
 - **Exports:** `createCarousel(el, opts = {})`, `initCarousel(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'carousel')`
-- **Controller Methods / Props:** `el`, `getCurrentIndex()`, `goTo()`, `next()`, `prev()`, `destroy()`
+- **Controller Methods / Props:** `el`, `getCurrentIndex()`, `refresh()`, `goTo()`, `next()`, `prev()`, `destroy()`
 - **Custom Events:** `m3:carousel-change` (`detail: { index: nextIdx, total: slides.length, slide }`)
 
 ## Minimal Working HTML
@@ -134,8 +134,8 @@
 
 - **Roles:** region (aria-roledescription="carousel") with group slides (aria-roledescription="slide")
 - **Keyboard:** Tab moves focus to Previous/Next buttons, scrollable track, and pagination markers; ArrowLeft / ArrowRight / Home / End navigate slides when the carousel track has focus (RTL-aware); Focus shifts automatically to the opposite control if a boundary button becomes disabled while focused
-- **ARIA:** Each slide declares role="group", aria-roledescription="slide", and aria-label="N of M"; Visually hidden role="status" aria-live="polite" element + announce() report settled slide changes; Active marker conveys state with both width expansion (pill) and primary color
+- **ARIA:** Each slide declares role="group", aria-roledescription="slide", and aria-label="N of M"; Live role="status" aria-live="polite" updates (or announce() fallback when omitted) report settled slide changes; Active marker conveys state with both width expansion (pill) and primary color
 
 ## Design Tokens Used
 
-`--md-sys-color-surface-container-high`, `--md-sys-color-on-surface`, `--md-sys-color-primary`, `--md-sys-color-outline`, `--md-sys-color-outline-variant`, `--md-sys-color-scrim`, `--md-sys-elevation-level1`, `--md-sys-elevation-level2`, `--md-sys-shape-corner-extra-large`, `--md-sys-shape-corner-full`, `--md-sys-touch-target`, `--md-sys-typescale-title-medium-emphasized-weight`, `--md-sys-typescale-body-small-font`, `--md-sys-motion-duration-default-spatial`, `--md-sys-motion-easing-default-spatial`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-spatial`
+`--md-sys-color-surface-container-high`, `--md-sys-color-on-surface`, `--md-sys-color-primary`, `--md-sys-color-outline`, `--md-sys-color-outline-variant`, `--md-sys-color-scrim`, `--md-sys-elevation-level1`, `--md-sys-elevation-level2`, `--md-sys-shape-corner-extra-large`, `--md-sys-shape-corner-full`, `--md-sys-touch-target`, `--md-sys-typescale-title-medium-emphasized-weight`, `--md-sys-typescale-body-small-font`, `--md-sys-motion-fast-spatial`, `--md-sys-motion-fast-effects`, `--md-sys-motion-default-effects`

@@ -9,15 +9,18 @@ import {
   cpSync,
   existsSync,
   mkdirSync,
+  mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildCdn } from './build-cdn.mjs';
+import { buildCdn, minifyCss, minifyJsSafe } from './build-cdn.mjs';
 import { buildAiDocs } from './build-ai-docs.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -41,7 +44,8 @@ function countTree(dir) {
   return { files, bytes };
 }
 
-function buildNotFoundHtml() {
+function buildNotFoundHtml(m3xCssHash = '') {
+  const cssHref = m3xCssHash ? `/css/m3x-all.css?v=${m3xCssHash}` : '/css/m3x-all.css';
   return `<!doctype html>
 <html lang="en" data-m3-theme="light" data-m3-motion="expressive">
 <head>
@@ -49,7 +53,7 @@ function buildNotFoundHtml() {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <title>404 — Page Not Found · M3X UI</title>
-  <link rel="stylesheet" href="/css/m3x-all.css">
+  <link rel="stylesheet" href="${cssHref}">
   <style>
     body {
       margin: 0;
@@ -121,17 +125,23 @@ function shortHash(text) {
   return createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 8);
 }
 
-function buildHeadersFile() {
+function buildHeadersFile({ version = '1.0.0', major = 'v1' } = {}) {
   return `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
 
-/css/*
+/
   Cache-Control: public, max-age=0, must-revalidate
 
-/js/*
+/index.html
   Cache-Control: public, max-age=0, must-revalidate
+
+/css/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/js/*
+  Cache-Control: public, max-age=31536000, immutable
 
 /examples/*
   Cache-Control: public, max-age=0, must-revalidate
@@ -144,12 +154,12 @@ function buildHeadersFile() {
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
 
-/cdn/v1.0.0/*
+/cdn/v${version}/*
   Access-Control-Allow-Origin: *
   Cross-Origin-Resource-Policy: cross-origin
   Cache-Control: public, max-age=31536000, immutable
 
-/cdn/v1/*
+/cdn/${major}/*
   Access-Control-Allow-Origin: *
   Cross-Origin-Resource-Policy: cross-origin
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
@@ -176,6 +186,96 @@ function buildHeadersFile() {
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300, stale-while-revalidate=3600
 `;
+}
+
+const LOCAL_JS_IMPORT_RE =
+  /(?<![.$\w])(import\s*(?:\*\s*as\s+[A-Za-z_$][\w$]*|\{[^}]*\}|[A-Za-z_$][\w$]*(?:\s*,\s*(?:\{[^}]*\}|\*\s*as\s+[A-Za-z_$][\w$]*))?)\s*from\s*|export\s*(?:\*(?:\s+as\s+[A-Za-z_$][\w$]*)?|\{[^}]*\})\s*from\s*|import\s*\(\s*|import\s*)(['"])\.\/([A-Za-z0-9._-]+\.js)(?:\?[^'"]*)?\2/g;
+
+async function minifyPagesJsFiles(fileMap) {
+  const useBun = typeof globalThis.Bun !== 'undefined' && typeof globalThis.Bun.build === 'function';
+  if (!useBun) {
+    const out = {};
+    for (const [name, code] of Object.entries(fileMap)) {
+      out[name] = `${minifyJsSafe(code)}\n`;
+    }
+    return out;
+  }
+
+  const tmpDir = mkdtempSync(join(tmpdir(), 'm3x-pages-js-'));
+  try {
+    const externalRelPlugin = {
+      name: 'm3x-pages-external-rel',
+      setup(build) {
+        build.onResolve({ filter: /^\.\.?\// }, (args) => ({
+          path: args.path,
+          external: true,
+        }));
+      },
+    };
+
+    const entries = Object.entries(fileMap);
+    for (const [name, code] of entries) {
+      writeFileSync(join(tmpDir, name), code, 'utf8');
+    }
+
+    const out = {};
+    await Promise.all(
+      entries.map(async ([name]) => {
+        const res = await globalThis.Bun.build({
+          entrypoints: [join(tmpDir, name)],
+          format: 'esm',
+          target: 'browser',
+          minify: true,
+          plugins: [externalRelPlugin],
+        });
+        if (!res.success || !res.outputs?.length) {
+          const msg = (res.logs || []).map((l) => l.message || String(l)).join('\n');
+          throw new Error(`[m3x build-pages] Bun.build failed for docs/site/js/${name}: ${msg}`);
+        }
+        out[name] = await res.outputs[0].text();
+      }),
+    );
+    return out;
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function topoSortJsModules(minifiedMap) {
+  const available = new Set(Object.keys(minifiedMap));
+  const depsMap = new Map();
+
+  for (const [name, code] of Object.entries(minifiedMap)) {
+    const deps = new Set();
+    LOCAL_JS_IMPORT_RE.lastIndex = 0;
+    for (const m of code.matchAll(LOCAL_JS_IMPORT_RE)) {
+      const target = m[3];
+      if (target !== name && available.has(target)) {
+        deps.add(target);
+      }
+    }
+    depsMap.set(name, Array.from(deps).sort());
+  }
+
+  const order = [];
+  const state = new Map(); // 1 = visiting, 2 = visited
+
+  function visit(name) {
+    const s = state.get(name);
+    if (s === 2 || s === 1) return;
+    state.set(name, 1);
+    for (const dep of depsMap.get(name) || []) {
+      visit(dep);
+    }
+    state.set(name, 2);
+    order.push(name);
+  }
+
+  for (const name of Array.from(available).sort()) {
+    visit(name);
+  }
+
+  return order;
 }
 
 /**
@@ -210,66 +310,68 @@ export async function buildPages(opts = {}) {
   mkdirSync(join(outDir, 'src', 'core'), { recursive: true });
   mkdirSync(join(outDir, 'src', 'components'), { recursive: true });
 
-  // 1. Copy & adapt docs/site/ root files with content-hash cache busting
-  const m3xAllCss = readFileSync(join(docsSiteDir, 'css', 'm3x-all.css'), 'utf8');
-  const docsCss = readFileSync(join(docsSiteDir, 'css', 'docs.css'), 'utf8');
-  writeFileSync(join(outDir, 'css', 'm3x-all.css'), m3xAllCss, 'utf8');
-  writeFileSync(join(outDir, 'css', 'docs.css'), docsCss, 'utf8');
+  // 1. Minify & adapt docs/site/ root CSS + data + JS with content-hash cache busting
+  const cssDir = join(docsSiteDir, 'css');
+  const cssHashes = {};
+  for (const cssFile of readdirSync(cssDir).filter((f) => f.endsWith('.css')).sort()) {
+    const rawCss = readFileSync(join(cssDir, cssFile), 'utf8');
+    const minCss = `${minifyCss(rawCss, { label: `dist/css/${cssFile}` })}\n`;
+    cssHashes[cssFile] = shortHash(minCss);
+    writeFileSync(join(outDir, 'css', cssFile), minCss, 'utf8');
+  }
 
-  // Minify catalog.json & copy split catalog-index.json + per-component JSONs
+  // Minify catalog.json, catalog-index.json, and per-component JSONs
   const rawCatalog = JSON.parse(readFileSync(join(docsSiteDir, 'data', 'catalog.json'), 'utf8'));
   writeFileSync(join(outDir, 'data', 'catalog.json'), JSON.stringify(rawCatalog), 'utf8');
   const catalogIndexPath = join(docsSiteDir, 'data', 'catalog-index.json');
   if (existsSync(catalogIndexPath)) {
-    cpSync(catalogIndexPath, join(outDir, 'data', 'catalog-index.json'));
+    const rawIndex = JSON.parse(readFileSync(catalogIndexPath, 'utf8'));
+    writeFileSync(join(outDir, 'data', 'catalog-index.json'), JSON.stringify(rawIndex), 'utf8');
   }
   const compDataDir = join(docsSiteDir, 'data', 'components');
   if (existsSync(compDataDir)) {
-    cpSync(compDataDir, join(outDir, 'data', 'components'), { recursive: true });
-  }
-
-  // Copy & hash JS files so returning browsers never serve stale cached ESM modules
-  const m3xBundlePath = join(docsSiteDir, 'js', 'm3x-bundle.js');
-  const m3xBundleText = existsSync(m3xBundlePath) ? readFileSync(m3xBundlePath, 'utf8') : '';
-  const bundleHash = shortHash(m3xBundleText);
-  if (m3xBundleText) {
-    writeFileSync(join(outDir, 'js', 'm3x-bundle.js'), m3xBundleText, 'utf8');
-  }
-
-  const jsHashes = { 'm3x-bundle.js': bundleHash };
-  for (const jsFile of ['code-viewer.js', 'preview.js', 'token-studio.js']) {
-    const srcJs = join(docsSiteDir, 'js', jsFile);
-    if (existsSync(srcJs)) {
-      const content = readFileSync(srcJs, 'utf8').replaceAll(
-        "'./m3x-bundle.js'",
-        `'./m3x-bundle.js?v=${bundleHash}'`,
-      );
-      jsHashes[jsFile] = shortHash(content);
-      writeFileSync(join(outDir, 'js', jsFile), content, 'utf8');
+    const destCompDataDir = join(outDir, 'data', 'components');
+    mkdirSync(destCompDataDir, { recursive: true });
+    for (const jsonFile of readdirSync(compDataDir).filter((f) => f.endsWith('.json')).sort()) {
+      const parsed = JSON.parse(readFileSync(join(compDataDir, jsonFile), 'utf8'));
+      writeFileSync(join(destCompDataDir, jsonFile), JSON.stringify(parsed), 'utf8');
     }
   }
 
-  const appJs = readFileSync(join(docsSiteDir, 'js', 'app.js'), 'utf8')
-    .replaceAll('../../examples/starter-app/index.html', './examples/starter-app/index.html')
-    .replaceAll("'./m3x-bundle.js'", `'./m3x-bundle.js?v=${jsHashes['m3x-bundle.js'] || ''}'`)
-    .replaceAll("'./code-viewer.js'", `'./code-viewer.js?v=${jsHashes['code-viewer.js'] || ''}'`)
-    .replaceAll("'./preview.js'", `'./preview.js?v=${jsHashes['preview.js'] || ''}'`)
-    .replaceAll("'./token-studio.js'", `'./token-studio.js?v=${jsHashes['token-studio.js'] || ''}'`);
-  const appHash = shortHash(appJs);
-  writeFileSync(join(outDir, 'js', 'app.js'), appJs, 'utf8');
+  // Minify ALL docs/site/js/*.js and topologically hash-stamp static + dynamic ESM imports
+  const docsJsDir = join(docsSiteDir, 'js');
+  const adaptedJsFiles = {};
+  for (const jsFile of readdirSync(docsJsDir).filter((f) => f.endsWith('.js')).sort()) {
+    let code = readFileSync(join(docsJsDir, jsFile), 'utf8');
+    if (jsFile === 'm3x-all.js') {
+      code = code.replace(/(['"])\.\.\/\.\.\/\.\.\/src\//g, '$1../src/');
+    }
+    code = code.replaceAll('../../examples/starter-app/index.html', './examples/starter-app/index.html');
+    adaptedJsFiles[jsFile] = code;
+  }
+
+  const minifiedJsFiles = await minifyPagesJsFiles(adaptedJsFiles);
+  const topoOrder = topoSortJsModules(minifiedJsFiles);
+  const jsHashes = {};
+
+  for (const jsFile of topoOrder) {
+    const stamped = minifiedJsFiles[jsFile].replace(
+      LOCAL_JS_IMPORT_RE,
+      (full, prefix, q, target) => (jsHashes[target] ? `${prefix}${q}./${target}?v=${jsHashes[target]}${q}` : full),
+    );
+    jsHashes[jsFile] = shortHash(stamped);
+    writeFileSync(join(outDir, 'js', jsFile), stamped, 'utf8');
+  }
 
   const indexHtml = readFileSync(join(docsSiteDir, 'index.html'), 'utf8')
     .replaceAll('../../examples/starter-app/index.html', './examples/starter-app/index.html')
-    .replaceAll('href="./css/m3x-all.css"', `href="./css/m3x-all.css?v=${shortHash(m3xAllCss)}"`)
-    .replaceAll('href="./css/docs.css"', `href="./css/docs.css?v=${shortHash(docsCss)}"`)
-    .replaceAll('src="./js/app.js"', `src="./js/app.js?v=${appHash}"`);
+    .replace(/(['"])(\.\/css\/([A-Za-z0-9._-]+\.css))(?:\?[^'"]*)?\1/g, (full, q, rel, name) =>
+      cssHashes[name] ? `${q}${rel}?v=${cssHashes[name]}${q}` : full,
+    )
+    .replace(/(['"])(\.\/js\/([A-Za-z0-9._-]+\.js))(?:\?[^'"]*)?\1/g, (full, q, rel, name) =>
+      jsHashes[name] ? `${q}${rel}?v=${jsHashes[name]}${q}` : full,
+    );
   writeFileSync(join(outDir, 'index.html'), indexHtml, 'utf8');
-
-  const m3xAllJs = readFileSync(join(docsSiteDir, 'js', 'm3x-all.js'), 'utf8').replaceAll(
-    "'../../../src/",
-    "'../src/",
-  );
-  writeFileSync(join(outDir, 'js', 'm3x-all.js'), m3xAllJs, 'utf8');
 
   // 2. Copy unbundled vanilla ES6+ runtime + component JS modules
   cpSync(srcCoreDir, join(outDir, 'src', 'core'), { recursive: true });
@@ -321,20 +423,27 @@ export async function buildPages(opts = {}) {
   });
 
   // 6. Write 404.html and Cloudflare Pages _headers
-  writeFileSync(join(outDir, '404.html'), buildNotFoundHtml(), 'utf8');
-  writeFileSync(join(outDir, '_headers'), buildHeadersFile(), 'utf8');
+  writeFileSync(join(outDir, '404.html'), buildNotFoundHtml(cssHashes['m3x-all.css'] || ''), 'utf8');
+  writeFileSync(
+    join(outDir, '_headers'),
+    buildHeadersFile({ version: cdnSummary.version, major: cdnSummary.major }),
+    'utf8',
+  );
 
   const summary = countTree(outDir);
   return { outDir, cdn: cdnSummary, aiDocs: aiSummary, ...summary };
 }
 
-const isMain =
-  typeof process !== 'undefined' &&
-  Array.isArray(process.argv) &&
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+function isBuildPagesEntrypoint() {
+  if (typeof process === 'undefined' || !Array.isArray(process.argv) || !process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+  }
+}
 
-if (isMain) {
+if (isBuildPagesEntrypoint()) {
   const result = await buildPages();
   const kb = (result.bytes / 1024).toFixed(1);
   console.log(

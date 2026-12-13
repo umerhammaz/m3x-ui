@@ -3,17 +3,18 @@ import {
   createScope,
   deleteInstance,
   getInstance,
-  prefersReducedMotion,
+  isDisabledElement,
   registerComponent,
   setInstance,
+  waitForAnimations,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'chip';
-const REMOVE_DELAY_MS = 200;
+const SELECTOR = '[data-m3-chip], .m3-chip--filter, .m3-chip:has([data-m3-chip-remove])';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function ensureFilterCheckmark(element) {
-  if (element.querySelector('.m3-chip__check, .m3-chip__checkmark')) return;
+  if (element.querySelector('.m3-chip__check, .m3-chip__checkmark')) return null;
   const doc = element.ownerDocument || document;
   const check = doc.createElement('span');
   check.className = 'm3-chip__check';
@@ -26,13 +27,7 @@ function ensureFilterCheckmark(element) {
   svg.appendChild(path);
   check.appendChild(svg);
   element.prepend(check);
-}
-
-function isDisabledChip(element) {
-  return (
-    element.hasAttribute('disabled') ||
-    element.getAttribute('aria-disabled') === 'true'
-  );
+  return check;
 }
 
 function getChipLabel(element) {
@@ -43,25 +38,31 @@ function getChipLabel(element) {
 function findNextFocusTarget(chip) {
   const parent = chip.parentElement;
   if (!parent) return null;
-  const siblings = Array.from(parent.querySelectorAll('.m3-chip')).filter(
-    (node) => node !== chip && !isDisabledChip(node),
-  );
-  if (siblings.length === 0) return parent;
   const all = Array.from(parent.querySelectorAll('.m3-chip'));
   const idx = all.indexOf(chip);
-  const after = all.slice(idx + 1).find((n) => !isDisabledChip(n));
+  const after = all.slice(idx + 1).find((n) => !isDisabledElement(n));
   if (after) return after;
-  const before = all.slice(0, idx).reverse().find((n) => !isDisabledChip(n));
-  return before || siblings[0];
+  const before = all.slice(0, idx).reverse().find((n) => !isDisabledElement(n));
+  return before || parent;
 }
 
 function focusElementSafe(target) {
   if (!target) return;
-  const focusable = target.matches('button, a[href], [tabindex]')
-    ? target
-    : target.querySelector('button, a[href], [tabindex]');
-  if (focusable && typeof focusable.focus === 'function') {
-    focusable.focus();
+  if (target.matches('button, a[href], input, select, textarea, [tabindex]')) {
+    target.focus({ preventScroll: true });
+    return;
+  }
+  const child = target.querySelector('button, a[href], [tabindex]:not([tabindex="-1"])');
+  if (child) {
+    child.focus({ preventScroll: true });
+    return;
+  }
+  if (typeof target.focus === 'function') {
+    if (!target.hasAttribute('tabindex')) {
+      target.setAttribute('tabindex', '-1');
+      target.addEventListener('blur', () => target.removeAttribute('tabindex'), { once: true });
+    }
+    target.focus({ preventScroll: true });
   }
 }
 
@@ -84,7 +85,8 @@ export function createChip(element, options = {}) {
     element.hasAttribute('aria-selected') ||
     element.dataset.m3Chip === 'filter';
   const removeBtn = element.querySelector('[data-m3-chip-remove]');
-  let removeTimer = null;
+  let injectedCheck = null;
+  let removing = false;
 
   function isSelected() {
     return (
@@ -96,7 +98,7 @@ export function createChip(element, options = {}) {
   }
 
   function setSelected(nextSelected, { emit = true } = {}) {
-    if (isDisabledChip(element)) return isSelected();
+    if (isDisabledElement(element)) return isSelected();
     const selected = Boolean(nextSelected);
     if (isFilter) {
       if (element.hasAttribute('aria-selected') && !element.hasAttribute('aria-pressed')) {
@@ -117,15 +119,16 @@ export function createChip(element, options = {}) {
         chip: element,
       };
       options.onChange?.(detail);
-      element.dispatchEvent(
-        new CustomEvent('m3-chip:change', { bubbles: true, detail }),
-      );
+      element.dispatchEvent(new CustomEvent('m3:change', { bubbles: true, detail }));
+      element.dispatchEvent(new CustomEvent('m3-chip:change', { bubbles: true, detail }));
     }
     return selected;
   }
 
-  function remove() {
-    if (isDisabledChip(element) || element.classList.contains('is-removing')) return false;
+  async function remove() {
+    if (isDisabledElement(element) || removing || element.classList.contains('is-removing')) {
+      return false;
+    }
 
     const label = getChipLabel(element);
     const detail = {
@@ -133,52 +136,40 @@ export function createChip(element, options = {}) {
       chip: element,
     };
 
-    const evt = new CustomEvent('m3-chip:remove', {
+    const m3Evt = new CustomEvent('m3:remove', {
       bubbles: true,
       cancelable: true,
       detail,
     });
-    element.dispatchEvent(evt);
-    if (evt.defaultPrevented) return false;
+    const legacyEvt = new CustomEvent('m3-chip:remove', {
+      bubbles: true,
+      cancelable: true,
+      detail,
+    });
+    element.dispatchEvent(m3Evt);
+    element.dispatchEvent(legacyEvt);
+    if (m3Evt.defaultPrevented || legacyEvt.defaultPrevented) return false;
 
+    removing = true;
     options.onRemove?.(detail);
 
     const nextFocus = findNextFocusTarget(element);
-    const finalize = () => {
-      if (scope.aborted) return;
-      element.remove();
-      announce(`${label} removed`);
-      if (nextFocus && nextFocus.isConnected) {
-        focusElementSafe(nextFocus);
-      }
-      instance.destroy();
-    };
+    element.classList.add('is-removing');
 
-    if (prefersReducedMotion()) {
-      finalize();
-      return true;
-    }
+    await waitForAnimations(element, 200);
+    if (scope.aborted) return true;
 
-    // Lock current width for 1 frame so max-inline-size transitions smoothly to 0px.
-    const width = element.getBoundingClientRect().width;
-    if (width > 0) {
-      element.style.maxInlineSize = `${Math.ceil(width)}px`;
+    element.remove();
+    announce(`${label} removed`);
+    if (nextFocus && nextFocus.isConnected) {
+      focusElementSafe(nextFocus);
     }
-    if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(() => {
-        if (!scope.aborted) {
-          element.classList.add('is-removing');
-        }
-      });
-    } else {
-      element.classList.add('is-removing');
-    }
-    removeTimer = setTimeout(finalize, REMOVE_DELAY_MS + 20);
+    instance.destroy();
     return true;
   }
 
   if (isFilter) {
-    ensureFilterCheckmark(element);
+    injectedCheck = ensureFilterCheckmark(element);
     const initiallySelected = isSelected();
     if (!element.hasAttribute('aria-pressed') && !element.hasAttribute('aria-selected')) {
       element.setAttribute('aria-pressed', String(initiallySelected));
@@ -186,7 +177,7 @@ export function createChip(element, options = {}) {
     element.classList.toggle('is-selected', initiallySelected);
 
     scope.on(element, 'click', (event) => {
-      if (isDisabledChip(element)) {
+      if (isDisabledElement(element)) {
         event.preventDefault();
         return;
       }
@@ -195,11 +186,30 @@ export function createChip(element, options = {}) {
     });
 
     scope.on(element, 'keydown', (event) => {
-      if (element.tagName === 'BUTTON' || element.tagName === 'A') return;
+      if (removeBtn && removeBtn.contains(event.target)) return;
+      if (isDisabledElement(element)) {
+        if (event.key === ' ' || event.key === 'Enter') {
+          event.preventDefault();
+        }
+        return;
+      }
+      if (element.tagName === 'BUTTON') return;
+      if (element.tagName === 'A') {
+        if (event.key === ' ') event.preventDefault();
+        return;
+      }
       if (event.key === ' ' || event.key === 'Enter') {
-        if (isDisabledChip(element)) return;
-        if (removeBtn && removeBtn.contains(event.target)) return;
         event.preventDefault();
+        if (event.key === 'Enter') {
+          setSelected(!isSelected(), { emit: true });
+        }
+      }
+    });
+
+    scope.on(element, 'keyup', (event) => {
+      if (removeBtn && removeBtn.contains(event.target)) return;
+      if (element.tagName === 'BUTTON' || isDisabledElement(element)) return;
+      if (event.key === ' ') {
         setSelected(!isSelected(), { emit: true });
       }
     });
@@ -222,9 +232,10 @@ export function createChip(element, options = {}) {
   }
 
   scope.add(() => {
-    if (removeTimer) {
-      clearTimeout(removeTimer);
-      removeTimer = null;
+    removing = false;
+    element.classList.remove('is-removing');
+    if (injectedCheck && injectedCheck.parentNode === element) {
+      injectedCheck.remove();
     }
   });
 
@@ -244,18 +255,17 @@ export function createChip(element, options = {}) {
 }
 
 /**
- * Initializes all interactive chips (`[data-m3-chip]`, `.m3-chip--filter`, and dismissible chips) within `root`.
+ * Initializes all interactive chips within `root`.
  * @param {ParentNode} [root=document]
  */
 export function initChip(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const selector = '[data-m3-chip], .m3-chip--filter, .m3-chip:has([data-m3-chip-remove])';
   const targets = [];
-  if (root.nodeType === 1 && root.matches?.(selector)) {
+  if (root.nodeType === 1 && root.matches?.(SELECTOR)) {
     targets.push(root);
   }
-  targets.push(...root.querySelectorAll(selector));
+  targets.push(...root.querySelectorAll(SELECTOR));
   return targets.map((node) => createChip(node)).filter(Boolean);
 }
 
-registerComponent(COMPONENT_NAME, initChip);
+registerComponent(COMPONENT_NAME, initChip, SELECTOR);

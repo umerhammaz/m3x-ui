@@ -71,7 +71,7 @@
       "id": "divider-vertical",
       "title": "Vertical Divider",
       "description": "1px vertical separator between inline action items.",
-      "html": "<div style=\"display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;background:var(--md-sys-color-surface-container-low);border-radius:12px;\">\n  <span>Drafts</span>\n  <div class=\"m3-divider m3-divider--vertical\" role=\"separator\" aria-orientation=\"vertical\"></div>\n  <span>Scheduled</span>\n  <div class=\"m3-divider m3-divider--vertical\" role=\"separator\" aria-orientation=\"vertical\"></div>\n  <span>Sent</span>\n</div>"
+      "html": "<div style=\"display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 16px;background:var(--md-sys-color-surface-container-low);border-radius:12px;\">\n  <span>Drafts</span>\n  <div class=\"m3-divider m3-divider--vertical\" role=\"separator\" aria-orientation=\"vertical\"></div>\n  <span>Scheduled</span>\n  <div class=\"m3-divider m3-divider--vertical\" role=\"separator\" aria-orientation=\"vertical\"></div>\n  <span>Sent</span>\n</div>"
     }
   ]
 }

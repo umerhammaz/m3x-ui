@@ -74,8 +74,12 @@
     "--md-sys-shape-corner-medium",
     "--md-sys-shape-corner-large-increased",
     "--md-sys-shape-corner-extra-large",
-    "--md-sys-motion-duration-fast-spatial",
-    "--md-sys-motion-easing-fast-spatial"
+    "--md-sys-motion-fast-spatial",
+    "--md-sys-motion-fast-effects",
+    "--md-sys-state-hover-pct",
+    "--md-sys-state-pressed-pct",
+    "--md-sys-color-disabled-container",
+    "--md-sys-color-disabled-content"
   ],
   "demos": [
     {

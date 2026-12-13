@@ -50,11 +50,9 @@
     flex: none;
     -webkit-tap-highlight-color: transparent;
     transition:
-      border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      box-shadow var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      border-radius var(--md-sys-motion-fast-spatial),
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects);
   }
 
   /* M3 State Layer */
@@ -66,7 +64,7 @@
     pointer-events: none;
     background-color: transparent;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-fab .m3-icon {
@@ -75,7 +73,6 @@
     flex: none;
     fill: currentColor;
     display: block;
-    transition: transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
   }
 
   /* ------------------------------------------------------------------------
@@ -93,8 +90,11 @@
     --_fab-icon-size: 28px;
     --_fab-radius: var(--md-sys-shape-corner-large-increased, 20px);
     --_fab-radius-pressed: var(--md-sys-shape-corner-large, 16px);
+    --_fab-font: var(--md-sys-typescale-title-large-font);
     --_fab-font-size: var(--md-sys-typescale-title-large-size, 22px);
     --_fab-line-height: var(--md-sys-typescale-title-large-line-height, 28px);
+    --_fab-weight: var(--md-sys-typescale-title-large-weight, 400);
+    --_fab-tracking: var(--md-sys-typescale-title-large-tracking, 0px);
   }
 
   .m3-fab--large {
@@ -105,6 +105,8 @@
     --_fab-font: var(--md-sys-typescale-headline-small-font);
     --_fab-font-size: var(--md-sys-typescale-headline-small-size, 24px);
     --_fab-line-height: var(--md-sys-typescale-headline-small-line-height, 32px);
+    --_fab-weight: var(--md-sys-typescale-headline-small-weight, 400);
+    --_fab-tracking: var(--md-sys-typescale-headline-small-tracking, 0px);
   }
 
   .m3-fab--extended {
@@ -116,48 +118,30 @@
     gap: var(--md-sys-spacing-3, 12px);
     overflow: hidden;
     transition:
-      border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      padding-inline var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
-      gap var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
-      min-width var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      box-shadow var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      border-radius var(--md-sys-motion-fast-spatial),
+      grid-template-columns var(--md-sys-motion-default-effects),
+      gap var(--md-sys-motion-default-effects),
+      min-width var(--md-sys-motion-default-effects),
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-fab--extended:has(> .m3-icon) {
+    display: inline-grid;
+    grid-auto-flow: column;
+    grid-template-columns: var(--_fab-icon-size) 1fr;
+    align-items: center;
   }
 
   .m3-fab--extended > .m3-fab__label,
   .m3-fab--extended > span:not(.m3-icon) {
-    display: inline-block;
-    max-inline-size: 240px;
+    min-inline-size: 0;
     overflow: hidden;
     white-space: nowrap;
     opacity: 1;
-    transform: translateX(0);
     transition:
-      max-inline-size var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
-      opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      transform var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out);
-  }
-
-  /* Smooth Extended FAB collapse -> square FAB */
-  .m3-fab--extended.m3-fab--collapsed,
-  .m3-fab--extended[data-collapsed="true"] {
-    min-width: var(--_fab-size);
-    gap: 0;
-    padding-inline: calc((var(--_fab-size) - var(--_fab-icon-size)) / 2);
-  }
-
-  .m3-fab--extended:is(.m3-fab--collapsed, [data-collapsed="true"]) > .m3-fab__label,
-  .m3-fab--extended:is(.m3-fab--collapsed, [data-collapsed="true"]) > span:not(.m3-icon) {
-    max-inline-size: 0;
-    opacity: 0;
-    transform: translateX(-8px);
-  }
-
-  .m3-fab--extended:dir(rtl):is(.m3-fab--collapsed, [data-collapsed="true"]) > .m3-fab__label,
-  .m3-fab--extended:dir(rtl):is(.m3-fab--collapsed, [data-collapsed="true"]) > span:not(.m3-icon) {
-    transform: translateX(8px);
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-default-effects);
   }
 
   .m3-fab--extended.m3-fab--medium {
@@ -168,6 +152,39 @@
   .m3-fab--extended.m3-fab--large {
     padding-inline: var(--md-sys-spacing-7, 28px);
     gap: var(--md-sys-spacing-4, 16px);
+  }
+
+  /* Smooth Extended FAB collapse -> square FAB (must follow --medium / --large) */
+  .m3-fab--extended:is(.m3-fab--collapsed, [data-collapsed="true"]) {
+    min-width: var(--_fab-size);
+    gap: 0;
+    padding-inline: calc((var(--_fab-size) - var(--_fab-icon-size)) / 2);
+  }
+
+  .m3-fab--extended:has(> .m3-icon):is(.m3-fab--collapsed, [data-collapsed="true"]) {
+    grid-template-columns: var(--_fab-icon-size) 0fr;
+  }
+
+  .m3-fab--extended:is(.m3-fab--collapsed, [data-collapsed="true"]) > .m3-fab__label,
+  .m3-fab--extended:is(.m3-fab--collapsed, [data-collapsed="true"]) > span:not(.m3-icon) {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-fab--extended > .m3-fab__label,
+    .m3-fab--extended > span:not(.m3-icon) {
+      transform: translateX(0);
+    }
+
+    .m3-fab--extended:is(.m3-fab--collapsed, [data-collapsed="true"]) > .m3-fab__label,
+    .m3-fab--extended:is(.m3-fab--collapsed, [data-collapsed="true"]) > span:not(.m3-icon) {
+      transform: translateX(-8px);
+    }
+
+    .m3-fab--extended:dir(rtl):is(.m3-fab--collapsed, [data-collapsed="true"]) > .m3-fab__label,
+    .m3-fab--extended:dir(rtl):is(.m3-fab--collapsed, [data-collapsed="true"]) > span:not(.m3-icon) {
+      transform: translateX(8px);
+    }
   }
 
   .m3-fab--lowered {
@@ -199,6 +216,10 @@
     --_fab-color: var(--md-sys-color-primary);
   }
 
+  .m3-fab--surface.m3-fab--lowered {
+    --_fab-bg: var(--md-sys-color-surface-container-low);
+  }
+
   /* High-Contrast Vibrant Variants (M3 Expressive Saturated FABs) */
   .m3-fab--primary-vibrant {
     --_fab-bg: var(--md-sys-color-primary);
@@ -223,82 +244,33 @@
   }
 
   .m3-fab:not(:disabled, [aria-disabled="true"]):hover::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-hover-opacity, 0.08) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-hover-pct), transparent);
   }
 
   .m3-fab:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-focus-opacity, 0.10) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-focus-pct), transparent);
   }
 
   .m3-fab:not(:disabled, [aria-disabled="true"]):active {
     border-radius: var(--_fab-radius-pressed);
     box-shadow: var(--_fab-shadow-active);
-    transform: scale(0.95);
-    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
   .m3-fab:not(:disabled, [aria-disabled="true"]):active::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-pressed-opacity, 0.10) * 100%),
-      transparent
-    );
-  }
-
-  .m3-fab:focus-visible {
-    outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
-    outline-offset: var(--md-sys-focus-ring-offset, 2px);
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-pressed-pct), transparent);
   }
 
   .m3-fab:disabled,
   .m3-fab[aria-disabled="true"] {
     cursor: not-allowed;
     box-shadow: none;
-    --_fab-bg: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity, 0.12) * 100%),
-      transparent
-    );
-    --_fab-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity, 0.38) * 100%),
-      transparent
-    );
-  }
-
-  /* ------------------------------------------------------------------------
-   * Accessibility: Reduced Motion & High Contrast
-   * ------------------------------------------------------------------------ */
-  @media (prefers-reduced-motion: reduce) {
-    .m3-fab,
-    .m3-fab::after,
-    .m3-fab .m3-icon,
-    .m3-fab--extended > .m3-fab__label,
-    .m3-fab--extended > span:not(.m3-icon) {
-      transition: none;
-    }
-
-    .m3-fab:not(:disabled, [aria-disabled="true"]):active {
-      transform: none;
-    }
+    --_fab-bg: var(--md-sys-color-disabled-container);
+    --_fab-color: var(--md-sys-color-disabled-content);
   }
 
   @media (forced-colors: active) {
     .m3-fab {
       border: 1px solid ButtonBorder;
-    }
-
-    .m3-fab:focus-visible {
-      outline: var(--md-sys-focus-ring-width, 3px) solid Highlight;
     }
   }
 }

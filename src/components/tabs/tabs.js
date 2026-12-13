@@ -3,18 +3,25 @@ import {
   createScope,
   deleteInstance,
   getInstance,
+  isDisabledElement,
+  isRtl,
   prefersReducedMotion,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'tabs';
-const INDICATOR_BASE_WIDTH = 100;
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), details > summary, [contenteditable="true"]';
+
+function hasFocusableDescendant(panel) {
+  return Boolean(panel.querySelector?.(FOCUSABLE_SELECTOR));
+}
 
 /**
  * Enhances a Material 3 Expressive Tabs widget with WAI-ARIA roving tabindex keyboard
- * navigation, pure-GPU `translateX() scaleX()` spring-animated sliding active indicator
- * (zero width reflow, zero initial paint flicker), and automatic `[role="tabpanel"]` switching.
+ * navigation, crisp rounded-cap sliding active indicator, RTL scroll/indicator geometry,
+ * `hidden="until-found"` (`beforematch`) find-in-page support, and automatic panel `tabindex`.
  *
  * @param {HTMLElement} el
  * @param {{
@@ -58,9 +65,13 @@ export function createTabs(el, opts = {}) {
   }
 
   const isSecondary = el.classList.contains('m3-tabs--secondary');
+  const untilFoundPanels = new WeakSet();
+  const managedTabindexPanels = new Set();
+
   let readyRaf1 = 0;
   let readyRaf2 = 0;
-  let resizeRaf = 0;
+  let resizeRaf1 = 0;
+  let resizeRaf2 = 0;
   let destroyed = false;
 
   function getTabs() {
@@ -70,49 +81,60 @@ export function createTabs(el, opts = {}) {
   function resolvePanel(tab) {
     const panelId = tab?.getAttribute('aria-controls');
     if (!panelId) return null;
-    return (
-      el.querySelector(`#${CSS.escape(panelId)}`) ||
-      doc?.getElementById(panelId) ||
-      null
-    );
+    try {
+      const escaped = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(panelId) : panelId;
+      return el.querySelector(`#${escaped}`) || doc?.getElementById(panelId) || null;
+    } catch {
+      return doc?.getElementById(panelId) || null;
+    }
+  }
+
+  for (const tab of getTabs()) {
+    const panel = resolvePanel(tab);
+    if (panel && (panel.getAttribute('hidden') === 'until-found' || panel.hasAttribute('data-m3-until-found'))) {
+      untilFoundPanels.add(panel);
+    }
   }
 
   function getActiveTab() {
     const tabs = getTabs();
     return (
       tabs.find((t) => t.getAttribute('aria-selected') === 'true' || t.classList.contains('is-active')) ??
-      tabs.find((t) => !t.hasAttribute('disabled') && t.getAttribute('aria-disabled') !== 'true') ??
+      tabs.find((t) => !isDisabledElement(t)) ??
       null
     );
   }
 
   function computeIndicatorMetrics(activeTab) {
-    const tabWidth = activeTab.offsetWidth;
-    if (tabWidth > 0) {
-      if (isSecondary) {
-        return { x: activeTab.offsetLeft, width: tabWidth };
-      }
-      const contentEl = activeTab.querySelector('.m3-tabs__content');
+    const listRect = tablist.getBoundingClientRect();
+    const tabRect = activeTab.getBoundingClientRect();
+    if (listRect.width <= 0 || tabRect.width <= 0) {
+      // Fallback for synthetic DOMs without getBoundingClientRect dimensions
+      const tabWidth = activeTab.offsetWidth;
+      if (tabWidth <= 0) return null;
+      const contentEl = !isSecondary ? activeTab.querySelector('.m3-tabs__content') : null;
       const rawContentWidth = contentEl ? contentEl.offsetWidth : tabWidth;
-      const width = Math.max(24, Math.min(tabWidth, rawContentWidth));
-      const x = activeTab.offsetLeft + (tabWidth - width) / 2;
+      const width = isSecondary ? tabWidth : Math.max(24, Math.min(tabWidth, rawContentWidth));
+      const x = isRtl(tablist)
+        ? -(tablist.scrollWidth - activeTab.offsetLeft - tabWidth + (tabWidth - width) / 2)
+        : activeTab.offsetLeft + (tabWidth - width) / 2;
       return { x, width };
     }
 
-    // Fallback when offsetWidth is unavailable (e.g., synthetic DOM)
-    const listRect = tablist.getBoundingClientRect();
-    if (listRect.width === 0) return null;
+    const contentEl = !isSecondary ? activeTab.querySelector('.m3-tabs__content') : null;
+    const targetRect = contentEl ? contentEl.getBoundingClientRect() : tabRect;
+    const rawContentWidth = targetRect.width > 0 ? targetRect.width : tabRect.width;
+    const width = isSecondary ? tabRect.width : Math.max(24, Math.min(tabRect.width, rawContentWidth));
 
-    const targetEl = !isSecondary
-      ? activeTab.querySelector('.m3-tabs__content') || activeTab
-      : activeTab;
-    const targetRect = targetEl.getBoundingClientRect();
-    const tabRect = activeTab.getBoundingClientRect();
-    const width = isSecondary
-      ? targetRect.width
-      : Math.max(24, Math.min(tabRect.width, targetRect.width));
-    const x = targetRect.left - listRect.left + tablist.scrollLeft + (targetRect.width - width) / 2;
-    return { x, width };
+    if (isRtl(tablist)) {
+      const targetStart = targetRect.right - (targetRect.width - width) / 2;
+      const listContentStart = listRect.right - tablist.scrollLeft;
+      return { x: targetStart - listContentStart, width };
+    }
+
+    const targetStart = targetRect.left + (targetRect.width - width) / 2;
+    const listContentStart = listRect.left - tablist.scrollLeft;
+    return { x: targetStart - listContentStart, width };
   }
 
   function updateIndicator(activeTab = getActiveTab(), { animate = true } = {}) {
@@ -126,17 +148,18 @@ export function createTabs(el, opts = {}) {
       indicator.classList.remove('is-ready');
     }
 
-    const scaleX = metrics.width / INDICATOR_BASE_WIDTH;
-    indicator.style.transform = `translateX(${metrics.x.toFixed(2)}px) scaleX(${scaleX.toFixed(5)})`;
+    indicator.style.inlineSize = `${metrics.width.toFixed(2)}px`;
+    indicator.style.transform = `translateX(${metrics.x.toFixed(2)}px)`;
     indicator.classList.add('is-positioned');
 
     if (!animate && wasReady) {
-      // Force style commit before re-enabling transitions on next frame
-      void indicator.offsetWidth;
       if (typeof requestAnimationFrame === 'function') {
-        cancelAnimationFrame(resizeRaf);
-        resizeRaf = requestAnimationFrame(() => {
-          if (!destroyed && indicator) indicator.classList.add('is-ready');
+        cancelAnimationFrame(resizeRaf1);
+        cancelAnimationFrame(resizeRaf2);
+        resizeRaf1 = requestAnimationFrame(() => {
+          resizeRaf2 = requestAnimationFrame(() => {
+            if (!destroyed && indicator) indicator.classList.add('is-ready');
+          });
         });
       } else {
         indicator.classList.add('is-ready');
@@ -165,21 +188,47 @@ export function createTabs(el, opts = {}) {
 
     const listRect = tablist.getBoundingClientRect();
     const tabRect = tab.getBoundingClientRect();
-    const targetLeft =
-      tabRect.left - listRect.left + tablist.scrollLeft - (listRect.width - tabRect.width) / 2;
+    const deltaX = tabRect.left + tabRect.width / 2 - (listRect.left + listRect.width / 2);
+    const maxScroll = Math.max(0, tablist.scrollWidth - tablist.clientWidth);
+    const rawTarget = tablist.scrollLeft + deltaX;
+    const clampedLeft = isRtl(tablist)
+      ? Math.max(-maxScroll, Math.min(0, rawTarget))
+      : Math.max(0, Math.min(maxScroll, rawTarget));
 
     tablist.scrollTo({
-      left: Math.max(0, targetLeft),
+      left: clampedLeft,
       behavior: instant || prefersReducedMotion() ? 'auto' : 'smooth',
     });
+  }
+
+  function syncPanelState(panel, selected) {
+    if (panel.getAttribute('hidden') === 'until-found' || panel.hasAttribute('data-m3-until-found')) {
+      untilFoundPanels.add(panel);
+    }
+    if (selected) {
+      panel.removeAttribute('hidden');
+      if (!panel.hasAttribute('tabindex') && !hasFocusableDescendant(panel)) {
+        panel.setAttribute('tabindex', '0');
+        managedTabindexPanels.add(panel);
+      }
+    } else {
+      if (untilFoundPanels.has(panel)) {
+        panel.setAttribute('hidden', 'until-found');
+      } else {
+        panel.hidden = true;
+      }
+      if (managedTabindexPanels.has(panel)) {
+        panel.removeAttribute('tabindex');
+        managedTabindexPanels.delete(panel);
+      }
+    }
   }
 
   let roving = null;
 
   function activateTab(tab, { emit = true, focus = false, animate = true } = {}) {
     const tabs = getTabs();
-    if (!tab || !tabs.includes(tab)) return null;
-    if (tab.hasAttribute('disabled') || tab.getAttribute('aria-disabled') === 'true') {
+    if (!tab || !tabs.includes(tab) || isDisabledElement(tab)) {
       return null;
     }
 
@@ -191,7 +240,7 @@ export function createTabs(el, opts = {}) {
 
       const panel = resolvePanel(candidate);
       if (panel) {
-        panel.hidden = !selected;
+        syncPanelState(panel, selected);
         if (selected) activePanel = panel;
       }
     }
@@ -233,6 +282,7 @@ export function createTabs(el, opts = {}) {
   scope.on(el, 'beforematch', (event) => {
     const panel = event.target?.closest?.('[role="tabpanel"]');
     if (!panel || !panel.id) return;
+    untilFoundPanels.add(panel);
     const ownerTab = getTabs().find((t) => t.getAttribute('aria-controls') === panel.id);
     if (ownerTab) {
       activateTab(ownerTab, { emit: true, focus: false, animate: true });
@@ -242,6 +292,9 @@ export function createTabs(el, opts = {}) {
   if (typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(() => updateIndicator(getActiveTab(), { animate: false }));
     ro.observe(tablist);
+    for (const tab of getTabs()) {
+      ro.observe(tab);
+    }
     scope.add(() => ro.disconnect());
   }
 
@@ -253,10 +306,15 @@ export function createTabs(el, opts = {}) {
 
   scope.add(() => {
     destroyed = true;
+    for (const panel of managedTabindexPanels) {
+      panel.removeAttribute('tabindex');
+    }
+    managedTabindexPanels.clear();
     if (typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(readyRaf1);
       cancelAnimationFrame(readyRaf2);
-      cancelAnimationFrame(resizeRaf);
+      cancelAnimationFrame(resizeRaf1);
+      cancelAnimationFrame(resizeRaf2);
     }
   });
 
@@ -299,4 +357,4 @@ export function initTabs(root = typeof document !== 'undefined' ? document : nul
   return Array.from(root.querySelectorAll('.m3-tabs')).map((el) => createTabs(el));
 }
 
-registerComponent(COMPONENT_NAME, initTabs);
+registerComponent(COMPONENT_NAME, initTabs, '.m3-tabs');

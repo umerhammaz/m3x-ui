@@ -6,6 +6,8 @@
   .m3-tooltip {
     --m3-tooltip-bg: var(--md-sys-color-inverse-surface);
     --m3-tooltip-fg: var(--md-sys-color-inverse-on-surface);
+    --_tip-shift-x: 0px;
+    --_tip-shift-y: 4px;
 
     box-sizing: border-box;
     position: fixed;
@@ -25,143 +27,80 @@
     letter-spacing: var(--md-sys-typescale-body-small-tracking);
     pointer-events: none;
     overflow: visible;
-
+    transform-origin: bottom center;
     opacity: 0;
-    transition-property: opacity, transform, display, overlay;
-    transition-duration:
-      85ms,
-      var(--md-sys-motion-duration-fast-effects),
-      var(--md-sys-motion-duration-fast-effects),
-      var(--md-sys-motion-duration-fast-effects);
-    transition-timing-function:
-      ease-out,
-      var(--md-sys-motion-easing-fast-effects),
-      linear,
-      linear;
+    transform: translate3d(var(--_tip-shift-x), var(--_tip-shift-y), 0) scale(0.92);
+    transition:
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-effects),
+      display var(--md-sys-motion-fast-effects),
+      overlay var(--md-sys-motion-fast-effects);
     transition-behavior: allow-discrete;
   }
 
-  .m3-tooltip--plain,
-  .m3-tooltip:not(.m3-tooltip--rich) {
-    pointer-events: none;
-  }
-
-  .m3-tooltip[hidden] {
-    display: none;
-  }
-
+  .m3-tooltip[hidden],
   .m3-tooltip[popover]:not(:popover-open):not(.m3-tooltip--open) {
     display: none;
   }
 
-  .m3-tooltip[data-m3-measuring="true"] {
-    opacity: 0;
-    transform: none;
-    transition: none;
+  .m3-tooltip[data-placement="top-start"],
+  .m3-tooltip:dir(rtl)[data-placement="top-end"] {
+    transform-origin: bottom left;
   }
 
-  .m3-tooltip[data-entering="true"] {
-    opacity: 0;
-    transition: none;
+  .m3-tooltip[data-placement="top-end"],
+  .m3-tooltip:dir(rtl)[data-placement="top-start"] {
+    transform-origin: bottom right;
   }
 
-  .m3-tooltip--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
-  .m3-tooltip:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
+  .m3-tooltip[data-placement^="bottom"] {
+    --_tip-shift-y: -4px;
+    transform-origin: top center;
+  }
+
+  .m3-tooltip[data-placement="bottom-start"],
+  .m3-tooltip:dir(rtl)[data-placement="bottom-end"] {
+    transform-origin: top left;
+  }
+
+  .m3-tooltip[data-placement="bottom-end"],
+  .m3-tooltip:dir(rtl)[data-placement="bottom-start"] {
+    transform-origin: top right;
+  }
+
+  .m3-tooltip[data-placement^="left"] {
+    --_tip-shift-x: 4px;
+    --_tip-shift-y: 0px;
+    transform-origin: right center;
+  }
+
+  .m3-tooltip[data-placement^="right"] {
+    --_tip-shift-x: -4px;
+    --_tip-shift-y: 0px;
+    transform-origin: left center;
+  }
+
+  :is(.m3-tooltip--open, .m3-tooltip:popover-open):where(:not([data-closing])) {
     opacity: 1;
-    transition-duration:
-      110ms,
-      var(--md-sys-motion-duration-fast-effects),
-      var(--md-sys-motion-duration-fast-effects),
-      var(--md-sys-motion-duration-fast-effects);
-    transition-timing-function:
-      ease-out,
-      var(--md-sys-motion-easing-fast-effects),
-      linear,
-      linear;
-  }
-
-  .m3-tooltip--rich.m3-tooltip--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
-  .m3-tooltip--rich:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
     pointer-events: auto;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 
   @starting-style {
-    .m3-tooltip--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
-    .m3-tooltip:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
+    :is(.m3-tooltip--open, .m3-tooltip:popover-open):where(:not([data-closing])) {
       opacity: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-tooltip {
-      --_tip-shift-x: 0px;
-      --_tip-shift-y: 4px;
-      transform-origin: bottom center;
       transform: translate3d(var(--_tip-shift-x), var(--_tip-shift-y), 0) scale(0.92);
-    }
-
-    .m3-tooltip[data-placement="top-start"] {
-      transform-origin: bottom left;
-    }
-
-    .m3-tooltip[data-placement="top-end"] {
-      transform-origin: bottom right;
-    }
-
-    .m3-tooltip[data-placement^="bottom"] {
-      --_tip-shift-y: -4px;
-      transform-origin: top center;
-    }
-
-    .m3-tooltip[data-placement="bottom-start"] {
-      transform-origin: top left;
-    }
-
-    .m3-tooltip[data-placement="bottom-end"] {
-      transform-origin: top right;
-    }
-
-    .m3-tooltip[data-placement^="left"] {
-      --_tip-shift-x: 4px;
-      --_tip-shift-y: 0px;
-      transform-origin: right center;
-    }
-
-    .m3-tooltip[data-placement^="right"] {
-      --_tip-shift-x: -4px;
-      --_tip-shift-y: 0px;
-      transform-origin: left center;
-    }
-
-    .m3-tooltip--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
-    .m3-tooltip:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
-      transform: translate3d(0, 0, 0) scale(1);
-    }
-
-    @starting-style {
-      .m3-tooltip--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
-      .m3-tooltip:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
-        transform: translate3d(var(--_tip-shift-x), var(--_tip-shift-y), 0) scale(0.92);
-      }
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .m3-tooltip,
-    .m3-tooltip--open:not([data-closing]):not([data-entering]):not([data-m3-measuring]),
-    .m3-tooltip:popover-open:not([data-closing]):not([data-entering]):not([data-m3-measuring]) {
+    :is(.m3-tooltip--open, .m3-tooltip:popover-open):where(:not([data-closing])) {
       transform: none;
-      transition-duration: 75ms;
-    }
-
-    .m3-tooltip__action::after {
-      transition-duration: 0ms;
     }
   }
 
-  /* ------------------------------------------------------------------------
-   * Rich Tooltip Variant (.m3-tooltip--rich)
-   * ------------------------------------------------------------------------ */
+  /* Rich Tooltip Variant (.m3-tooltip--rich) */
   .m3-tooltip--rich {
     --m3-tooltip-bg: var(--md-sys-color-surface-container);
     --m3-tooltip-fg: var(--md-sys-color-on-surface-variant);
@@ -235,20 +174,19 @@
     z-index: -1;
     border-radius: inherit;
     background-color: transparent;
-    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-tooltip__action:hover::after {
-    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
-  }
-
-  .m3-tooltip__action:focus-visible {
-    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
-    outline-offset: var(--md-sys-focus-ring-offset);
+    background-color: color-mix(in srgb, var(--m3-state-color) var(--md-sys-state-hover-pct), transparent);
   }
 
   .m3-tooltip__action:focus-visible::after {
-    background-color: color-mix(in srgb, var(--m3-state-color) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
+    background-color: color-mix(in srgb, var(--m3-state-color) var(--md-sys-state-focus-pct), transparent);
+  }
+
+  .m3-tooltip__action:active::after {
+    background-color: color-mix(in srgb, var(--m3-state-color) var(--md-sys-state-pressed-pct), transparent);
   }
 
   @media (forced-colors: active) {

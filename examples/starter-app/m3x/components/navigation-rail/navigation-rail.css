@@ -2,7 +2,7 @@
   @keyframes m3-rail-label-fade {
     from {
       opacity: 0;
-      transform: translateX(-4px);
+      transform: translateX(var(--_rail-fade-x, -4px));
     }
     to {
       opacity: 1;
@@ -17,24 +17,27 @@
     --m3-rail-fg: var(--md-sys-color-on-surface-variant);
     --m3-rail-active-fg: var(--md-sys-color-on-secondary-container);
     --m3-rail-pill: var(--md-sys-color-secondary-container);
+    --_rail-fade-x: -4px;
 
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: var(--md-sys-spacing-3);
     inline-size: var(--m3-rail-width-collapsed);
-    min-block-size: 400px;
     /* Constant 12px inline padding keeps every icon fixed at x=28px across collapsed (80px) & expanded (220px) */
     padding: var(--md-sys-spacing-3) var(--md-sys-spacing-3) var(--md-sys-spacing-4);
     background-color: var(--m3-rail-bg);
     color: var(--m3-rail-fg);
     border-inline-end: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 50%, transparent);
     overflow: hidden;
-    transition: inline-size var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out);
+    transition: inline-size var(--md-sys-motion-default-spatial);
   }
 
-  .m3-navigation-rail--expanded,
-  .m3-navigation-rail[data-expanded="true"] {
+  .m3-navigation-rail:dir(rtl) {
+    --_rail-fade-x: 4px;
+  }
+
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) {
     inline-size: var(--m3-rail-width-expanded);
   }
 
@@ -62,7 +65,7 @@
     touch-action: manipulation;
     flex-shrink: 0;
     --m3-state-color: var(--md-sys-color-on-surface-variant);
-    transition: color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: color var(--md-sys-motion-fast-effects);
   }
 
   .m3-navigation-rail__toggle:hover {
@@ -73,11 +76,10 @@
     inline-size: 24px;
     block-size: 24px;
     fill: currentColor;
-    transition: transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
+    transition: transform var(--md-sys-motion-fast-spatial);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__toggle .m3-icon,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__toggle .m3-icon {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__toggle .m3-icon {
     transform: rotate(180deg);
   }
 
@@ -111,9 +113,10 @@
     text-decoration: none;
     --m3-state-color: var(--md-sys-color-on-primary-container);
     transition:
-      grid-template-columns var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
-      column-gap var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
-      box-shadow var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      grid-template-columns var(--md-sys-motion-default-spatial),
+      column-gap var(--md-sys-motion-default-spatial),
+      padding-inline-end var(--md-sys-motion-default-spatial),
+      box-shadow var(--md-sys-motion-fast-effects);
   }
 
   .m3-navigation-rail__fab:hover {
@@ -131,18 +134,16 @@
     overflow: hidden;
     min-inline-size: 0;
     opacity: 0;
-    transition: opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__fab,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__fab {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__fab {
     grid-template-columns: 24px 1fr;
     column-gap: var(--md-sys-spacing-3);
     padding-inline-end: var(--md-sys-spacing-5);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__fab-label,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__fab-label {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__fab-label {
     opacity: 1;
   }
 
@@ -175,11 +176,17 @@
     text-decoration: none;
     cursor: pointer;
     touch-action: manipulation;
-    transition: color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: color var(--md-sys-motion-fast-effects);
   }
 
   .m3-navigation-rail__item:hover {
     color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-navigation-rail__item:disabled,
+  .m3-navigation-rail__item[aria-disabled="true"] {
+    color: var(--md-sys-color-disabled-content);
+    cursor: not-allowed;
   }
 
   /* Collapsed 56x32 Active Pill & State Layer */
@@ -194,7 +201,7 @@
     border-radius: var(--md-sys-shape-corner-full);
     color: inherit;
     flex-shrink: 0;
-    transition: color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: color var(--md-sys-motion-fast-effects);
   }
 
   .m3-navigation-rail__pill::before {
@@ -208,8 +215,8 @@
     transform: scaleX(0.35);
     transform-origin: center;
     transition:
-      opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial);
   }
 
   .m3-navigation-rail__pill::after {
@@ -220,19 +227,19 @@
     border-radius: inherit;
     pointer-events: none;
     background-color: transparent;
-    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-navigation-rail__item:hover .m3-navigation-rail__pill::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
   }
 
   .m3-navigation-rail__item:focus-visible .m3-navigation-rail__pill::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-focus-pct), transparent);
   }
 
   .m3-navigation-rail__item:active .m3-navigation-rail__pill::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-pressed-opacity) * 100%), transparent);
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-pressed-pct), transparent);
   }
 
   .m3-navigation-rail__pill .m3-icon {
@@ -244,10 +251,10 @@
 
   .m3-navigation-rail__label {
     font-family: var(--md-sys-typescale-label-medium-font);
-    font-size: 0.72rem;
+    font-size: var(--md-sys-typescale-label-medium-size);
     line-height: var(--md-sys-typescale-label-medium-line-height);
     font-weight: var(--md-sys-typescale-label-medium-weight);
-    letter-spacing: 0.2px;
+    letter-spacing: var(--md-sys-typescale-label-medium-tracking);
     text-align: center;
     inline-size: calc(var(--m3-rail-width-collapsed) - 4px);
     max-inline-size: 76px;
@@ -288,31 +295,26 @@
   }
 
   /* Active State (Collapsed) */
-  .m3-navigation-rail__item.is-active .m3-navigation-rail__pill,
-  .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__pill {
+  .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) .m3-navigation-rail__pill {
     color: var(--m3-rail-active-fg);
   }
 
-  .m3-navigation-rail__item.is-active .m3-navigation-rail__pill::before,
-  .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__pill::before {
+  .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) .m3-navigation-rail__pill::before {
     opacity: 1;
     transform: scaleX(1);
   }
 
-  .m3-navigation-rail__item.is-active .m3-navigation-rail__label,
-  .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__label {
+  .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) .m3-navigation-rail__label {
     color: var(--md-sys-color-on-surface);
     font-weight: var(--md-sys-typescale-label-medium-emphasized-weight);
   }
 
   /* Expanded Rail Layout (220px): Full-width horizontal capsule pill with zero icon shift */
-  .m3-navigation-rail--expanded .m3-navigation-rail__list,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__list {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__list {
     gap: var(--md-sys-spacing-1);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item {
     flex-direction: row;
     justify-content: flex-start;
     gap: var(--md-sys-spacing-3);
@@ -321,13 +323,11 @@
     border-radius: var(--md-sys-shape-corner-full);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item:has(.m3-navigation-rail__badge),
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item:has(.m3-navigation-rail__badge) {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:has(.m3-navigation-rail__badge) {
     padding-inline-end: var(--md-sys-spacing-12);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item::before,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item::before {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -338,17 +338,15 @@
     transform: scaleX(0.45);
     transform-origin: left center;
     transition:
-      opacity var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item:dir(rtl)::before,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item:dir(rtl)::before {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:dir(rtl)::before {
     transform-origin: right center;
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item::after,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item::after {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -356,49 +354,41 @@
     border-radius: inherit;
     pointer-events: none;
     background-color: transparent;
-    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item:hover::after,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item:hover::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-opacity) * 100%), transparent);
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:hover::after {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item:focus-visible::after,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item:focus-visible::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-focus-opacity) * 100%), transparent);
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:focus-visible::after {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-focus-pct), transparent);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item:active::after,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item:active::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-pressed-opacity) * 100%), transparent);
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:active::after {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-pressed-pct), transparent);
   }
 
   /* Release pill positioning in expanded mode so badge anchors cleanly to trailing edge of full item */
-  .m3-navigation-rail--expanded .m3-navigation-rail__pill,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__pill {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__pill {
     position: static;
     isolation: auto;
     inline-size: 24px;
     block-size: 24px;
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__pill::before,
-  .m3-navigation-rail--expanded .m3-navigation-rail__pill::after,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__pill::before,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__pill::after {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__pill::before,
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__pill::after {
     display: none;
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__badge,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__badge {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__badge {
     inset-block-start: 50%;
     inset-inline-end: var(--md-sys-spacing-4);
     transform: translateY(-50%);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__label,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__label {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__label {
     flex: 1 1 auto;
     inline-size: auto;
     max-inline-size: 100%;
@@ -410,62 +400,36 @@
     font-size: var(--md-sys-typescale-label-large-size);
     line-height: var(--md-sys-typescale-label-large-line-height);
     letter-spacing: var(--md-sys-typescale-label-large-tracking);
-    animation: m3-rail-label-fade var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out) both;
+    animation: m3-rail-label-fade var(--md-sys-motion-default-effects) both;
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item.is-active,
-  .m3-navigation-rail--expanded .m3-navigation-rail__item[aria-current="page"],
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item.is-active,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item[aria-current="page"] {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) {
     color: var(--m3-rail-active-fg);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item.is-active::before,
-  .m3-navigation-rail--expanded .m3-navigation-rail__item[aria-current="page"]::before,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item.is-active::before,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item[aria-current="page"]::before {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:is(.is-active, [aria-current="page"])::before {
     opacity: 1;
     transform: scaleX(1);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item.is-active .m3-navigation-rail__pill,
-  .m3-navigation-rail--expanded .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__pill,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item.is-active .m3-navigation-rail__pill,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__pill {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) .m3-navigation-rail__pill {
     color: var(--m3-rail-active-fg);
   }
 
-  .m3-navigation-rail--expanded .m3-navigation-rail__item.is-active .m3-navigation-rail__label,
-  .m3-navigation-rail--expanded .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__label,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item.is-active .m3-navigation-rail__label,
-  .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__label {
+  .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) .m3-navigation-rail__label {
     color: var(--m3-rail-active-fg);
     font-weight: var(--md-sys-typescale-label-large-emphasized-weight);
   }
 
   @media (forced-colors: active) {
-    .m3-navigation-rail__item.is-active .m3-navigation-rail__pill::before,
-    .m3-navigation-rail__item[aria-current="page"] .m3-navigation-rail__pill::before,
-    .m3-navigation-rail--expanded .m3-navigation-rail__item.is-active::before,
-    .m3-navigation-rail[data-expanded="true"] .m3-navigation-rail__item[aria-current="page"]::before {
+    .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) .m3-navigation-rail__pill::before,
+    .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:is(.is-active, [aria-current="page"])::before {
       border: 2px solid Highlight;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .m3-navigation-rail,
-    .m3-navigation-rail__toggle,
-    .m3-navigation-rail__toggle .m3-icon,
-    .m3-navigation-rail__fab,
-    .m3-navigation-rail__fab-label,
-    .m3-navigation-rail__item,
-    .m3-navigation-rail__item::before,
-    .m3-navigation-rail__item::after,
-    .m3-navigation-rail__pill,
-    .m3-navigation-rail__pill::before,
-    .m3-navigation-rail__pill::after,
     .m3-navigation-rail__label {
-      transition: none;
       animation: none;
     }
   }

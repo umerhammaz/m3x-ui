@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Material 3 Expressive — Button Group
- * Standard (separated, spring width expansion on press) &
+ * Standard (separated, spatial press morph) &
  * Connected (tight 2px gap, outer pill + inner corner morph, selected pill)
  * Single-select, multi-select, and action-only modes across XS–XL
  * ========================================================================== */
@@ -10,7 +10,6 @@
     --_bg-height: 40px;
     --_bg-gap: var(--md-sys-spacing-2, 8px);
     --_bg-pad-inline: var(--md-sys-spacing-4, 16px);
-    --_bg-expand-pad: 6px;
     --_bg-item-gap: var(--md-sys-spacing-2, 8px);
     --_bg-icon-size: 20px;
 
@@ -51,37 +50,18 @@
    * ------------------------------------------------------------------------ */
   .m3-button-group--xs {
     --_bg-height: 32px;
-    --_bg-gap: var(--md-sys-spacing-2, 8px);
     --_bg-pad-inline: var(--md-sys-spacing-3, 12px);
-    --_bg-expand-pad: 4px;
     --_bg-item-gap: var(--md-sys-spacing-1, 4px);
     --_bg-icon-size: 18px;
-    --_bg-radius-square: var(--md-sys-shape-corner-medium, 12px);
     --_bg-radius-inner: var(--md-sys-shape-corner-extra-small, 4px);
-    --_bg-radius-pressed: var(--md-sys-shape-corner-small, 8px);
-  }
-
-  .m3-button-group--sm {
-    --_bg-height: 40px;
-    --_bg-gap: var(--md-sys-spacing-2, 8px);
-    --_bg-pad-inline: var(--md-sys-spacing-4, 16px);
-    --_bg-expand-pad: 6px;
-    --_bg-item-gap: var(--md-sys-spacing-2, 8px);
-    --_bg-icon-size: 20px;
-    --_bg-radius-square: var(--md-sys-shape-corner-medium, 12px);
-    --_bg-radius-inner: var(--md-sys-shape-corner-small, 8px);
-    --_bg-radius-pressed: var(--md-sys-shape-corner-small, 8px);
+    --_bg-radius-inner-pressed: 2px;
   }
 
   .m3-button-group--md {
     --_bg-height: 56px;
-    --_bg-gap: var(--md-sys-spacing-2, 8px);
     --_bg-pad-inline: var(--md-sys-spacing-6, 24px);
-    --_bg-expand-pad: 8px;
-    --_bg-item-gap: var(--md-sys-spacing-2, 8px);
     --_bg-icon-size: 24px;
     --_bg-radius-square: var(--md-sys-shape-corner-large, 16px);
-    --_bg-radius-inner: var(--md-sys-shape-corner-small, 8px);
     --_bg-radius-pressed: var(--md-sys-shape-corner-medium, 12px);
     --_bg-font: var(--md-sys-typescale-title-medium-font);
     --_bg-size: var(--md-sys-typescale-title-medium-size, 16px);
@@ -92,14 +72,13 @@
 
   .m3-button-group--lg {
     --_bg-height: 96px;
-    --_bg-gap: var(--md-sys-spacing-2, 8px);
     --_bg-pad-inline: var(--md-sys-spacing-8, 32px);
-    --_bg-expand-pad: 12px;
     --_bg-item-gap: var(--md-sys-spacing-3, 12px);
     --_bg-icon-size: 32px;
     --_bg-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
     --_bg-radius-inner: var(--md-sys-shape-corner-large, 16px);
     --_bg-radius-pressed: var(--md-sys-shape-corner-large, 16px);
+    --_bg-radius-inner-pressed: var(--md-sys-shape-corner-small, 8px);
     --_bg-font: var(--md-sys-typescale-headline-small-font);
     --_bg-size: var(--md-sys-typescale-headline-small-size, 24px);
     --_bg-line-height: var(--md-sys-typescale-headline-small-line-height, 32px);
@@ -109,14 +88,13 @@
 
   .m3-button-group--xl {
     --_bg-height: 136px;
-    --_bg-gap: var(--md-sys-spacing-2, 8px);
     --_bg-pad-inline: var(--md-sys-spacing-12, 48px);
-    --_bg-expand-pad: 16px;
     --_bg-item-gap: var(--md-sys-spacing-4, 16px);
     --_bg-icon-size: 40px;
     --_bg-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
     --_bg-radius-inner: var(--md-sys-shape-corner-large-increased, 20px);
     --_bg-radius-pressed: var(--md-sys-shape-corner-large, 16px);
+    --_bg-radius-inner-pressed: var(--md-sys-shape-corner-medium, 12px);
     --_bg-font: var(--md-sys-typescale-headline-large-font);
     --_bg-size: var(--md-sys-typescale-headline-large-size, 32px);
     --_bg-line-height: var(--md-sys-typescale-headline-large-line-height, 40px);
@@ -166,20 +144,20 @@
     line-height: var(--_bg-line-height);
     font-weight: var(--_bg-weight);
     letter-spacing: var(--_bg-tracking);
+    text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     transition:
-      border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      padding-inline var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      border-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      border-radius var(--md-sys-motion-fast-spatial),
+      transform var(--md-sys-motion-fast-spatial),
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects),
+      border-color var(--md-sys-motion-fast-effects);
   }
 
-  /* Ensure 48px minimum touch target on XS/SM items */
+  /* Ensure 48px minimum vertical touch target on XS/SM items */
   .m3-button-group__item::before {
     content: "";
     position: absolute;
@@ -199,7 +177,7 @@
     pointer-events: none;
     background-color: transparent;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-button-group__item .m3-icon {
@@ -211,8 +189,7 @@
   }
 
   /* Selected State (Single or Multi Select) */
-  .m3-button-group__item[aria-pressed="true"],
-  .m3-button-group__item[aria-checked="true"] {
+  .m3-button-group__item:is([aria-pressed="true"], [aria-checked="true"]) {
     background-color: var(--_bg-selected-bg);
     color: var(--_bg-selected-color);
     border-radius: var(--_bg-radius-square);
@@ -223,43 +200,29 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Standard Group: Zero-Shift Balanced Spring Expansion + Neighbor Compression
-   * Middle item expands +expand per side while both neighbors shrink -expand/2;
-   * Edge (:first-child/:last-child) expands +expand while single neighbor shrinks -expand.
-   * Net outer group width change = 0px!
+   * Standard Group: Spatial Corner Morphing + Compositor Press Expansion
+   * (Guarded in no-preference so reduced motion never compresses neighbors)
    * ------------------------------------------------------------------------ */
   .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
     .m3-button-group__item:not(:only-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
-    padding-inline: calc(var(--_bg-pad-inline) + var(--_bg-expand-pad));
     border-radius: var(--_bg-radius-pressed);
-    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
-  /* Middle item pressed: split compensation evenly across both adjacent neighbors */
-  .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-    .m3-button-group__item:not(:first-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
-    + .m3-button-group__item,
-  .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-    .m3-button-group__item:has(
-      + .m3-button-group__item:not(:last-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
-    ) {
-    padding-inline: max(6px, calc(var(--_bg-pad-inline) - var(--_bg-expand-pad) * 0.5));
-    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
-  }
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
+      .m3-button-group__item:not(:only-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
+      transform: scaleX(1.03);
+    }
 
-  /* Edge item pressed (:first-child or :last-child): single neighbor absorbs full delta -> 0px shift */
-  .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-    .m3-button-group__item:first-child:not(:only-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
-    + .m3-button-group__item,
-  .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-    .m3-button-group__item:has(
-      + .m3-button-group__item:last-child:not(:only-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
-    ) {
-    padding-inline: max(6px, calc(var(--_bg-pad-inline) - var(--_bg-expand-pad)));
-    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
+    .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
+      .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
+      + .m3-button-group__item:not(:disabled, [aria-disabled="true"]),
+    .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
+      .m3-button-group__item:not(:disabled, [aria-disabled="true"]):has(
+        + .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
+      ) {
+      transform: scaleX(0.97);
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -298,11 +261,9 @@
     border-radius: var(--_bg-radius-full);
   }
 
-  /* Pressed segment in Connected Group morphs corners cleanly with crisp press-in */
+  /* Pressed unselected connected corners morph cleanly */
   .m3-button-group--connected .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
     border-radius: var(--_bg-radius-inner-pressed);
-    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
   }
 
   .m3-button-group--connected:not([data-orientation="vertical"])
@@ -329,89 +290,41 @@
     border-end-end-radius: var(--_bg-radius-pressed);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-button-group--connected .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
-      transform: scale(0.975);
-    }
+  /* Selected connected item pressed uses --_bg-radius-pressed on all 4 corners */
+  .m3-button-group--connected
+    .m3-button-group__item:is([aria-pressed="true"], [aria-checked="true"]):not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
+    border-radius: var(--_bg-radius-pressed);
   }
 
   /* ------------------------------------------------------------------------
    * Interactive States & Focus Ring
    * ------------------------------------------------------------------------ */
   .m3-button-group__item:not(:disabled, [aria-disabled="true"]):hover::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-hover-opacity, 0.08) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-hover-pct), transparent);
   }
 
   .m3-button-group__item:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-focus-opacity, 0.10) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-focus-pct), transparent);
   }
 
   .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-pressed-opacity, 0.10) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-pressed-pct), transparent);
   }
 
   .m3-button-group__item:focus-visible {
     z-index: 2;
-    outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
-    outline-offset: var(--md-sys-focus-ring-offset, 2px);
   }
 
   .m3-button-group__item:disabled,
   .m3-button-group__item[aria-disabled="true"] {
     cursor: not-allowed;
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity, 0.12) * 100%),
-      transparent
-    );
-    color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity, 0.38) * 100%),
-      transparent
-    );
+    background-color: var(--md-sys-color-disabled-container);
+    color: var(--md-sys-color-disabled-content);
   }
 
   .m3-button-group--outlined .m3-button-group__item:is(:disabled, [aria-disabled="true"]) {
     background-color: transparent;
-    border-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity, 0.12) * 100%),
-      transparent
-    );
-  }
-
-  /* ------------------------------------------------------------------------
-   * Accessibility: Reduced Motion & High Contrast
-   * ------------------------------------------------------------------------ */
-  @media (prefers-reduced-motion: reduce) {
-    .m3-button-group__item,
-    .m3-button-group__item::after {
-      transition: none;
-    }
-
-    .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-      .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]),
-    .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-      .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
-      + .m3-button-group__item,
-    .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-      .m3-button-group__item:not(:disabled, [aria-disabled="true"]):has(
-        + .m3-button-group__item:is(:active, [data-pressing="true"])
-      ) {
-      padding-inline: var(--_bg-pad-inline);
-    }
+    border-color: var(--md-sys-color-disabled-container);
   }
 
   @media (forced-colors: active) {
@@ -429,10 +342,6 @@
     .m3-button-group__item[aria-disabled="true"] {
       border-color: GrayText;
       color: GrayText;
-    }
-
-    .m3-button-group__item:focus-visible {
-      outline: var(--md-sys-focus-ring-width, 3px) solid Highlight;
     }
   }
 }

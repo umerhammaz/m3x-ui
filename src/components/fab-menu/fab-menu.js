@@ -15,14 +15,12 @@ import {
   escapeStack,
   uid,
   announce,
+  isDisabledElement,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'fab-menu';
+const SELECTOR = '.m3-fab-menu';
 const ITEM_SELECTOR = '.m3-fab-menu__item';
-
-function isDisabled(el) {
-  return !el || el.hasAttribute('disabled') || el.getAttribute('aria-disabled') === 'true';
-}
 
 /**
  * Enhances a `.m3-fab-menu` element with open/close state, scrim dismissal, and keyboard navigation.
@@ -76,7 +74,9 @@ export function createFabMenu(el, opts = {}) {
   trigger.setAttribute('aria-expanded', 'false');
   trigger.setAttribute('aria-label', openAriaLabel);
   if (!menu.hasAttribute('role')) menu.setAttribute('role', 'menu');
-  if (!menu.hasAttribute('aria-labelledby')) menu.setAttribute('aria-labelledby', trigger.id);
+  if (!menu.hasAttribute('aria-labelledby') && !menu.hasAttribute('aria-label')) {
+    menu.setAttribute('aria-labelledby', trigger.id);
+  }
 
   let isOpen = el.dataset.open === 'true';
   let openScope = null;
@@ -92,7 +92,7 @@ export function createFabMenu(el, opts = {}) {
   }
 
   function getEnabledItems() {
-    return Array.from(menu.querySelectorAll(ITEM_SELECTOR)).filter((item) => !isDisabled(item));
+    return Array.from(menu.querySelectorAll(ITEM_SELECTOR)).filter((item) => !isDisabledElement(item));
   }
 
   function close({ restoreFocus = false } = {}) {
@@ -108,7 +108,11 @@ export function createFabMenu(el, opts = {}) {
     openScope = null;
 
     if (restoreFocus && typeof trigger.focus === 'function') {
-      trigger.focus();
+      try {
+        trigger.focus({ preventScroll: true });
+      } catch {
+        trigger.focus();
+      }
     }
 
     if (typeof opts.onClose === 'function') {
@@ -118,7 +122,7 @@ export function createFabMenu(el, opts = {}) {
   }
 
   function open({ focusTarget = null } = {}) {
-    if (isDisabled(trigger)) return;
+    if (isDisabledElement(trigger)) return;
     if (isOpen) {
       if (focusTarget === 'first' || focusTarget === 'last') {
         const items = getEnabledItems();
@@ -146,10 +150,8 @@ export function createFabMenu(el, opts = {}) {
     openScope.on(doc, 'pointerdown', (event) => {
       const target = event.target;
       if (!target) return;
-      if (scrim && target === scrim) {
-        close({ restoreFocus: false });
-        return;
-      }
+      // Let scrim's click handler dismiss so pointerdown doesn't hide the scrim and pass the click through.
+      if (scrim && (target === scrim || scrim.contains(target))) return;
       if (!menu.contains(target) && !trigger.contains(target)) {
         close({ restoreFocus: false });
       }
@@ -157,12 +159,31 @@ export function createFabMenu(el, opts = {}) {
 
     openScope.on(menu, 'keydown', (event) => {
       if (event.key === 'Tab') {
+        // Move focus out of menu before applying `inert`, so browser Tab advances cleanly from trigger.
+        if (trigger.isConnected && typeof trigger.focus === 'function') {
+          try {
+            trigger.focus({ preventScroll: true });
+          } catch {
+            trigger.focus();
+          }
+        }
         close({ restoreFocus: false });
-      } else if (event.key === ' ' || event.key === 'Enter') {
+        return;
+      }
+
+      if (event.key === ' ' || event.key === 'Enter') {
         const item = event.target?.closest?.(ITEM_SELECTOR);
-        if (item && item.tagName !== 'BUTTON' && item.tagName !== 'A' && !isDisabled(item)) {
+        if (!item || !menu.contains(item)) return;
+        if (isDisabledElement(item)) {
+          event.preventDefault();
+          return;
+        }
+        if (event.key === ' ' && item.tagName !== 'BUTTON') {
           event.preventDefault();
           item.click();
+        } else if (event.key === 'Enter' && item.tagName !== 'BUTTON' && !(item.tagName === 'A' && item.hasAttribute('href'))) {
+          event.preventDefault();
+          if (!event.repeat) item.click();
         }
       }
     });
@@ -209,7 +230,7 @@ export function createFabMenu(el, opts = {}) {
   }
 
   scope.on(trigger, 'click', (event) => {
-    if (isDisabled(trigger)) {
+    if (isDisabledElement(trigger)) {
       event.preventDefault();
       event.stopImmediatePropagation();
       return;
@@ -223,7 +244,7 @@ export function createFabMenu(el, opts = {}) {
   });
 
   scope.on(trigger, 'keydown', (event) => {
-    if (isDisabled(trigger)) return;
+    if (isDisabledElement(trigger)) return;
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       open({ focusTarget: 'last' });
@@ -234,14 +255,20 @@ export function createFabMenu(el, opts = {}) {
   });
 
   if (scrim) {
-    scope.on(scrim, 'click', () => {
+    scope.on(scrim, 'click', (event) => {
+      event.stopPropagation();
       close({ restoreFocus: false });
     });
   }
 
   scope.on(menu, 'click', (event) => {
     const item = event.target?.closest?.(ITEM_SELECTOR);
-    if (!item || !menu.contains(item) || isDisabled(item)) return;
+    if (!item || !menu.contains(item)) return;
+    if (isDisabledElement(item)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
 
     const label = item.querySelector('.m3-fab-menu__item-label')?.textContent?.trim() || item.textContent?.trim() || '';
     const value = item.dataset.value ?? item.getAttribute('value') ?? label;
@@ -282,15 +309,15 @@ export function createFabMenu(el, opts = {}) {
 export function initFabMenu(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
   const instances = [];
-  if (root.nodeType === 1 && root.matches?.('.m3-fab-menu')) {
+  if (root.nodeType === 1 && root.matches?.(SELECTOR)) {
     const inst = createFabMenu(root);
     if (inst) instances.push(inst);
   }
-  for (const el of root.querySelectorAll('.m3-fab-menu')) {
+  for (const el of root.querySelectorAll(SELECTOR)) {
     const inst = createFabMenu(el);
     if (inst) instances.push(inst);
   }
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initFabMenu);
+registerComponent(COMPONENT_NAME, initFabMenu, SELECTOR);

@@ -78,8 +78,10 @@
     "--md-sys-shape-corner-large",
     "--md-sys-typescale-title-small-size",
     "--md-sys-typescale-body-medium-size",
-    "--md-sys-motion-duration-fast-spatial",
-    "--md-sys-motion-easing-fast-spatial"
+    "--md-sys-touch-target",
+    "--md-sys-state-hover-pct",
+    "--md-sys-motion-fast-effects",
+    "--md-sys-motion-default-effects"
   ],
   "demos": [
     {

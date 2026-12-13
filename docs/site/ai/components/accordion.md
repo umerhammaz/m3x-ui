@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/accordion.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/accordion.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add accordion --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add accordion --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -24,14 +24,14 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-accordion`, `data-m3-animating`, `data-m3-closing`, `data-m3-orig-name`
+- **`data-m3-*`:** `data-m3-accordion`
 
 ## JavaScript API & Events
 
 - **Exports:** `createAccordion(el, opts = {})`, `initAccordion(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'accordion')`
 - **Controller Methods / Props:** `el`, `isSingleMode()`, `setSingleMode()`, `open()`, `close()`, `toggle()`, `openAll()`, `closeAll()`, `destroy()`
-- **Custom Events:** `m3:accordion-change` (`detail: { item: target, index, open: target.open }`)
+- **Custom Events:** `m3:accordion-change` (`detail: { item: target, index, open: isOpen }`)
 
 ## Minimal Working HTML
 
@@ -92,4 +92,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-color-surface-container-low`, `--md-sys-color-surface-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-primary`, `--md-sys-shape-corner-extra-small`, `--md-sys-shape-corner-large-increased`, `--md-sys-typescale-title-medium-font`, `--md-sys-typescale-title-medium-emphasized-weight`, `--md-sys-typescale-body-medium-font`, `--md-sys-typescale-body-small-font`, `--md-sys-motion-duration-default-spatial`, `--md-sys-motion-easing-default-spatial`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-spatial`
+`--md-sys-color-surface-container-low`, `--md-sys-color-surface-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-primary`, `--md-sys-shape-corner-extra-small`, `--md-sys-shape-corner-large-increased`, `--md-sys-typescale-title-medium-font`, `--md-sys-typescale-title-medium-emphasized-weight`, `--md-sys-typescale-body-medium-font`, `--md-sys-typescale-body-small-font`, `--md-sys-motion-default-effects`, `--md-sys-motion-fast-effects`, `--md-sys-motion-fast-spatial`

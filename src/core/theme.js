@@ -4,8 +4,6 @@
  * and WCAG 2.1 contrast auditing utilities.
  */
 
-import { createScope } from './m3x.js';
-
 const HEX_RE = /^#?[0-9a-fA-F]{6}$/;
 const VALID_MODES = new Set(['light', 'dark', 'system']);
 const VALID_SCHEMES = new Set(['baseline', 'berry', 'ocean', 'forest', 'custom']);
@@ -15,6 +13,8 @@ const MAX_SEED_CACHE = 16;
 
 const stateStore = new WeakMap();
 const seedThemeCache = new Map();
+const docSyncStore = new WeakMap();
+const FALLBACK_DOC_KEY = {};
 
 /**
  * Complete ordered list of Material 3 color token keys (49 roles).
@@ -681,17 +681,18 @@ export function generateThemeFromSeed(hex) {
   return result;
 }
 
-function getSystemPrefersDark() {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: dark)').matches
+function getSystemPrefersDark(doc = null) {
+  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+  return Boolean(
+    win &&
+      typeof win.matchMedia === 'function' &&
+      win.matchMedia('(prefers-color-scheme: dark)').matches,
   );
 }
 
-function resolveMode(mode) {
+function resolveMode(mode, doc = null) {
   if (mode === 'light' || mode === 'dark') return mode;
-  return getSystemPrefersDark() ? 'dark' : 'light';
+  return getSystemPrefersDark(doc) ? 'dark' : 'light';
 }
 
 function getOrCreateState(target) {
@@ -705,11 +706,104 @@ function getOrCreateState(target) {
       seedColor: null,
       seedTheme: null,
       hasInlineTokens: false,
-      scope: null,
+      handleCount: 0,
     };
     stateStore.set(target, state);
   }
   return state;
+}
+
+function detachDocSync(docKey, sync) {
+  if (docSyncStore.get(docKey) !== sync) return;
+  docSyncStore.delete(docKey);
+  if (typeof sync.mql.removeEventListener === 'function') {
+    sync.mql.removeEventListener('change', sync.listener);
+  } else if (typeof sync.mql.removeListener === 'function') {
+    sync.mql.removeListener(sync.listener);
+  }
+}
+
+function acquireDocMqlSync(target, state) {
+  const doc = target.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+  if (!win || typeof win.matchMedia !== 'function') {
+    return () => {};
+  }
+
+  const docKey = doc || FALLBACK_DOC_KEY;
+  let sync = docSyncStore.get(docKey);
+  if (!sync) {
+    const mql = win.matchMedia('(prefers-color-scheme: dark)');
+    if (!mql) return () => {};
+
+    const nextSync = {
+      mql,
+      totalRefs: 0,
+      targets: new Set(),
+      refByTarget: new WeakMap(),
+      listener: null,
+    };
+
+    nextSync.listener = () => {
+      for (const entry of Array.from(nextSync.targets)) {
+        const t = typeof entry.deref === 'function' ? entry.deref() : entry;
+        if (!t) {
+          nextSync.targets.delete(entry);
+          continue;
+        }
+        const tState = stateStore.get(t);
+        if (!tState || tState.handleCount <= 0) {
+          nextSync.targets.delete(entry);
+          nextSync.refByTarget.delete(t);
+          continue;
+        }
+        if (tState.mode === 'system') {
+          applyThemeInternal('system', t, false);
+        }
+      }
+      if (nextSync.targets.size === 0 || nextSync.totalRefs <= 0) {
+        detachDocSync(docKey, nextSync);
+      }
+    };
+
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', nextSync.listener);
+    } else if (typeof mql.addListener === 'function') {
+      mql.addListener(nextSync.listener);
+    }
+    docSyncStore.set(docKey, nextSync);
+    sync = nextSync;
+  }
+
+  sync.totalRefs += 1;
+  state.handleCount += 1;
+  if (!sync.refByTarget.has(target)) {
+    const ref = typeof WeakRef === 'function' ? new WeakRef(target) : target;
+    sync.refByTarget.set(target, ref);
+    sync.targets.add(ref);
+  }
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (state.handleCount > 0) {
+      state.handleCount -= 1;
+    }
+    if (state.handleCount === 0) {
+      const ref = sync.refByTarget.get(target);
+      if (ref) {
+        sync.refByTarget.delete(target);
+        sync.targets.delete(ref);
+      }
+    }
+    if (sync.totalRefs > 0) {
+      sync.totalRefs -= 1;
+    }
+    if (sync.totalRefs <= 0 || sync.targets.size === 0) {
+      detachDocSync(docKey, sync);
+    }
+  };
 }
 
 function setAttrIfChanged(target, name, value) {
@@ -797,7 +891,7 @@ export function updateCustomSeedStyle(hex, doc = typeof document !== 'undefined'
 function applyThemeInternal(mode, target, persist) {
   if (!target || !VALID_MODES.has(mode)) return null;
 
-  const resolved = resolveMode(mode);
+  const resolved = resolveMode(mode, target.ownerDocument || null);
   const state = getOrCreateState(target);
   state.mode = mode;
 
@@ -851,7 +945,7 @@ function applySchemeInternal(scheme, target, persist) {
       if (styleEl) {
         removeInlineTokens(target, state);
       } else {
-        const resolved = resolveMode(state.mode);
+        const resolved = resolveMode(state.mode, doc);
         applyInlineTokens(target, state.seedTheme[resolved], state);
       }
     }
@@ -919,7 +1013,7 @@ function applySeedColorInternal(hex, target, persist) {
     const attrTheme = target.getAttribute?.('data-m3-theme') || target.getAttribute?.('data-theme');
     const activeMode = attrTheme === 'dark' || attrTheme === 'light'
       ? attrTheme
-      : resolveMode(state.mode);
+      : resolveMode(state.mode, doc);
     applyInlineTokens(target, theme[activeMode], state);
   }
 
@@ -993,9 +1087,6 @@ export function initTheme({
     };
   }
 
-  const prevState = stateStore.get(target);
-  prevState?.scope?.cleanup();
-
   const state = getOrCreateState(target);
   state.storageKey = storageKey || null;
 
@@ -1046,22 +1137,12 @@ export function initTheme({
 
   saveStoredPrefs(state);
 
-  const scope = createScope();
-  state.scope = scope;
-
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    const mql = window.matchMedia('(prefers-color-scheme: dark)');
-    scope.on(mql, 'change', () => {
-      if (state.mode === 'system') {
-        setTheme('system', target);
-      }
-    });
-  }
+  const releaseMqlSync = acquireDocMqlSync(target, state);
 
   return {
     getState: () => ({
       mode: state.mode,
-      resolvedMode: resolveMode(state.mode),
+      resolvedMode: resolveMode(state.mode, target.ownerDocument || null),
       scheme: state.scheme,
       motion: state.motion,
       seedColor: state.seedColor,
@@ -1071,6 +1152,6 @@ export function initTheme({
     setMotion: (motion) => setMotion(motion, target),
     applySeedColor: (hex) => applySeedColor(hex, target),
     clearSeedColor: () => clearSeedColor(target),
-    destroy: () => scope.cleanup(),
+    destroy: releaseMqlSync,
   };
 }

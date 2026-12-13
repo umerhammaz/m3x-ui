@@ -2,14 +2,15 @@
   "name": "badge",
   "title": "Badge",
   "category": "Data Display",
-  "description": "Material 3 Expressive 6px dot and 16px numeric pill badges with 999+ overflow truncation, logical corner anchoring via .m3-badge-anchor, and surface cutout ring contrast.",
+  "description": "Material 3 Expressive 6px dot, 16px numeric pill, and inline text tag badges with 999+ overflow truncation, logical corner anchoring via .m3-badge-anchor, and parameterized --m3-badge-outline-color cutout ring.",
   "expressiveFeatures": [
-    "Exact 6px small dot and 16px large numeric pill geometry with tabular-nums",
-    "Spring-settled pop entrance guarded by prefers-reduced-motion",
-    "Logical RTL-aware corner anchoring via .m3-badge-anchor with surface cutout ring",
+    "Exact 6px small dot and 16px large numeric pill geometry with tabular-nums, plus .m3-badge--text for inline tags",
+    "Logical RTL-aware corner anchoring via .m3-badge-anchor:dir(rtl) with parameterized --m3-badge-outline-color cutout ring",
     "Supports 999+ truncation utility and primary/secondary/tertiary/tonal color roles"
   ],
-  "registryDependencies": [],
+  "registryDependencies": [
+    "icon-button"
+  ],
   "files": {
     "html": "badge.html",
     "css": "badge.css",
@@ -27,9 +28,14 @@
       "description": "16px pill badge displaying numeric counts up to 999+."
     },
     {
+      "name": "Standalone Text Tag",
+      "class": "m3-badge m3-badge--text",
+      "description": "22px inline status pill badge for short text labels."
+    },
+    {
       "name": "Truncated Overflow",
       "class": "m3-badge m3-badge--large m3-badge--truncate",
-      "description": "Applies max-inline-size ellipsis guard for overflow counts."
+      "description": "Applies 44px max-inline-size ellipsis guard for overflow counts."
     },
     {
       "name": "Tonal / Accent Roles",
@@ -43,7 +49,8 @@
   ],
   "accessibility": {
     "roles": [
-      "status (for standalone live/count badges)"
+      "status (for standalone live/count badges)",
+      "group (for badge showcase/bar containers)"
     ],
     "attributes": [
       "aria-hidden=\"true\" (when anchored inside an already-labeled button)",
@@ -67,21 +74,21 @@
     "--md-sys-color-surface",
     "--md-sys-shape-corner-full",
     "--md-sys-typescale-label-small-size",
-    "--md-sys-motion-duration-fast-spatial",
-    "--md-sys-motion-easing-fast-spatial"
+    "--md-sys-motion-fast-spatial",
+    "--md-sys-motion-fast-effects"
   ],
   "demos": [
     {
       "id": "badge-anchored",
       "title": "Anchored Icon Badges (Dot, Count, 999+)",
-      "description": "Badges positioned cleanly over icon buttons using .m3-badge-anchor with surface cutout rings.",
-      "html": "<div class=\"m3-badge-row\" aria-label=\"Anchored badge examples\">\n  <span class=\"m3-badge-anchor\">\n    <button type=\"button\" class=\"m3-badge-icon-btn m3-state-layer\" aria-label=\"Inbox, unread activity\">\n      <svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 4v10h16V8l-8 5-8-5Zm8 3 8-5H4l8 5Z\"/></svg>\n    </button>\n    <span class=\"m3-badge m3-badge--small\" aria-hidden=\"true\"></span>\n  </span>\n  <span class=\"m3-badge-anchor\">\n    <button type=\"button\" class=\"m3-badge-icon-btn m3-state-layer\" aria-label=\"Alerts, 8 unread\">\n      <svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2a2 2 0 0 0-2 2v.34A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2v-5a7 7 0 0 0-5-6.66V4a2 2 0 0 0-2-2Zm-2 18a2 2 0 0 0 4 0h-4Z\"/></svg>\n    </button>\n    <span class=\"m3-badge m3-badge--large\" aria-hidden=\"true\">8</span>\n  </span>\n  <span class=\"m3-badge-anchor\">\n    <button type=\"button\" class=\"m3-badge-icon-btn m3-state-layer\" aria-label=\"Chat, 999 plus unread\">\n      <svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7l-5 4V5a2 2 0 0 1 2-2Zm0 2v12.17L6.17 16H20V5H4Z\"/></svg>\n    </button>\n    <span class=\"m3-badge m3-badge--large m3-badge--truncate\" aria-hidden=\"true\">999+</span>\n  </span>\n</div>"
+      "description": "Badges positioned cleanly over standard .m3-icon-button controls using .m3-badge-anchor with surface cutout rings.",
+      "html": "<div role=\"group\" aria-label=\"Anchored badge examples\" style=\"display: flex; flex-wrap: wrap; align-items: center; gap: 24px;\">\n  <span class=\"m3-badge-anchor\">\n    <button type=\"button\" class=\"m3-icon-button m3-icon-button--tonal\" aria-label=\"Inbox, unread activity\">\n      <svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm0 4v10h16V8l-8 5-8-5Zm8 3 8-5H4l8 5Z\"/></svg>\n    </button>\n    <span class=\"m3-badge m3-badge--small\" aria-hidden=\"true\"></span>\n  </span>\n  <span class=\"m3-badge-anchor\">\n    <button type=\"button\" class=\"m3-icon-button m3-icon-button--tonal\" aria-label=\"Alerts, 8 unread\">\n      <svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2a2 2 0 0 0-2 2v.34A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2v-5a7 7 0 0 0-5-6.66V4a2 2 0 0 0-2-2Zm-2 18a2 2 0 0 0 4 0h-4Z\"/></svg>\n    </button>\n    <span class=\"m3-badge m3-badge--large\" aria-hidden=\"true\">8</span>\n  </span>\n  <span class=\"m3-badge-anchor\">\n    <button type=\"button\" class=\"m3-icon-button m3-icon-button--tonal\" aria-label=\"Chat, 999 plus unread\">\n      <svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7l-5 4V5a2 2 0 0 1 2-2Zm0 2v12.17L6.17 16H20V5H4Z\"/></svg>\n    </button>\n    <span class=\"m3-badge m3-badge--large m3-badge--truncate\" aria-hidden=\"true\">999+</span>\n  </span>\n</div>"
     },
     {
       "id": "badge-standalone",
       "title": "Standalone & Tonal Variants",
-      "description": "Inline numeric and multi-word status pill badges across semantic color roles with natural pill width and mobile-safe ellipsis.",
-      "html": "<div class=\"m3-badge-row\">\n  <span class=\"m3-badge m3-badge--large\" data-m3-badge-count role=\"status\">12</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--tonal\" data-m3-badge-count role=\"status\">99+</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--primary\" role=\"status\">Sprint 14</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--tertiary\" role=\"status\">25+ Components</span>\n</div>"
+      "description": "Inline 16px numeric counts and 22px text pill badges across semantic color roles.",
+      "html": "<div role=\"group\" aria-label=\"Standalone and tonal badges\" style=\"display: flex; flex-wrap: wrap; align-items: center; gap: 24px;\">\n  <span class=\"m3-badge m3-badge--large\" role=\"status\">12</span>\n  <span class=\"m3-badge m3-badge--large m3-badge--tonal\" role=\"status\">99+</span>\n  <span class=\"m3-badge m3-badge--text m3-badge--primary\" role=\"status\">Sprint 14</span>\n  <span class=\"m3-badge m3-badge--text m3-badge--tertiary\" role=\"status\">25+ Components</span>\n</div>"
     }
   ]
 }

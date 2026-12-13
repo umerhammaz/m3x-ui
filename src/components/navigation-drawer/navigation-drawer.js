@@ -3,14 +3,16 @@ import {
   deleteInstance,
   escapeStack,
   getInstance,
+  isDisabledElement,
   prefersReducedMotion,
   registerComponent,
   setInstance,
+  waitForAnimations,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'navigation-drawer';
-const TRIGGER_SCOPE_NAME = 'navigation-drawer-triggers';
 const EXIT_TIMEOUT_MS = 360;
+const rootTriggers = new WeakMap();
 
 function isPointOutsideRect(event, rect) {
   return (
@@ -25,7 +27,8 @@ function isPointOutsideRect(event, rect) {
  * Enhances a Material 3 Expressive Navigation Drawer (standard 360px or modal `<dialog>`-backed)
  * with trigger wiring (`data-m3-drawer-open`, `data-m3-drawer-close`), silky cross-browser enter
  * & exit slide animations (including `[data-closing]` top-layer exit choreography for Firefox/Safari),
- * backdrop click dismissal, Escape interception, focus restoration, and active destination state.
+ * backdrop click dismissal, Escape interception on modal/dismissible drawers, focus restoration,
+ * and active destination state.
  *
  * @param {HTMLElement} el
  * @param {{
@@ -53,20 +56,31 @@ export function createNavigationDrawer(el, opts = {}) {
   const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
   const scope = createScope();
   const isDialog = el.tagName === 'DIALOG';
+  const isDismissibleNonDialog =
+    !isDialog &&
+    (el.classList.contains('m3-navigation-drawer--modal') ||
+      el.classList.contains('m3-navigation-drawer--dismissible') ||
+      el.hasAttribute('data-m3-drawer-dismissible'));
 
   let activeTrigger = null;
   let removeEscapeHandler = null;
   let pressedOutside = false;
   let isClosing = false;
   let closeTimer = 0;
+  let closeFrame = 0;
 
   function syncTriggerExpanded(expanded) {
     if (!el.id || !doc) return;
-    const triggers = doc.querySelectorAll(
-      `[data-m3-drawer-open="#${CSS.escape(el.id)}"], [aria-controls="${CSS.escape(el.id)}"]`,
-    );
-    for (const trigger of triggers) {
-      trigger.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    const escapedId = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(el.id) : el.id;
+    try {
+      const triggers = doc.querySelectorAll(
+        `[data-m3-drawer-open="#${escapedId}"], [aria-controls="${escapedId}"]`,
+      );
+      for (const trigger of triggers) {
+        trigger.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      }
+    } catch {
+      // Ignore query failures if synthetic document lacks CSS.escape support
     }
   }
 
@@ -99,6 +113,10 @@ export function createNavigationDrawer(el, opts = {}) {
     }
 
     clearTimeout(closeTimer);
+    if (closeFrame && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(closeFrame);
+      closeFrame = 0;
+    }
     isClosing = false;
     el.removeAttribute('data-closing');
 
@@ -113,8 +131,10 @@ export function createNavigationDrawer(el, opts = {}) {
     } else {
       el.hidden = false;
       el.setAttribute('data-open', 'true');
-      removeEscapeHandler?.();
-      removeEscapeHandler = escapeStack.push(() => close());
+      if (isDismissibleNonDialog) {
+        removeEscapeHandler?.();
+        removeEscapeHandler = escapeStack.push(() => close());
+      }
     }
 
     syncTriggerExpanded(true);
@@ -124,6 +144,10 @@ export function createNavigationDrawer(el, opts = {}) {
 
   function finalizeDialogClose() {
     clearTimeout(closeTimer);
+    if (closeFrame && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(closeFrame);
+      closeFrame = 0;
+    }
     if (!isClosing) return;
     isClosing = false;
     el.removeAttribute('data-closing');
@@ -160,19 +184,21 @@ export function createNavigationDrawer(el, opts = {}) {
 
       isClosing = true;
       el.setAttribute('data-closing', '');
-      // Force transition start while element remains in the top layer (works in Chrome, FF & Safari)
-      void el.offsetWidth;
+      closeTimer = setTimeout(finalizeDialogClose, EXIT_TIMEOUT_MS + 32);
 
-      const animations = el.getAnimations();
-      if (animations.length === 0) {
-        finalizeDialogClose();
-        return;
+      const startWait = () => {
+        closeFrame = 0;
+        if (!isClosing) return;
+        waitForAnimations(el, EXIT_TIMEOUT_MS).then(() => {
+          finalizeDialogClose();
+        });
+      };
+
+      if (typeof requestAnimationFrame === 'function') {
+        closeFrame = requestAnimationFrame(startWait);
+      } else {
+        startWait();
       }
-
-      closeTimer = setTimeout(finalizeDialogClose, EXIT_TIMEOUT_MS);
-      Promise.allSettled(animations.map((anim) => anim.finished)).then(() => {
-        finalizeDialogClose();
-      });
       return;
     }
 
@@ -185,6 +211,10 @@ export function createNavigationDrawer(el, opts = {}) {
 
   function handleCloseCleanup() {
     clearTimeout(closeTimer);
+    if (closeFrame && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(closeFrame);
+      closeFrame = 0;
+    }
     isClosing = false;
     el.removeAttribute('data-closing');
     if (isDialog && 'returnValue' in el) {
@@ -213,7 +243,7 @@ export function createNavigationDrawer(el, opts = {}) {
       activeItem = target;
     }
 
-    if (!activeItem) return null;
+    if (!activeItem || isDisabledElement(activeItem)) return null;
 
     for (const item of items) {
       const selected = item === activeItem;
@@ -246,17 +276,30 @@ export function createNavigationDrawer(el, opts = {}) {
   scope.on(el, 'click', (event) => {
     const closeTrigger = event.target?.closest?.('[data-m3-drawer-close]');
     if (closeTrigger && el.contains(closeTrigger)) {
+      if (isDisabledElement(closeTrigger)) {
+        event.preventDefault();
+        return;
+      }
       close();
       return;
     }
 
     const item = event.target?.closest?.('.m3-navigation-drawer__item');
     if (item && el.contains(item)) {
-      if (item.hasAttribute('disabled') || item.getAttribute('aria-disabled') === 'true') {
+      if (isDisabledElement(item)) {
         event.preventDefault();
         return;
       }
       if (item.tagName === 'A') {
+        if (
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          (typeof event.button === 'number' && event.button !== 0)
+        ) {
+          return;
+        }
         const href = item.getAttribute('href');
         if (preventAnchorDefault || !href || href.startsWith('#')) {
           event.preventDefault();
@@ -280,11 +323,17 @@ export function createNavigationDrawer(el, opts = {}) {
     // Universal backdrop click light-dismiss across Chrome, Firefox, and Safari
     if (el.getAttribute('closedby') !== 'none') {
       scope.on(el, 'pointerdown', (event) => {
-        if (!el.open || isClosing) return;
+        if (!el.open || isClosing || (typeof event.button === 'number' && event.button !== 0)) {
+          pressedOutside = false;
+          return;
+        }
         pressedOutside = event.target === el && isPointOutsideRect(event, el.getBoundingClientRect());
       });
       scope.on(el, 'pointerup', (event) => {
-        if (!el.open || isClosing) return;
+        if (!el.open || isClosing || (typeof event.button === 'number' && event.button !== 0)) {
+          pressedOutside = false;
+          return;
+        }
         if (pressedOutside && event.target === el && isPointOutsideRect(event, el.getBoundingClientRect())) {
           close();
         }
@@ -295,6 +344,10 @@ export function createNavigationDrawer(el, opts = {}) {
 
   scope.add(() => {
     clearTimeout(closeTimer);
+    if (closeFrame && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(closeFrame);
+      closeFrame = 0;
+    }
     removeEscapeHandler?.();
     removeEscapeHandler = null;
   });
@@ -325,10 +378,20 @@ export function createNavigationDrawer(el, opts = {}) {
 function resolveTargetDrawer(trigger, attrName, doc) {
   const raw = trigger.getAttribute(attrName);
   if (raw && raw.startsWith('#')) {
-    return doc.querySelector(raw);
+    try {
+      return doc.querySelector(raw);
+    } catch {
+      return null;
+    }
   }
   if (raw) {
-    return doc.getElementById(raw) || doc.querySelector(raw);
+    const byId = doc.getElementById(raw);
+    if (byId) return byId;
+    try {
+      return doc.querySelector(raw);
+    } catch {
+      return null;
+    }
   }
   const controls = trigger.getAttribute('aria-controls');
   if (controls) {
@@ -337,24 +400,14 @@ function resolveTargetDrawer(trigger, attrName, doc) {
   return trigger.closest('.m3-navigation-drawer');
 }
 
-/**
- * Initializes all `.m3-navigation-drawer` elements within `root` and binds
- * delegated `[data-m3-drawer-open]` / `[data-m3-drawer-close]` triggers once per root.
- * @param {ParentNode | null} [root=document]
- */
-export function initNavigationDrawer(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-
-  const instances = Array.from(root.querySelectorAll('.m3-navigation-drawer')).map((el) =>
-    createNavigationDrawer(el),
-  );
-
-  const doc = root.nodeType === 9 ? root : root.ownerDocument || document;
-  if (!getInstance(root, TRIGGER_SCOPE_NAME)) {
+function attachRootTriggers(root, doc) {
+  let entry = rootTriggers.get(root);
+  if (!entry) {
     const triggerScope = createScope();
     triggerScope.on(root, 'click', (event) => {
       const openBtn = event.target?.closest?.('[data-m3-drawer-open]');
       if (openBtn) {
+        if (isDisabledElement(openBtn)) return;
         const target = resolveTargetDrawer(openBtn, 'data-m3-drawer-open', doc);
         if (target && target.classList.contains('m3-navigation-drawer')) {
           createNavigationDrawer(target).open(openBtn);
@@ -364,16 +417,75 @@ export function initNavigationDrawer(root = typeof document !== 'undefined' ? do
 
       const closeBtn = event.target?.closest?.('[data-m3-drawer-close]');
       if (closeBtn && !closeBtn.closest('.m3-navigation-drawer')) {
+        if (isDisabledElement(closeBtn)) return;
         const target = resolveTargetDrawer(closeBtn, 'data-m3-drawer-close', doc);
         if (target && target.classList.contains('m3-navigation-drawer')) {
           createNavigationDrawer(target).close();
         }
       }
     });
-    setInstance(root, TRIGGER_SCOPE_NAME, triggerScope);
+    entry = { scope: triggerScope, refs: new Set() };
+    rootTriggers.set(root, entry);
+  }
+  return entry;
+}
+
+/**
+ * Initializes all `.m3-navigation-drawer` elements and `[data-m3-drawer-open]` triggers
+ * within `root`, ref-counting root trigger delegation so `destroyAll()` cleans up zero-leak.
+ * @param {ParentNode | null} [root=document]
+ */
+export function initNavigationDrawer(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || typeof root.querySelectorAll !== 'function') return [];
+
+  const doc = root.nodeType === 9 ? root : root.ownerDocument || document;
+  const instances = Array.from(root.querySelectorAll('.m3-navigation-drawer')).map((el) =>
+    createNavigationDrawer(el),
+  );
+
+  const openTriggers = Array.from(root.querySelectorAll('[data-m3-drawer-open]'));
+  if (root.nodeType === 1 && root.matches?.('[data-m3-drawer-open]') && !openTriggers.includes(root)) {
+    openTriggers.push(root);
+  }
+
+  if (openTriggers.length > 0 || instances.length > 0) {
+    const entry = attachRootTriggers(root, doc);
+
+    for (const triggerEl of openTriggers) {
+      if (triggerEl.classList.contains('m3-navigation-drawer') || getInstance(triggerEl, COMPONENT_NAME)) {
+        continue;
+      }
+      entry.refs.add(triggerEl);
+      setInstance(triggerEl, COMPONENT_NAME, {
+        el: triggerEl,
+        destroy() {
+          entry.refs.delete(triggerEl);
+          deleteInstance(triggerEl, COMPONENT_NAME);
+          if (entry.refs.size === 0) {
+            entry.scope.cleanup();
+            rootTriggers.delete(root);
+          }
+        },
+      });
+    }
+
+    for (const inst of instances) {
+      if (!entry.refs.has(inst.el)) {
+        entry.refs.add(inst.el);
+        const origDestroy = inst.destroy;
+        inst.destroy = () => {
+          entry.refs.delete(inst.el);
+          origDestroy();
+          if (entry.refs.size === 0) {
+            entry.scope.cleanup();
+            rootTriggers.delete(root);
+          }
+        };
+      }
+    }
   }
 
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initNavigationDrawer);
+registerComponent(COMPONENT_NAME, initNavigationDrawer, '.m3-navigation-drawer, [data-m3-drawer-open]');

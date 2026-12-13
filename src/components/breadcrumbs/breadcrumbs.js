@@ -3,6 +3,7 @@ import {
   deleteInstance,
   escapeStack,
   getInstance,
+  isDisabledElement,
   positionFloating,
   registerComponent,
   setInstance,
@@ -12,8 +13,9 @@ const COMPONENT_NAME = 'breadcrumbs';
 
 /**
  * Enhances Material 3 Expressive Breadcrumbs with viewport-clamped overflow menu
- * positioning (universal across Chrome, Firefox, and Safari), `aria-expanded` sync,
- * ArrowUp/ArrowDown menu navigation, Escape dismissal, and clean navigation events.
+ * positioning, `role="menu"`/`role="menuitem"` ARIA semantics, `aria-expanded` sync,
+ * ArrowUp/ArrowDown menu navigation (including opening from trigger), Escape dismissal,
+ * and clean navigation events.
  *
  * @param {HTMLElement} el
  * @param {{
@@ -36,17 +38,45 @@ export function createBreadcrumbs(el, opts = {}) {
   const overflowEntries = [];
 
   function getMenuItems(menu) {
-    return Array.from(menu.querySelectorAll('.m3-breadcrumbs__overflow-link, a[href], button:not([disabled])'));
+    return Array.from(menu.querySelectorAll('.m3-breadcrumbs__overflow-link, a[href], button:not([disabled])')).filter(
+      (item) => !isDisabledElement(item),
+    );
+  }
+
+  function ensureMenuAria(menu) {
+    if (!menu.hasAttribute('role')) {
+      menu.setAttribute('role', 'menu');
+    }
+    for (const child of menu.children) {
+      if (child.tagName === 'LI' && !child.hasAttribute('role')) {
+        child.setAttribute('role', 'none');
+      }
+    }
+    for (const item of menu.querySelectorAll('.m3-breadcrumbs__overflow-link, a[href], button')) {
+      if (!item.hasAttribute('role')) {
+        item.setAttribute('role', 'menuitem');
+      }
+    }
   }
 
   function setupOverflowPair(trigger) {
     const targetId = trigger.getAttribute('popovertarget') || trigger.getAttribute('aria-controls');
-    const menu =
-      (targetId && (el.querySelector(`#${CSS.escape(targetId)}`) || doc?.getElementById(targetId))) ||
-      trigger.parentElement?.querySelector('.m3-breadcrumbs__overflow') ||
-      null;
+    let menu = null;
+    if (targetId) {
+      try {
+        const escaped = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(targetId) : targetId;
+        menu = el.querySelector(`#${escaped}`) || doc?.getElementById(targetId) || null;
+      } catch {
+        menu = doc?.getElementById(targetId) || null;
+      }
+    }
+    if (!menu) {
+      menu = trigger.parentElement?.querySelector('.m3-breadcrumbs__overflow') || null;
+    }
 
     if (!menu) return;
+
+    ensureMenuAria(menu);
 
     const supportsNativePopover =
       typeof HTMLElement !== 'undefined' &&
@@ -113,9 +143,30 @@ export function createBreadcrumbs(el, opts = {}) {
       removeEscape = escapeStack.push(() => closeMenu({ restoreFocus: true }));
     }
 
+    function openMenuAndFocus(focusLast = false) {
+      if (!openState) {
+        if (supportsNativePopover) {
+          try {
+            if (!menu.matches(':popover-open')) {
+              menu.showPopover();
+            }
+          } catch {
+            openFallbackMenu();
+          }
+        } else {
+          openFallbackMenu();
+        }
+      }
+      const items = getMenuItems(menu);
+      (focusLast ? items[items.length - 1] : items[0])?.focus();
+    }
+
     if (supportsNativePopover) {
       scope.on(menu, 'toggle', (event) => {
-        const isNowOpen = event.newState === 'open' || menu.matches(':popover-open');
+        const isNowOpen =
+          typeof event.newState === 'string'
+            ? event.newState === 'open'
+            : menu.matches(':popover-open');
         openState = isNowOpen;
         trigger.setAttribute('aria-expanded', isNowOpen ? 'true' : 'false');
         if (isNowOpen) {
@@ -127,6 +178,7 @@ export function createBreadcrumbs(el, opts = {}) {
     } else {
       scope.on(trigger, 'click', (event) => {
         event.preventDefault();
+        if (isDisabledElement(trigger)) return;
         if (openState) closeMenu();
         else openFallbackMenu();
       });
@@ -149,10 +201,12 @@ export function createBreadcrumbs(el, opts = {}) {
       const idx = items.indexOf(doc?.activeElement);
       if (event.key === 'ArrowDown') {
         event.preventDefault();
-        items[(idx + 1 + items.length) % items.length]?.focus();
+        const nextIdx = idx === -1 ? 0 : (idx + 1) % items.length;
+        items[nextIdx]?.focus();
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
-        items[(idx - 1 + items.length) % items.length]?.focus();
+        const nextIdx = idx === -1 ? items.length - 1 : (idx - 1 + items.length) % items.length;
+        items[nextIdx]?.focus();
       } else if (event.key === 'Home') {
         event.preventDefault();
         items[0]?.focus();
@@ -165,9 +219,13 @@ export function createBreadcrumbs(el, opts = {}) {
     });
 
     scope.on(trigger, 'keydown', (event) => {
-      if (event.key === 'ArrowDown' && openState) {
+      if (isDisabledElement(trigger)) return;
+      if (event.key === 'ArrowDown') {
         event.preventDefault();
-        getMenuItems(menu)[0]?.focus();
+        openMenuAndFocus(false);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        openMenuAndFocus(true);
       }
     });
 
@@ -186,10 +244,25 @@ export function createBreadcrumbs(el, opts = {}) {
   scope.on(el, 'click', (event) => {
     const link = event.target?.closest?.('.m3-breadcrumbs__link, .m3-breadcrumbs__overflow-link');
     if (!link || !el.contains(link)) return;
+    if (isDisabledElement(link)) {
+      event.preventDefault();
+      return;
+    }
 
     const href = link.getAttribute('href');
-    if (link.tagName === 'A' && (preventAnchorDefault || !href || href.startsWith('#'))) {
-      event.preventDefault();
+    if (link.tagName === 'A') {
+      if (
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        (typeof event.button === 'number' && event.button !== 0)
+      ) {
+        return;
+      }
+      if (preventAnchorDefault || !href || href.startsWith('#')) {
+        event.preventDefault();
+      }
     }
 
     // Close overflow menu when an item inside it is selected
@@ -200,11 +273,6 @@ export function createBreadcrumbs(el, opts = {}) {
     }
 
     const label = link.textContent.trim();
-    const statusTarget = el.parentElement?.querySelector('[data-m3-breadcrumbs-status]');
-    if (statusTarget) {
-      statusTarget.textContent = `Navigated to: ${label}`;
-    }
-
     const detail = { label, href, item: link };
     if (typeof onNavigate === 'function') {
       onNavigate(detail);
@@ -238,4 +306,4 @@ export function initBreadcrumbs(root = typeof document !== 'undefined' ? documen
   return Array.from(root.querySelectorAll('.m3-breadcrumbs')).map((el) => createBreadcrumbs(el));
 }
 
-registerComponent(COMPONENT_NAME, initBreadcrumbs);
+registerComponent(COMPONENT_NAME, initBreadcrumbs, '.m3-breadcrumbs');

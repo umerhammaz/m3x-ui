@@ -18,7 +18,7 @@
     div, section, article, aside, nav, header, footer, main, dialog, details, summary,
     form, figure, figcaption, h1, h2, h3, h4, h5, h6, dl, dt, dd, blockquote, pre, code,
     button, a, input, select, textarea, label, fieldset, legend, output, progress, meter,
-    menu, search, ul, ol, li, table, thead, tbody, tfoot, tr, th, td, span, p
+    menu, search, ul, ol, li, table, thead, tbody, tfoot, tr, th, td, span, p, hr
   ),
   :where(
     div, section, article, aside, nav, header, footer, main, dialog, details, summary,

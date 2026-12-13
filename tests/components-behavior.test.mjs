@@ -1,0 +1,2083 @@
+/**
+ * M3X UI Behavioral, Regression, CLI Hardening & Build Gate Suite
+ *
+ * Covers:
+ *   1. Core Runtime Guarantees (src/core/m3x.js, theme.js, spring.js)
+ *   2. Component Regressions & M3 Expressive Specs (shapes, loading-indicator, table, forms, overlays, navigation)
+ *   3. CSS & Docs Static Regression Invariants
+ *   4. CLI Hardening & Remote Registry SHA-256 Integrity (cli/m3x.mjs)
+ *   5. CDN Externalized Core, Payload Minification, Node Fallback & AI Docs Purity Gates
+ */
+
+import { describe, expect, test } from 'bun:test';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  acquireScrollLock,
+  createScope,
+  createTypeahead,
+  deleteInstance,
+  destroyAll,
+  el,
+  escapeStack,
+  getInstance,
+  initAll,
+  isDisabledElement,
+  isRtl,
+  registerComponent,
+  releaseScrollLock,
+  setInstance,
+  waitForAnimations,
+} from '../src/core/m3x.js';
+import { animateSpring, M3_SPRINGS } from '../src/core/spring.js';
+import { contrastRatio, generateThemeFromSeed, initTheme, M3_COLOR_ROLES } from '../src/core/theme.js';
+
+import { createButtonGroup } from '../src/components/button-group/button-group.js';
+import { createCheckbox } from '../src/components/checkbox/checkbox.js';
+import { createShapeSvg, M3_SHAPE_NAMES, M3_SHAPES } from '../src/components/expressive-shapes/expressive-shapes.js';
+import { createFabMenu } from '../src/components/fab-menu/fab-menu.js';
+import { createLoadingIndicator, SHAPE_NAMES, STATIC_SOFT_BURST_PATH } from '../src/components/loading-indicator/loading-indicator.js';
+import { createMenu } from '../src/components/menu/menu.js';
+import { createNavigationBar } from '../src/components/navigation-bar/navigation-bar.js';
+import { createPopover } from '../src/components/popover/popover.js';
+import { createSelect } from '../src/components/select/select.js';
+import { createSwitch } from '../src/components/switch/switch.js';
+import { createTable } from '../src/components/table/table.js';
+import { createTabs } from '../src/components/tabs/tabs.js';
+
+import { buildCdn } from '../scripts/build-cdn.mjs';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(__dirname, '..');
+const SRC_DIR = resolve(REPO_ROOT, 'src');
+const DOCS_SITE_DIR = resolve(REPO_ROOT, 'docs', 'site');
+const DIST_DIR = resolve(REPO_ROOT, 'dist');
+const CDN_DIR = resolve(REPO_ROOT, 'cdn');
+const REGISTRY_DIR = resolve(REPO_ROOT, 'registry');
+const CLI_PATH = resolve(REPO_ROOT, 'cli', 'm3x.mjs');
+
+// ===========================================================================
+// Lightweight Isolated DOM Harness (Zero External Dependencies)
+// ===========================================================================
+
+function splitTopLevelCommas(str) {
+  const parts = [];
+  let depthParen = 0;
+  let depthBracket = 0;
+  let quote = null;
+  let start = 0;
+  for (let i = 0; i < str.length; i += 1) {
+    const ch = str[i];
+    if (quote) {
+      if (ch === '\\') { i += 1; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; continue; }
+    if (ch === '(') depthParen += 1;
+    else if (ch === ')') depthParen = Math.max(0, depthParen - 1);
+    else if (ch === '[') depthBracket += 1;
+    else if (ch === ']') depthBracket = Math.max(0, depthBracket - 1);
+    else if (ch === ',' && depthParen === 0 && depthBracket === 0) {
+      parts.push(str.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(str.slice(start).trim());
+  return parts.filter(Boolean);
+}
+
+function splitSelectorTokens(selector) {
+  const tokens = [];
+  let buf = '';
+  let depthParen = 0;
+  let depthBracket = 0;
+  let quote = null;
+  for (let i = 0; i < selector.length; i += 1) {
+    const ch = selector[i];
+    if (quote) {
+      buf += ch;
+      if (ch === '\\' && i + 1 < selector.length) { buf += selector[++i]; continue; }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") { quote = ch; buf += ch; continue; }
+    if (ch === '(') depthParen += 1;
+    else if (ch === ')') depthParen = Math.max(0, depthParen - 1);
+    else if (ch === '[') depthBracket += 1;
+    else if (ch === ']') depthBracket = Math.max(0, depthBracket - 1);
+
+    if (depthParen === 0 && depthBracket === 0) {
+      if (ch === '>') {
+        if (buf.trim()) tokens.push(buf.trim());
+        tokens.push('>');
+        buf = '';
+        continue;
+      }
+      if (/\s/.test(ch)) {
+        if (buf.trim()) {
+          tokens.push(buf.trim());
+          buf = '';
+        }
+        if (tokens[tokens.length - 1] !== '>' && tokens[tokens.length - 1] !== ' ') {
+          tokens.push(' ');
+        }
+        continue;
+      }
+    }
+    buf += ch;
+  }
+  if (buf.trim()) tokens.push(buf.trim());
+  while (tokens[tokens.length - 1] === ' ') tokens.pop();
+  return tokens;
+}
+
+function parseSimpleCompound(compound, scopeNode = null) {
+  let pos = 0;
+  const len = compound.length;
+  let tag = null;
+  const ids = [];
+  const classes = [];
+  const attrs = [];
+  const pseudos = [];
+
+  if (pos < len && /[a-zA-Z*]/.test(compound[pos])) {
+    let end = pos + 1;
+    while (end < len && /[a-zA-Z0-9_-]/.test(compound[end])) end += 1;
+    tag = compound.slice(pos, end).toLowerCase();
+    pos = end;
+  }
+
+  while (pos < len) {
+    const ch = compound[pos];
+    if (ch === '#') {
+      let end = pos + 1;
+      while (end < len && /[a-zA-Z0-9_-]/.test(compound[end])) end += 1;
+      ids.push(compound.slice(pos + 1, end));
+      pos = end;
+    } else if (ch === '.') {
+      let end = pos + 1;
+      while (end < len && /[a-zA-Z0-9_-]/.test(compound[end])) end += 1;
+      classes.push(compound.slice(pos + 1, end));
+      pos = end;
+    } else if (ch === '[') {
+      let end = pos + 1;
+      let q = null;
+      while (end < len) {
+        if (q) {
+          if (compound[end] === '\\') { end += 2; continue; }
+          if (compound[end] === q) q = null;
+        } else if (compound[end] === '"' || compound[end] === "'") {
+          q = compound[end];
+        } else if (compound[end] === ']') {
+          break;
+        }
+        end += 1;
+      }
+      const rawAttr = compound.slice(pos + 1, end).trim();
+      const opMatch = /^([a-zA-Z0-9_:-]+)\s*(\^=|\$=|\*=|=)?\s*(?:["']([^"']*)["']|([^\s"']+))?$/.exec(rawAttr);
+      if (opMatch) {
+        attrs.push({ name: opMatch[1].toLowerCase(), op: opMatch[2] || null, val: opMatch[3] ?? opMatch[4] ?? null });
+      }
+      pos = end + 1;
+    } else if (ch === ':') {
+      let end = pos + 1;
+      while (end < len && /[a-zA-Z0-9_-]/.test(compound[end])) end += 1;
+      const pname = compound.slice(pos + 1, end).toLowerCase();
+      let arg = null;
+      if (compound[end] === '(') {
+        let depth = 1;
+        let scan = end + 1;
+        let q = null;
+        while (scan < len && depth > 0) {
+          if (q) {
+            if (compound[scan] === '\\') { scan += 2; continue; }
+            if (compound[scan] === q) q = null;
+          } else if (compound[scan] === '"' || compound[scan] === "'") {
+            q = compound[scan];
+          } else if (compound[scan] === '(') depth += 1;
+          else if (compound[scan] === ')') depth -= 1;
+          scan += 1;
+        }
+        arg = compound.slice(end + 1, scan - 1).trim();
+        end = scan;
+      }
+      pseudos.push({ name: pname, arg, scopeNode });
+      pos = end;
+    } else {
+      pos += 1;
+    }
+  }
+
+  return { tag, ids, classes, attrs, pseudos };
+}
+
+function matchCompound(node, compound, scopeNode = null) {
+  if (!node || node.nodeType !== 1) return false;
+  const spec = parseSimpleCompound(compound, scopeNode);
+  if (spec.tag && spec.tag !== '*' && node.tagName.toLowerCase() !== spec.tag) return false;
+  for (const id of spec.ids) {
+    if (node.id !== id) return false;
+  }
+  for (const cls of spec.classes) {
+    if (!node.classList.contains(cls)) return false;
+  }
+  for (const attr of spec.attrs) {
+    if (!node.hasAttribute(attr.name)) return false;
+    if (attr.op) {
+      const actual = node.getAttribute(attr.name) ?? '';
+      if (attr.op === '=' && actual !== attr.val) return false;
+      if (attr.op === '^=' && !actual.startsWith(attr.val)) return false;
+      if (attr.op === '$=' && !actual.endsWith(attr.val)) return false;
+      if (attr.op === '*=' && !actual.includes(attr.val)) return false;
+    }
+  }
+  for (const pseudo of spec.pseudos) {
+    if (pseudo.name === 'scope') {
+      if (node !== pseudo.scopeNode) return false;
+    } else if (pseudo.name === 'disabled') {
+      if (!node.disabled) return false;
+    } else if (pseudo.name === 'enabled') {
+      if (node.disabled) return false;
+    } else if (pseudo.name === 'checked') {
+      if (!node.checked) return false;
+    } else if (pseudo.name === 'indeterminate') {
+      if (!node.indeterminate) return false;
+    } else if (pseudo.name === 'not') {
+      if (matchSelectorList(node, pseudo.arg, scopeNode)) return false;
+    } else if (pseudo.name === 'is' || pseudo.name === 'where') {
+      if (!matchSelectorList(node, pseudo.arg, scopeNode)) return false;
+    } else {
+      return false;
+    }
+  }
+  return true;
+}
+
+function matchSingleSelector(node, selector, scopeNode = null) {
+  const tokens = splitSelectorTokens(selector);
+  if (tokens.length === 0) return false;
+
+  function matchAt(el, tokIdx) {
+    const compound = tokens[tokIdx];
+    if (!matchCompound(el, compound, scopeNode)) return false;
+    if (tokIdx === 0) return true;
+    const combinator = tokens[tokIdx - 1];
+    if (combinator === '>') {
+      return Boolean(el.parentElement && matchAt(el.parentElement, tokIdx - 2));
+    }
+    let parent = el.parentElement;
+    while (parent) {
+      if (matchAt(parent, tokIdx - 2)) return true;
+      parent = parent.parentElement;
+    }
+    return false;
+  }
+
+  return matchAt(node, tokens.length - 1);
+}
+
+function matchSelectorList(node, selectorList, scopeNode = null) {
+  for (const part of splitTopLevelCommas(selectorList)) {
+    if (matchSingleSelector(node, part, scopeNode)) return true;
+  }
+  return false;
+}
+
+class FakeEvent {
+  constructor(type, init = {}) {
+    this.type = type;
+    this.bubbles = Boolean(init.bubbles);
+    this.cancelable = Boolean(init.cancelable);
+    this.defaultPrevented = false;
+    this._stopped = false;
+    this._immediateStopped = false;
+    this.target = null;
+    this.currentTarget = null;
+    for (const [k, v] of Object.entries(init)) {
+      if (k !== 'bubbles' && k !== 'cancelable') {
+        this[k] = v;
+      }
+    }
+  }
+  preventDefault() {
+    if (this.cancelable) this.defaultPrevented = true;
+  }
+  stopPropagation() {
+    this._stopped = true;
+  }
+  stopImmediatePropagation() {
+    this._stopped = true;
+    this._immediateStopped = true;
+  }
+}
+
+class FakeCustomEvent extends FakeEvent {
+  constructor(type, init = {}) {
+    super(type, init);
+    this.detail = init.detail ?? null;
+  }
+}
+
+function createEventTargetMixin(target) {
+  const listeners = new Map();
+
+  target.addEventListener = (type, fn, options = false) => {
+    if (typeof fn !== 'function') return;
+    const opts = typeof options === 'boolean' ? { capture: options } : options || {};
+    if (opts.signal?.aborted) return;
+
+    let list = listeners.get(type);
+    if (!list) {
+      list = [];
+      listeners.set(type, list);
+    }
+    const capture = Boolean(opts.capture);
+    const exists = list.some((entry) => entry.fn === fn && entry.capture === capture);
+    if (exists) return;
+
+    const entry = { fn, capture, once: Boolean(opts.once), remove: null };
+    entry.remove = () => {
+      const idx = list.indexOf(entry);
+      if (idx !== -1) list.splice(idx, 1);
+    };
+    list.push(entry);
+
+    if (opts.signal && typeof opts.signal.addEventListener === 'function') {
+      opts.signal.addEventListener('abort', entry.remove, { once: true });
+    }
+  };
+
+  target.removeEventListener = (type, fn, options = false) => {
+    const list = listeners.get(type);
+    if (!list) return;
+    const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
+    const idx = list.findIndex((entry) => entry.fn === fn && entry.capture === capture);
+    if (idx !== -1) list.splice(idx, 1);
+  };
+
+  target._getListeners = (type, capture) => {
+    const list = listeners.get(type);
+    if (!list) return [];
+    return list.filter((entry) => entry.capture === capture);
+  };
+
+  target.dispatchEvent = (event) => {
+    event.target = target;
+    const path = [];
+    let cur = target;
+    while (cur) {
+      path.push(cur);
+      cur = cur.parentNode || (cur.nodeType === 1 ? cur.ownerDocument : null);
+      if (cur && cur.nodeType !== 1 && cur.nodeType !== 9) break;
+    }
+
+    // Capture phase (root -> target)
+    for (let i = path.length - 1; i >= 0; i -= 1) {
+      const node = path[i];
+      if (!node._getListeners) continue;
+      for (const entry of node._getListeners(event.type, true)) {
+        if (entry.once) entry.remove();
+        event.currentTarget = node;
+        entry.fn.call(node, event);
+        if (event._immediateStopped) break;
+      }
+      if (event._stopped) return !event.defaultPrevented;
+    }
+
+    // Target + Bubble phase
+    const maxIdx = event.bubbles ? path.length : 1;
+    for (let i = 0; i < maxIdx; i += 1) {
+      const node = path[i];
+      if (!node._getListeners) continue;
+      for (const entry of node._getListeners(event.type, false)) {
+        if (entry.once) entry.remove();
+        event.currentTarget = node;
+        entry.fn.call(node, event);
+        if (event._immediateStopped) break;
+      }
+      if (event._stopped) break;
+    }
+
+    return !event.defaultPrevented;
+  };
+}
+
+class FakeNode {
+  constructor(nodeType) {
+    this.nodeType = nodeType;
+    this.parentNode = null;
+    this.childNodes = [];
+    this.ownerDocument = null;
+  }
+  get parentElement() {
+    return this.parentNode && this.parentNode.nodeType === 1 ? this.parentNode : null;
+  }
+  get firstChild() {
+    return this.childNodes[0] || null;
+  }
+  get isConnected() {
+    if (!this.ownerDocument) return false;
+    let cur = this;
+    while (cur) {
+      if (cur === this.ownerDocument || cur === this.ownerDocument.documentElement) return true;
+      cur = cur.parentNode;
+    }
+    return false;
+  }
+  appendChild(child) {
+    if (!child) return child;
+    if (child.parentNode) {
+      const prevIdx = child.parentNode.childNodes.indexOf(child);
+      if (prevIdx !== -1) child.parentNode.childNodes.splice(prevIdx, 1);
+    }
+    child.parentNode = this;
+    child.ownerDocument = this.ownerDocument || (this.nodeType === 9 ? this : null);
+    this.childNodes.push(child);
+    return child;
+  }
+  append(...nodes) {
+    for (const n of nodes) {
+      if (typeof n === 'string') {
+        this.appendChild(this.ownerDocument.createTextNode(n));
+      } else if (n) {
+        this.appendChild(n);
+      }
+    }
+  }
+  prepend(...nodes) {
+    for (let i = nodes.length - 1; i >= 0; i -= 1) {
+      const n = typeof nodes[i] === 'string' ? this.ownerDocument.createTextNode(nodes[i]) : nodes[i];
+      if (!n) continue;
+      if (n.parentNode) {
+        const prevIdx = n.parentNode.childNodes.indexOf(n);
+        if (prevIdx !== -1) n.parentNode.childNodes.splice(prevIdx, 1);
+      }
+      n.parentNode = this;
+      n.ownerDocument = this.ownerDocument || (this.nodeType === 9 ? this : null);
+      this.childNodes.unshift(n);
+    }
+  }
+  remove() {
+    if (!this.parentNode) return;
+    const idx = this.parentNode.childNodes.indexOf(this);
+    if (idx !== -1) this.parentNode.childNodes.splice(idx, 1);
+    this.parentNode = null;
+  }
+  replaceChildren(...nodes) {
+    for (const c of [...this.childNodes]) c.parentNode = null;
+    this.childNodes = [];
+    this.append(...nodes);
+  }
+  contains(other) {
+    let cur = other;
+    while (cur) {
+      if (cur === this) return true;
+      cur = cur.parentNode;
+    }
+    return false;
+  }
+  get textContent() {
+    return this.childNodes.map((c) => c.textContent).join('');
+  }
+  set textContent(val) {
+    for (const c of [...this.childNodes]) c.parentNode = null;
+    this.childNodes = [];
+    if (val != null && val !== '') {
+      this.appendChild(this.ownerDocument.createTextNode(String(val)));
+    }
+  }
+}
+
+class FakeText extends FakeNode {
+  constructor(text, ownerDocument) {
+    super(3);
+    this._text = String(text ?? '');
+    this.ownerDocument = ownerDocument;
+  }
+  get textContent() {
+    return this._text;
+  }
+  set textContent(val) {
+    this._text = String(val ?? '');
+  }
+}
+
+class FakeElement extends FakeNode {
+  constructor(tagName, ownerDocument, ns = null) {
+    super(1);
+    this.tagName = String(tagName).toUpperCase();
+    this.namespaceURI = ns;
+    this.ownerDocument = ownerDocument;
+    this._attrs = new Map();
+    this._styleMap = new Map();
+    this.checked = false;
+    this.indeterminate = false;
+    this.value = '';
+    this.validity = { valid: true };
+    this._rect = { left: 10, top: 10, right: 110, bottom: 50, width: 100, height: 40 };
+    this.offsetWidth = 100;
+    this.offsetHeight = 40;
+    this.offsetLeft = 0;
+    this.clientWidth = 100;
+    this.clientLeft = 0;
+    this.clientTop = 0;
+    this.scrollWidth = 100;
+    this.scrollLeft = 0;
+    this.scrollTop = 0;
+
+    createEventTargetMixin(this);
+
+    this.style = new Proxy(
+      {
+        setProperty: (k, v) => {
+          if (v == null || v === '') this._styleMap.delete(k);
+          else this._styleMap.set(k, String(v));
+        },
+        removeProperty: (k) => {
+          const prev = this._styleMap.get(k) ?? '';
+          this._styleMap.delete(k);
+          return prev;
+        },
+        getPropertyValue: (k) => this._styleMap.get(k) ?? '',
+      },
+      {
+        get: (target, prop) => (prop in target ? target[prop] : this._styleMap.get(String(prop)) ?? ''),
+        set: (_target, prop, val) => {
+          if (val == null || val === '') this._styleMap.delete(String(prop));
+          else this._styleMap.set(String(prop), String(val));
+          return true;
+        },
+      },
+    );
+
+    const toKebab = (s) => String(s).replace(/([A-Z])/g, (m) => `-${m.toLowerCase()}`);
+    this.dataset = new Proxy(
+      {},
+      {
+        get: (_t, prop) => {
+          const val = this._attrs.get(`data-${toKebab(prop)}`);
+          return val === undefined ? undefined : val;
+        },
+        set: (_t, prop, val) => {
+          this.setAttribute(`data-${toKebab(prop)}`, String(val));
+          return true;
+        },
+        deleteProperty: (_t, prop) => {
+          this.removeAttribute(`data-${toKebab(prop)}`);
+          return true;
+        },
+      },
+    );
+
+    this.classList = {
+      add: (...tokens) => {
+        const set = new Set((this.getAttribute('class') || '').split(/\s+/).filter(Boolean));
+        for (const t of tokens) if (t) set.add(t);
+        this.setAttribute('class', Array.from(set).join(' '));
+      },
+      remove: (...tokens) => {
+        const set = new Set((this.getAttribute('class') || '').split(/\s+/).filter(Boolean));
+        for (const t of tokens) set.delete(t);
+        if (set.size) this.setAttribute('class', Array.from(set).join(' '));
+        else this.removeAttribute('class');
+      },
+      contains: (token) => (this.getAttribute('class') || '').split(/\s+/).includes(token),
+      toggle: (token, force) => {
+        const has = this.classList.contains(token);
+        const want = force === undefined ? !has : Boolean(force);
+        if (want) this.classList.add(token);
+        else this.classList.remove(token);
+        return want;
+      },
+    };
+  }
+
+  get children() {
+    return this.childNodes.filter((n) => n.nodeType === 1);
+  }
+  get firstElementChild() {
+    return this.children[0] || null;
+  }
+  get id() {
+    return this._attrs.get('id') || '';
+  }
+  set id(v) {
+    this.setAttribute('id', String(v));
+  }
+  get className() {
+    return this._attrs.get('class') || '';
+  }
+  set className(v) {
+    this.setAttribute('class', String(v));
+  }
+  get type() {
+    return this._attrs.get('type') || (this.tagName === 'BUTTON' ? 'submit' : 'text');
+  }
+  set type(v) {
+    this.setAttribute('type', String(v));
+  }
+  get name() {
+    return this._attrs.get('name') || '';
+  }
+  set name(v) {
+    this.setAttribute('name', String(v));
+  }
+  get disabled() {
+    return this.hasAttribute('disabled');
+  }
+  set disabled(v) {
+    if (v) this.setAttribute('disabled', '');
+    else this.removeAttribute('disabled');
+  }
+  get hidden() {
+    return this.hasAttribute('hidden');
+  }
+  set hidden(v) {
+    if (v) this.setAttribute('hidden', '');
+    else this.removeAttribute('hidden');
+  }
+  get form() {
+    return this.closest('form');
+  }
+  get tHead() {
+    return this.children.find((c) => c.tagName === 'THEAD') || null;
+  }
+  get tBodies() {
+    return this.children.filter((c) => c.tagName === 'TBODY');
+  }
+  get rows() {
+    return this.children.filter((c) => c.tagName === 'TR');
+  }
+  get cells() {
+    return this.children.filter((c) => c.tagName === 'TD' || c.tagName === 'TH');
+  }
+  get colSpan() {
+    return Number(this.getAttribute('colspan')) || 1;
+  }
+  get rowSpan() {
+    return Number(this.getAttribute('rowspan')) || 1;
+  }
+  get cellIndex() {
+    return this.parentElement ? this.parentElement.cells.indexOf(this) : -1;
+  }
+
+  getAttribute(k) {
+    const val = this._attrs.get(String(k).toLowerCase());
+    return val === undefined ? null : val;
+  }
+  setAttribute(k, v) {
+    const key = String(k).toLowerCase();
+    const str = String(v);
+    this._attrs.set(key, str);
+    if (key === 'value') this.value = str;
+  }
+  hasAttribute(k) {
+    return this._attrs.has(String(k).toLowerCase());
+  }
+  removeAttribute(k) {
+    this._attrs.delete(String(k).toLowerCase());
+  }
+  matches(selector) {
+    return matchSelectorList(this, selector, this);
+  }
+  closest(selector) {
+    let cur = this;
+    while (cur && cur.nodeType === 1) {
+      if (matchSelectorList(cur, selector, this)) return cur;
+      cur = cur.parentElement;
+    }
+    return null;
+  }
+  querySelectorAll(selector) {
+    const out = [];
+    const visit = (node) => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === 1) {
+          if (matchSelectorList(child, selector, this)) out.push(child);
+          visit(child);
+        }
+      }
+    };
+    visit(this);
+    return out;
+  }
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] || null;
+  }
+  getBoundingClientRect() {
+    return { ...this._rect };
+  }
+  getClientRects() {
+    return [this.getBoundingClientRect()];
+  }
+  scrollIntoView() {}
+  scrollTo({ left } = {}) {
+    if (typeof left === 'number') this.scrollLeft = left;
+  }
+  getAnimations() {
+    return [];
+  }
+  focus() {
+    const prev = this.ownerDocument.activeElement;
+    if (prev && prev !== this) {
+      prev.dispatchEvent(new FakeEvent('blur', { bubbles: false, relatedTarget: this }));
+      prev.dispatchEvent(new FakeEvent('focusout', { bubbles: true, relatedTarget: this }));
+    }
+    this.ownerDocument.activeElement = this;
+    this.dispatchEvent(new FakeEvent('focus', { bubbles: false, relatedTarget: prev }));
+    this.dispatchEvent(new FakeEvent('focusin', { bubbles: true, relatedTarget: prev }));
+  }
+  blur() {
+    if (this.ownerDocument.activeElement === this) {
+      this.ownerDocument.activeElement = this.ownerDocument.body;
+    }
+    this.dispatchEvent(new FakeEvent('blur', { bubbles: false }));
+  }
+  click() {
+    if (this.disabled) return;
+    const isCheckbox = this.tagName === 'INPUT' && this.type === 'checkbox';
+    const prevChecked = this.checked;
+    if (isCheckbox) this.checked = !prevChecked;
+    const ok = this.dispatchEvent(new FakeEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    if (isCheckbox) {
+      if (!ok) this.checked = prevChecked;
+      else this.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+    }
+  }
+}
+
+class FakeDocument extends FakeNode {
+  constructor() {
+    super(9);
+    this.ownerDocument = this;
+    createEventTargetMixin(this);
+    this.documentElement = new FakeElement('html', this);
+    this.documentElement.clientWidth = 1024;
+    this.documentElement.clientHeight = 768;
+    this.head = new FakeElement('head', this);
+    this.body = new FakeElement('body', this);
+    this.documentElement.append(this.head, this.body);
+    this.appendChild(this.documentElement);
+    this.activeElement = this.body;
+    this.defaultView = null;
+    this.hidden = false;
+  }
+  createElement(tag) {
+    return new FakeElement(tag, this);
+  }
+  createElementNS(ns, tag) {
+    return new FakeElement(tag, this, ns);
+  }
+  createTextNode(text) {
+    return new FakeText(text, this);
+  }
+  querySelectorAll(selector) {
+    return this.documentElement.querySelectorAll(selector);
+  }
+  querySelector(selector) {
+    return this.documentElement.querySelector(selector);
+  }
+  getElementById(id) {
+    return this.querySelectorAll(`[id="${id}"]`)[0] || null;
+  }
+}
+
+function withFakeDom(fn, { matchMediaImpl = null, computedStyleImpl = null, innerWidth = 1024, innerHeight = 768 } = {}) {
+  const prev = {
+    document: globalThis.document,
+    window: globalThis.window,
+    Node: globalThis.Node,
+    Element: globalThis.Element,
+    HTMLElement: globalThis.HTMLElement,
+    Event: globalThis.Event,
+    CustomEvent: globalThis.CustomEvent,
+    getComputedStyle: globalThis.getComputedStyle,
+  };
+
+  const doc = new FakeDocument();
+  const fakeWindow = {
+    document: doc,
+    innerWidth,
+    innerHeight,
+    scrollX: 0,
+    scrollY: 0,
+    matchMedia:
+      matchMediaImpl ||
+      ((query) => ({
+        media: query,
+        matches: false,
+        addEventListener() {},
+        removeEventListener() {},
+      })),
+    getComputedStyle:
+      computedStyleImpl ||
+      ((node) => ({
+        display: node?.style?.display || (node?.hasAttribute?.('hidden') ? 'none' : 'block'),
+        visibility: 'visible',
+        direction: node?.closest?.('[dir]')?.getAttribute?.('dir')?.toLowerCase() === 'rtl' ? 'rtl' : 'ltr',
+        position: node?.style?.position || 'static',
+        scrollbarGutter: '',
+        paddingInlineEnd: node?.style?.paddingInlineEnd || '0px',
+      })),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  doc.defaultView = fakeWindow;
+
+  globalThis.document = doc;
+  globalThis.window = fakeWindow;
+  globalThis.Node = FakeNode;
+  globalThis.Element = FakeElement;
+  globalThis.HTMLElement = FakeElement;
+  globalThis.Event = FakeEvent;
+  globalThis.CustomEvent = FakeCustomEvent;
+  globalThis.getComputedStyle = fakeWindow.getComputedStyle;
+
+  const restore = () => {
+    globalThis.document = prev.document;
+    globalThis.window = prev.window;
+    globalThis.Node = prev.Node;
+    globalThis.Element = prev.Element;
+    globalThis.HTMLElement = prev.HTMLElement;
+    globalThis.Event = prev.Event;
+    globalThis.CustomEvent = prev.CustomEvent;
+    globalThis.getComputedStyle = prev.getComputedStyle;
+  };
+
+  let isAsync = false;
+  try {
+    const res = fn({ doc, win: fakeWindow, FakeEvent, FakeCustomEvent });
+    if (res && typeof res.then === 'function') {
+      isAsync = true;
+      return res.finally(restore);
+    }
+    return res;
+  } finally {
+    if (!isAsync) restore();
+  }
+}
+
+function runCli(args, cwd) {
+  return spawnSync(process.execPath, [CLI_PATH, ...args], {
+    cwd,
+    encoding: 'utf8',
+    windowsHide: true,
+  });
+}
+
+function runCliAsync(args, cwd) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const child = spawn(process.execPath, [CLI_PATH, ...args], {
+      cwd,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk.toString('utf8');
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString('utf8');
+    });
+    child.on('error', rejectPromise);
+    child.on('close', (status) => {
+      resolvePromise({ status, stdout, stderr });
+    });
+  });
+}
+
+// ===========================================================================
+// 1. Core Runtime Tests (src/core/m3x.js, theme.js, spring.js)
+// ===========================================================================
+describe('1. Core Runtime Behavior (m3x.js, theme.js, spring.js)', () => {
+  test('registerComponent with selector skips unused initializers in initAll(root) and destroyAll(root) cleans up scoped instances', () => {
+    withFakeDom(({ doc }) => {
+      let unusedCalls = 0;
+      let usedCalls = 0;
+      let destroyedCount = 0;
+
+      registerComponent(
+        '__qa_unused_widget',
+        () => {
+          unusedCalls += 1;
+        },
+        '.m3-qa-never-present-xyz',
+      );
+      registerComponent(
+        '__qa_used_widget',
+        (root) => {
+          usedCalls += 1;
+          for (const node of root.querySelectorAll('[data-m3-qa-used]')) {
+            if (!getInstance(node, '__qa_used_widget')) {
+              setInstance(node, '__qa_used_widget', {
+                destroy() {
+                  destroyedCount += 1;
+                },
+              });
+            }
+          }
+        },
+        '[data-m3-qa-used]',
+      );
+
+      const scopedRoot = doc.createElement('div');
+      const insideNode = doc.createElement('div');
+      insideNode.setAttribute('data-m3-qa-used', 'true');
+      scopedRoot.appendChild(insideNode);
+
+      const outsideRoot = doc.createElement('div');
+      const outsideNode = doc.createElement('div');
+      outsideNode.setAttribute('data-m3-qa-used', 'true');
+      outsideRoot.appendChild(outsideNode);
+
+      doc.body.append(scopedRoot, outsideRoot);
+
+      const resOutside = initAll(outsideRoot);
+      const resInside = initAll(scopedRoot);
+
+      expect(resOutside.errors).toEqual([]);
+      expect(resInside.errors).toEqual([]);
+      expect(unusedCalls).toBe(0);
+      expect(usedCalls).toBe(2);
+      expect(resInside.initialized).toContain('__qa_used_widget');
+      expect(resInside.initialized).not.toContain('__qa_unused_widget');
+
+      // destroyAll(scopedRoot) only destroys instances inside scopedRoot, preserving outsideNode
+      const destroyRes = destroyAll(scopedRoot);
+      expect(destroyRes.destroyed).toBe(1);
+      expect(destroyedCount).toBe(1);
+      expect(getInstance(insideNode, '__qa_used_widget')).toBeUndefined();
+      expect(getInstance(outsideNode, '__qa_used_widget')).toBeDefined();
+
+      // Clean up outsideRoot
+      expect(destroyAll(outsideRoot).destroyed).toBe(1);
+      expect(destroyedCount).toBe(2);
+    });
+  });
+
+  test('createTypeahead supports multi-char prefix matching AND repeated single-letter cycling', () => {
+    const items = [
+      { textContent: 'Save' },
+      { textContent: 'Select' },
+      { textContent: 'Share' },
+      { textContent: 'Sort' },
+      { textContent: 'Apple' },
+      { textContent: 'Apricot' },
+      { textContent: 'Avocado' },
+    ];
+    const matched = [];
+    const ta = createTypeahead({
+      getItems: () => items,
+      onMatch: (item, idx) => matched.push([item.textContent, idx]),
+      timeoutMs: 500,
+    });
+
+    // Repeated single-letter cycling: "s" -> "s" -> "s" -> "s" -> wraps to "Save"
+    expect(ta.handleKey('s')).toBe(true);
+    expect(ta.handleKey('s')).toBe(true);
+    expect(ta.handleKey('s')).toBe(true);
+    expect(ta.handleKey('s')).toBe(true);
+    expect(ta.handleKey('s')).toBe(true);
+    expect(matched.slice(0, 5)).toEqual([
+      ['Save', 0],
+      ['Select', 1],
+      ['Share', 2],
+      ['Sort', 3],
+      ['Save', 0],
+    ]);
+
+    // Multi-character prefix matching: "a", "v" -> "Avocado"
+    ta.reset();
+    matched.length = 0;
+    expect(ta.handleKey('a')).toBe(true);
+    expect(ta.handleKey('v')).toBe(true);
+    expect(matched).toEqual([
+      ['Apple', 4],
+      ['Avocado', 6],
+    ]);
+
+    // Whitespace / non-single-char keys are ignored
+    expect(ta.handleKey(' ')).toBe(false);
+    expect(ta.handleKey('Enter')).toBe(false);
+    ta.reset();
+  });
+
+  test('acquireScrollLock / releaseScrollLock are ref-counted and release() is idempotent', () => {
+    withFakeDom(({ doc }) => {
+      doc.documentElement.clientWidth = 1009; // 1024 - 1009 = 15px scrollbar gutter
+      doc.documentElement.style.overflow = 'auto';
+      doc.documentElement.style.paddingInlineEnd = '4px';
+
+      const rel1 = acquireScrollLock(doc);
+      expect(doc.documentElement.style.overflow).toBe('hidden');
+      expect(doc.documentElement.style.paddingInlineEnd).toBe('19px');
+
+      const rel2 = acquireScrollLock(doc);
+      expect(doc.documentElement.style.overflow).toBe('hidden');
+
+      // Calling rel1 twice must only decrement once (still locked by rel2)
+      rel1();
+      rel1();
+      expect(doc.documentElement.style.overflow).toBe('hidden');
+      expect(doc.documentElement.style.paddingInlineEnd).toBe('19px');
+
+      // Calling rel2 restores original inline styles
+      rel2();
+      expect(doc.documentElement.style.overflow).toBe('auto');
+      expect(doc.documentElement.style.paddingInlineEnd).toBe('4px');
+
+      // Extra releaseScrollLock on unlocked doc is safe no-op
+      releaseScrollLock(doc);
+      expect(doc.documentElement.style.overflow).toBe('auto');
+    });
+  });
+
+  test('escapeStack dispatches LIFO, respects return false / repeat / defaultPrevented, and cleans up', () => {
+    withFakeDom(({ doc, FakeEvent }) => {
+      const calls = [];
+      const h1 = () => calls.push('h1');
+      const h2 = () => calls.push('h2');
+      const sticky = () => {
+        calls.push('sticky');
+        return false;
+      };
+
+      const rem1 = escapeStack.push(h1);
+      escapeStack.push(h2);
+      expect(escapeStack.size).toBe(2);
+
+      // Re-pushing h1 moves it to top without duplicating
+      escapeStack.push(h1);
+      expect(escapeStack.size).toBe(2);
+
+      // Ignored Escape events (repeat, composing, defaultPrevented)
+      doc.dispatchEvent(new FakeEvent('keydown', { key: 'Escape', repeat: true }));
+      doc.dispatchEvent(new FakeEvent('keydown', { key: 'Escape', isComposing: true }));
+      const prevented = new FakeEvent('keydown', { key: 'Escape', cancelable: true });
+      prevented.preventDefault();
+      doc.dispatchEvent(prevented);
+      expect(calls).toEqual([]);
+
+      // LIFO pop: h1 fires first, then h2
+      doc.dispatchEvent(new FakeEvent('keydown', { key: 'Escape' }));
+      expect(calls).toEqual(['h1']);
+      expect(escapeStack.size).toBe(1);
+
+      // Handler returning false remains on stack
+      escapeStack.push(sticky);
+      doc.dispatchEvent(new FakeEvent('keydown', { key: 'Escape' }));
+      expect(calls).toEqual(['h1', 'sticky']);
+      expect(escapeStack.size).toBe(2);
+
+      escapeStack.remove(sticky);
+      rem1();
+      doc.dispatchEvent(new FakeEvent('keydown', { key: 'Escape' }));
+      expect(calls).toEqual(['h1', 'sticky', 'h2']);
+      expect(escapeStack.size).toBe(0);
+    });
+  });
+
+  test('isDisabledElement, isRtl, and waitForAnimations handle DOM and animation states accurately', async () => {
+    await withFakeDom(async ({ doc }) => {
+      const hiddenParent = doc.createElement('div');
+      hiddenParent.hidden = true;
+      const inertParent = doc.createElement('div');
+      inertParent.setAttribute('inert', '');
+
+      const btnNormal = doc.createElement('button');
+      const btnDisabled = doc.createElement('button');
+      btnDisabled.disabled = true;
+      const btnAriaDisabled = doc.createElement('button');
+      btnAriaDisabled.setAttribute('aria-disabled', 'true');
+      const childInHidden = doc.createElement('button');
+      hiddenParent.appendChild(childInHidden);
+      const childInInert = doc.createElement('button');
+      inertParent.appendChild(childInInert);
+
+      expect(isDisabledElement(null)).toBe(true);
+      expect(isDisabledElement(btnNormal)).toBe(false);
+      expect(isDisabledElement(btnDisabled)).toBe(true);
+      expect(isDisabledElement(btnAriaDisabled)).toBe(true);
+      expect(isDisabledElement(childInHidden)).toBe(true);
+      expect(isDisabledElement(childInInert)).toBe(true);
+
+      // isRtl via computedStyle & disconnected closest('[dir]') fallback
+      const rtlWrapper = doc.createElement('div');
+      rtlWrapper.setAttribute('dir', 'RTL');
+      const rtlChild = doc.createElement('span');
+      rtlWrapper.appendChild(rtlChild);
+      expect(isRtl(rtlChild)).toBe(true); // disconnected fallback
+      doc.body.appendChild(rtlWrapper);
+      expect(isRtl(rtlChild)).toBe(true); // connected getComputedStyle
+      expect(isRtl(btnNormal)).toBe(false);
+
+      // waitForAnimations: empty, settling promise, and fallback timeout + subtree flag
+      await waitForAnimations(null);
+      await waitForAnimations(btnNormal);
+
+      let subtreeOptSeen = null;
+      let resolveAnim;
+      const animEl = {
+        getAnimations(opts) {
+          subtreeOptSeen = opts;
+          return [
+            {
+              finished: new Promise((r) => {
+                resolveAnim = r;
+              }),
+            },
+          ];
+        },
+      };
+      const pending = waitForAnimations(animEl, 1000, { subtree: true });
+      expect(subtreeOptSeen).toEqual({ subtree: true });
+      resolveAnim();
+      await pending;
+
+      const neverSettling = {
+        getAnimations: () => [{ finished: new Promise(() => {}) }],
+      };
+      const t0 = Date.now();
+      await waitForAnimations(neverSettling, 25);
+      expect(Date.now() - t0).toBeGreaterThanOrEqual(15);
+    });
+  });
+
+  test('generateThemeFromSeed guarantees >= 4.5:1 WCAG AA contrast across all 49 roles in light & dark modes', () => {
+    expect(generateThemeFromSeed('not-a-hex')).toBeNull();
+    expect(generateThemeFromSeed('#123')).toBeNull();
+
+    const seeds = ['#6750A4', '#006874', '#FFFF00', '#111111', '#FF4081', '#808080'];
+    const pairedChecks = [
+      ['on-primary', 'primary'],
+      ['on-primary-container', 'primary-container'],
+      ['on-secondary', 'secondary'],
+      ['on-secondary-container', 'secondary-container'],
+      ['on-tertiary', 'tertiary'],
+      ['on-tertiary-container', 'tertiary-container'],
+      ['on-error', 'error'],
+      ['on-error-container', 'error-container'],
+      ['on-surface', 'surface'],
+      ['on-surface-variant', 'surface-variant'],
+      ['on-background', 'background'],
+      ['inverse-on-surface', 'inverse-surface'],
+      ['inverse-primary', 'inverse-surface'],
+      ['on-primary-fixed', 'primary-fixed'],
+      ['on-secondary-fixed', 'secondary-fixed'],
+      ['on-tertiary-fixed', 'tertiary-fixed'],
+    ];
+
+    for (const seed of seeds) {
+      const theme = generateThemeFromSeed(seed);
+      expect(theme).not.toBeNull();
+      expect(Object.keys(theme.light)).toHaveLength(49);
+      expect(Object.keys(theme.dark)).toHaveLength(49);
+
+      for (const role of M3_COLOR_ROLES) {
+        expect(theme.light[role]).toMatch(/^#[0-9A-F]{6}$/);
+        expect(theme.dark[role]).toMatch(/^#[0-9A-F]{6}$/);
+      }
+
+      for (const mode of ['light', 'dark']) {
+        for (const [fgRole, bgRole] of pairedChecks) {
+          const ratio = contrastRatio(theme[mode][fgRole], theme[mode][bgRole]);
+          expect(ratio, `${seed} ${mode} ${fgRole}/${bgRole}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
+
+  test('initTheme ref-counts OS prefers-color-scheme listener across multiple controllers and animateSpring settles cleanly', () => {
+    const mqlListeners = new Set();
+    let systemDark = false;
+    const mockMatchMedia = (query) => ({
+      media: query,
+      get matches() {
+        return query.includes('dark') ? systemDark : false;
+      },
+      addEventListener(type, fn) {
+        if (type === 'change') mqlListeners.add(fn);
+      },
+      removeEventListener(type, fn) {
+        if (type === 'change') mqlListeners.delete(fn);
+      },
+    });
+
+    withFakeDom(
+      ({ doc }) => {
+        const target1 = doc.documentElement;
+        const target2 = doc.createElement('div');
+        doc.body.appendChild(target2);
+
+        const c1 = initTheme({ target: target1, storageKey: null });
+        const c2 = initTheme({ target: target2, storageKey: null });
+        expect(mqlListeners.size).toBe(1);
+        expect(target1.getAttribute('data-m3-theme')).toBe('light');
+        expect(target2.getAttribute('data-m3-theme')).toBe('light');
+
+        // Destroying controller 1 must NOT kill OS sync on controller 2!
+        c1.destroy();
+        expect(mqlListeners.size).toBe(1);
+
+        systemDark = true;
+        for (const listener of [...mqlListeners]) listener({ matches: true });
+        expect(target2.getAttribute('data-m3-theme')).toBe('dark');
+        expect(target1.getAttribute('data-m3-theme')).toBe('light');
+
+        // Destroying final controller detaches OS listener cleanly
+        c2.destroy();
+        expect(mqlListeners.size).toBe(0);
+
+        // animateSpring settles immediately without rAF / under reduced motion
+        const updates = [];
+        let completed = false;
+        animateSpring({
+          from: 10,
+          to: 50,
+          preset: 'expressiveFastSpatial',
+          onUpdate: (v) => updates.push(v),
+          onComplete: () => {
+            completed = true;
+          },
+        });
+        expect(updates).toEqual([50]);
+        expect(completed).toBe(true);
+        expect(Object.keys(M3_SPRINGS)).toHaveLength(9);
+      },
+      { matchMediaImpl: mockMatchMedia },
+    );
+  });
+});
+
+// ===========================================================================
+// 2. Fixed Component Regressions & M3 Expressive Specs
+// ===========================================================================
+describe('2. Component Regressions & Material 3 Expressive Specs', () => {
+  test('expressive-shapes defines all 35 official shapes (+ hexagon alias) with clean circle SVG paths', () => {
+    const expected35 = [
+      'circle', 'square', 'slanted', 'arch', 'semicircle', 'oval', 'pill',
+      'triangle', 'arrow', 'fan', 'diamond', 'clam-shell', 'pentagon', 'gem',
+      'sunny', 'very-sunny', 'cookie-4', 'cookie-6', 'cookie-7', 'cookie-9',
+      'cookie-12', 'clover-4', 'clover-8', 'burst', 'soft-burst', 'boom',
+      'soft-boom', 'flower', 'puffy', 'puffy-diamond', 'ghostish',
+      'pixel-circle', 'pixel-triangle', 'bun', 'heart',
+    ];
+    expect(M3_SHAPE_NAMES).toHaveLength(35);
+    expect([...M3_SHAPE_NAMES]).toEqual(expected35);
+    expect(Object.keys(M3_SHAPES)).toHaveLength(36);
+    expect(M3_SHAPES.hexagon).toBeDefined();
+
+    for (const key of Object.keys(M3_SHAPES)) {
+      const shape = M3_SHAPES[key];
+      expect(shape.viewBox).toBe('0 0 100 100');
+      expect(shape.path.startsWith('M')).toBe(true);
+      expect(shape.path.endsWith('Z')).toBe(true);
+      expect(shape.path).not.toContain('49.99');
+    }
+    expect(M3_SHAPES.circle.path).not.toContain('A');
+    expect(M3_SHAPES.circle.path).toContain('C');
+
+    // createShapeSvg renders accessible SVG and blocks unsafe src URIs
+    withFakeDom(({ doc }) => {
+      const svg = createShapeSvg('cookie-9', { doc, label: 'Cookie Badge', src: 'javascript:alert(1)' });
+      expect(svg.getAttribute('role')).toBe('img');
+      expect(svg.getAttribute('aria-label')).toBe('Cookie Badge');
+      expect(svg.querySelector('image')).toBeNull();
+      expect(svg.querySelector('.m3-shape__path')?.getAttribute('d')).toBe(M3_SHAPES['cookie-9'].path);
+    });
+  });
+
+  test('loading-indicator exports all 7 M3 Expressive shapes with 60-point polar sampling and 9-lobe cookie-9', () => {
+    expect(SHAPE_NAMES).toEqual(['soft-burst', 'cookie-9', 'pentagon', 'pill', 'sunny', 'clover-4', 'oval']);
+    expect(SHAPE_NAMES).toHaveLength(7);
+
+    const staticCurves = STATIC_SOFT_BURST_PATH.match(/C/g) || [];
+    expect(staticCurves).toHaveLength(60);
+
+    const loadingSrc = readFileSync(resolve(SRC_DIR, 'components', 'loading-indicator', 'loading-indicator.js'), 'utf8');
+    expect(loadingSrc).toContain('const POINT_COUNT = 60;');
+    expect(loadingSrc).toContain('Math.cos(4.5 * theta)');
+
+    withFakeDom(({ doc }) => {
+      const host = doc.createElement('div');
+      host.className = 'm3-loading m3-loading--paused';
+      const svg = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'm3-loading__svg');
+      const pathEl = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+      pathEl.setAttribute('class', 'm3-loading__shape');
+      svg.appendChild(pathEl);
+      host.appendChild(svg);
+      doc.body.appendChild(host);
+
+      const inst = createLoadingIndicator(host);
+      inst.setShape('cookie-9');
+      const d = pathEl.getAttribute('d');
+      expect(d.match(/C/g)).toHaveLength(60);
+
+      // Extract the 60 vertex radii around center (24, 24) and confirm 9 local maxima (lobes)
+      const segs = Array.from(d.matchAll(/C[^ ]+ [^ ]+ [^ ]+ [^ ]+ ([0-9.]+) ([0-9.]+)/g));
+      expect(segs).toHaveLength(60);
+      const radii = segs.map((m) => Math.hypot(Number(m[1]) - 24, Number(m[2]) - 24));
+      let peaks = 0;
+      for (let i = 0; i < radii.length; i += 1) {
+        const prev = radii[(i - 1 + radii.length) % radii.length];
+        const curr = radii[i];
+        const next = radii[(i + 1) % radii.length];
+        if (curr > prev && curr >= next) peaks += 1;
+      }
+      expect(peaks).toBe(9);
+      inst.destroy();
+    });
+  });
+
+  test('table numeric sort rejects composite strings like "+18.4% (2025)" (no 18.42025 hack) and keeps NaN at bottom', () => {
+    withFakeDom(({ doc }) => {
+      const table = doc.createElement('table');
+      table.className = 'm3-table';
+      const thead = doc.createElement('thead');
+      const hRow = doc.createElement('tr');
+      const thVal = doc.createElement('th');
+      thVal.setAttribute('data-m3-sort', 'number');
+      thVal.textContent = 'Metric';
+      hRow.appendChild(thVal);
+      thead.appendChild(hRow);
+
+      const tbody = doc.createElement('tbody');
+      const rawInputs = ['$1,250.50', '+18.4% (2025)', '42', '-5.5%', 'N/A', '', '+18.4%'];
+      for (const text of rawInputs) {
+        const tr = doc.createElement('tr');
+        const td = doc.createElement('td');
+        td.textContent = text;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      }
+
+      table.append(thead, tbody);
+      doc.body.appendChild(table);
+
+      const ctrl = createTable(table);
+      const getOrder = () => Array.from(tbody.rows).map((r) => r.cells[0].textContent);
+
+      // Ascending: numeric values (-5.5%, +18.4%, 42, $1,250.50), then NaN rows at bottom in original order
+      ctrl.sort(0, 'ascending');
+      expect(getOrder()).toEqual(['-5.5%', '+18.4%', '42', '$1,250.50', '+18.4% (2025)', 'N/A', '']);
+
+      // Descending: highest numeric ($1,250.50, 42, +18.4%, -5.5%), and NaN rows STILL at bottom!
+      ctrl.sort(0, 'descending');
+      expect(getOrder()).toEqual(['$1,250.50', '42', '+18.4%', '-5.5%', '+18.4% (2025)', 'N/A', '']);
+
+      ctrl.destroy();
+    });
+  });
+
+  test('switch & checkbox handle toggling, indeterminate parent/child sync, and disabled guards', () => {
+    withFakeDom(({ doc, FakeEvent }) => {
+      // Switch
+      const swRoot = doc.createElement('div');
+      swRoot.className = 'm3-switch';
+      const swInput = doc.createElement('input');
+      swInput.type = 'checkbox';
+      swInput.className = 'm3-switch__input';
+      swRoot.appendChild(swInput);
+      doc.body.appendChild(swRoot);
+
+      const swEvents = [];
+      swRoot.addEventListener('m3:change', (e) => swEvents.push(e.detail.checked));
+      const sw = createSwitch(swRoot);
+      expect(swInput.getAttribute('role')).toBe('switch');
+      expect(swInput.getAttribute('aria-checked')).toBe('false');
+
+      sw.toggle();
+      expect(sw.checked).toBe(true);
+      expect(swInput.getAttribute('aria-checked')).toBe('true');
+      expect(swRoot.dataset.checked).toBe('true');
+      expect(swEvents).toEqual([true]);
+
+      sw.setDisabled(true);
+      sw.toggle();
+      expect(sw.checked).toBe(true);
+      sw.destroy();
+
+      // Checkbox group parent <-> child indeterminate sync
+      const group = doc.createElement('fieldset');
+      group.className = 'm3-checkbox-group';
+
+      const makeCb = (isParent = false) => {
+        const wrap = doc.createElement('div');
+        wrap.className = 'm3-checkbox';
+        if (isParent) wrap.setAttribute('data-m3-select-all', '');
+        const input = doc.createElement('input');
+        input.type = 'checkbox';
+        input.className = 'm3-checkbox__input';
+        wrap.appendChild(input);
+        return { wrap, input };
+      };
+
+      const parent = makeCb(true);
+      const c1 = makeCb(false);
+      const c2 = makeCb(false);
+      group.append(parent.wrap, c1.wrap, c2.wrap);
+      doc.body.appendChild(group);
+
+      const pCtrl = createCheckbox(parent.wrap);
+      const c1Ctrl = createCheckbox(c1.wrap);
+      const c2Ctrl = createCheckbox(c2.wrap);
+
+      // Check 1 of 2 children -> parent becomes indeterminate + aria-checked="mixed"
+      c1.input.checked = true;
+      c1.input.dispatchEvent(new FakeEvent('change', { bubbles: true }));
+      expect(pCtrl.indeterminate).toBe(true);
+      expect(parent.input.getAttribute('aria-checked')).toBe('mixed');
+      expect(parent.wrap.dataset.indeterminate).toBe('true');
+
+      // Check second child -> parent becomes checked & non-indeterminate
+      c2Ctrl.toggle();
+      expect(pCtrl.checked).toBe(true);
+      expect(pCtrl.indeterminate).toBe(false);
+      expect(parent.input.hasAttribute('aria-checked')).toBe(false);
+
+      // Toggle parent off -> both children uncheck
+      pCtrl.toggle();
+      expect(c1Ctrl.checked).toBe(false);
+      expect(c2Ctrl.checked).toBe(false);
+
+      pCtrl.destroy();
+      c1Ctrl.destroy();
+      c2Ctrl.destroy();
+    });
+  });
+
+  test('button-group, fab-menu, menu, popover, select, tabs, and navigation-bar behave reliably with clean teardown', async () => {
+    await withFakeDom(async ({ doc, FakeEvent }) => {
+      // 1. Button Group (single-select radiogroup)
+      const bg = doc.createElement('div');
+      bg.className = 'm3-button-group';
+      bg.setAttribute('role', 'radiogroup');
+      const b1 = doc.createElement('button');
+      b1.className = 'm3-button-group__item';
+      b1.setAttribute('role', 'radio');
+      b1.setAttribute('aria-checked', 'true');
+      b1.dataset.value = 'a';
+      const b2 = doc.createElement('button');
+      b2.className = 'm3-button-group__item';
+      b2.setAttribute('role', 'radio');
+      b2.setAttribute('aria-checked', 'false');
+      b2.dataset.value = 'b';
+      bg.append(b1, b2);
+      doc.body.appendChild(bg);
+
+      const bgCtrl = createButtonGroup(bg, { selection: 'single', allowDeselect: false });
+      b2.click();
+      expect(b1.getAttribute('aria-checked')).toBe('false');
+      expect(b2.getAttribute('aria-checked')).toBe('true');
+      expect(bgCtrl.getValues()).toEqual(['b']);
+      b2.click(); // allowDeselect: false keeps b2 selected
+      expect(bgCtrl.getValues()).toEqual(['b']);
+      bgCtrl.destroy();
+
+      // 2. FAB Menu (inert closed state, escapeStack dismissal, m3:select)
+      const fm = doc.createElement('div');
+      fm.className = 'm3-fab-menu m3-fab-menu--contained';
+      const fmTrig = doc.createElement('button');
+      fmTrig.className = 'm3-fab-menu__trigger';
+      const fmList = doc.createElement('div');
+      fmList.className = 'm3-fab-menu__items';
+      const fmItem = doc.createElement('button');
+      fmItem.className = 'm3-fab-menu__item';
+      fmItem.dataset.value = 'note';
+      fmItem.textContent = 'New Note';
+      fmList.appendChild(fmItem);
+      fm.append(fmTrig, fmList);
+      doc.body.appendChild(fm);
+
+      const fmCtrl = createFabMenu(fm);
+      expect(fm.dataset.open).toBe('false');
+      expect(fmList.hasAttribute('inert')).toBe(true);
+      fmCtrl.open();
+      expect(fmCtrl.isOpen()).toBe(true);
+      expect(fmList.hasAttribute('inert')).toBe(false);
+      expect(fmTrig.getAttribute('aria-expanded')).toBe('true');
+
+      doc.dispatchEvent(new FakeEvent('keydown', { key: 'Escape', cancelable: true }));
+      expect(fmCtrl.isOpen()).toBe(false);
+      expect(fmList.hasAttribute('inert')).toBe(true);
+      expect(escapeStack.size).toBe(0);
+      fmCtrl.destroy();
+
+      // 3. Menu (checkbox + radio + escapeStack)
+      const menuEl = doc.createElement('div');
+      menuEl.className = 'm3-menu';
+      const mCb = doc.createElement('button');
+      mCb.className = 'm3-menu__item';
+      mCb.setAttribute('role', 'menuitemcheckbox');
+      mCb.setAttribute('aria-checked', 'false');
+      mCb.setAttribute('data-m3-keep-open', '');
+      mCb.textContent = 'Grid';
+      const mR1 = doc.createElement('button');
+      mR1.className = 'm3-menu__item';
+      mR1.setAttribute('role', 'menuitemradio');
+      mR1.setAttribute('aria-checked', 'true');
+      mR1.textContent = 'Compact';
+      const mR2 = doc.createElement('button');
+      mR2.className = 'm3-menu__item';
+      mR2.setAttribute('role', 'menuitemradio');
+      mR2.setAttribute('aria-checked', 'false');
+      mR2.textContent = 'Comfy';
+      menuEl.append(mCb, mR1, mR2);
+      doc.body.appendChild(menuEl);
+
+      const menuCtrl = createMenu(menuEl);
+      menuCtrl.open();
+      expect(menuCtrl.isOpen()).toBe(true);
+      mCb.click();
+      expect(mCb.getAttribute('aria-checked')).toBe('true');
+      expect(menuCtrl.isOpen()).toBe(true); // kept open via data-m3-keep-open
+      mR2.click();
+      expect(mR1.getAttribute('aria-checked')).toBe('false');
+      expect(mR2.getAttribute('aria-checked')).toBe('true');
+      await menuCtrl.close({ immediate: true });
+      expect(escapeStack.size).toBe(0);
+      menuCtrl.destroy();
+
+      // 4. Popover (open/close events + escapeStack)
+      const popTrig = doc.createElement('button');
+      const popEl = doc.createElement('div');
+      popEl.className = 'm3-popover';
+      const popClose = doc.createElement('button');
+      popClose.setAttribute('data-m3-popover-close', '');
+      popEl.appendChild(popClose);
+      doc.body.append(popTrig, popEl);
+
+      const popEvents = [];
+      popEl.addEventListener('m3x:popover-open', () => popEvents.push('open'));
+      popEl.addEventListener('m3x:popover-close', () => popEvents.push('close'));
+      const popCtrl = createPopover(popEl);
+      popCtrl.open(popTrig);
+      expect(popCtrl.isOpen()).toBe(true);
+      await popCtrl.close({ immediate: true });
+      expect(popCtrl.isOpen()).toBe(false);
+      expect(popEvents).toEqual(['open', 'close']);
+      expect(escapeStack.size).toBe(0);
+      popCtrl.destroy();
+
+      // 5. Select (combobox value sync + hidden input + typeahead)
+      const selRoot = doc.createElement('div');
+      selRoot.className = 'm3-select';
+      selRoot.dataset.name = 'fruit';
+      const selTrig = doc.createElement('button');
+      selTrig.className = 'm3-select__trigger';
+      const selVal = doc.createElement('span');
+      selVal.className = 'm3-select__value';
+      selTrig.appendChild(selVal);
+      const selList = doc.createElement('div');
+      selList.className = 'm3-select__listbox';
+      const opt1 = doc.createElement('div');
+      opt1.className = 'm3-select__option';
+      opt1.dataset.value = 'apple';
+      opt1.textContent = 'Apple';
+      const opt2 = doc.createElement('div');
+      opt2.className = 'm3-select__option';
+      opt2.dataset.value = 'mango';
+      opt2.textContent = 'Mango';
+      selList.append(opt1, opt2);
+      selRoot.append(selTrig, selList);
+      doc.body.appendChild(selRoot);
+
+      const selCtrl = createSelect(selRoot);
+      selTrig.dispatchEvent(new FakeEvent('keydown', { key: 'm', bubbles: true, cancelable: true }));
+      expect(selCtrl.value).toBe('mango');
+      expect(selVal.textContent).toBe('Mango');
+      expect(selRoot.querySelector('input[type="hidden"]').value).toBe('mango');
+      expect(opt2.getAttribute('aria-selected')).toBe('true');
+      selCtrl.destroy();
+
+      // 6. Tabs (panel visibility, hidden="until-found", beforematch, indicator metrics)
+      const tabsEl = doc.createElement('div');
+      tabsEl.className = 'm3-tabs';
+      const tablist = doc.createElement('div');
+      tablist.setAttribute('role', 'tablist');
+      const tab1 = doc.createElement('button');
+      tab1.setAttribute('role', 'tab');
+      tab1.setAttribute('aria-controls', 'panel-1');
+      tab1.setAttribute('aria-selected', 'true');
+      tab1.offsetWidth = 100;
+      tab1.offsetLeft = 0;
+      const tab2 = doc.createElement('button');
+      tab2.setAttribute('role', 'tab');
+      tab2.setAttribute('aria-controls', 'panel-2');
+      tab2.offsetWidth = 120;
+      tab2.offsetLeft = 100;
+      tablist.append(tab1, tab2);
+      const p1 = doc.createElement('div');
+      p1.id = 'panel-1';
+      p1.setAttribute('role', 'tabpanel');
+      const p2 = doc.createElement('div');
+      p2.id = 'panel-2';
+      p2.setAttribute('role', 'tabpanel');
+      p2.setAttribute('hidden', 'until-found');
+      tabsEl.append(tablist, p1, p2);
+      doc.body.appendChild(tabsEl);
+
+      const tabsCtrl = createTabs(tabsEl);
+      expect(p1.hidden).toBe(false);
+      expect(p2.getAttribute('hidden')).toBe('until-found');
+      p2.dispatchEvent(new FakeEvent('beforematch', { bubbles: true }));
+      expect(tabsCtrl.getActiveIndex()).toBe(1);
+      expect(p2.hasAttribute('hidden')).toBe(false);
+      expect(p1.hidden).toBe(true);
+      tabsCtrl.destroy();
+
+      // 7. Navigation Bar (active state + panel sync + RTL keyboard navigation)
+      const shell = doc.createElement('div');
+      shell.setAttribute('data-m3-nav-shell', '');
+      const nav = doc.createElement('nav');
+      nav.className = 'm3-navigation-bar';
+      nav.setAttribute('dir', 'rtl');
+      const navList = doc.createElement('ul');
+      navList.className = 'm3-navigation-bar__list';
+      const ni1 = doc.createElement('button');
+      ni1.className = 'm3-navigation-bar__item is-active';
+      ni1.dataset.value = 'home';
+      const ni2 = doc.createElement('button');
+      ni2.className = 'm3-navigation-bar__item';
+      ni2.dataset.value = 'explore';
+      navList.append(ni1, ni2);
+      nav.appendChild(navList);
+      const np1 = doc.createElement('div');
+      np1.setAttribute('data-m3-nav-panel', 'home');
+      const np2 = doc.createElement('div');
+      np2.setAttribute('data-m3-nav-panel', 'explore');
+      shell.append(nav, np1, np2);
+      doc.body.appendChild(shell);
+
+      const navCtrl = createNavigationBar(nav);
+      expect(np1.hidden).toBe(false);
+      expect(np2.hidden).toBe(true);
+
+      // In RTL, ArrowLeft advances forward from item 0 to item 1
+      ni1.focus();
+      ni1.dispatchEvent(new FakeEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+      expect(doc.activeElement).toBe(ni2);
+
+      navCtrl.setActive('explore');
+      expect(ni2.getAttribute('aria-current')).toBe('page');
+      expect(ni1.hasAttribute('aria-current')).toBe(false);
+      expect(np1.hidden).toBe(true);
+      expect(np2.hidden).toBe(false);
+      navCtrl.destroy();
+    });
+  });
+
+  test('CSS and docs/site/ contain none of the fixed Wave 1/Wave 2 regressions', () => {
+    const navBarCss = readFileSync(resolve(SRC_DIR, 'components', 'navigation-bar', 'navigation-bar.css'), 'utf8');
+    // @container must target child .m3-navigation-bar__list, never self-query .m3-navigation-bar--adaptive alone
+    expect(navBarCss).toContain('@container (min-width: 600px)');
+    expect(navBarCss).toMatch(/@container\s*\(min-width:\s*600px\)\s*\{\s*\.m3-navigation-bar--adaptive\s+\.m3-navigation-bar__list\b/);
+    expect(navBarCss).not.toMatch(/@container[^{]*\{\s*\.m3-navigation-bar--adaptive\s*\{/);
+
+    const appBarCss = readFileSync(resolve(SRC_DIR, 'components', 'app-bar', 'app-bar.css'), 'utf8');
+    expect(appBarCss).not.toMatch(/transform-origin:\s*start\s+top/i);
+    expect(appBarCss).toContain('transform-origin: left top;');
+    expect(appBarCss).toContain('transform-origin: right top;');
+
+    const btnGroupCss = readFileSync(resolve(SRC_DIR, 'components', 'button-group', 'button-group.css'), 'utf8');
+    expect(btnGroupCss).toContain('@media (prefers-reduced-motion: no-preference)');
+    const noPrefIdx = btnGroupCss.indexOf('@media (prefers-reduced-motion: no-preference)');
+    const scaleXIdx = btnGroupCss.indexOf('transform: scaleX(0.97)');
+    expect(noPrefIdx).toBeGreaterThan(-1);
+    expect(scaleXIdx).toBeGreaterThan(noPrefIdx);
+
+    const fabMenuCss = readFileSync(resolve(SRC_DIR, 'components', 'fab-menu', 'fab-menu.css'), 'utf8');
+    expect(fabMenuCss).toMatch(/\.m3-fab-menu--contained\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;/);
+    expect(fabMenuCss).toMatch(/\.m3-fab-menu--contained\s+\.m3-fab-menu__items\s*\{[^}]*inset-block-end:/);
+
+    const chipCss = readFileSync(resolve(SRC_DIR, 'components', 'chip', 'chip.css'), 'utf8');
+    expect(chipCss).toContain('.m3-chip:where(:not(:disabled, [aria-disabled="true"], .m3-chip--input, .m3-state-layer)):hover');
+    expect(chipCss).not.toMatch(/\.m3-chip(?::[a-z-]+)?\s*\{\s*[^}]*opacity:\s*0\.08/);
+    expect(chipCss.match(/--md-sys-state-hover-pct/g)).toHaveLength(2); // 1 for chip fallback, 1 for __remove button
+
+    const checkDocsFiles = (dir) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          checkDocsFiles(full);
+        } else if (/\.(css|js|html)$/.test(entry.name)) {
+          const text = readFileSync(full, 'utf8');
+          expect(text, `flex-wrap: balance leaked in ${full}`).not.toMatch(/flex-wrap:\s*balance/i);
+          expect(text, `buildSparkSvg leaked in ${full}`).not.toContain('buildSparkSvg');
+        }
+      }
+    };
+    checkDocsFiles(DOCS_SITE_DIR);
+  });
+});
+
+// ===========================================================================
+// 3. CLI Hardening & Remote Registry SHA-256 Verification
+// ===========================================================================
+describe('3. CLI Hardening, Overwrite Guards, Custom Dirs & Remote Registry SHA-256', () => {
+  test('supports --dry-run (zero writes), --overwrite protection, --yes, custom output dirs, CRLF diff, and rejects malformed m3x.json', () => {
+    const tmpDir = mkdtempSync(join(tmpdir(), 'm3x-cli-hard-'));
+    try {
+      // 1. --dry-run writes zero files
+      const dryInit = runCli(['init', '--dry-run', '--registry', REGISTRY_DIR], tmpDir);
+      expect(dryInit.status).toBe(0);
+      expect(dryInit.stdout).toContain('[dry-run]');
+      expect(dryInit.stdout).toContain('would-create');
+      expect(readdirSync(tmpDir)).toEqual([]);
+
+      const dryAdd = runCli(['add', 'button', '--dry-run', '--registry', REGISTRY_DIR], tmpDir);
+      expect(dryAdd.status).toBe(0);
+      expect(dryAdd.stdout).toContain('would-create');
+      expect(readdirSync(tmpDir)).toEqual([]);
+
+      const dryTheme = runCli(['theme', '#006874', '--dry-run'], tmpDir);
+      expect(dryTheme.status).toBe(0);
+      expect(dryTheme.stdout).toContain('--- Preview ---');
+      expect(readdirSync(tmpDir)).toEqual([]);
+
+      // 2. Malformed m3x.json & escaping output dir rejection
+      writeFileSync(resolve(tmpDir, 'm3x.json'), '{ invalid json', 'utf8');
+      const badJsonRes = runCli(['add', 'button', '--registry', REGISTRY_DIR], tmpDir);
+      expect(badJsonRes.status).not.toBe(0);
+      expect(badJsonRes.stderr).toContain('Malformed m3x.json');
+
+      writeFileSync(resolve(tmpDir, 'm3x.json'), '[]', 'utf8');
+      const nonObjRes = runCli(['list', '--registry', REGISTRY_DIR], tmpDir);
+      expect(nonObjRes.status).not.toBe(0);
+      expect(nonObjRes.stderr).toContain('Invalid m3x.json');
+
+      writeFileSync(
+        resolve(tmpDir, 'm3x.json'),
+        JSON.stringify({ name: 'escape', output: { componentsDir: '../../outside' } }),
+        'utf8',
+      );
+      const escapeRes = runCli(['add', 'button', '--registry', REGISTRY_DIR], tmpDir);
+      expect(escapeRes.status).not.toBe(0);
+      expect(escapeRes.stderr).toContain('escapes project root');
+
+      // 3. Custom output.tokensDir / componentsDir / coreDir
+      writeFileSync(
+        resolve(tmpDir, 'm3x.json'),
+        JSON.stringify({
+          name: 'custom-layout',
+          output: {
+            tokensDir: './custom/tokens',
+            coreDir: './custom/core',
+            componentsDir: './custom/ui',
+          },
+        }),
+        'utf8',
+      );
+
+      const addCustom = runCli(['add', 'button', '--yes', '--registry', REGISTRY_DIR], tmpDir);
+      expect(addCustom.status).toBe(0);
+      expect(addCustom.stdout).toContain('[yes]');
+      const customBtnCss = resolve(tmpDir, 'custom', 'ui', 'button', 'button.css');
+      const customColorsCss = resolve(tmpDir, 'custom', 'tokens', 'colors.css');
+      expect(existsSync(customBtnCss)).toBe(true);
+      expect(existsSync(customColorsCss)).toBe(true);
+      expect(existsSync(resolve(tmpDir, 'custom', 'core', 'm3x.js'))).toBe(true);
+      expect(existsSync(resolve(tmpDir, 'm3x'))).toBe(false);
+
+      // 4. CRLF line ending normalization in diff
+      const origBtnCss = readFileSync(customBtnCss, 'utf8');
+      writeFileSync(customBtnCss, origBtnCss.replace(/\r?\n/g, '\r\n'), 'utf8');
+      const diffCrlf = runCli(['diff', 'button', '--registry', REGISTRY_DIR], tmpDir);
+      expect(diffCrlf.status).toBe(0);
+      expect(diffCrlf.stdout).toContain('[UNCHANGED] components/button/button.css');
+      expect(diffCrlf.stdout).toContain('All files match registry exactly.');
+
+      // 5. Overwrite protection on add & theme, bypassed by --overwrite / --yes
+      const customMarker = '/* custom override kept */';
+      writeFileSync(customBtnCss, `${origBtnCss}\n${customMarker}\n`, 'utf8');
+      const addSkip = runCli(['add', 'button', '--registry', REGISTRY_DIR], tmpDir);
+      expect(addSkip.status).toBe(0);
+      expect(addSkip.stdout).toContain('[skipped] components/button/button.css');
+      expect(readFileSync(customBtnCss, 'utf8')).toContain(customMarker);
+
+      const addOverwrite = runCli(['add', 'button', '--overwrite', '--registry', REGISTRY_DIR], tmpDir);
+      expect(addOverwrite.status).toBe(0);
+      expect(addOverwrite.stdout).toContain('[overwritten] components/button/button.css');
+      expect(readFileSync(customBtnCss, 'utf8')).toBe(origBtnCss);
+
+      writeFileSync(customColorsCss, '/* customized palette */\n', 'utf8');
+      const themeSkip = runCli(['theme', '#006874'], tmpDir);
+      expect(themeSkip.status).toBe(0);
+      expect(themeSkip.stdout).toContain('[skipped]');
+      expect(readFileSync(customColorsCss, 'utf8')).toBe('/* customized palette */\n');
+
+      const themeYes = runCli(['theme', '#006874', '--yes'], tmpDir);
+      expect(themeYes.status).toBe(0);
+      expect(themeYes.stdout).toContain('[yes]');
+      expect(themeYes.stdout).toContain('[overwritten]');
+      expect(readFileSync(customColorsCss, 'utf8')).toContain('Seed: #006874');
+
+      // 6. Overwrite protection on init & theme --overwrite
+      const initFirst = runCli(['init', '--dir', './init-proj', '--registry', REGISTRY_DIR], tmpDir);
+      expect(initFirst.status).toBe(0);
+      const initColorsPath = resolve(tmpDir, 'init-proj', 'tokens', 'colors.css');
+      const initCfgPath = resolve(tmpDir, 'm3x.json');
+      writeFileSync(initColorsPath, '/* hand edited */\n', 'utf8');
+      writeFileSync(initCfgPath, '{"name":"keep-me"}\n', 'utf8');
+
+      const initSkip = runCli(['init', '--dir', './init-proj', '--registry', REGISTRY_DIR], tmpDir);
+      expect(initSkip.status).toBe(0);
+      expect(initSkip.stdout).toContain('skipped');
+      expect(readFileSync(initColorsPath, 'utf8')).toBe('/* hand edited */\n');
+      expect(readFileSync(initCfgPath, 'utf8')).toContain('keep-me');
+
+      const initOverwrite = runCli(['init', '--dir', './init-proj', '--overwrite', '--registry', REGISTRY_DIR], tmpDir);
+      expect(initOverwrite.status).toBe(0);
+      expect(initOverwrite.stdout).toContain('overwritten');
+      expect(readFileSync(initColorsPath, 'utf8')).toContain('@layer m3.tokens');
+
+      writeFileSync(initColorsPath, '/* hand edited 2 */\n', 'utf8');
+      const themeOverwrite = runCli(['theme', '#6750A4', '--dir', './init-proj', '--overwrite'], tmpDir);
+      expect(themeOverwrite.status).toBe(0);
+      expect(themeOverwrite.stdout).toContain('[overwritten]');
+      expect(readFileSync(initColorsPath, 'utf8')).toContain('Seed: #6750A4');
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test('remote HTTP mock --registry verifies SHA-256 (accepts valid, rejects tampered/omitted) and resolves query-strings cleanly', async () => {
+    const regIndexRaw = readFileSync(resolve(REGISTRY_DIR, 'registry.json'), 'utf8');
+    const tokensRaw = readFileSync(resolve(REGISTRY_DIR, 'items', 'tokens.json'), 'utf8');
+    const coreRaw = readFileSync(resolve(REGISTRY_DIR, 'items', 'core.json'), 'utf8');
+    const buttonRaw = readFileSync(resolve(REGISTRY_DIR, 'items', 'button.json'), 'utf8');
+    const buttonJson = JSON.parse(buttonRaw);
+
+    const tamperedButton = structuredClone(buttonJson);
+    tamperedButton.files[0].content += '\n/* tampered payload */\n';
+
+    const omittedShaButton = structuredClone(buttonJson);
+    delete omittedShaButton.files[0].sha256;
+
+    const requestedUrls = [];
+    const server = createServer((req, res) => {
+      requestedUrls.push(req.url);
+      const cleanPath = (req.url || '/').split('?')[0];
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+
+      if (cleanPath.endsWith('/registry.json')) {
+        res.end(regIndexRaw);
+      } else if (cleanPath === '/valid/items/tokens.json') {
+        res.end(tokensRaw);
+      } else if (cleanPath === '/valid/items/core.json') {
+        res.end(coreRaw);
+      } else if (cleanPath === '/valid/items/button.json') {
+        res.end(buttonRaw);
+      } else if (cleanPath === '/tampered/items/button.json') {
+        res.end(JSON.stringify(tamperedButton));
+      } else if (cleanPath === '/omitted/items/button.json') {
+        res.end(JSON.stringify(omittedShaButton));
+      } else {
+        res.statusCode = 404;
+        res.end('{"error":"not found"}');
+      }
+    });
+
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    const port = server.address().port;
+
+    const validDir = mkdtempSync(join(tmpdir(), 'm3x-remote-ok-'));
+    const tamperedDir = mkdtempSync(join(tmpdir(), 'm3x-remote-bad-'));
+    const omittedDir = mkdtempSync(join(tmpdir(), 'm3x-remote-nosha-'));
+
+    try {
+      // 1. Valid SHA-256 + URL with /registry.json?query#hash resolves cleanly
+      const listRes = await runCliAsync(
+        ['list', '--json', '--registry', `http://127.0.0.1:${port}/valid/registry.json?token=abc#frag`],
+        validDir,
+      );
+      expect(listRes.status).toBe(0);
+      expect(JSON.parse(listRes.stdout).total).toBe(43);
+
+      const addOk = await runCliAsync(
+        ['add', 'button', '--registry', `http://127.0.0.1:${port}/valid?cache=bust`],
+        validDir,
+      );
+      expect(addOk.status).toBe(0);
+      expect(existsSync(resolve(validDir, 'm3x', 'components', 'button', 'button.css'))).toBe(true);
+      expect(requestedUrls).toContain('/valid/registry.json');
+      expect(requestedUrls).toContain('/valid/items/button.json');
+
+      // 2. Tampered SHA-256 is REJECTED with zero writes
+      const addTampered = await runCliAsync(
+        ['add', 'button', '--registry', `http://127.0.0.1:${port}/tampered`],
+        tamperedDir,
+      );
+      expect(addTampered.status).not.toBe(0);
+      expect(addTampered.stderr).toContain('SHA-256 mismatch');
+      expect(readdirSync(tamperedDir)).toEqual([]);
+
+      // 3. Omitted SHA-256 is REJECTED on remote registry with zero writes
+      const addOmitted = await runCliAsync(
+        ['add', 'button', '--registry', `http://127.0.0.1:${port}/omitted`],
+        omittedDir,
+      );
+      expect(addOmitted.status).not.toBe(0);
+      expect(addOmitted.stderr).toContain('missing or invalid SHA-256');
+      expect(readdirSync(omittedDir)).toEqual([]);
+    } finally {
+      await new Promise((r) => server.close(r));
+      rmSync(validDir, { recursive: true, force: true });
+      rmSync(tamperedDir, { recursive: true, force: true });
+      rmSync(omittedDir, { recursive: true, force: true });
+    }
+  });
+});
+
+// ===========================================================================
+// 4. CDN Externalized Core, Payload Minification, Node Fallback & AI Docs Purity
+// ===========================================================================
+describe('4. CDN Externalized Core, Payload Gates, Node Fallback & AI Docs Purity', () => {
+  test('cdn/v1/components/dialog.min.js imports ../core/m3x.min.js externally without inlining core', () => {
+    const transpiler = new Bun.Transpiler({ loader: 'js' });
+    for (const dialogMinPath of [
+      resolve(CDN_DIR, 'v1', 'components', 'dialog.min.js'),
+      resolve(DIST_DIR, 'cdn', 'v1', 'components', 'dialog.min.js'),
+    ]) {
+      expect(existsSync(dialogMinPath)).toBe(true);
+      const code = readFileSync(dialogMinPath, 'utf8');
+      const scan = transpiler.scan(code);
+
+      expect(scan.imports.some((imp) => imp.path === '../core/m3x.min.js')).toBe(true);
+      expect(code).not.toContain('data-m3x-announcer');
+      expect(code).not.toContain('m3x-custom-seed-style');
+    }
+  });
+
+  test('workspace dist/ exists cleanly and meets CSS/JS minification, payload, and lazy-split gates', () => {
+    expect(existsSync(DIST_DIR)).toBe(true);
+
+    const m3xAllCssPath = resolve(DIST_DIR, 'css', 'm3x-all.css');
+    const docsCssPath = resolve(DIST_DIR, 'css', 'docs.css');
+    const rawDocsCssPath = resolve(DOCS_SITE_DIR, 'css', 'docs.css');
+    const appJsPath = resolve(DIST_DIR, 'js', 'app.js');
+
+    expect(existsSync(m3xAllCssPath)).toBe(true);
+    expect(existsSync(docsCssPath)).toBe(true);
+    expect(existsSync(appJsPath)).toBe(true);
+
+    const m3xAllCss = readFileSync(m3xAllCssPath, 'utf8');
+    const docsCss = readFileSync(docsCssPath, 'utf8');
+    const rawDocsCss = readFileSync(rawDocsCssPath, 'utf8');
+    const appJs = readFileSync(appJsPath, 'utf8');
+
+    expect(m3xAllCss.startsWith('@layer m3.tokens,m3.base,m3.components,m3.utilities;')).toBe(true);
+    expect(m3xAllCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
+    expect(docsCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
+
+    const cdnMinCssPath = resolve(REPO_ROOT, 'cdn', 'v1', 'm3x.min.css');
+    expect(existsSync(cdnMinCssPath)).toBe(true);
+    const cdnMinCss = readFileSync(cdnMinCssPath, 'utf8');
+    expect(cdnMinCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
+
+    expect(Buffer.byteLength(m3xAllCss, 'utf8')).toBeLessThan(365000);
+    expect(Buffer.byteLength(docsCss, 'utf8')).toBeLessThan(Buffer.byteLength(rawDocsCss, 'utf8'));
+    expect(docsCss).not.toContain('\n  ');
+    expect(Buffer.byteLength(appJs, 'utf8')).toBeLessThan(40000);
+
+    const transpiler = new Bun.Transpiler({ loader: 'js' });
+    const scan = transpiler.scan(appJs);
+    expect(scan.imports.length).toBeGreaterThan(0);
+
+    for (const imp of scan.imports) {
+      expect(imp.path).toMatch(/\?v=[0-9a-f]{8}$/);
+    }
+
+    const staticImports = scan.imports.filter((imp) => imp.kind === 'import-statement').map((imp) => imp.path);
+    expect(staticImports.some((p) => p.includes('token-studio.js'))).toBe(false);
+    expect(staticImports.some((p) => p.includes('view-cdn.js'))).toBe(false);
+    expect(staticImports.some((p) => p.includes('code-viewer.js'))).toBe(false);
+  });
+
+  test('buildCdn({ engine: "node" }) emits valid minified JS bundles scannable by Bun.Transpiler', async () => {
+    const tmpCdnDir = mkdtempSync(join(tmpdir(), 'm3x-cdn-node-'));
+    const transpiler = new Bun.Transpiler({ loader: 'js' });
+
+    try {
+      const res = await buildCdn({ rootDir: REPO_ROOT, outDir: tmpCdnDir, engine: 'node' });
+      expect(res.engine).toBe('node');
+
+      const targets = [
+        resolve(tmpCdnDir, 'v1', 'm3x.min.js'),
+        resolve(tmpCdnDir, 'v1', 'm3x.esm.min.js'),
+        resolve(tmpCdnDir, 'v1', 'core', 'm3x.min.js'),
+        resolve(tmpCdnDir, 'v1', 'components', 'dialog.min.js'),
+      ];
+
+      for (const filePath of targets) {
+        expect(existsSync(filePath)).toBe(true);
+        const code = readFileSync(filePath, 'utf8');
+        expect(code.trim().length).toBeGreaterThan(0);
+        expect(() => transpiler.scan(code)).not.toThrow();
+      }
+
+      const dialogScan = transpiler.scan(readFileSync(targets[3], 'utf8'));
+      expect(dialogScan.imports.some((imp) => imp.path === '../core/m3x.min.js')).toBe(true);
+    } finally {
+      rmSync(tmpCdnDir, { recursive: true, force: true });
+    }
+  });
+
+  test('AI docs manifest.json (docs/site/ai/manifest.json & dist/ai/manifest.json) has zero leaked internal attrs or demo classes', () => {
+    const leakedInternalAttrs = [
+      'data-m3-animating',
+      'data-m3-closing',
+      'data-m3-orig-name',
+      'data-m3-breadcrumbs-status',
+    ];
+    const leakedDemoClassPatterns = [
+      /\.m3-grid-bp-[a-z0-9_-]*/i,
+      /\.m3-grid-cell-demo[a-z0-9_-]*/i,
+      /\.m3-ripple-demo[a-z0-9_-]*/i,
+      /\.m3-focus-ring-group\b/i,
+      /\.m3-shape-gallery\b/i,
+      /\.m3-app-bar-viewport[a-z0-9_-]*/i,
+      /\.m3-badge-row\b/i,
+    ];
+
+    const manifestPaths = [
+      resolve(DOCS_SITE_DIR, 'ai', 'manifest.json'),
+      resolve(DIST_DIR, 'ai', 'manifest.json'),
+    ];
+
+    for (const mPath of manifestPaths) {
+      expect(existsSync(mPath)).toBe(true);
+      const raw = readFileSync(mPath, 'utf8');
+      const parsed = JSON.parse(raw);
+      expect(parsed.components).toHaveLength(43);
+
+      for (const attr of leakedInternalAttrs) {
+        expect(raw, `${attr} leaked in ${mPath}`).not.toContain(attr);
+      }
+      for (const re of leakedDemoClassPatterns) {
+        expect(raw, `${re} leaked in ${mPath}`).not.toMatch(re);
+      }
+
+      for (const comp of parsed.components) {
+        const allAttrs = [...(comp.dataAttributes?.m3 || []), ...(comp.dataAttributes?.other || [])];
+        for (const attr of leakedInternalAttrs) {
+          expect(allAttrs).not.toContain(attr);
+        }
+        const allClasses = comp.classes?.all || [];
+        for (const cls of allClasses) {
+          for (const re of leakedDemoClassPatterns) {
+            expect(cls).not.toMatch(re);
+          }
+        }
+      }
+    }
+  });
+});

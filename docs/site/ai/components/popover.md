@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/popover.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/popover.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add popover --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add popover --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -24,8 +24,8 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-measuring`, `data-m3-popover-close`, `data-m3-popover-offset`, `data-m3-popover-placement`, `data-m3-popover-target`
-- **Other `data-*`:** `data-entering`, `data-placement`
+- **`data-m3-*`:** `data-m3-popover-close`, `data-m3-popover-offset`, `data-m3-popover-placement`, `data-m3-popover-target`
+- **Other `data-*`:** `data-placement`
 
 ## JavaScript API & Events
 
@@ -78,7 +78,7 @@
 - **Roles:** dialog / region
 - **Keyboard:** Enter / Space / click on trigger toggles the popover and updates aria-expanded; Escape closes the topmost popover via native light-dismiss or escapeStack and restores focus on explicit close
 - **ARIA:** Trigger maintains synced aria-expanded and aria-controls; Header close button exposes aria-label="Close popover"; Uses overscroll-behavior: contain inside scrollable popover content
-- **Notes:** Reduced motion: Removes scale/translate transform and shortens opacity transition to 90ms.
+- **Notes:** Reduced motion: Removes scale/translate transform and resolves transitions to 0ms.
 
 ## Design Tokens Used
 

@@ -60,10 +60,9 @@
     "--md-sys-typescale-title-medium-emphasized-weight",
     "--md-sys-typescale-body-medium-font",
     "--md-sys-typescale-body-small-font",
-    "--md-sys-motion-duration-default-spatial",
-    "--md-sys-motion-easing-default-spatial",
-    "--md-sys-motion-duration-fast-spatial",
-    "--md-sys-motion-easing-fast-spatial"
+    "--md-sys-motion-default-effects",
+    "--md-sys-motion-fast-effects",
+    "--md-sys-motion-fast-spatial"
   ],
   "demos": [
     {

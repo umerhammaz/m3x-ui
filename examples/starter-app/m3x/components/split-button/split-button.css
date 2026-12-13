@@ -50,20 +50,6 @@
     --_sb-item-gap: var(--md-sys-spacing-1, 4px);
     --_sb-icon-size: 18px;
     --_sb-chevron-size: 18px;
-    --_sb-radius-inner: var(--md-sys-shape-corner-extra-small, 4px);
-    --_sb-radius-pressed: var(--md-sys-shape-corner-small, 8px);
-  }
-
-  .m3-split-button--sm {
-    --_sb-height: 40px;
-    --_sb-action-pad-start: var(--md-sys-spacing-4, 16px);
-    --_sb-action-pad-end: var(--md-sys-spacing-3, 12px);
-    --_sb-trigger-width: 38px;
-    --_sb-item-gap: var(--md-sys-spacing-2, 8px);
-    --_sb-icon-size: 20px;
-    --_sb-chevron-size: 20px;
-    --_sb-radius-inner: var(--md-sys-shape-corner-extra-small, 4px);
-    --_sb-radius-pressed: var(--md-sys-shape-corner-small, 8px);
   }
 
   .m3-split-button--md {
@@ -71,10 +57,8 @@
     --_sb-action-pad-start: var(--md-sys-spacing-6, 24px);
     --_sb-action-pad-end: var(--md-sys-spacing-4, 16px);
     --_sb-trigger-width: 48px;
-    --_sb-item-gap: var(--md-sys-spacing-2, 8px);
     --_sb-icon-size: 24px;
     --_sb-chevron-size: 24px;
-    --_sb-radius-inner: var(--md-sys-shape-corner-extra-small, 4px);
     --_sb-radius-pressed: var(--md-sys-shape-corner-medium, 12px);
     --_sb-font: var(--md-sys-typescale-title-medium-font);
     --_sb-size: var(--md-sys-typescale-title-medium-size, 16px);
@@ -123,15 +107,11 @@
   .m3-split-button--filled {
     --_sb-bg: var(--md-sys-color-primary);
     --_sb-color: var(--md-sys-color-on-primary);
-    --_sb-shadow: var(--md-sys-elevation-level0, none);
-    --_sb-shadow-hover: var(--md-sys-elevation-level1);
   }
 
   .m3-split-button--tonal {
     --_sb-bg: var(--md-sys-color-secondary-container);
     --_sb-color: var(--md-sys-color-on-secondary-container);
-    --_sb-shadow: var(--md-sys-elevation-level0, none);
-    --_sb-shadow-hover: var(--md-sys-elevation-level1);
   }
 
   .m3-split-button--elevated {
@@ -151,7 +131,7 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Shared Segment Base (Pixel-Matched Heights Across All Sizes & Variants)
+   * Shared Segment Base
    * ------------------------------------------------------------------------ */
   .m3-split-button__action,
   .m3-split-button__trigger {
@@ -177,21 +157,20 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     transition:
-      border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      box-shadow var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      border-radius var(--md-sys-motion-fast-spatial),
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects);
   }
 
   .m3-split-button__action::before,
   .m3-split-button__trigger::before {
     content: "";
     position: absolute;
-    inset-inline: 0;
     top: 50%;
+    left: 50%;
+    width: max(100%, var(--md-sys-touch-target, 48px));
     height: max(100%, var(--md-sys-touch-target, 48px));
-    transform: translateY(-50%);
+    transform: translate(-50%, -50%);
     z-index: -2;
   }
 
@@ -204,11 +183,12 @@
     pointer-events: none;
     background-color: transparent;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
-  /* Leading Action Segment */
+  /* Leading Action Segment sits above trailing trigger hit-expansion */
   .m3-split-button__action {
+    z-index: 1;
     gap: var(--_sb-item-gap);
     padding-block: 0;
     padding-inline-start: var(--_sb-action-pad-start);
@@ -229,6 +209,7 @@
 
   /* Trailing Dropdown Trigger Segment */
   .m3-split-button__trigger {
+    z-index: 0;
     inline-size: var(--_sb-trigger-width);
     flex: 0 0 auto;
     padding: 0;
@@ -244,10 +225,9 @@
     flex: none;
     fill: currentColor;
     display: block;
-    transition: transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
+    transition: transform var(--md-sys-motion-fast-spatial);
   }
 
-  /* Expanded Trigger: Morphs cleanly to full pill + rotates chevron 180deg */
   .m3-split-button__trigger[aria-expanded="true"] {
     border-radius: var(--_sb-radius-full);
   }
@@ -264,90 +244,48 @@
 
   .m3-split-button__action:not(:disabled, [aria-disabled="true"]):hover::after,
   .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):hover::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-hover-opacity, 0.08) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-hover-pct), transparent);
   }
 
   .m3-split-button__action:not(:disabled, [aria-disabled="true"]):focus-visible::after,
   .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-focus-opacity, 0.10) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-focus-pct), transparent);
   }
 
-  .m3-split-button__action:not(:disabled, [aria-disabled="true"]):active {
-    border-start-start-radius: var(--_sb-radius-pressed);
-    border-end-start-radius: var(--_sb-radius-pressed);
-    border-start-end-radius: var(--_sb-radius-pressed);
-    border-end-end-radius: var(--_sb-radius-pressed);
-    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
-  }
-
+  .m3-split-button__action:not(:disabled, [aria-disabled="true"]):active,
   .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):active {
     border-radius: var(--_sb-radius-pressed);
-    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-split-button__action:not(:disabled, [aria-disabled="true"]):active,
-    .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):active {
-      transform: scale(0.97);
-    }
   }
 
   .m3-split-button__action:not(:disabled, [aria-disabled="true"]):active::after,
   .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):active::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-pressed-opacity, 0.10) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-pressed-pct), transparent);
   }
 
   .m3-split-button__action:focus-visible,
   .m3-split-button__trigger:focus-visible {
     z-index: 2;
-    outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
-    outline-offset: var(--md-sys-focus-ring-offset, 2px);
   }
 
   .m3-split-button__action:is(:disabled, [aria-disabled="true"]),
   .m3-split-button__trigger:is(:disabled, [aria-disabled="true"]) {
     cursor: not-allowed;
     box-shadow: none;
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity, 0.12) * 100%),
-      transparent
-    );
-    color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity, 0.38) * 100%),
-      transparent
-    );
+    background-color: var(--md-sys-color-disabled-container);
+    color: var(--md-sys-color-disabled-content);
   }
 
   .m3-split-button--outlined .m3-split-button__action:is(:disabled, [aria-disabled="true"]),
   .m3-split-button--outlined .m3-split-button__trigger:is(:disabled, [aria-disabled="true"]) {
     background-color: transparent;
-    border-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity, 0.12) * 100%),
-      transparent
-    );
+    border-color: var(--md-sys-color-disabled-container);
   }
 
   /* ------------------------------------------------------------------------
    * Floating Popup Menu (Top-Layer Popover / Fixed Fallback, Exact Unscaled Measure)
    * ------------------------------------------------------------------------ */
   .m3-split-button__menu {
+    --_sb-menu-y: -6px;
     position: fixed;
     z-index: 1200;
     inset: auto;
@@ -369,16 +307,13 @@
     transform-origin: top right;
   }
 
-  .m3-split-button__menu[hidden] {
-    display: none;
-  }
-
-  .m3-split-button__menu[popover]:not(:popover-open):not([data-open="true"]) {
-    display: none;
-  }
-
+  .m3-split-button__menu:dir(rtl),
   .m3-split-button__menu[data-placement="bottom-start"] {
     transform-origin: top left;
+  }
+
+  .m3-split-button__menu[data-placement="bottom-start"]:dir(rtl) {
+    transform-origin: top right;
   }
 
   .m3-split-button__menu[data-placement="bottom"] {
@@ -386,21 +321,32 @@
   }
 
   .m3-split-button__menu[data-placement^="top"] {
+    --_sb-menu-y: 6px;
     transform-origin: bottom right;
   }
 
+  .m3-split-button__menu[data-placement^="top"]:dir(rtl),
   .m3-split-button__menu[data-placement="top-start"] {
     transform-origin: bottom left;
+  }
+
+  .m3-split-button__menu[data-placement="top-start"]:dir(rtl) {
+    transform-origin: bottom right;
   }
 
   .m3-split-button__menu[data-placement="top"] {
     transform-origin: bottom center;
   }
 
-  @keyframes m3-split-menu-in-down {
+  .m3-split-button__menu[hidden],
+  .m3-split-button__menu[popover]:not(:popover-open, [data-open="true"], [data-closing="true"]) {
+    display: none;
+  }
+
+  @keyframes m3-split-menu-in {
     from {
       opacity: 0;
-      transform: scale(0.92) translateY(-6px);
+      transform: scale(0.92) translateY(var(--_sb-menu-y));
     }
     to {
       opacity: 1;
@@ -408,14 +354,14 @@
     }
   }
 
-  @keyframes m3-split-menu-in-up {
+  @keyframes m3-split-menu-out {
     from {
-      opacity: 0;
-      transform: scale(0.92) translateY(6px);
-    }
-    to {
       opacity: 1;
       transform: scale(1) translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: scale(0.95) translateY(calc(var(--_sb-menu-y) * 0.5));
     }
   }
 
@@ -431,14 +377,18 @@
   @media (prefers-reduced-motion: no-preference) {
     .m3-split-button__menu[data-open="true"] {
       animation:
-        m3-split-menu-in-down var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out) both,
-        m3-split-menu-fade var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out) both;
+        m3-split-menu-in var(--md-sys-motion-fast-spatial) both,
+        m3-split-menu-fade var(--md-sys-motion-fast-effects) both;
     }
 
-    .m3-split-button__menu[data-open="true"][data-placement^="top"] {
-      animation:
-        m3-split-menu-in-up var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out) both,
-        m3-split-menu-fade var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out) both;
+    .m3-split-button__menu[data-closing="true"] {
+      animation: m3-split-menu-out var(--md-sys-motion-fast-effects) both;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-split-button__menu[data-open="true"] {
+      animation: m3-split-menu-fade 90ms ease-out both;
     }
   }
 
@@ -460,6 +410,7 @@
     line-height: var(--md-sys-typescale-label-large-line-height, 20px);
     font-weight: var(--md-sys-typescale-label-large-weight, 500);
     letter-spacing: var(--md-sys-typescale-label-large-tracking, 0.1px);
+    text-decoration: none;
     text-align: start;
     cursor: pointer;
     user-select: none;
@@ -473,7 +424,7 @@
     pointer-events: none;
     background-color: transparent;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-split-button__menuitem .m3-icon {
@@ -486,60 +437,24 @@
   }
 
   .m3-split-button__menuitem:not(:disabled, [aria-disabled="true"]):hover::after {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-opacity, 0.08) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
   }
 
   .m3-split-button__menuitem:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-focus-opacity, 0.10) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-focus-pct), transparent);
   }
 
   .m3-split-button__menuitem:not(:disabled, [aria-disabled="true"]):active::after {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-pressed-opacity, 0.10) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-pressed-pct), transparent);
   }
 
   .m3-split-button__menuitem:focus-visible {
-    outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
     outline-offset: -3px;
   }
 
   .m3-split-button__menuitem:is(:disabled, [aria-disabled="true"]) {
     cursor: not-allowed;
-    color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity, 0.38) * 100%),
-      transparent
-    );
-  }
-
-  /* ------------------------------------------------------------------------
-   * Accessibility: Reduced Motion & High Contrast
-   * ------------------------------------------------------------------------ */
-  @media (prefers-reduced-motion: reduce) {
-    .m3-split-button__action,
-    .m3-split-button__trigger,
-    .m3-split-button__action::after,
-    .m3-split-button__trigger::after,
-    .m3-split-button__chevron,
-    .m3-split-button__menu,
-    .m3-split-button__menuitem::after {
-      transition: none;
-    }
-
-    .m3-split-button__menu[data-open="true"] {
-      animation: m3-split-menu-fade 90ms ease-out both;
-    }
+    color: var(--md-sys-color-disabled-content);
   }
 
   @media (forced-colors: active) {
@@ -547,12 +462,6 @@
     .m3-split-button__trigger,
     .m3-split-button__menu {
       border: 1px solid ButtonBorder;
-    }
-
-    .m3-split-button__action:focus-visible,
-    .m3-split-button__trigger:focus-visible,
-    .m3-split-button__menuitem:focus-visible {
-      outline: var(--md-sys-focus-ring-width, 3px) solid Highlight;
     }
   }
 }

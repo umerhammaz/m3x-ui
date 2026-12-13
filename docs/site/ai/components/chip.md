@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/chip.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/chip.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add chip --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add chip --registry https://m3x.umer.ai/registry`
 - **Component Dependencies:** `ripple`
 - **Core Dependencies:** `m3x.js`
 
@@ -19,7 +19,7 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-chip`, `.m3-chip-group`
+- **Root / Containers:** `.m3-chip`, `.m3-chip-group`, `.m3-state-layer`
 - **Modifiers:** `.m3-chip--assist`, `.m3-chip--elevated`, `.m3-chip--filter`, `.m3-chip--has-leading`, `.m3-chip--input`, `.m3-chip--selected`, `.m3-chip--suggestion`
 - **Elements:** `.m3-chip__avatar`, `.m3-chip__check`, `.m3-chip__checkmark`, `.m3-chip__icon`, `.m3-chip__label`, `.m3-chip__remove`
 - **State Classes:** `.is-removing`, `.is-selected`
@@ -34,7 +34,7 @@
 - **Exports:** `createChip(element, options = {})`, `initChip(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'chip')`
 - **Controller Methods / Props:** `element`, `isSelected()`, `setSelected()`, `toggle()`, `remove()`, `destroy()`
-- **Custom Events:** `m3-chip:change` (`detail: { selected, value: element.dataset.value || getChipLabel(element), chip: element, }`); `m3-chip:remove` (`detail: { value: element.dataset.value || label, chip: element, }`)
+- **Custom Events:** `m3:change` (`detail: { selected, value: element.dataset.value || getChipLabel(element), chip: element, }`); `m3-chip:change` (`detail: { selected, value: element.dataset.value || getChipLabel(element), chip: element, }`); `m3:remove` (`detail: { value: element.dataset.value || label, chip: element, }`); `m3-chip:remove` (`detail: { value: element.dataset.value || label, chip: element, }`)
 
 ## Minimal Working HTML
 

@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/checkbox.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/checkbox.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add checkbox --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add checkbox --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -25,13 +25,13 @@
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-checkbox`, `data-m3-checkbox-group`, `data-m3-controls`, `data-m3-select-all`
-- **Other `data-*`:** `data-indeterminate`, `data-invalid`
+- **Other `data-*`:** `data-indeterminate`
 
 ## JavaScript API & Events
 
 - **Exports:** `createCheckbox(rootEl, opts = {})`, `initCheckbox(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'checkbox')`
-- **Controller Methods / Props:** `element`, `input`, `get checked`, `set checked`, `get indeterminate`, `set indeterminate`, `setChecked()`, `setIndeterminate()`, `toggle()`, `setError()`, `setDisabled()`, `destroy()`
+- **Controller Methods / Props:** `element`, `input`, `get checked`, `set checked`, `get indeterminate`, `set indeterminate`, `setChecked()`, `setIndeterminate()`, `toggle()`, `setError()`, `setDisabled()`, `refresh()`, `destroy()`
 - **Custom Events:** Native DOM events (`change`, `input`, `click`)
 
 ## Minimal Working HTML

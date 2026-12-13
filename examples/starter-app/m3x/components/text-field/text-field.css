@@ -11,6 +11,10 @@
     --_tf-focus-color: var(--md-sys-color-primary);
     --_tf-leading-shift: 0px;
     --_tf-leading-dir: -1;
+    --_tf-floated: 0;
+    --_tf-rest-y: -50%;
+    --_tf-shift-x: 0px;
+    --_tf-shift-y: -12px;
 
     display: flex;
     flex-direction: column;
@@ -23,6 +27,18 @@
     --_tf-leading-dir: 1;
   }
 
+  .m3-text-field:is([data-has-leading="true"], :has(.m3-text-field__leading)) {
+    --_tf-leading-shift: 32px;
+  }
+
+  .m3-text-field:is([data-has-leading="true"], :has(.m3-text-field__leading)) .m3-text-field__container {
+    padding-inline-start: var(--md-sys-spacing-3);
+  }
+
+  .m3-text-field:is([data-has-trailing="true"], :has(.m3-text-field__trailing:not(.m3-text-field__trailing--error):not([hidden]))) .m3-text-field__container {
+    padding-inline-end: var(--md-sys-spacing-1);
+  }
+
   .m3-text-field__container {
     position: relative;
     display: flex;
@@ -31,21 +47,11 @@
     padding-inline: var(--md-sys-spacing-4);
     border-radius: var(--md-sys-shape-corner-extra-small);
     transition:
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      box-shadow var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      background-color var(--md-sys-motion-fast-effects),
+      border-color var(--md-sys-motion-fast-effects);
   }
 
-  .m3-text-field__container:has(.m3-text-field__leading) {
-    --_tf-leading-shift: 32px;
-    padding-inline-start: var(--md-sys-spacing-3);
-  }
-
-  .m3-text-field__container:has(.m3-text-field__trailing:not([hidden])) {
-    padding-inline-end: var(--md-sys-spacing-1);
-  }
-
-  /* Filled Variant (Default) */
+  /* Filled Variant */
   .m3-text-field:not(.m3-text-field--outlined) .m3-text-field__container {
     background-color: var(--md-sys-color-surface-container-highest);
     border-radius: var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small) 0 0;
@@ -59,18 +65,14 @@
     border-radius: inherit;
     pointer-events: none;
     background-color: transparent;
-    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
-  .m3-text-field:not(.m3-text-field--outlined):not(.m3-text-field--disabled):hover .m3-text-field__container::before {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-opacity) * 100%),
-      transparent
-    );
+  .m3-text-field:not(.m3-text-field--outlined):not(.m3-text-field--disabled):not([data-disabled="true"]):hover .m3-text-field__container::before {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
   }
 
-  .m3-text-field:not(.m3-text-field--outlined):not(.m3-text-field--disabled):not(.m3-text-field--error):not([data-invalid="true"]):hover .m3-text-field__container {
+  .m3-text-field:not(.m3-text-field--outlined):not(.m3-text-field--disabled):not([data-disabled="true"]):not(.m3-text-field--error):not([data-invalid="true"]):hover .m3-text-field__container {
     --_tf-indicator-color: var(--md-sys-color-on-surface);
   }
 
@@ -85,8 +87,8 @@
     transform: scaleX(0) translateZ(0);
     transform-origin: center;
     transition:
-      transform var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects),
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      transform var(--md-sys-motion-default-effects),
+      background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-text-field:not(.m3-text-field--outlined):focus-within .m3-text-field__container::after {
@@ -94,6 +96,11 @@
   }
 
   /* Outlined Variant */
+  .m3-text-field--outlined {
+    --_tf-shift-x: calc(var(--_tf-leading-dir) * var(--_tf-leading-shift));
+    --_tf-shift-y: -28px;
+  }
+
   .m3-text-field--outlined .m3-text-field__container {
     background-color: transparent;
   }
@@ -102,7 +109,7 @@
     border: 1px solid var(--_tf-outline-color);
   }
 
-  .m3-text-field--outlined:not(.m3-text-field--disabled):not(.m3-text-field--error):not([data-invalid="true"]):hover .m3-text-field__container:not([data-m3-notched="true"]) {
+  .m3-text-field--outlined:not(.m3-text-field--disabled):not([data-disabled="true"]):not(.m3-text-field--error):not([data-invalid="true"]):hover .m3-text-field__container:not([data-m3-notched="true"]) {
     border-color: var(--md-sys-color-on-surface);
   }
 
@@ -111,7 +118,6 @@
     box-shadow: inset 0 0 0 1px var(--_tf-focus-color);
   }
 
-  /* 3-part transparent notched border injected/managed by text-field.js */
   .m3-text-field__outline {
     --_outline-width: 1px;
     position: absolute;
@@ -121,7 +127,7 @@
     border-radius: var(--md-sys-shape-corner-extra-small);
   }
 
-  .m3-text-field--outlined:not(.m3-text-field--disabled):not(.m3-text-field--error):not([data-invalid="true"]):hover .m3-text-field__outline {
+  .m3-text-field--outlined:not(.m3-text-field--disabled):not([data-disabled="true"]):not(.m3-text-field--error):not([data-invalid="true"]):hover .m3-text-field__outline {
     --_tf-outline-color: var(--md-sys-color-on-surface);
   }
 
@@ -136,16 +142,16 @@
     border-inline-end: 0;
     border-start-start-radius: inherit;
     border-end-start-radius: inherit;
-    transition: border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: border-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-text-field__outline-notch {
     flex: 0 1 auto;
     max-inline-size: calc(100% - 24px);
     padding-inline: 4px;
-    border-block-start: var(--_outline-width) solid var(--_tf-outline-color);
+    border-block-start: var(--_outline-width) solid var(--_tf-notch-top, var(--_tf-outline-color));
     border-block-end: var(--_outline-width) solid var(--_tf-outline-color);
-    transition: border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: border-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-text-field__outline-notch:empty {
@@ -169,7 +175,7 @@
     border-inline-start: 0;
     border-start-end-radius: inherit;
     border-end-end-radius: inherit;
-    transition: border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: border-color var(--md-sys-motion-fast-effects);
   }
 
   /* Field inner layout */
@@ -199,22 +205,22 @@
     outline: none;
   }
 
-  .m3-text-field:not(.m3-text-field--outlined) .m3-text-field__input {
+  .m3-text-field:not(.m3-text-field--outlined) :is(.m3-text-field__input, .m3-text-field__prefix, .m3-text-field__suffix) {
     padding-block: 24px 8px;
   }
 
-  .m3-text-field--outlined .m3-text-field__input {
+  .m3-text-field--outlined :is(.m3-text-field__input, .m3-text-field__prefix, .m3-text-field__suffix) {
     padding-block: 16px;
   }
 
   .m3-text-field__input::placeholder {
     color: var(--md-sys-color-on-surface-variant);
     opacity: 0;
-    transition: opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-text-field:focus-within .m3-text-field__input::placeholder,
-  .m3-text-field:not(:has(.m3-text-field__label)) .m3-text-field__input::placeholder {
+  .m3-text-field:not([data-has-label="true"]):not(:has(.m3-text-field__label)) .m3-text-field__input::placeholder {
     opacity: 1;
   }
 
@@ -222,7 +228,6 @@
     outline: none;
   }
 
-  /* Accessible non-color autofill indicator without layout shift */
   .m3-text-field__input:is(:autofill, :-webkit-autofill) {
     border-radius: var(--md-sys-shape-corner-extra-small);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent);
@@ -233,7 +238,7 @@
     position: absolute;
     inset-inline-start: 0;
     inset-block-start: 50%;
-    max-inline-size: 100%;
+    max-inline-size: calc(100% / (1 - var(--_tf-floated) * 0.25));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -244,17 +249,29 @@
     line-height: var(--md-sys-typescale-body-large-line-height);
     letter-spacing: var(--md-sys-typescale-body-large-tracking);
     transform-origin: left center;
-    transform: translateY(-50%) scale(1);
+    transform:
+      translate(calc(var(--_tf-floated) * var(--_tf-shift-x)), calc(var(--_tf-rest-y) + var(--_tf-floated) * var(--_tf-shift-y)))
+      scale(calc(1 - var(--_tf-floated) * 0.25));
     transition:
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
-      color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      transform var(--md-sys-motion-fast-spatial),
+      color var(--md-sys-motion-fast-effects);
   }
 
   .m3-text-field__label:dir(rtl) {
     transform-origin: right center;
   }
 
-  /* Prefix & Suffix (baseline-matched with input) */
+  .m3-text-field--outlined .m3-text-field__label {
+    max-inline-size: calc((100% + var(--_tf-floated) * var(--_tf-leading-shift)) / (1 - var(--_tf-floated) * 0.25) - var(--_tf-floated) * 16px);
+  }
+
+  .m3-text-field--outlined .m3-text-field__container:not([data-m3-notched="true"]) .m3-text-field__label {
+    padding-inline: 4px;
+    margin-inline-start: -4px;
+    background-color: var(--_tf-non-notched-label-bg, transparent);
+  }
+
+  /* Prefix & Suffix */
   .m3-text-field__prefix,
   .m3-text-field__suffix {
     flex: 0 0 auto;
@@ -263,77 +280,21 @@
     font-size: max(1rem, var(--md-sys-typescale-body-large-size));
     line-height: var(--md-sys-typescale-body-large-line-height);
     letter-spacing: var(--md-sys-typescale-body-large-tracking);
-    opacity: 0;
+    opacity: var(--_tf-floated);
     user-select: none;
     pointer-events: none;
-    transition: opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
-  .m3-text-field:not(.m3-text-field--outlined) .m3-text-field__prefix,
-  .m3-text-field:not(.m3-text-field--outlined) .m3-text-field__suffix {
-    padding-block: 24px 8px;
-  }
-
-  .m3-text-field--outlined .m3-text-field__prefix,
-  .m3-text-field--outlined .m3-text-field__suffix {
-    padding-block: 16px;
-  }
-
-  /* Populated / Focused / Autofilled / Masked-Type Floating Label States */
-  .m3-text-field:focus-within .m3-text-field__label,
-  .m3-text-field[data-populated="true"] .m3-text-field__label,
-  .m3-text-field:has(.m3-text-field__input:not(:placeholder-shown)) .m3-text-field__label,
-  .m3-text-field:has(.m3-text-field__input:is(:autofill, :-webkit-autofill)) .m3-text-field__label,
-  .m3-text-field:has(.m3-text-field__input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"])) .m3-text-field__label {
-    color: var(--_tf-label-color);
-  }
-
-  .m3-text-field:focus-within .m3-text-field__prefix,
-  .m3-text-field:focus-within .m3-text-field__suffix,
-  .m3-text-field[data-populated="true"] .m3-text-field__prefix,
-  .m3-text-field[data-populated="true"] .m3-text-field__suffix,
-  .m3-text-field:has(.m3-text-field__input:not(:placeholder-shown)) .m3-text-field__prefix,
-  .m3-text-field:has(.m3-text-field__input:not(:placeholder-shown)) .m3-text-field__suffix,
-  .m3-text-field:has(.m3-text-field__input:is(:autofill, :-webkit-autofill)) .m3-text-field__prefix,
-  .m3-text-field:has(.m3-text-field__input:is(:autofill, :-webkit-autofill)) .m3-text-field__suffix {
-    opacity: 1;
-  }
-
-  .m3-text-field:not(.m3-text-field--outlined):focus-within .m3-text-field__label,
-  .m3-text-field:not(.m3-text-field--outlined)[data-populated="true"] .m3-text-field__label,
-  .m3-text-field:not(.m3-text-field--outlined):has(.m3-text-field__input:not(:placeholder-shown)) .m3-text-field__label,
-  .m3-text-field:not(.m3-text-field--outlined):has(.m3-text-field__input:is(:autofill, :-webkit-autofill)) .m3-text-field__label,
-  .m3-text-field:not(.m3-text-field--outlined):has(.m3-text-field__input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"])) .m3-text-field__label {
-    transform: translateY(calc(-50% - 12px)) scale(0.75);
-  }
-
-  .m3-text-field--outlined:focus-within .m3-text-field__label,
-  .m3-text-field--outlined[data-populated="true"] .m3-text-field__label,
-  .m3-text-field--outlined:has(.m3-text-field__input:not(:placeholder-shown)) .m3-text-field__label,
-  .m3-text-field--outlined:has(.m3-text-field__input:is(:autofill, :-webkit-autofill)) .m3-text-field__label,
-  .m3-text-field--outlined:has(.m3-text-field__input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"])) .m3-text-field__label {
-    transform: translate(calc(var(--_tf-leading-dir) * var(--_tf-leading-shift)), calc(-50% - 28px)) scale(0.75);
-    max-inline-size: calc((100% + var(--_tf-leading-shift)) / 0.75 - 16px);
-  }
-
-  .m3-text-field--outlined .m3-text-field__container:not([data-m3-notched="true"]) .m3-text-field__label {
-    padding-inline: 4px;
-    margin-inline-start: -4px;
-  }
-
-  .m3-text-field--outlined:focus-within .m3-text-field__container:not([data-m3-notched="true"]) .m3-text-field__label,
-  .m3-text-field--outlined[data-populated="true"] .m3-text-field__container:not([data-m3-notched="true"]) .m3-text-field__label,
-  .m3-text-field--outlined:has(.m3-text-field__input:not(:placeholder-shown)) .m3-text-field__container:not([data-m3-notched="true"]) .m3-text-field__label,
-  .m3-text-field--outlined:has(.m3-text-field__input:is(:autofill, :-webkit-autofill)) .m3-text-field__container:not([data-m3-notched="true"]) .m3-text-field__label {
-    background-color: var(--m3-text-field-bg, var(--md-sys-color-surface));
-  }
-
-  .m3-text-field--outlined:focus-within .m3-text-field__outline-notch,
-  .m3-text-field--outlined[data-populated="true"] .m3-text-field__outline-notch,
-  .m3-text-field--outlined:has(.m3-text-field__input:not(:placeholder-shown)) .m3-text-field__outline-notch,
-  .m3-text-field--outlined:has(.m3-text-field__input:is(:autofill, :-webkit-autofill)) .m3-text-field__outline-notch,
-  .m3-text-field--outlined:has(.m3-text-field__input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"])) .m3-text-field__outline-notch {
-    border-block-start-color: transparent;
+  /* Single Unified Floated State (Focus, Populated, Date/Time Masks, Autofill) */
+  .m3-text-field:is(
+    :focus-within,
+    [data-populated="true"],
+    :has(.m3-text-field__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill, [type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]))
+  ) {
+    --_tf-floated: 1;
+    --_tf-notch-top: transparent;
+    --_tf-non-notched-label-bg: var(--m3-text-field-bg, var(--md-sys-color-surface));
   }
 
   .m3-text-field:focus-within {
@@ -341,6 +302,10 @@
   }
 
   /* Textarea Variant */
+  .m3-text-field--textarea {
+    --_tf-rest-y: 0px;
+  }
+
   .m3-text-field--textarea .m3-text-field__container {
     align-items: flex-start;
     min-block-size: 96px;
@@ -361,22 +326,9 @@
 
   .m3-text-field--textarea .m3-text-field__label {
     inset-block-start: 16px;
-    transform: translateY(0) scale(1);
   }
 
-  .m3-text-field--textarea:not(.m3-text-field--outlined):focus-within .m3-text-field__label,
-  .m3-text-field--textarea:not(.m3-text-field--outlined)[data-populated="true"] .m3-text-field__label,
-  .m3-text-field--textarea:not(.m3-text-field--outlined):has(.m3-text-field__input:not(:placeholder-shown)) .m3-text-field__label {
-    transform: translateY(-12px) scale(0.75);
-  }
-
-  .m3-text-field--textarea.m3-text-field--outlined:focus-within .m3-text-field__label,
-  .m3-text-field--textarea.m3-text-field--outlined[data-populated="true"] .m3-text-field__label,
-  .m3-text-field--textarea.m3-text-field--outlined:has(.m3-text-field__input:not(:placeholder-shown)) .m3-text-field__label {
-    transform: translate(calc(var(--_tf-leading-dir) * var(--_tf-leading-shift)), -28px) scale(0.75);
-  }
-
-  /* Leading & Trailing Icons / Clear Button (48px Touch Target, Independent Margins Prevent Jump) */
+  /* Leading & Trailing Icons / Clear Button */
   .m3-text-field__leading {
     flex: 0 0 auto;
     display: inline-flex;
@@ -405,6 +357,17 @@
     color: var(--_tf-icon-color);
   }
 
+  .m3-text-field__trailing--error,
+  .m3-text-field__icon--error {
+    display: none;
+    inline-size: 24px;
+    block-size: 24px;
+    min-inline-size: 24px;
+    min-block-size: 24px;
+    margin-inline: var(--md-sys-spacing-1) var(--md-sys-spacing-2);
+    pointer-events: none;
+  }
+
   .m3-text-field__trailing[hidden] {
     display: none;
   }
@@ -421,27 +384,18 @@
     border-radius: var(--md-sys-shape-corner-full);
     background-color: transparent;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   button.m3-text-field__trailing:not(:disabled):hover::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-hover-opacity) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-hover-pct), transparent);
   }
 
   button.m3-text-field__trailing:not(:disabled):active::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-pressed-opacity) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-pressed-pct), transparent);
   }
 
   button.m3-text-field__trailing:focus-visible {
-    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
     outline-offset: -2px;
   }
 
@@ -483,18 +437,8 @@
     margin-inline-start: auto;
   }
 
-  /* Trailing error icons remain hidden unless the field is actively in an error state */
-  .m3-text-field__trailing--error,
-  .m3-text-field__icon--error {
-    display: none;
-  }
-
-  /* Error State (Explicit class, JS data-invalid, OR native :user-invalid — wrapped in forgiving :is()) */
-  :is(
-    .m3-text-field--error,
-    .m3-text-field[data-invalid="true"],
-    .m3-text-field:has(.m3-text-field__input:user-invalid)
-  ) {
+  /* Error State */
+  .m3-text-field:is(.m3-text-field--error, [data-invalid="true"], :has(.m3-text-field__input:user-invalid)) {
     --_tf-outline-color: var(--md-sys-color-error);
     --_tf-label-color: var(--md-sys-color-error);
     --_tf-supporting-color: var(--md-sys-color-error);
@@ -503,90 +447,64 @@
     --_tf-caret-color: var(--md-sys-color-error);
   }
 
-  :is(
-    .m3-text-field--error,
-    .m3-text-field[data-invalid="true"],
-    .m3-text-field:has(.m3-text-field__input:user-invalid)
-  ) :is(.m3-text-field__container, .m3-text-field__outline) {
-    --_tf-indicator-color: var(--md-sys-color-error);
-    --_tf-outline-color: var(--md-sys-color-error);
-  }
-
-  :is(
-    .m3-text-field--error,
-    .m3-text-field[data-invalid="true"],
-    .m3-text-field:has(.m3-text-field__input:user-invalid)
-  ) :is(.m3-text-field__trailing--error, .m3-text-field__icon--error):not([hidden]) {
+  .m3-text-field:is(.m3-text-field--error, [data-invalid="true"], :has(.m3-text-field__input:user-invalid)) :is(.m3-text-field__trailing--error, .m3-text-field__icon--error):not([hidden]) {
     display: inline-flex;
     color: var(--md-sys-color-error);
   }
 
-  :is(
-    .m3-text-field--error,
-    .m3-text-field[data-invalid="true"],
-    .m3-text-field:has(.m3-text-field__input:user-invalid)
-  ):has(.m3-text-field__error-text) .m3-text-field__supporting-text {
+  .m3-text-field:is(.m3-text-field--error, [data-invalid="true"], :has(.m3-text-field__input:user-invalid)):is([data-has-error-text="true"], :has(.m3-text-field__error-text)) .m3-text-field__supporting-text {
     display: none;
   }
 
-  :is(
-    .m3-text-field--error,
-    .m3-text-field[data-invalid="true"],
-    .m3-text-field:has(.m3-text-field__input:user-invalid)
-  ) .m3-text-field__error-text {
+  .m3-text-field:is(.m3-text-field--error, [data-invalid="true"], :has(.m3-text-field__input:user-invalid)) .m3-text-field__error-text {
     display: block;
   }
 
+  /* Read-Only State */
+  .m3-text-field:is([data-readonly="true"], :has(.m3-text-field__input:read-only)):not(.m3-text-field--disabled):not([data-disabled="true"]) {
+    --_tf-outline-color: var(--md-sys-color-outline-variant);
+    --_tf-caret-color: transparent;
+  }
+
+  .m3-text-field:is([data-readonly="true"], :has(.m3-text-field__input:read-only)):not(.m3-text-field--disabled):not([data-disabled="true"]) .m3-text-field__input {
+    cursor: default;
+  }
+
+  .m3-text-field:not(.m3-text-field--outlined):is([data-readonly="true"], :has(.m3-text-field__input:read-only)):not(.m3-text-field--disabled):not([data-disabled="true"]) .m3-text-field__container {
+    background-color: var(--md-sys-color-surface-container-low);
+  }
+
   /* Disabled State */
-  .m3-text-field--disabled,
-  .m3-text-field:has(.m3-text-field__input:disabled) {
-    --_tf-text-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
-    --_tf-label-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
-    --_tf-supporting-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
-    --_tf-icon-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
-    --_tf-indicator-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
-    --_tf-outline-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%), transparent);
+  .m3-text-field:is(.m3-text-field--disabled, [data-disabled="true"], :has(.m3-text-field__input:disabled)) {
+    --_tf-text-color: var(--md-sys-color-disabled-content);
+    --_tf-label-color: var(--md-sys-color-disabled-content);
+    --_tf-supporting-color: var(--md-sys-color-disabled-content);
+    --_tf-icon-color: var(--md-sys-color-disabled-content);
+    --_tf-indicator-color: var(--md-sys-color-disabled-content);
+    --_tf-outline-color: var(--md-sys-color-disabled-container);
     pointer-events: none;
   }
 
-  .m3-text-field--disabled:not(.m3-text-field--outlined) .m3-text-field__container,
-  .m3-text-field:not(.m3-text-field--outlined):has(.m3-text-field__input:disabled) .m3-text-field__container {
+  .m3-text-field:not(.m3-text-field--outlined):is(.m3-text-field--disabled, [data-disabled="true"], :has(.m3-text-field__input:disabled)) .m3-text-field__container {
     background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent);
   }
 
   @media (forced-colors: active) {
+    .m3-text-field {
+      --m3-text-field-bg: Canvas;
+      --_tf-outline-color: CanvasText;
+      --_tf-focus-color: Highlight;
+    }
+
     .m3-text-field:not(.m3-text-field--outlined) .m3-text-field__container {
       border-block-end: 1px solid CanvasText;
       box-shadow: none;
     }
 
-    .m3-text-field--outlined .m3-text-field__container:not([data-m3-notched="true"]),
-    .m3-text-field__outline-leading,
-    .m3-text-field__outline-notch,
-    .m3-text-field__outline-trailing {
-      border-color: CanvasText;
-    }
-
-    .m3-text-field:focus-within .m3-text-field__outline-leading,
-    .m3-text-field:focus-within .m3-text-field__outline-notch,
-    .m3-text-field:focus-within .m3-text-field__outline-trailing {
-      border-color: Highlight;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .m3-text-field__container,
-    .m3-text-field__container::before,
-    .m3-text-field__container::after,
-    .m3-text-field__outline-leading,
-    .m3-text-field__outline-notch,
-    .m3-text-field__outline-trailing,
-    .m3-text-field__label,
-    .m3-text-field__input::placeholder,
-    .m3-text-field__prefix,
-    .m3-text-field__suffix,
-    button.m3-text-field__trailing::after {
-      transition-duration: 0ms;
+    .m3-text-field:is(.m3-text-field--disabled, [data-disabled="true"]) {
+      --_tf-outline-color: GrayText;
+      --_tf-text-color: GrayText;
+      --_tf-label-color: GrayText;
     }
   }
 }

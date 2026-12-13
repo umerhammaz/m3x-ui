@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/slider.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/slider.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add slider --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add slider --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -24,8 +24,8 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-dragging`, `data-m3-pressed`, `data-m3-ready`, `data-m3-slider`
-- **Other `data-*`:** `data-discrete`, `data-max`, `data-min`, `data-prefix`, `data-step`, `data-thumb`, `data-unit`, `data-value`, `data-value-end`, `data-value-start`
+- **`data-m3-*`:** `data-m3-slider`
+- **Other `data-*`:** `data-discrete`, `data-inset-hidden`, `data-max`, `data-min`, `data-prefix`, `data-step`, `data-thumb`, `data-unit`, `data-value`, `data-value-end`, `data-value-start`
 
 ## JavaScript API & Events
 

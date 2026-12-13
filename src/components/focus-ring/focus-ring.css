@@ -1,61 +1,13 @@
 /* ==========================================================================
  * Material 3 Expressive Focus Ring Utility
- * Outward 3px high-contrast :focus-visible ring with spring-like settle
+ * Outward & inward 3px high-contrast :focus-visible ring
  * ========================================================================== */
 
 @layer m3.components {
-  .m3-focus-ring-group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--md-sys-spacing-4);
-  }
-
-  .m3-focus-ring-surface {
+  .m3-focus-ring--within {
+    position: relative;
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-block-size: var(--md-sys-touch-target, 48px);
-    padding-inline: var(--md-sys-spacing-5);
-    padding-block: var(--md-sys-spacing-3);
-    border-radius: var(--md-sys-shape-corner-full);
-    border: 1px solid var(--md-sys-color-outline-variant);
-    background-color: var(--md-sys-color-surface-container-low);
-    color: var(--md-sys-color-on-surface);
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size);
-    font-weight: var(--md-sys-typescale-label-large-weight);
-    line-height: var(--md-sys-typescale-label-large-line-height);
-    letter-spacing: var(--md-sys-typescale-label-large-tracking);
-    text-decoration: none;
-    cursor: pointer;
-    transition:
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
-  }
-
-  .m3-focus-ring-surface--filled {
-    border-color: transparent;
-    background-color: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
-  }
-
-  .m3-focus-ring-inverse-frame {
-    display: inline-flex;
-    align-items: center;
-    padding: var(--md-sys-spacing-2);
-    border-radius: var(--md-sys-shape-corner-full);
-    background-color: var(--md-sys-color-inverse-surface);
-  }
-
-  .m3-focus-ring-surface--inverse {
-    border-color: color-mix(in srgb, var(--md-sys-color-inverse-on-surface) 28%, transparent);
-    background-color: transparent;
-    color: var(--md-sys-color-inverse-on-surface);
-  }
-
-  .m3-focus-ring-clipped {
-    clip-path: inset(0 round var(--md-sys-shape-corner-large));
+    inline-size: fit-content;
     border-radius: var(--md-sys-shape-corner-large);
   }
 }
@@ -69,33 +21,26 @@
     --m3-focus-ring-offset: var(--md-sys-focus-ring-offset, 2px);
   }
 
+  .m3-focus-ring--inward {
+    --m3-focus-ring-offset: calc(var(--m3-focus-ring-width, 3px) * -1);
+  }
+
   .m3-focus-ring:focus-visible,
   [data-m3-focus-ring]:focus-visible {
     outline: var(--m3-focus-ring-width) solid var(--m3-focus-ring-color);
     outline-offset: var(--m3-focus-ring-offset);
   }
 
-  /* Wrapper focus ring for clipped/masked descendants (e.g. expressive shapes) */
-  .m3-focus-ring--within {
-    position: relative;
-    display: inline-flex;
-    inline-size: fit-content;
-    border-radius: var(--md-sys-shape-corner-large);
-  }
-
-  .m3-focus-ring--within:has(:focus-visible) {
+  /* Wrapper focus ring for clipped/masked descendants (preserves child .m3-focus-ring) */
+  .m3-focus-ring--within:has(:focus-visible:not(.m3-focus-ring, [data-m3-focus-ring])):not(:has(:is(.m3-focus-ring, [data-m3-focus-ring]):focus-visible)) {
     outline: var(--m3-focus-ring-width) solid var(--m3-focus-ring-color);
     outline-offset: var(--m3-focus-ring-offset);
   }
 
   @supports selector(:has(*)) {
-    .m3-focus-ring--within :focus-visible {
+    .m3-focus-ring--within :focus-visible:not(.m3-focus-ring, [data-m3-focus-ring]) {
       outline: none;
     }
-  }
-
-  .m3-focus-ring--inward:focus-visible {
-    outline-offset: calc(var(--m3-focus-ring-width, 3px) * -1);
   }
 
   .m3-focus-ring--primary {
@@ -110,58 +55,14 @@
     --m3-focus-ring-color: var(--md-sys-color-inverse-primary);
   }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-focus-ring:focus-visible,
-    [data-m3-focus-ring]:focus-visible,
-    .m3-focus-ring--within:has(:focus-visible) {
-      animation: m3-focus-ring-pop var(--md-sys-motion-duration-fast-spatial, 330ms) var(--md-sys-motion-easing-fast-spatial, ease-out) both;
-    }
-
-    .m3-focus-ring--inward:focus-visible {
-      animation: m3-focus-ring-pop-inward var(--md-sys-motion-duration-fast-spatial, 330ms) var(--md-sys-motion-easing-fast-spatial, ease-out) both;
-    }
-  }
-
-  /* Single-segment spring keyframe so --md-sys-motion-easing-fast-spatial drives one natural settle */
-  @keyframes m3-focus-ring-pop {
-    from {
-      outline-offset: 0px;
-      outline-width: 2px;
-    }
-    to {
-      outline-offset: var(--m3-focus-ring-offset, 2px);
-      outline-width: var(--m3-focus-ring-width, 3px);
-    }
-  }
-
-  @keyframes m3-focus-ring-pop-inward {
-    from {
-      outline-offset: 0px;
-      outline-width: 2px;
-    }
-    to {
-      outline-offset: calc(var(--m3-focus-ring-width, 3px) * -1);
-      outline-width: var(--m3-focus-ring-width, 3px);
-    }
-  }
-
   @media (forced-colors: active) {
-    .m3-focus-ring-surface {
-      border-color: ButtonBorder;
-    }
-
     .m3-focus-ring:focus-visible,
     [data-m3-focus-ring]:focus-visible,
-    .m3-focus-ring--within:has(:focus-visible) {
+    .m3-focus-ring--within:has(:focus-visible:not(.m3-focus-ring, [data-m3-focus-ring])):not(:has(:is(.m3-focus-ring, [data-m3-focus-ring]):focus-visible)) {
       outline-color: Highlight;
       outline-style: solid;
       outline-width: var(--md-sys-focus-ring-width, 3px);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .m3-focus-ring-surface {
-      transition: none;
+      outline-offset: var(--m3-focus-ring-offset);
     }
   }
 }

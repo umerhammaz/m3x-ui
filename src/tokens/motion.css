@@ -85,6 +85,14 @@
 
     --md-sys-motion-easing-slow-effects: var(--md-sys-motion-spring-slow-effects);
     --md-sys-motion-duration-slow-effects: var(--md-sys-motion-spring-slow-effects-duration);
+
+    /* Shorthand Transition Tokens (Duration + Easing, dynamically inherit scheme & reduced-motion) */
+    --md-sys-motion-fast-spatial: var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+    --md-sys-motion-default-spatial: var(--md-sys-motion-duration-default-spatial) var(--md-sys-motion-easing-default-spatial);
+    --md-sys-motion-slow-spatial: var(--md-sys-motion-duration-slow-spatial) var(--md-sys-motion-easing-slow-spatial);
+    --md-sys-motion-fast-effects: var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    --md-sys-motion-default-effects: var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects);
+    --md-sys-motion-slow-effects: var(--md-sys-motion-duration-slow-effects) var(--md-sys-motion-easing-slow-effects);
   }
 
   /* Standard & Scoped Expressive M3 Motion Scheme Overrides */
@@ -108,6 +116,13 @@
 
     --md-sys-motion-easing-slow-spatial: var(--md-sys-motion-spring-expressive-slow-spatial);
     --md-sys-motion-duration-slow-spatial: var(--md-sys-motion-spring-expressive-slow-spatial-duration);
+  }
+
+  [data-m3-motion="standard"],
+  [data-m3-motion="expressive"] {
+    --md-sys-motion-fast-spatial: var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+    --md-sys-motion-default-spatial: var(--md-sys-motion-duration-default-spatial) var(--md-sys-motion-easing-default-spatial);
+    --md-sys-motion-slow-spatial: var(--md-sys-motion-duration-slow-spatial) var(--md-sys-motion-easing-slow-spatial);
   }
 
   /* Progressive Fallback for Browsers Without CSS linear() Timing Functions */

@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/tabs.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/tabs.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add tabs --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add tabs --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -25,7 +25,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** None
+- **`data-m3-*`:** `data-m3-until-found`
 - **Other `data-*`:** `data-value`
 
 ## JavaScript API & Events
@@ -111,9 +111,9 @@
 ## Accessibility
 
 - **Roles:** tablist / tab / tabpanel
-- **Keyboard:** ArrowLeft / ArrowRight moves focus and activates adjacent enabled tabs (RTL-aware); Home / End jumps to the first or last enabled tab; Tab moves focus out of the tablist into the active tabpanel
+- **Keyboard:** ArrowLeft / ArrowRight moves focus and activates adjacent enabled tabs (RTL-aware); Home / End jumps to the first or last enabled tab; Tab moves focus out of the tablist into the active tabpanel (panel exposes tabindex="0" when it lacks focusable elements)
 - **ARIA:** Tabs expose role="tab", aria-selected, and aria-controls pointing to their panel ID; Panels expose role="tabpanel", aria-labelledby, and hidden state synchronization; Supports beforematch auto-activation when panels use hidden="until-found"
 
 ## Design Tokens Used
 
-`--md-sys-color-surface`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-primary`, `--md-sys-color-surface-container-highest`, `--md-sys-typescale-title-small-font`, `--md-sys-typescale-title-small-emphasized-weight`, `--md-sys-typescale-body-medium-font`, `--md-sys-state-disabled-content-opacity`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-spatial`, `--md-sys-motion-duration-fast-effects`, `--md-sys-motion-easing-fast-effects`
+`--md-sys-color-surface`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-primary`, `--md-sys-color-surface-container-highest`, `--md-sys-typescale-title-small-font`, `--md-sys-typescale-title-small-emphasized-weight`, `--md-sys-typescale-body-medium-font`, `--md-sys-color-disabled-content`, `--md-sys-motion-fast-spatial`, `--md-sys-motion-fast-effects`

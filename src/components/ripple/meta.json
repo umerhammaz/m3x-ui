@@ -51,7 +51,7 @@
   },
   "tokens": [
     "--md-sys-shape-corner-full",
-    "--md-sys-state-pressed-opacity",
+    "--md-sys-state-pressed-pct",
     "--md-sys-color-primary-container",
     "--md-sys-color-on-primary-container"
   ],

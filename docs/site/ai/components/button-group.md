@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/button-group.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/button-group.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add button-group --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add button-group --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -19,7 +19,7 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-button-group`
-- **Modifiers:** `.m3-button-group--connected`, `.m3-button-group--filled`, `.m3-button-group--lg`, `.m3-button-group--md`, `.m3-button-group--outlined`, `.m3-button-group--sm`, `.m3-button-group--xl`, `.m3-button-group--xs`
+- **Modifiers:** `.m3-button-group--connected`, `.m3-button-group--filled`, `.m3-button-group--lg`, `.m3-button-group--md`, `.m3-button-group--outlined`, `.m3-button-group--xl`, `.m3-button-group--xs`
 - **Elements:** `.m3-button-group__item`
 
 ## Attributes (`data-m3-*` & `data-*`)

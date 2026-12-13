@@ -2,6 +2,8 @@ import {
   createScope,
   deleteInstance,
   getInstance,
+  isDisabledElement,
+  isRtl,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
@@ -10,7 +12,8 @@ const COMPONENT_NAME = 'navigation-bar';
 
 /**
  * Enhances a Material 3 Expressive Navigation Bar with active destination state,
- * `aria-current="page"` synchronization, and spring pill indicator entrance.
+ * `aria-current="page"` synchronization, RTL-aware arrow/Home/End navigation,
+ * and spring pill indicator entrance.
  *
  * @param {HTMLElement} el
  * @param {{
@@ -35,10 +38,9 @@ export function createNavigationBar(el, opts = {}) {
 
   function getActiveIndex() {
     const items = getItems();
-    const idx = items.findIndex(
+    return items.findIndex(
       (item) => item.classList.contains('is-active') || item.getAttribute('aria-current') === 'page',
     );
-    return idx >= 0 ? idx : 0;
   }
 
   function setActive(target, { emit = true } = {}) {
@@ -54,7 +56,7 @@ export function createNavigationBar(el, opts = {}) {
       activeItem = target;
     }
 
-    if (!activeItem) return null;
+    if (!activeItem || isDisabledElement(activeItem)) return null;
 
     for (const item of items) {
       const isSelected = item === activeItem;
@@ -69,7 +71,6 @@ export function createNavigationBar(el, opts = {}) {
     const index = items.indexOf(activeItem);
     const value = activeItem.dataset.value || activeItem.getAttribute('href') || String(index);
 
-    // Sync optional linked destination panels inside an enclosing `[data-m3-nav-shell]`
     const shell = el.closest('[data-m3-nav-shell]');
     if (shell) {
       const panels = shell.querySelectorAll('[data-m3-nav-panel]');
@@ -96,12 +97,21 @@ export function createNavigationBar(el, opts = {}) {
   scope.on(el, 'click', (event) => {
     const item = event.target?.closest?.('.m3-navigation-bar__item');
     if (!item || !el.contains(item)) return;
-    if (item.hasAttribute('disabled') || item.getAttribute('aria-disabled') === 'true') {
+    if (isDisabledElement(item)) {
       event.preventDefault();
       return;
     }
 
     if (item.tagName === 'A') {
+      if (
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        (typeof event.button === 'number' && event.button !== 0)
+      ) {
+        return;
+      }
       const href = item.getAttribute('href');
       if (preventAnchorDefault || !href || href.startsWith('#')) {
         event.preventDefault();
@@ -109,6 +119,40 @@ export function createNavigationBar(el, opts = {}) {
     }
 
     setActive(item, { emit: true });
+  });
+
+  scope.on(el, 'keydown', (event) => {
+    const item = event.target?.closest?.('.m3-navigation-bar__item');
+    if (!item || !el.contains(item)) return;
+
+    const enabled = getItems().filter((entry) => !isDisabledElement(entry));
+    if (enabled.length === 0) return;
+
+    const idx = enabled.indexOf(item);
+    if (idx === -1) return;
+
+    const rtl = isRtl(el);
+    let nextIdx = -1;
+
+    switch (event.key) {
+      case 'ArrowRight':
+        nextIdx = rtl ? (idx - 1 + enabled.length) % enabled.length : (idx + 1) % enabled.length;
+        break;
+      case 'ArrowLeft':
+        nextIdx = rtl ? (idx + 1) % enabled.length : (idx - 1 + enabled.length) % enabled.length;
+        break;
+      case 'Home':
+        nextIdx = 0;
+        break;
+      case 'End':
+        nextIdx = enabled.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    enabled[nextIdx]?.focus();
   });
 
   // Sync initial active state cleanly without firing spurious change events.
@@ -125,7 +169,10 @@ export function createNavigationBar(el, opts = {}) {
   const instance = {
     el,
     getActiveIndex,
-    getActiveItem: () => getItems()[getActiveIndex()] ?? null,
+    getActiveItem: () => {
+      const idx = getActiveIndex();
+      return idx >= 0 ? getItems()[idx] ?? null : null;
+    },
     setActive,
     destroy() {
       scope.cleanup();
@@ -146,4 +193,4 @@ export function initNavigationBar(root = typeof document !== 'undefined' ? docum
   return Array.from(root.querySelectorAll('.m3-navigation-bar')).map((el) => createNavigationBar(el));
 }
 
-registerComponent(COMPONENT_NAME, initNavigationBar);
+registerComponent(COMPONENT_NAME, initNavigationBar, '.m3-navigation-bar');

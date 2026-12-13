@@ -13,6 +13,7 @@
     list-style: none;
     background-color: var(--md-sys-color-surface);
     color: var(--md-sys-color-on-surface);
+    contain: layout style;
   }
 
   /* M3 Expressive Segmented List Container */
@@ -23,6 +24,12 @@
   }
 
   .m3-list-item {
+    --_list-item-bg: transparent;
+    --_list-item-fg: var(--md-sys-color-on-surface);
+    --_list-item-muted: var(--md-sys-color-on-surface-variant);
+    --_list-item-weight: var(--md-sys-typescale-body-large-weight);
+    --_list-item-radius: var(--md-sys-shape-corner-extra-small);
+
     position: relative;
     display: flex;
     align-items: center;
@@ -30,12 +37,12 @@
     min-block-size: 56px;
     padding-inline: var(--md-sys-spacing-4);
     padding-block: var(--md-sys-spacing-2);
-    background-color: transparent;
-    color: var(--md-sys-color-on-surface);
+    background-color: var(--_list-item-bg);
+    color: var(--_list-item-fg);
     transition:
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      border-radius var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out);
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects),
+      border-radius var(--md-sys-motion-fast-spatial);
   }
 
   .m3-list-item--one-line {
@@ -54,8 +61,8 @@
 
   /* Segmented List Item Surface & Corner Geometry */
   .m3-list--segmented > .m3-list-item {
-    background-color: var(--md-sys-color-surface-container-low);
-    border-radius: var(--md-sys-shape-corner-extra-small);
+    --_list-item-bg: var(--md-sys-color-surface-container-low);
+    border-radius: var(--_list-item-radius);
   }
 
   .m3-list--segmented > .m3-list-item:first-child {
@@ -92,7 +99,7 @@
     cursor: pointer;
     isolation: isolate;
     touch-action: manipulation;
-    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-list-item--three-line > .m3-list-item__action {
@@ -100,20 +107,12 @@
     padding-block: var(--md-sys-spacing-3);
   }
 
-  .m3-list-item__action:hover {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-opacity) * 100%),
-      transparent
-    );
+  .m3-list-item__action:hover:not(:disabled, [aria-disabled="true"]) {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
   }
 
-  .m3-list-item__action:active {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-pressed-opacity) * 100%),
-      transparent
-    );
+  .m3-list-item__action:active:not(:disabled, [aria-disabled="true"]) {
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-pressed-pct), transparent);
   }
 
   .m3-list-item__action:focus-visible {
@@ -122,55 +121,21 @@
   }
 
   /* Segmented Item Press & Selected Pill Morph (28px) */
-  .m3-list--segmented > .m3-list-item:has(> .m3-list-item__action:active) {
+  .m3-list--segmented > .m3-list-item:has(> .m3-list-item__action:active:not(:disabled, [aria-disabled="true"])) {
     border-radius: var(--md-sys-shape-corner-medium);
   }
 
+  /* Consolidated selection tokens (minimal :has() selectors hoisted once) */
   .m3-list-item:is(
     .is-selected,
-    :has(> .m3-list-item__action[aria-pressed="true"]),
-    :has(> .m3-list-item__action[aria-selected="true"]),
-    :has(> .m3-list-item__action[aria-current="true"]),
-    :has(input[type="checkbox"]:not([role="switch"]):checked),
-    :has(input[type="radio"]:checked)
+    :has(> .m3-list-item__action:is([aria-pressed="true"], [aria-selected="true"], [aria-current="page"], [aria-current="true"])),
+    :has(input[type="checkbox"]:not([role="switch"]):checked, input[type="radio"]:checked)
   ) {
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-  }
-
-  .m3-list--segmented > .m3-list-item:is(
-    .is-selected,
-    :has(> .m3-list-item__action[aria-pressed="true"]),
-    :has(> .m3-list-item__action[aria-selected="true"]),
-    :has(> .m3-list-item__action[aria-current="true"]),
-    :has(input[type="checkbox"]:not([role="switch"]):checked),
-    :has(input[type="radio"]:checked)
-  ) {
-    border-radius: var(--md-sys-shape-corner-extra-large);
-    background-color: var(--md-sys-color-secondary-container);
-    color: var(--md-sys-color-on-secondary-container);
-  }
-
-  .m3-list-item:is(
-    .is-selected,
-    :has(> .m3-list-item__action[aria-pressed="true"]),
-    :has(> .m3-list-item__action[aria-selected="true"]),
-    :has(> .m3-list-item__action[aria-current="true"]),
-    :has(input[type="checkbox"]:not([role="switch"]):checked),
-    :has(input[type="radio"]:checked)
-  ) :is(.m3-list-item__leading, .m3-list-item__overline, .m3-list-item__supporting, .m3-list-item__trailing) {
-    color: var(--md-sys-color-on-secondary-container);
-  }
-
-  .m3-list-item:is(
-    .is-selected,
-    :has(> .m3-list-item__action[aria-pressed="true"]),
-    :has(> .m3-list-item__action[aria-selected="true"]),
-    :has(> .m3-list-item__action[aria-current="true"]),
-    :has(input[type="checkbox"]:not([role="switch"]):checked),
-    :has(input[type="radio"]:checked)
-  ) .m3-list-item__headline {
-    font-weight: var(--md-sys-typescale-body-large-emphasized-weight);
+    --_list-item-bg: var(--md-sys-color-secondary-container);
+    --_list-item-fg: var(--md-sys-color-on-secondary-container);
+    --_list-item-muted: var(--md-sys-color-on-secondary-container);
+    --_list-item-weight: var(--md-sys-typescale-body-large-emphasized-weight);
+    --_list-item-radius: var(--md-sys-shape-corner-extra-large);
   }
 
   /* Leading & Trailing Slots */
@@ -180,10 +145,12 @@
     justify-content: center;
     flex-shrink: 0;
     min-inline-size: 24px;
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--_list-item-muted);
   }
 
-  .m3-list-item--three-line .m3-list-item__leading {
+  .m3-list-item--three-line .m3-list-item__leading,
+  .m3-list-item--three-line .m3-list-item__trailing {
+    align-self: flex-start;
     padding-block-start: 2px;
   }
 
@@ -217,7 +184,7 @@
   }
 
   .m3-list-item__overline {
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--_list-item-muted);
     font-family: var(--md-sys-typescale-label-small-font);
     font-size: var(--md-sys-typescale-label-small-size);
     font-weight: var(--md-sys-typescale-label-small-weight);
@@ -229,13 +196,13 @@
     color: inherit;
     font-family: var(--md-sys-typescale-body-large-font);
     font-size: var(--md-sys-typescale-body-large-size);
-    font-weight: var(--md-sys-typescale-body-large-weight);
+    font-weight: var(--_list-item-weight);
     line-height: var(--md-sys-typescale-body-large-line-height);
     letter-spacing: var(--md-sys-typescale-body-large-tracking);
   }
 
   .m3-list-item__supporting {
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--_list-item-muted);
     font-family: var(--md-sys-typescale-body-medium-font);
     font-size: var(--md-sys-typescale-body-medium-size);
     font-weight: var(--md-sys-typescale-body-medium-weight);
@@ -265,7 +232,7 @@
     flex-shrink: 0;
     margin-inline-start: auto;
     align-self: center;
-    color: var(--md-sys-color-on-surface-variant);
+    color: var(--_list-item-muted);
     font-family: var(--md-sys-typescale-label-small-font);
     font-size: var(--md-sys-typescale-label-small-size);
     font-weight: var(--md-sys-typescale-label-small-weight);
@@ -305,6 +272,11 @@
     flex-shrink: 0;
   }
 
+  .m3-list-item__checkbox:disabled {
+    cursor: not-allowed;
+    opacity: var(--md-sys-state-disabled-content-pct);
+  }
+
   /* Self-contained accessible trailing M3 toggle switch */
   .m3-list-item__switch {
     appearance: none;
@@ -319,8 +291,8 @@
     cursor: pointer;
     flex-shrink: 0;
     transition:
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      border-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      background-color var(--md-sys-motion-fast-effects),
+      border-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-list-item__switch::before {
@@ -334,8 +306,8 @@
     background-color: var(--md-sys-color-outline);
     transform: translateY(-50%);
     transition:
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      transform var(--md-sys-motion-fast-spatial),
+      background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-list-item__switch:checked {
@@ -345,11 +317,30 @@
 
   .m3-list-item__switch:checked::before {
     background-color: var(--md-sys-color-on-primary);
-    transform: translate(20px, -50%) scale(1.35);
+    transform: translate(20px, -50%) scale(1.5);
   }
 
   .m3-list-item__switch:dir(rtl):checked::before {
-    transform: translate(-20px, -50%) scale(1.35);
+    transform: translate(-20px, -50%) scale(1.5);
+  }
+
+  .m3-list-item__switch:disabled {
+    border-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-container-pct), transparent);
+    background-color: var(--md-sys-color-disabled-container);
+    cursor: not-allowed;
+  }
+
+  .m3-list-item__switch:disabled::before {
+    background-color: var(--md-sys-color-disabled-content);
+  }
+
+  .m3-list-item__switch:disabled:checked {
+    border-color: transparent;
+    background-color: var(--md-sys-color-disabled-container);
+  }
+
+  .m3-list-item__switch:disabled:checked::before {
+    background-color: var(--md-sys-color-surface);
   }
 
   .m3-list-divider {
@@ -362,17 +353,14 @@
   /* Disabled List Item */
   .m3-list-item[aria-disabled="true"],
   .m3-list-item:has(> .m3-list-item__action:disabled) {
-    opacity: var(--md-sys-state-disabled-content-opacity);
-    pointer-events: none;
+    --_list-item-fg: var(--md-sys-color-disabled-content);
+    --_list-item-muted: var(--md-sys-color-disabled-content);
+    cursor: not-allowed;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .m3-list-item,
-    .m3-list-item__action,
-    .m3-list-item__switch,
-    .m3-list-item__switch::before {
-      transition: none;
-    }
+  .m3-list-item[aria-disabled="true"] > .m3-list-item__action,
+  .m3-list-item__action:disabled {
+    cursor: not-allowed;
   }
 
   @media (forced-colors: active) {

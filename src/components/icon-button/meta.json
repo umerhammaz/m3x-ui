@@ -46,6 +46,8 @@
   "tokens": [
     "--md-sys-color-primary",
     "--md-sys-color-on-primary",
+    "--md-sys-color-secondary",
+    "--md-sys-color-on-secondary",
     "--md-sys-color-secondary-container",
     "--md-sys-color-on-secondary-container",
     "--md-sys-color-surface-container-highest",

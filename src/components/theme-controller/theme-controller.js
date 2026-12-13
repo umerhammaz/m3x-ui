@@ -4,6 +4,7 @@ import {
   deleteInstance,
   el,
   getInstance,
+  isDisabledElement,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
@@ -38,7 +39,6 @@ function buildSvgIcon(doc, key) {
 
 function buildDefaultControls(container) {
   const doc = container.ownerDocument || document;
-  const isCompact = container.classList.contains('m3-theme-controller--compact');
 
   const modeGroup = el('div', { class: 'm3-theme-controller__group', role: 'group', 'aria-label': 'Theme mode' }, [
     el('button', { type: 'button', class: 'm3-theme-controller__btn', 'data-m3-set-theme': 'light', 'aria-pressed': 'false' }, [
@@ -95,7 +95,14 @@ function buildDefaultControls(container) {
     ]),
   ]);
 
-  const sections = [
+  if (!container.hasAttribute('aria-label') && !container.hasAttribute('aria-labelledby')) {
+    if (!container.hasAttribute('role') && container.tagName !== 'SECTION') {
+      container.setAttribute('role', 'group');
+    }
+    container.setAttribute('aria-label', 'Theme and motion settings');
+  }
+
+  container.append(
     el('div', { class: 'm3-theme-controller__section' }, [
       el('p', { class: 'm3-theme-controller__label' }, ['Theme Mode']),
       modeGroup,
@@ -108,24 +115,13 @@ function buildDefaultControls(container) {
       el('p', { class: 'm3-theme-controller__label' }, ['Motion Physics']),
       motionGroup,
     ]),
-  ];
-
-  if (!container.hasAttribute('aria-label') && !container.hasAttribute('aria-labelledby')) {
-    if (!container.hasAttribute('role') && container.tagName !== 'SECTION') {
-      container.setAttribute('role', 'group');
-    }
-    container.setAttribute('aria-label', 'Theme and motion settings');
-  }
-
-  if (isCompact) {
-    container.append(sections[0], sections[1], sections[2]);
-  } else {
-    container.append(...sections);
-  }
+  );
 }
 
 /**
  * Wires a theme-controller widget to `src/core/theme.js` (Mode, Scheme, Motion, Seed).
+ * Uses ref-counted shared theme initialization, rAF-coalesced live seed updates, and
+ * cross-controller synchronization via `MutationObserver`.
  *
  * @param {HTMLElement} element
  * @param {{ target?: HTMLElement, storageKey?: string | null }} [options]
@@ -146,12 +142,10 @@ export function createThemeController(element, options = {}) {
     buildDefaultControls(element);
   }
 
-  let themeApi = null;
-  if (target && !target.hasAttribute('data-m3-theme-mode')) {
-    themeApi = initTheme({ target, storageKey });
-  }
-
+  const themeApi = target ? initTheme({ target, storageKey }) : null;
   const scope = createScope();
+  let seedRaf = 0;
+  let pendingSeedHex = null;
 
   function readState() {
     const mode = target?.getAttribute('data-m3-theme-mode') || 'system';
@@ -185,8 +179,17 @@ export function createThemeController(element, options = {}) {
     }
 
     const seedInput = element.querySelector('[data-m3-set-seed]');
-    if (seedInput && state.seedColor && seedInput.value.toUpperCase() !== state.seedColor.toUpperCase()) {
-      seedInput.value = state.seedColor;
+    if (seedInput) {
+      if (state.seedColor) {
+        if (seedInput.value.toUpperCase() !== state.seedColor.toUpperCase()) {
+          seedInput.value = state.seedColor;
+        }
+      } else {
+        const fallback = seedInput.dataset.default || seedInput.getAttribute('value') || '#6750A4';
+        if (seedInput.value.toUpperCase() !== fallback.toUpperCase()) {
+          seedInput.value = fallback;
+        }
+      }
     }
 
     return state;
@@ -205,6 +208,7 @@ export function createThemeController(element, options = {}) {
   scope.on(element, 'click', (event) => {
     const themeBtn = event.target?.closest?.('[data-m3-set-theme]');
     if (themeBtn && element.contains(themeBtn)) {
+      if (isDisabledElement(themeBtn)) return;
       const mode = themeBtn.dataset.m3SetTheme;
       const resolved = setTheme(mode, target);
       if (resolved) {
@@ -216,6 +220,7 @@ export function createThemeController(element, options = {}) {
 
     const schemeBtn = event.target?.closest?.('[data-m3-set-scheme]');
     if (schemeBtn && element.contains(schemeBtn)) {
+      if (isDisabledElement(schemeBtn)) return;
       const scheme = schemeBtn.dataset.m3SetScheme;
       const applied = setScheme(scheme, target);
       if (applied) {
@@ -227,6 +232,7 @@ export function createThemeController(element, options = {}) {
 
     const motionBtn = event.target?.closest?.('[data-m3-set-motion]');
     if (motionBtn && element.contains(motionBtn)) {
+      if (isDisabledElement(motionBtn)) return;
       const motion = motionBtn.dataset.m3SetMotion;
       const applied = setMotion(motion, target);
       if (applied) {
@@ -238,17 +244,48 @@ export function createThemeController(element, options = {}) {
 
     const clearSeedBtn = event.target?.closest?.('[data-m3-clear-seed]');
     if (clearSeedBtn && element.contains(clearSeedBtn)) {
+      if (isDisabledElement(clearSeedBtn)) return;
       clearSeedColor(target);
       announce('Custom seed color cleared');
       emitChange('seed', null);
     }
   });
 
+  function flushPendingSeed() {
+    seedRaf = 0;
+    if (pendingSeedHex == null) return;
+    const hex = pendingSeedHex;
+    pendingSeedHex = null;
+    const result = applySeedColor(hex, target);
+    if (result) {
+      emitChange('seed', result.seed);
+    }
+  }
+
   scope.on(element, 'input', (event) => {
     const seedInput = event.target?.closest?.('[data-m3-set-seed]');
-    if (!seedInput || !element.contains(seedInput)) return;
+    if (!seedInput || !element.contains(seedInput) || isDisabledElement(seedInput)) return;
+    pendingSeedHex = seedInput.value;
+    if (typeof requestAnimationFrame === 'function') {
+      if (!seedRaf) {
+        seedRaf = requestAnimationFrame(flushPendingSeed);
+      }
+    } else {
+      flushPendingSeed();
+    }
+  });
+
+  scope.on(element, 'change', (event) => {
+    const seedInput = event.target?.closest?.('[data-m3-set-seed]');
+    if (!seedInput || !element.contains(seedInput) || isDisabledElement(seedInput)) return;
+    if (seedRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(seedRaf);
+      seedRaf = 0;
+    }
+    pendingSeedHex = null;
     const result = applySeedColor(seedInput.value, target);
     if (result) {
+      announce(`Custom seed color set to ${result.seed}`);
       emitChange('seed', result.seed);
     }
   });
@@ -270,18 +307,13 @@ export function createThemeController(element, options = {}) {
     scope.add(() => observer.disconnect());
   }
 
-  if (!themeApi && typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    const mql = window.matchMedia('(prefers-color-scheme: dark)');
-    scope.on(mql, 'change', (event) => {
-      if (readState().mode === 'system') {
-        const expected = event.matches ? 'dark' : 'light';
-        if (target?.getAttribute('data-m3-theme') !== expected) {
-          setTheme('system', target);
-        }
-        syncUI();
-      }
-    });
-  }
+  scope.add(() => {
+    if (seedRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(seedRaf);
+      seedRaf = 0;
+    }
+    pendingSeedHex = null;
+  });
 
   syncUI();
 
@@ -325,17 +357,18 @@ export function createThemeController(element, options = {}) {
 }
 
 /**
- * Initializes all `[data-m3-theme-controller]` widgets within `root`.
+ * Initializes all `.m3-theme-controller` and `[data-m3-theme-controller]` widgets within `root`.
  * @param {ParentNode} [root=document]
  */
 export function initThemeController(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
+  const selector = '.m3-theme-controller, [data-m3-theme-controller]';
   const targets = [];
-  if (root.nodeType === 1 && root.matches?.('[data-m3-theme-controller]')) {
+  if (root.nodeType === 1 && root.matches?.(selector)) {
     targets.push(root);
   }
-  targets.push(...root.querySelectorAll('[data-m3-theme-controller]'));
+  targets.push(...root.querySelectorAll(selector));
   return targets.map((node) => createThemeController(node)).filter(Boolean);
 }
 
-registerComponent(COMPONENT_NAME, initThemeController);
+registerComponent(COMPONENT_NAME, initThemeController, '.m3-theme-controller, [data-m3-theme-controller]');

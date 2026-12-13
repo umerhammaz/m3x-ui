@@ -2,49 +2,36 @@
  * M3X Dialog Component
  * Native <dialog> modal supporting basic & fullscreen variants,
  * cross-browser backdrop light-dismiss, smooth top-layer exit transitions,
- * focus return, and declarative [data-m3-dialog-open] / [data-m3-dialog-close] hooks.
+ * scroll locking, focus return, and declarative [data-m3-dialog-open] / [data-m3-dialog-close] hooks.
  */
 
 import {
+  acquireScrollLock,
   createScope,
   deleteInstance,
   getInstance,
   registerComponent,
   setInstance,
+  supportsTopLayerExit,
+  waitForAnimations,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'dialog';
-const OPEN_TRIGGER_KEY = 'dialog-open-trigger';
-const CLOSE_TRIGGER_KEY = 'dialog-close-trigger';
+const DIALOG_SELECTOR = '.m3-dialog, dialog.m3-dialog';
+const OPEN_SELECTOR = '[data-m3-dialog-open]';
+const CLOSE_SELECTOR = '[data-m3-dialog-close]';
+const SELECTOR = `${DIALOG_SELECTOR}, ${OPEN_SELECTOR}, ${CLOSE_SELECTOR}`;
 
-let supportsDisplayTransition;
+const dialogTriggerCleanups = new WeakMap();
 
-function canTransitionDisplay() {
-  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
-  if (
-    typeof window === 'undefined' ||
-    typeof document === 'undefined' ||
-    !window.CSS?.supports?.('transition-behavior', 'allow-discrete') ||
-    !document.body
-  ) {
-    return false;
+function linkTriggerCleanup(dialogEl, fn) {
+  if (!dialogEl) return;
+  let set = dialogTriggerCleanups.get(dialogEl);
+  if (!set) {
+    set = new Set();
+    dialogTriggerCleanups.set(dialogEl, set);
   }
-  const probe = document.createElement('div');
-  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
-  document.body.appendChild(probe);
-  getComputedStyle(probe).display;
-  probe.style.display = 'none';
-  supportsDisplayTransition = getComputedStyle(probe).display === 'block';
-  probe.remove();
-  return supportsDisplayTransition;
-}
-
-function supportsTopLayerExit() {
-  return (
-    typeof window !== 'undefined' &&
-    Boolean(window.CSS?.supports?.('overlay', 'auto')) &&
-    canTransitionDisplay()
-  );
+  set.add(fn);
 }
 
 function isOutsideDialogBox(event, dialog) {
@@ -70,11 +57,11 @@ export function createDialog(el) {
   if (existing) return existing;
 
   const scope = createScope();
+  const doc = el.ownerDocument || document;
   const isPersistent =
     el.getAttribute('closedby') === 'none' ||
     el.getAttribute('data-m3-dialog-persistent') === 'true';
 
-  // Enable declarative light-dismiss by default unless explicitly persistent/closerequest
   if (!el.hasAttribute('closedby') && !isPersistent) {
     el.setAttribute('closedby', 'any');
   }
@@ -83,6 +70,13 @@ export function createDialog(el) {
   let lastInvoker = null;
   let isClosing = false;
   let closeSeq = 0;
+  let pendingSubmitValue = null;
+  let releaseLock = null;
+
+  function unlockScroll() {
+    releaseLock?.();
+    releaseLock = null;
+  }
 
   async function close(returnValue = '') {
     if (!el.open && !el.hasAttribute('open')) return;
@@ -90,20 +84,10 @@ export function createDialog(el) {
 
     const seq = ++closeSeq;
 
-    if (!supportsTopLayerExit() && typeof el.getAnimations === 'function') {
+    if (!supportsTopLayerExit()) {
       isClosing = true;
       el.setAttribute('data-closing', '');
-      const animations = el.getAnimations({ subtree: true });
-      if (animations.length > 0) {
-        let timerId = 0;
-        await Promise.race([
-          Promise.allSettled(animations.map((a) => a.finished)),
-          new Promise((resolve) => {
-            timerId = setTimeout(resolve, 600);
-          }),
-        ]);
-        if (timerId) clearTimeout(timerId);
-      }
+      await waitForAnimations(el, 600);
       if (seq !== closeSeq || !el.hasAttribute('data-closing')) {
         isClosing = false;
         return;
@@ -118,6 +102,7 @@ export function createDialog(el) {
       }
     } else {
       el.removeAttribute('open');
+      unlockScroll();
     }
   }
 
@@ -125,7 +110,12 @@ export function createDialog(el) {
     closeSeq += 1;
     el.removeAttribute('data-closing');
     isClosing = false;
-    lastInvoker = invoker || (typeof document !== 'undefined' ? document.activeElement : null);
+    pendingSubmitValue = null;
+    lastInvoker = invoker || (typeof doc !== 'undefined' ? doc.activeElement : null);
+
+    if (!releaseLock) {
+      releaseLock = acquireScrollLock(doc);
+    }
 
     if (typeof el.showModal === 'function') {
       if (!el.open) {
@@ -138,7 +128,6 @@ export function createDialog(el) {
     el.dispatchEvent(new CustomEvent('m3x:dialog-open', { bubbles: true }));
   }
 
-  // Fallback light-dismiss ONLY for browsers without native closedby support (e.g. Safari)
   const hasNativeClosedBy =
     typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
 
@@ -159,18 +148,20 @@ export function createDialog(el) {
     });
   }
 
-  // Smooth exit animation for <form method="dialog"> submissions when native top-layer exit is unsupported
   scope.on(el, 'submit', (event) => {
     const form = event.target;
     if (!form || form.getAttribute('method') !== 'dialog') return;
+    const submitter = event.submitter;
+    const customVal = submitter?.getAttribute?.('data-m3-dialog-value');
+    const submitterVal = customVal != null ? customVal : (submitter?.value ?? '');
     if (!supportsTopLayerExit()) {
       event.preventDefault();
-      const submitterVal = event.submitter?.value ?? '';
       close(submitterVal);
+    } else if (customVal != null) {
+      pendingSubmitValue = customVal;
     }
   });
 
-  // Intercept cancel (Escape) to honor persistent dialogs or run smooth exit animation
   scope.on(el, 'cancel', (event) => {
     if (isPersistent || el.getAttribute('closedby') === 'none') {
       if (event.cancelable) event.preventDefault();
@@ -192,12 +183,14 @@ export function createDialog(el) {
     }
   });
 
-  // Reset stale returnValue after emitting m3x:dialog-close and ensure focus restoration
   scope.on(el, 'close', () => {
-    const result = el.returnValue ?? '';
+    const result = pendingSubmitValue != null ? pendingSubmitValue : (el.returnValue ?? '');
+    pendingSubmitValue = null;
     el.returnValue = '';
     el.removeAttribute('data-closing');
     isClosing = false;
+    unlockScroll();
+
     el.dispatchEvent(
       new CustomEvent('m3x:dialog-close', {
         bubbles: true,
@@ -205,11 +198,11 @@ export function createDialog(el) {
       }),
     );
 
-    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    const active = typeof doc !== 'undefined' ? doc.activeElement : null;
     const focusLost =
       !active ||
-      active === document.body ||
-      active === document.documentElement ||
+      active === doc.body ||
+      active === doc.documentElement ||
       el.contains(active);
 
     if (
@@ -227,7 +220,6 @@ export function createDialog(el) {
     lastInvoker = null;
   });
 
-  // Handle declarative close buttons inside the dialog
   scope.on(el, 'click', (event) => {
     const closeBtn = event.target?.closest?.('[data-m3-dialog-close]');
     if (!closeBtn || !el.contains(closeBtn)) return;
@@ -245,7 +237,24 @@ export function createDialog(el) {
     close,
     isOpen: () => Boolean(el.open || el.hasAttribute('open')),
     destroy: () => {
+      closeSeq += 1;
+      isClosing = false;
+      pendingSubmitValue = null;
       scope.cleanup();
+      const linked = dialogTriggerCleanups.get(el);
+      if (linked) {
+        for (const fn of [...linked]) fn();
+        linked.clear();
+      }
+      el.removeAttribute('data-closing');
+      if (el.open && typeof el.close === 'function') {
+        el.close('');
+      } else {
+        el.removeAttribute('open');
+      }
+      el.returnValue = '';
+      unlockScroll();
+      lastInvoker = null;
       deleteInstance(el, COMPONENT_NAME);
     },
   };
@@ -256,10 +265,57 @@ export function createDialog(el) {
 function resolveTargetDialog(selector, root) {
   if (!selector) return null;
   try {
-    return root.querySelector(selector) || document.querySelector(selector);
+    return root?.querySelector?.(selector) || document.querySelector(selector);
   } catch {
     return null;
   }
+}
+
+function bindOpenTrigger(trigger, root) {
+  if (getInstance(trigger, COMPONENT_NAME)) return;
+  const scope = createScope();
+  const teardown = () => {
+    scope.cleanup();
+    deleteInstance(trigger, COMPONENT_NAME);
+  };
+  const targetSel = trigger.getAttribute('data-m3-dialog-open');
+  const preResolved = resolveTargetDialog(targetSel, root);
+  if (preResolved) linkTriggerCleanup(preResolved, teardown);
+
+  scope.on(trigger, 'click', () => {
+    const selector = trigger.getAttribute('data-m3-dialog-open');
+    const dialogEl = resolveTargetDialog(selector, root);
+    if (!dialogEl) return;
+    const inst = getInstance(dialogEl, COMPONENT_NAME) || createDialog(dialogEl);
+    linkTriggerCleanup(dialogEl, teardown);
+    inst.open(trigger);
+  });
+
+  setInstance(trigger, COMPONENT_NAME, { destroy: teardown });
+}
+
+function bindCloseTrigger(closeTrigger, root) {
+  if (closeTrigger.closest('.m3-dialog, dialog.m3-dialog')) return;
+  if (getInstance(closeTrigger, COMPONENT_NAME)) return;
+  const scope = createScope();
+  const teardown = () => {
+    scope.cleanup();
+    deleteInstance(closeTrigger, COMPONENT_NAME);
+  };
+  const targetSel = closeTrigger.getAttribute('data-m3-dialog-close');
+  const preResolved = resolveTargetDialog(targetSel, root);
+  if (preResolved) linkTriggerCleanup(preResolved, teardown);
+
+  scope.on(closeTrigger, 'click', () => {
+    const selector = closeTrigger.getAttribute('data-m3-dialog-close');
+    const dialogEl = resolveTargetDialog(selector, root);
+    if (!dialogEl) return;
+    const inst = getInstance(dialogEl, COMPONENT_NAME) || createDialog(dialogEl);
+    linkTriggerCleanup(dialogEl, teardown);
+    inst.close(closeTrigger.getAttribute('data-m3-dialog-value') || '');
+  });
+
+  setInstance(closeTrigger, COMPONENT_NAME, { destroy: teardown });
 }
 
 /**
@@ -270,38 +326,23 @@ export function initDialog(root = typeof document !== 'undefined' ? document : n
   if (!root || typeof root.querySelectorAll !== 'function') return [];
 
   const instances = [];
-  for (const dialogEl of root.querySelectorAll('.m3-dialog')) {
+  if (root.nodeType === 1) {
+    if (root.matches(DIALOG_SELECTOR)) instances.push(createDialog(root));
+    if (root.matches(OPEN_SELECTOR)) bindOpenTrigger(root, root.ownerDocument || document);
+    if (root.matches(CLOSE_SELECTOR)) bindCloseTrigger(root, root.ownerDocument || document);
+  }
+
+  for (const dialogEl of root.querySelectorAll(DIALOG_SELECTOR)) {
     instances.push(createDialog(dialogEl));
   }
-
-  for (const trigger of root.querySelectorAll('[data-m3-dialog-open]')) {
-    if (getInstance(trigger, OPEN_TRIGGER_KEY)) continue;
-    const scope = createScope();
-    scope.on(trigger, 'click', () => {
-      const selector = trigger.getAttribute('data-m3-dialog-open');
-      const dialogEl = resolveTargetDialog(selector, root);
-      if (!dialogEl) return;
-      const inst = getInstance(dialogEl, COMPONENT_NAME) || createDialog(dialogEl);
-      inst.open(trigger);
-    });
-    setInstance(trigger, OPEN_TRIGGER_KEY, { destroy: () => scope.cleanup() });
+  for (const trigger of root.querySelectorAll(OPEN_SELECTOR)) {
+    bindOpenTrigger(trigger, root);
   }
-
-  for (const closeTrigger of root.querySelectorAll('[data-m3-dialog-close]')) {
-    if (closeTrigger.closest('.m3-dialog')) continue;
-    if (getInstance(closeTrigger, CLOSE_TRIGGER_KEY)) continue;
-    const scope = createScope();
-    scope.on(closeTrigger, 'click', () => {
-      const selector = closeTrigger.getAttribute('data-m3-dialog-close');
-      const dialogEl = resolveTargetDialog(selector, root);
-      if (!dialogEl) return;
-      const inst = getInstance(dialogEl, COMPONENT_NAME) || createDialog(dialogEl);
-      inst.close(closeTrigger.getAttribute('data-m3-dialog-value') || '');
-    });
-    setInstance(closeTrigger, CLOSE_TRIGGER_KEY, { destroy: () => scope.cleanup() });
+  for (const closeTrigger of root.querySelectorAll(CLOSE_SELECTOR)) {
+    bindCloseTrigger(closeTrigger, root);
   }
 
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initDialog);
+registerComponent(COMPONENT_NAME, initDialog, SELECTOR);

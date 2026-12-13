@@ -58,7 +58,7 @@
     border-radius: var(--md-sys-shape-corner-full);
     background-color: transparent;
     pointer-events: none;
-    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-radio__input {
@@ -83,8 +83,8 @@
     border: 2px solid var(--_rd-ring-color);
     pointer-events: none;
     transition:
-      border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+      border-color var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial);
   }
 
   /* Critically damped exit prevents negative-scale bounce; expressive spring pop on check */
@@ -96,9 +96,9 @@
     opacity: 0;
     transform: scale(0);
     transition:
-      transform var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      opacity 100ms var(--md-sys-motion-easing-fast-effects),
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      transform var(--md-sys-motion-fast-effects),
+      opacity var(--md-sys-motion-fast-effects),
+      background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-radio__input:checked ~ .m3-radio__circle {
@@ -109,9 +109,9 @@
     opacity: 1;
     transform: scale(1);
     transition:
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
-      opacity 90ms var(--md-sys-motion-easing-fast-effects),
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      transform var(--md-sys-motion-fast-spatial),
+      opacity var(--md-sys-motion-fast-effects),
+      background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-radio:has(.m3-radio__input:checked) {
@@ -119,34 +119,22 @@
   }
 
   /* State Layers */
-  .m3-radio:has(.m3-radio__input:not(:disabled)):hover .m3-radio__control::before {
-    background-color: color-mix(
-      in srgb,
-      var(--_rd-state-color) calc(var(--md-sys-state-hover-opacity) * 100%),
-      transparent
-    );
+  .m3-radio:not(.m3-radio--disabled, [aria-disabled="true"]):has(.m3-radio__input:not(:disabled, [aria-disabled="true"])):hover .m3-radio__control::before {
+    background-color: color-mix(in srgb, var(--_rd-state-color) var(--md-sys-state-hover-pct), transparent);
   }
 
-  .m3-radio__control:has(.m3-radio__input:not(:disabled):focus-visible)::before {
-    background-color: color-mix(
-      in srgb,
-      var(--_rd-state-color) calc(var(--md-sys-state-focus-opacity) * 100%),
-      transparent
-    );
+  .m3-radio:not(.m3-radio--disabled, [aria-disabled="true"]) .m3-radio__control:has(.m3-radio__input:not(:disabled, [aria-disabled="true"]):focus-visible)::before {
+    background-color: color-mix(in srgb, var(--_rd-state-color) var(--md-sys-state-focus-pct), transparent);
   }
 
-  .m3-radio__control:has(.m3-radio__input:not(:disabled):active)::before {
-    background-color: color-mix(
-      in srgb,
-      var(--_rd-state-color) calc(var(--md-sys-state-pressed-opacity) * 100%),
-      transparent
-    );
+  .m3-radio:not(.m3-radio--disabled, [aria-disabled="true"]) .m3-radio__control:has(.m3-radio__input:not(:disabled, [aria-disabled="true"]):active)::before {
+    background-color: color-mix(in srgb, var(--_rd-state-color) var(--md-sys-state-pressed-pct), transparent);
   }
 
-  .m3-radio__control:has(.m3-radio__input:not(:disabled):active) .m3-radio__circle {
-    transform: scale(0.92);
-    transition-duration: var(--md-sys-motion-duration-fast-effects);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-radio:not(.m3-radio--disabled, [aria-disabled="true"]) .m3-radio__control:has(.m3-radio__input:not(:disabled, [aria-disabled="true"]):active) .m3-radio__circle {
+      transform: scale(0.92);
+    }
   }
 
   .m3-radio__input:focus-visible ~ .m3-radio__circle {
@@ -173,38 +161,26 @@
 
   /* Disabled State */
   .m3-radio--disabled,
-  .m3-radio:has(.m3-radio__input:disabled) {
-    color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
-      transparent
-    );
+  .m3-radio[aria-disabled="true"],
+  .m3-radio:has(.m3-radio__input:is(:disabled, [aria-disabled="true"])) {
+    color: var(--md-sys-color-disabled-content);
     cursor: not-allowed;
   }
 
-  .m3-radio--disabled .m3-radio__input,
-  .m3-radio--disabled .m3-radio__label,
-  .m3-radio__input:disabled,
-  .m3-radio:has(.m3-radio__input:disabled) .m3-radio__label {
+  .m3-radio:is(.m3-radio--disabled, [aria-disabled="true"]) :is(.m3-radio__input, .m3-radio__label),
+  .m3-radio__input:is(:disabled, [aria-disabled="true"]),
+  .m3-radio:has(.m3-radio__input:is(:disabled, [aria-disabled="true"])) .m3-radio__label {
     cursor: not-allowed;
   }
 
-  .m3-radio--disabled .m3-radio__circle,
-  .m3-radio__input:disabled ~ .m3-radio__circle {
-    border-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
-      transparent
-    );
+  .m3-radio:is(.m3-radio--disabled, [aria-disabled="true"]) .m3-radio__circle,
+  .m3-radio__input:is(:disabled, [aria-disabled="true"]) ~ .m3-radio__circle {
+    border-color: var(--md-sys-color-disabled-content);
   }
 
-  .m3-radio--disabled .m3-radio__input:checked ~ .m3-radio__circle .m3-radio__dot,
-  .m3-radio__input:disabled:checked ~ .m3-radio__circle .m3-radio__dot {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
-      transparent
-    );
+  .m3-radio:is(.m3-radio--disabled, [aria-disabled="true"]) .m3-radio__input:checked ~ .m3-radio__circle .m3-radio__dot,
+  .m3-radio__input:is(:disabled, [aria-disabled="true"]):checked ~ .m3-radio__circle .m3-radio__dot {
+    background-color: var(--md-sys-color-disabled-content);
   }
 
   @media (forced-colors: active) {
@@ -220,24 +196,18 @@
       background-color: Highlight;
     }
 
-    .m3-radio__input:disabled ~ .m3-radio__circle {
+    .m3-radio:is(.m3-radio--disabled, [aria-disabled="true"]) .m3-radio__circle,
+    .m3-radio__input:is(:disabled, [aria-disabled="true"]) ~ .m3-radio__circle {
       border-color: GrayText;
     }
 
-    .m3-radio__input:disabled:checked ~ .m3-radio__circle .m3-radio__dot {
+    .m3-radio:is(.m3-radio--disabled, [aria-disabled="true"]) .m3-radio__input:checked ~ .m3-radio__circle .m3-radio__dot,
+    .m3-radio__input:is(:disabled, [aria-disabled="true"]):checked ~ .m3-radio__circle .m3-radio__dot {
       background-color: GrayText;
     }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    .m3-radio__control::before,
-    .m3-radio__circle,
-    .m3-radio__dot {
-      transition-duration: 0ms;
-    }
-
-    .m3-radio__control:has(.m3-radio__input:not(:disabled):active) .m3-radio__circle {
-      transform: none;
+    .m3-radio__input:focus-visible ~ .m3-radio__circle {
+      outline-color: Highlight;
     }
   }
 }

@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/split-button.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/split-button.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add split-button --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add split-button --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -19,7 +19,7 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-split-button`
-- **Modifiers:** `.m3-split-button--elevated`, `.m3-split-button--filled`, `.m3-split-button--lg`, `.m3-split-button--md`, `.m3-split-button--outlined`, `.m3-split-button--sm`, `.m3-split-button--tonal`, `.m3-split-button--xl`, `.m3-split-button--xs`
+- **Modifiers:** `.m3-split-button--elevated`, `.m3-split-button--filled`, `.m3-split-button--lg`, `.m3-split-button--md`, `.m3-split-button--outlined`, `.m3-split-button--tonal`, `.m3-split-button--xl`, `.m3-split-button--xs`
 - **Elements:** `.m3-split-button__action`, `.m3-split-button__chevron`, `.m3-split-button__label`, `.m3-split-button__menu`, `.m3-split-button__menuitem`, `.m3-split-button__trigger`
 
 ## Attributes (`data-m3-*` & `data-*`)

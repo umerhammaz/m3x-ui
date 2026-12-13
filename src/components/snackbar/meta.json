@@ -45,7 +45,7 @@
       "Dismiss button uses explicit aria-label=\"Dismiss notification\"",
       "Timer pauses on focusin and pointerenter so assistive tech users have ample time to act"
     ],
-    "reducedMotion": "Replaces slide/scale motion with a calm 100ms opacity fade."
+    "reducedMotion": "Removes slide/scale motion and resolves snackbar transitions to 0ms."
   },
   "tokens": [
     "--md-sys-color-inverse-surface",

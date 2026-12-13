@@ -1,8 +1,9 @@
 /* ==========================================================================
- * Material 3 Expressive — Floating Toolbar
+ * Material 3 Expressive — Floating & Docked Toolbar
  * Orientations: horizontal (64px h) & vertical (64px w)
  * Styles: standard (surface-container) & vibrant (primary-container)
- * Positioning: inline (default), --contained (absolute in preview/card), --fixed (viewport)
+ * Positioning: inline (default), --contained (absolute in preview/card),
+ *              --fixed (viewport), --docked (full-width edge bar)
  * Companion FAB layout wrapper + optional scroll hide/show behavior
  * ========================================================================== */
 
@@ -32,6 +33,15 @@
     transform: translateX(50%);
   }
 
+  .m3-floating-toolbar-layout .m3-fab {
+    transition:
+      border-radius var(--md-sys-motion-fast-spatial),
+      transform var(--md-sys-motion-default-spatial),
+      opacity var(--md-sys-motion-default-effects),
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects);
+  }
+
   .m3-floating-toolbar {
     --_ft-bg: var(--md-sys-color-surface-container);
     --_ft-color: var(--md-sys-color-on-surface-variant);
@@ -53,9 +63,9 @@
     box-shadow: var(--_ft-shadow);
     max-width: 100%;
     transition:
-      transform var(--md-sys-motion-duration-default-spatial, 434ms) var(--md-sys-motion-easing-default-spatial, ease-out),
-      opacity var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      transform var(--md-sys-motion-default-spatial),
+      opacity var(--md-sys-motion-default-effects),
+      background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-floating-toolbar:dir(rtl) {
@@ -100,6 +110,23 @@
     transform: translate3d(0, 50%, 0);
   }
 
+  /* M3 Expressive Docked Toolbar Variant */
+  .m3-floating-toolbar--docked {
+    inline-size: 100%;
+    min-block-size: 64px;
+    justify-content: space-around;
+    padding-inline: var(--md-sys-spacing-4, 16px);
+    border-radius: 0;
+    border-block-start: 1px solid var(--md-sys-color-outline-variant);
+    --_ft-shadow: var(--md-sys-elevation-level0, none);
+  }
+
+  .m3-floating-toolbar--docked:is(.m3-floating-toolbar--contained, .m3-floating-toolbar--fixed) {
+    inset-block-end: 0;
+    inset-inline: 0;
+    transform: none;
+  }
+
   /* ------------------------------------------------------------------------
    * Color Styles (Standard & Vibrant)
    * ------------------------------------------------------------------------ */
@@ -113,40 +140,53 @@
   .m3-floating-toolbar--vibrant {
     --_ft-bg: var(--md-sys-color-primary-container);
     --_ft-color: var(--md-sys-color-on-primary-container);
-    --_ft-active-bg: var(--md-sys-color-primary);
-    --_ft-active-color: var(--md-sys-color-on-primary);
+    --_ft-active-bg: var(--md-sys-color-surface-container);
+    --_ft-active-color: var(--md-sys-color-on-surface);
   }
 
   /* ------------------------------------------------------------------------
-   * Scroll Hide / Show States
+   * Scroll Hide / Show States (slide transforms guarded in no-preference)
    * ------------------------------------------------------------------------ */
-  .m3-floating-toolbar[data-hidden="true"] {
+  .m3-floating-toolbar[data-hidden="true"],
+  .m3-floating-toolbar-layout .m3-fab[data-hidden="true"] {
     opacity: 0;
     pointer-events: none;
-    transform: translate3d(0, calc(100% + 24px), 0) scale(0.95);
   }
 
-  .m3-floating-toolbar--fixed[data-hidden="true"],
-  .m3-floating-toolbar--contained[data-hidden="true"] {
-    transform: translate3d(var(--_ft-center-x), calc(100% + 24px), 0) scale(0.95);
-  }
+  @media (prefers-reduced-motion: no-preference) {
+    .m3-floating-toolbar[data-hidden="true"],
+    .m3-floating-toolbar-layout .m3-fab[data-hidden="true"] {
+      transform: translate3d(0, calc(100% + 24px), 0) scale(0.95);
+    }
 
-  .m3-floating-toolbar--vertical[data-hidden="true"] {
-    transform: translate3d(calc(100% + 24px), 0, 0) scale(0.95);
-  }
+    .m3-floating-toolbar--docked[data-hidden="true"] {
+      transform: translate3d(0, 100%, 0);
+    }
 
-  .m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl) {
-    transform: translate3d(calc(-100% - 24px), 0, 0) scale(0.95);
-  }
+    .m3-floating-toolbar--fixed[data-hidden="true"]:not(.m3-floating-toolbar--docked),
+    .m3-floating-toolbar--contained[data-hidden="true"]:not(.m3-floating-toolbar--docked) {
+      transform: translate3d(var(--_ft-center-x), calc(100% + 24px), 0) scale(0.95);
+    }
 
-  .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"],
-  .m3-floating-toolbar--contained.m3-floating-toolbar--vertical[data-hidden="true"] {
-    transform: translate3d(calc(100% + 24px), 50%, 0) scale(0.95);
-  }
+    .m3-floating-toolbar--vertical[data-hidden="true"],
+    .m3-floating-toolbar-layout--vertical .m3-fab[data-hidden="true"] {
+      transform: translate3d(calc(100% + 24px), 0, 0) scale(0.95);
+    }
 
-  .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl),
-  .m3-floating-toolbar--contained.m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl) {
-    transform: translate3d(calc(-100% - 24px), 50%, 0) scale(0.95);
+    .m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl),
+    .m3-floating-toolbar-layout--vertical .m3-fab[data-hidden="true"]:dir(rtl) {
+      transform: translate3d(calc(-100% - 24px), 0, 0) scale(0.95);
+    }
+
+    .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"],
+    .m3-floating-toolbar--contained.m3-floating-toolbar--vertical[data-hidden="true"] {
+      transform: translate3d(calc(100% + 24px), 50%, 0) scale(0.95);
+    }
+
+    .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl),
+    .m3-floating-toolbar--contained.m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl) {
+      transform: translate3d(calc(-100% - 24px), 50%, 0) scale(0.95);
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -172,16 +212,16 @@
     line-height: var(--md-sys-typescale-label-large-line-height, 20px);
     font-weight: var(--md-sys-typescale-label-large-weight, 500);
     letter-spacing: var(--md-sys-typescale-label-large-tracking, 0.1px);
+    text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
     flex: none;
     -webkit-tap-highlight-color: transparent;
     transition:
-      border-radius var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out),
-      background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+      border-radius var(--md-sys-motion-fast-spatial),
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects);
   }
 
   .m3-floating-toolbar__button--labeled {
@@ -196,7 +236,7 @@
     pointer-events: none;
     background-color: transparent;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-floating-toolbar__button .m3-icon {
@@ -214,53 +254,24 @@
 
   /* Interactive States */
   .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):hover::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-hover-opacity, 0.08) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-hover-pct), transparent);
   }
 
   .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-focus-opacity, 0.10) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-focus-pct), transparent);
   }
 
   .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
     border-radius: var(--md-sys-shape-corner-medium, 12px);
-    transition-duration: var(--md-sys-motion-duration-fast-effects, 149ms);
-    transition-timing-function: var(--md-sys-motion-easing-fast-effects, ease-out);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
-      transform: scale(0.94);
-    }
   }
 
   .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])::after {
-    background-color: color-mix(
-      in srgb,
-      currentColor calc(var(--md-sys-state-pressed-opacity, 0.10) * 100%),
-      transparent
-    );
-  }
-
-  .m3-floating-toolbar__button:focus-visible {
-    outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
-    outline-offset: var(--md-sys-focus-ring-offset, 2px);
+    background-color: color-mix(in srgb, currentColor var(--md-sys-state-pressed-pct), transparent);
   }
 
   .m3-floating-toolbar__button:is(:disabled, [aria-disabled="true"]) {
     cursor: not-allowed;
-    color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity, 0.38) * 100%),
-      transparent
-    );
+    color: var(--md-sys-color-disabled-content);
   }
 
   /* Optional subtle divider inside floating toolbar */
@@ -279,31 +290,6 @@
     margin-block: var(--md-sys-spacing-1, 4px);
   }
 
-  /* ------------------------------------------------------------------------
-   * Accessibility: Reduced Motion & High Contrast
-   * ------------------------------------------------------------------------ */
-  @media (prefers-reduced-motion: reduce) {
-    .m3-floating-toolbar,
-    .m3-floating-toolbar__button,
-    .m3-floating-toolbar__button::after {
-      transition: none;
-    }
-
-    .m3-floating-toolbar[data-hidden="true"] {
-      transform: none;
-    }
-
-    .m3-floating-toolbar--fixed[data-hidden="true"],
-    .m3-floating-toolbar--contained[data-hidden="true"] {
-      transform: translate3d(var(--_ft-center-x), 0, 0);
-    }
-
-    .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"],
-    .m3-floating-toolbar--contained.m3-floating-toolbar--vertical[data-hidden="true"] {
-      transform: translate3d(0, 50%, 0);
-    }
-  }
-
   @media (forced-colors: active) {
     .m3-floating-toolbar {
       border: 1px solid ButtonBorder;
@@ -312,10 +298,6 @@
     .m3-floating-toolbar__button[aria-pressed="true"] {
       background-color: Highlight;
       color: HighlightText;
-    }
-
-    .m3-floating-toolbar__button:focus-visible {
-      outline: var(--md-sys-focus-ring-width, 3px) solid Highlight;
     }
   }
 }

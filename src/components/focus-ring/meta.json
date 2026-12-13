@@ -75,9 +75,7 @@
     "--md-sys-color-secondary",
     "--md-sys-color-primary",
     "--md-sys-color-tertiary",
-    "--md-sys-color-inverse-primary",
-    "--md-sys-motion-duration-fast-spatial",
-    "--md-sys-motion-easing-fast-spatial"
+    "--md-sys-color-inverse-primary"
   ],
   "demos": [
     {

@@ -10,6 +10,9 @@
     --_sel-focus-color: var(--md-sys-color-primary);
     --_sel-leading-shift: 0px;
     --_sel-leading-dir: -1;
+    --_sel-floated: 0;
+    --_sel-shift-x: 0px;
+    --_sel-shift-y: -12px;
 
     position: relative;
     display: flex;
@@ -46,18 +49,16 @@
     text-align: start;
     cursor: pointer;
     border-radius: var(--md-sys-shape-corner-extra-small);
-    transition:
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      box-shadow var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
-  .m3-select__trigger:has(.m3-select__leading) {
+  .m3-select:is([data-has-leading="true"], :has(.m3-select__leading)) .m3-select__trigger {
     --_sel-leading-shift: 32px;
     padding-inline-start: var(--md-sys-spacing-3);
     gap: var(--md-sys-spacing-3);
   }
 
-  /* Filled Variant (Default) */
+  /* Filled Variant */
   .m3-select:not(.m3-select--outlined) .m3-select__trigger {
     background-color: var(--md-sys-color-surface-container-highest);
     border-radius: var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small) 0 0;
@@ -71,15 +72,11 @@
     border-radius: inherit;
     pointer-events: none;
     background-color: transparent;
-    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-select:not(.m3-select--outlined):not(.m3-select--disabled) .m3-select__trigger:hover::before {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-opacity) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
   }
 
   .m3-select:not(.m3-select--outlined):not(.m3-select--disabled) .m3-select__trigger:hover {
@@ -94,18 +91,23 @@
     block-size: 2px;
     background-color: var(--_sel-focus-color);
     pointer-events: none;
-    transform: scaleX(0);
+    transform: scaleX(0) translateZ(0);
     transform-origin: center;
     transition:
-      transform var(--md-sys-motion-duration-default-effects) var(--md-sys-motion-easing-default-effects),
-      background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      transform var(--md-sys-motion-default-effects),
+      background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-select:not(.m3-select--outlined):is([data-open="true"], :focus-within) .m3-select__trigger::after {
-    transform: scaleX(1);
+    transform: scaleX(1) translateZ(0);
   }
 
   /* Outlined Variant */
+  .m3-select--outlined {
+    --_sel-shift-x: calc(var(--_sel-leading-dir) * var(--_sel-leading-shift));
+    --_sel-shift-y: -28px;
+  }
+
   .m3-select--outlined .m3-select__trigger {
     background-color: transparent;
   }
@@ -148,16 +150,16 @@
     border-inline-end: 0;
     border-start-start-radius: inherit;
     border-end-start-radius: inherit;
-    transition: border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: border-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-select__outline-notch {
     flex: 0 1 auto;
     max-inline-size: calc(100% - 24px);
     padding-inline: 4px;
-    border-block-start: var(--_outline-width) solid var(--_sel-outline-color);
+    border-block-start: var(--_outline-width) solid var(--_sel-notch-top, var(--_sel-outline-color));
     border-block-end: var(--_outline-width) solid var(--_sel-outline-color);
-    transition: border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: border-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-select__outline-notch:empty {
@@ -181,7 +183,7 @@
     border-inline-start: 0;
     border-start-end-radius: inherit;
     border-end-end-radius: inherit;
-    transition: border-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: border-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-select__field {
@@ -218,7 +220,7 @@
     position: absolute;
     inset-inline-start: 0;
     inset-block-start: 50%;
-    max-inline-size: 100%;
+    max-inline-size: calc(100% / (1 - var(--_sel-floated) * 0.25));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -229,33 +231,32 @@
     line-height: var(--md-sys-typescale-body-large-line-height);
     letter-spacing: var(--md-sys-typescale-body-large-tracking);
     transform-origin: left center;
-    transform: translateY(-50%) scale(1);
+    transform:
+      translate(calc(var(--_sel-floated) * var(--_sel-shift-x)), calc(-50% + var(--_sel-floated) * var(--_sel-shift-y)))
+      scale(calc(1 - var(--_sel-floated) * 0.25));
     transition:
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial),
-      color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+      transform var(--md-sys-motion-fast-spatial),
+      color var(--md-sys-motion-fast-effects);
   }
 
   .m3-select__label:dir(rtl) {
     transform-origin: right center;
   }
 
-  .m3-select:not(.m3-select--outlined):is([data-populated="true"], [data-open="true"]) .m3-select__label {
-    transform: translateY(calc(-50% - 12px)) scale(0.75);
+  .m3-select--outlined .m3-select__label {
+    max-inline-size: calc((100% + var(--_sel-floated) * var(--_sel-leading-shift)) / (1 - var(--_sel-floated) * 0.25) - var(--_sel-floated) * 16px);
   }
 
-  .m3-select--outlined:is([data-populated="true"], [data-open="true"]) .m3-select__label {
-    transform: translate(calc(var(--_sel-leading-dir) * var(--_sel-leading-shift)), calc(-50% - 28px)) scale(0.75);
-    max-inline-size: calc((100% + var(--_sel-leading-shift)) / 0.75 - 16px);
-  }
-
-  .m3-select--outlined:is([data-populated="true"], [data-open="true"]) .m3-select__outline-notch {
-    border-block-start-color: transparent;
-  }
-
-  .m3-select--outlined:is([data-populated="true"], [data-open="true"]) .m3-select__trigger:not([data-m3-notched="true"]) .m3-select__label {
-    background-color: var(--m3-select-bg, var(--md-sys-color-surface));
+  .m3-select--outlined .m3-select__trigger:not([data-m3-notched="true"]) .m3-select__label {
     padding-inline: 4px;
     margin-inline-start: -4px;
+    background-color: var(--_sel-non-notched-label-bg, transparent);
+  }
+
+  .m3-select:is([data-populated="true"], [data-open="true"]) {
+    --_sel-floated: 1;
+    --_sel-notch-top: transparent;
+    --_sel-non-notched-label-bg: var(--m3-select-bg, var(--md-sys-color-surface));
   }
 
   .m3-select:is([data-open="true"], :focus-within) {
@@ -275,7 +276,7 @@
 
   .m3-select__arrow {
     margin-inline-start: var(--md-sys-spacing-2);
-    transition: transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+    transition: transform var(--md-sys-motion-fast-spatial);
   }
 
   .m3-select[data-open="true"] .m3-select__arrow {
@@ -291,13 +292,9 @@
     fill: currentColor;
   }
 
-  .m3-select__trigger:focus-visible {
-    outline: var(--md-sys-focus-ring-width) solid var(--md-sys-color-secondary);
-    outline-offset: var(--md-sys-focus-ring-offset);
-  }
-
-  /* Floating Listbox Popup (Top-Layer Popover / Fixed Fallback, Exact Unscaled Measure) */
+  /* Floating Listbox Popup */
   .m3-select__listbox {
+    --_sel-drop-y: -4px;
     position: fixed;
     inset: auto;
     z-index: 1200;
@@ -306,7 +303,7 @@
     padding-block: var(--md-sys-spacing-2);
     padding-inline: var(--md-sys-spacing-1);
     list-style: none;
-    max-inline-size: min(360px, calc(100vw - 16px));
+    max-inline-size: calc(100vw - 16px);
     max-block-size: min(280px, calc(100dvh - 24px));
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -315,9 +312,18 @@
     color: var(--md-sys-color-on-surface);
     box-shadow: var(--md-sys-elevation-level2);
     transform-origin: top center;
+    opacity: 0;
+    transform: scaleY(0.92) translateY(var(--_sel-drop-y)) translateZ(0);
+    transition:
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial),
+      overlay var(--md-sys-motion-fast-effects),
+      display var(--md-sys-motion-fast-effects);
+    transition-behavior: allow-discrete;
   }
 
   .m3-select__listbox[data-placement^="top"] {
+    --_sel-drop-y: 4px;
     transform-origin: bottom center;
   }
 
@@ -325,52 +331,15 @@
     display: none;
   }
 
-  .m3-select__listbox[popover]:not(:popover-open):not([data-open="true"]) {
-    display: none;
+  .m3-select__listbox:is([data-open="true"], :popover-open):where(:not([data-closing="true"])) {
+    opacity: 1;
+    transform: scaleY(1) translateY(0) translateZ(0);
   }
 
-  @keyframes m3-select-in-down {
-    from {
+  @starting-style {
+    .m3-select__listbox:is([data-open="true"], :popover-open) {
       opacity: 0;
-      transform: scaleY(0.92) translateY(-4px);
-    }
-    to {
-      opacity: 1;
-      transform: scaleY(1) translateY(0);
-    }
-  }
-
-  @keyframes m3-select-in-up {
-    from {
-      opacity: 0;
-      transform: scaleY(0.92) translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: scaleY(1) translateY(0);
-    }
-  }
-
-  @keyframes m3-select-fade {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-select__listbox[data-open="true"] {
-      animation:
-        m3-select-in-down var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial) both,
-        m3-select-fade var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects) both;
-    }
-
-    .m3-select__listbox[data-open="true"][data-placement^="top"] {
-      animation:
-        m3-select-in-up var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial) both,
-        m3-select-fade var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects) both;
+      transform: scaleY(0.92) translateY(var(--_sel-drop-y)) translateZ(0);
     }
   }
 
@@ -400,15 +369,11 @@
     border-radius: inherit;
     pointer-events: none;
     background-color: transparent;
-    transition: background-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects);
+    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-select__option:not([aria-disabled="true"]):hover::after {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-hover-opacity) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
   }
 
   .m3-select__option:not([aria-disabled="true"]):focus-visible {
@@ -417,19 +382,11 @@
   }
 
   .m3-select__option:not([aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-focus-opacity) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-focus-pct), transparent);
   }
 
   .m3-select__option:not([aria-disabled="true"]):active::after {
-    background-color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-pressed-opacity) * 100%),
-      transparent
-    );
+    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-pressed-pct), transparent);
   }
 
   .m3-select__option[aria-selected="true"] {
@@ -439,11 +396,7 @@
   }
 
   .m3-select__option[aria-disabled="true"] {
-    color: color-mix(
-      in srgb,
-      var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%),
-      transparent
-    );
+    color: var(--md-sys-color-disabled-content);
     cursor: not-allowed;
   }
 
@@ -456,8 +409,8 @@
     opacity: 0;
     transform: scale(0.75);
     transition:
-      opacity var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects),
-      transform var(--md-sys-motion-duration-fast-spatial) var(--md-sys-motion-easing-fast-spatial);
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial);
   }
 
   .m3-select__option[aria-selected="true"] .m3-select__check {
@@ -480,8 +433,7 @@
     display: none;
   }
 
-  .m3-select--error,
-  .m3-select[data-invalid="true"] {
+  .m3-select:is(.m3-select--error, [data-invalid="true"]) {
     --_sel-outline-color: var(--md-sys-color-error);
     --_sel-label-color: var(--md-sys-color-error);
     --_sel-supporting-color: var(--md-sys-color-error);
@@ -489,43 +441,41 @@
     --_sel-focus-color: var(--md-sys-color-error);
   }
 
-  .m3-select--error:has(.m3-select__error-text) .m3-select__supporting-text,
-  .m3-select[data-invalid="true"]:has(.m3-select__error-text) .m3-select__supporting-text {
+  .m3-select:is(.m3-select--error, [data-invalid="true"]):is([data-has-error-text="true"], :has(.m3-select__error-text)) .m3-select__supporting-text {
     display: none;
   }
 
-  .m3-select--error .m3-select__error-text,
-  .m3-select[data-invalid="true"] .m3-select__error-text {
+  .m3-select:is(.m3-select--error, [data-invalid="true"]) .m3-select__error-text {
     display: block;
   }
 
   /* Disabled State */
-  .m3-select--disabled,
-  .m3-select:has(.m3-select__trigger:disabled) {
-    --_sel-text-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
-    --_sel-label-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
-    --_sel-supporting-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
-    --_sel-icon-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
-    --_sel-indicator-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-content-opacity) * 100%), transparent);
-    --_sel-outline-color: color-mix(in srgb, var(--md-sys-color-on-surface) calc(var(--md-sys-state-disabled-container-opacity) * 100%), transparent);
+  .m3-select:is(.m3-select--disabled, :has(.m3-select__trigger:disabled)) {
+    --_sel-text-color: var(--md-sys-color-disabled-content);
+    --_sel-label-color: var(--md-sys-color-disabled-content);
+    --_sel-supporting-color: var(--md-sys-color-disabled-content);
+    --_sel-icon-color: var(--md-sys-color-disabled-content);
+    --_sel-indicator-color: var(--md-sys-color-disabled-content);
+    --_sel-outline-color: var(--md-sys-color-disabled-container);
     pointer-events: none;
   }
 
-  .m3-select--disabled:not(.m3-select--outlined) .m3-select__trigger,
-  .m3-select:not(.m3-select--outlined):has(.m3-select__trigger:disabled) .m3-select__trigger {
+  .m3-select:not(.m3-select--outlined):is(.m3-select--disabled, :has(.m3-select__trigger:disabled)) .m3-select__trigger {
     background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent);
   }
 
   @media (forced-colors: active) {
+    .m3-select {
+      --m3-select-bg: Canvas;
+      --_sel-outline-color: CanvasText;
+      --_sel-focus-color: Highlight;
+    }
+
     .m3-select:not(.m3-select--outlined) .m3-select__trigger {
       border-block-end: 1px solid CanvasText;
       box-shadow: none;
     }
 
-    .m3-select--outlined .m3-select__trigger:not([data-m3-notched="true"]),
-    .m3-select__outline-leading,
-    .m3-select__outline-notch,
-    .m3-select__outline-trailing,
     .m3-select__listbox {
       border: 1px solid CanvasText;
     }
@@ -534,25 +484,11 @@
       background-color: Highlight;
       color: HighlightText;
     }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    .m3-select__trigger,
-    .m3-select__trigger::before,
-    .m3-select__trigger::after,
-    .m3-select__outline-leading,
-    .m3-select__outline-notch,
-    .m3-select__outline-trailing,
-    .m3-select__label,
-    .m3-select__arrow,
-    .m3-select__listbox,
-    .m3-select__option::after,
-    .m3-select__check {
-      transition-duration: 0ms;
-    }
-
-    .m3-select__listbox[data-open="true"] {
-      animation: m3-select-fade 90ms ease-out both;
+    .m3-select--disabled {
+      --_sel-outline-color: GrayText;
+      --_sel-text-color: GrayText;
+      --_sel-label-color: GrayText;
     }
   }
 }

@@ -24,6 +24,7 @@ import {
   mkdtempSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -146,11 +147,324 @@ function measureAsset(content, relPath, version, major, baseUrl) {
 // Safe Token-Aware CSS Minifier & Invariant Validator (Node 18+ & Bun 1.x)
 // ============================================================================
 
+const RESTRICTED_ASI_KEYWORDS = new Set(['return', 'throw', 'break', 'continue', 'yield']);
+const SAFE_CONTINUATION_NEXT = new Set([')', ']', '}', ',', ';', ':', '?', '.']);
+const MATH_FN_START_RE = /^(?:calc|min|max|clamp)\(/i;
+const ATTR_IDENT_RE = /^\[\s*([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(["'])([A-Za-z_][A-Za-z0-9_-]*)\2(\s+[iIsS])?\s*\]/;
+const HEX6_SHORTEN_RE = /^#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3(?![0-9a-fA-F])/;
+
+function skipQuoted(text, startIdx) {
+  const quote = text[startIdx];
+  let i = startIdx + 1;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === '\\') {
+      i += 2;
+      continue;
+    }
+    if (ch === quote) return i + 1;
+    i += 1;
+  }
+  return text.length;
+}
+
+function skipComment(text, startIdx) {
+  const end = text.indexOf('*/', startIdx + 2);
+  return end === -1 ? text.length : end + 2;
+}
+
+function skipBalancedGroup(text, startIdx, openCh, closeCh) {
+  let depth = 0;
+  let i = startIdx;
+  while (i < text.length) {
+    const ch = text[i];
+    if (ch === '"' || ch === "'") {
+      i = skipQuoted(text, i);
+      continue;
+    }
+    if (ch === '/' && text[i + 1] === '*') {
+      i = skipComment(text, i);
+      continue;
+    }
+    if (ch === openCh) depth += 1;
+    else if (ch === closeCh) {
+      depth -= 1;
+      if (depth === 0) return i + 1;
+    }
+    i += 1;
+  }
+  return text.length;
+}
+
+function classifyCssSegment(css, startIdx) {
+  let i = startIdx;
+  while (i < css.length && (css[i] === ' ' || (css[i] === '/' && css[i + 1] === '*'))) {
+    if (css[i] === ' ') i += 1;
+    else i = skipComment(css, i);
+  }
+  const isAt = css[i] === '@';
+  while (i < css.length) {
+    const ch = css[i];
+    if (ch === '"' || ch === "'") {
+      i = skipQuoted(css, i);
+      continue;
+    }
+    if (ch === '/' && css[i + 1] === '*') {
+      i = skipComment(css, i);
+      continue;
+    }
+    if (ch === '(') {
+      i = skipBalancedGroup(css, i, '(', ')');
+      continue;
+    }
+    if (ch === '[') {
+      i = skipBalancedGroup(css, i, '[', ']');
+      continue;
+    }
+    if (ch === '{') return isAt ? 'at-block' : 'selector';
+    if (ch === ';' || ch === '}') return isAt ? 'at-stmt' : 'decl';
+    i += 1;
+  }
+  return isAt ? 'at-stmt' : 'selector';
+}
+
+function applyCssMicroPasses(css) {
+  const out = [];
+  const len = css.length;
+  let i = 0;
+  let segKind = classifyCssSegment(css, 0);
+  let inDeclValue = false;
+  let parenDepth = 0;
+  const mathParenStack = [];
+
+  while (i < len) {
+    const ch = css[i];
+
+    if (ch === '"' || ch === "'") {
+      const end = skipQuoted(css, i);
+      out.push(css.slice(i, end));
+      i = end;
+      continue;
+    }
+
+    if (ch === '/' && css[i + 1] === '*') {
+      const end = skipComment(css, i);
+      out.push(css.slice(i, end));
+      i = end;
+      continue;
+    }
+
+    // Preserve url(...) verbatim so unquoted URLs are never altered
+    if (
+      (ch === 'u' || ch === 'U') &&
+      css.slice(i, i + 4).toLowerCase() === 'url(' &&
+      (i === 0 || !/[A-Za-z0-9_-]/.test(css[i - 1]))
+    ) {
+      const end = skipBalancedGroup(css, i + 3, '(', ')');
+      out.push(css.slice(i, end));
+      i = end;
+      continue;
+    }
+
+    if (ch === '{' || ch === '}' || ch === ';') {
+      out.push(ch);
+      i += 1;
+      segKind = classifyCssSegment(css, i);
+      inDeclValue = false;
+      mathParenStack.length = 0;
+      continue;
+    }
+
+    if (ch === ':' && segKind === 'decl' && !inDeclValue) {
+      inDeclValue = true;
+      out.push(':');
+      i += 1;
+      continue;
+    }
+
+    // Unquote safe single-word attribute selectors: [attr="ident"] -> [attr=ident]
+    if (ch === '[' && (segKind === 'selector' || segKind === 'at-block')) {
+      const attrMatch = ATTR_IDENT_RE.exec(css.slice(i));
+      if (attrMatch) {
+        const mod = attrMatch[4] ? ` ${attrMatch[4].trim().toLowerCase()}` : '';
+        out.push(`[${attrMatch[1]}=${attrMatch[3]}${mod}]`);
+        i += attrMatch[0].length;
+        continue;
+      }
+    }
+
+    // Track math functions calc()/min()/max()/clamp() inside values
+    if (
+      (segKind === 'decl' && inDeclValue) ||
+      segKind === 'at-block'
+    ) {
+      if (
+        (ch === 'c' || ch === 'C' || ch === 'm' || ch === 'M') &&
+        (i === 0 || !/[A-Za-z0-9_-]/.test(css[i - 1]))
+      ) {
+        const mathMatch = MATH_FN_START_RE.exec(css.slice(i));
+        if (mathMatch) {
+          out.push(mathMatch[0]);
+          parenDepth += 1;
+          mathParenStack.push(parenDepth);
+          i += mathMatch[0].length;
+          continue;
+        }
+      }
+    }
+
+    if (ch === '(') {
+      parenDepth += 1;
+      out.push('(');
+      i += 1;
+      continue;
+    }
+
+    if (ch === ')') {
+      if (mathParenStack.length > 0 && mathParenStack[mathParenStack.length - 1] === parenDepth) {
+        mathParenStack.pop();
+      }
+      parenDepth = Math.max(0, parenDepth - 1);
+      out.push(')');
+      i += 1;
+      continue;
+    }
+
+    // Trim spaces around * and / inside calc()/min()/max()/clamp() (NEVER around + or -)
+    if (ch === ' ' && mathParenStack.length > 0) {
+      const prevChunk = out[out.length - 1];
+      const prevChar = prevChunk ? prevChunk[prevChunk.length - 1] : '';
+      const nextChar = css[i + 1] || '';
+      if (
+        (nextChar === '*' && prevChar !== '/') ||
+        nextChar === '/' ||
+        prevChar === '*' ||
+        (prevChar === '/' && nextChar !== '*')
+      ) {
+        i += 1;
+        continue;
+      }
+    }
+
+    // Shorten 0.x -> .x in declaration values and @media/@supports conditions
+    if (
+      ch === '0' &&
+      css[i + 1] === '.' &&
+      /[0-9]/.test(css[i + 2] || '') &&
+      ((segKind === 'decl' && inDeclValue) || segKind === 'at-block')
+    ) {
+      const prevChunk = out[out.length - 1];
+      const prevChar = prevChunk ? prevChunk[prevChunk.length - 1] : '';
+      if (!/[0-9A-Za-z_.]/.test(prevChar)) {
+        i += 1;
+        continue;
+      }
+    }
+
+    // Shorten #RRGGBB -> #RGB strictly inside declaration values (never ID selectors)
+    if (ch === '#' && segKind === 'decl' && inDeclValue) {
+      const hexMatch = HEX6_SHORTEN_RE.exec(css.slice(i, i + 8));
+      if (hexMatch) {
+        out.push(`#${hexMatch[1]}${hexMatch[2]}${hexMatch[3]}`);
+        i += 7;
+        continue;
+      }
+    }
+
+    out.push(ch);
+    i += 1;
+  }
+
+  return out.join('');
+}
+
+function mergeAdjacentLayerBlocks(css) {
+  const out = [];
+  let pendingLayer = null;
+  let stmtStart = 0;
+  let i = 0;
+  const len = css.length;
+
+  function flushPending() {
+    if (!pendingLayer) return;
+    out.push(`@layer ${pendingLayer.name}{${pendingLayer.parts.join('')}}`);
+    pendingLayer = null;
+  }
+
+  while (i < len) {
+    const ch = css[i];
+    if (ch === '"' || ch === "'") {
+      i = skipQuoted(css, i);
+      continue;
+    }
+    if (ch === '/' && css[i + 1] === '*') {
+      const end = skipComment(css, i);
+      if (stmtStart === i) {
+        flushPending();
+        out.push(css.slice(i, end));
+        stmtStart = end;
+      }
+      i = end;
+      continue;
+    }
+    if (ch === ';') {
+      flushPending();
+      out.push(css.slice(stmtStart, i + 1));
+      i += 1;
+      stmtStart = i;
+      continue;
+    }
+    if (ch === '{') {
+      const prelude = css.slice(stmtStart, i).trim();
+      const closeAfter = skipBalancedGroup(css, i, '{', '}');
+      const inner = css.slice(i + 1, closeAfter - 1);
+      const layerMatch = /^@layer\s+([A-Za-z0-9_.-]+)$/.exec(prelude);
+      if (layerMatch) {
+        const layerName = layerMatch[1];
+        const trimmedInner = inner.trim();
+        const canAppend =
+          pendingLayer &&
+          pendingLayer.name === layerName &&
+          (pendingLayer.parts.length === 0 ||
+            /[};]$/.test(pendingLayer.parts[pendingLayer.parts.length - 1]));
+        if (canAppend) {
+          if (trimmedInner) pendingLayer.parts.push(trimmedInner);
+        } else {
+          flushPending();
+          pendingLayer = {
+            name: layerName,
+            parts: trimmedInner ? [trimmedInner] : [],
+          };
+        }
+      } else {
+        flushPending();
+        out.push(`${css.slice(stmtStart, i)}{${inner}}`);
+      }
+      i = closeAfter;
+      stmtStart = i;
+      continue;
+    }
+    i += 1;
+  }
+
+  if (stmtStart < len) {
+    flushPending();
+    out.push(css.slice(stmtStart));
+  } else {
+    flushPending();
+  }
+
+  return out.join('');
+}
+
 /**
  * Grammar-safe finite-state CSS minifier.
- * Preserves quoted strings verbatim, spaces inside calc()/min()/max()/clamp(),
+ * Preserves quoted strings verbatim, spaces around +/- inside calc()/min()/max()/clamp(),
  * linear(...) spring stop pairs, `@supports not (...)`, descendant pseudo-selectors
  * (`.host :focus-visible`), and empty custom property declarations (`--x: ;`).
+ * Safely applies micro-passes: comment stripping, adjacent identical `@layer` block merging,
+ * `0.x -> .x`, `#RRGGBB -> #RGB` in declaration values, calc `*`/`/` space trimming,
+ * and unquoting safe single-word `[attr="ident"]` selectors.
  *
  * @param {string} cssText
  * @param {{ label?: string }} [opts]
@@ -182,8 +496,8 @@ export function minifyCss(cssText, opts = {}) {
     }
 
     if (ch === '"' || ch === "'") {
-      if (pendingSpace && pass1.length > 0) {
-        pass1 += ' ';
+      if (pendingSpace) {
+        if (pass1.length > 0) pass1 += ' ';
         pendingSpace = false;
       }
       quote = ch;
@@ -199,8 +513,8 @@ export function minifyCss(cssText, opts = {}) {
         throw new Error(`[m3x build-cdn] Unterminated CSS comment in ${label}.`);
       }
       if (keepBanner) {
-        if (pendingSpace && pass1.length > 0) {
-          pass1 += ' ';
+        if (pendingSpace) {
+          if (pass1.length > 0) pass1 += ' ';
           pendingSpace = false;
         }
         pass1 += cssText.slice(i, endIdx + 2);
@@ -229,8 +543,8 @@ export function minifyCss(cssText, opts = {}) {
       continue;
     }
 
-    if (pendingSpace && pass1.length > 0) {
-      pass1 += ' ';
+    if (pendingSpace) {
+      if (pass1.length > 0) pass1 += ' ';
       pendingSpace = false;
     }
     pass1 += ch;
@@ -268,9 +582,12 @@ export function minifyCss(cssText, opts = {}) {
 
       if (!prev || !next) continue;
 
-      // Never drop space before `:` (preserves `.a :focus-visible`, `.a :where(...)`)
-      // Never drop space before `(` (preserves `@supports not (`, `@media screen and (`)
-      // Never drop space around `+` or `-` (preserves `calc(a - b)`, `calc(a + b)`)
+      // Preserve guaranteed space in empty custom property declarations (`--x: ;` or `--x: }`)
+      if (prev === ':' && (next === ';' || next === '}')) {
+        out.push(' ');
+        continue;
+      }
+
       if (
         next === '{' ||
         next === '}' ||
@@ -320,9 +637,10 @@ export function minifyCss(cssText, opts = {}) {
     out.push(ch);
   }
 
-  const minified = out.join('').trim();
-  validateCssInvariants(minified, label);
-  return minified;
+  // Pass 3 & Pass 4: Token-aware micro-passes and adjacent identical @layer merging.
+  const compacted = mergeAdjacentLayerBlocks(applyCssMicroPasses(out.join('').trim()));
+  validateCssInvariants(compacted, label);
+  return compacted;
 }
 
 export function validateCssInvariants(cssText, label = 'css') {
@@ -396,10 +714,23 @@ export function minifyJsSafe(source) {
 
   function emitToken(text, type, sigText = text) {
     if (pendingNewline && out.length > 0) {
-      out.push('\n');
-      pendingNewline = false;
-      pendingSpace = false;
-    } else if (pendingSpace && out.length > 0) {
+      const canDrop =
+        (lastSigType === 'punct' && lastSigText !== '}') ||
+        (lastSigType === 'word' && RESTRICTED_ASI_KEYWORDS.has(lastSigText)
+          ? sigText === ';' || sigText === '}'
+          : SAFE_CONTINUATION_NEXT.has(sigText) ||
+            (lastSigText === '}' &&
+              (sigText === 'else' || sigText === 'catch' || sigText === 'finally')));
+      if (canDrop) {
+        pendingNewline = false;
+        pendingSpace = true;
+      } else {
+        out.push('\n');
+        pendingNewline = false;
+        pendingSpace = false;
+      }
+    }
+    if (pendingSpace && out.length > 0) {
       const prevChunk = out[out.length - 1];
       const prevCh = prevChunk[prevChunk.length - 1];
       const nextCh = text[0];
@@ -867,34 +1198,12 @@ function adaptTokenIndexCssForCdn(indexCss) {
 // ============================================================================
 
 function buildM3xRuntimeFacadeSource({ version, instanceKeys, componentExportNames, coreExportLists }) {
-  const keysJson = JSON.stringify(instanceKeys);
-  return `
-const VERSION = ${JSON.stringify(version)};
-const STATIC_INSTANCE_KEYS = Object.freeze(${keysJson});
-
-function resolveElement(selectorOrEl) {
-  if (!selectorOrEl) return null;
-  if (typeof selectorOrEl === 'string') {
-    if (typeof document === 'undefined') return null;
-    try {
-      return document.querySelector(selectorOrEl);
-    } catch {
-      return null;
-    }
-  }
-  return selectorOrEl.nodeType === 1 ? selectorOrEl : null;
-}
-
-function syncColorSchemeMeta(mode, targetEl) {
-  if (typeof document === 'undefined' || targetEl !== document.documentElement) return;
-  const meta = document.querySelector('meta[name="color-scheme"]');
-  if (!meta) return;
-  meta.setAttribute('content', mode === 'light' || mode === 'dark' ? mode : 'light dark');
-}
-
-function init(root = typeof document !== 'undefined' ? document : null) {
-  return initAll(root);
-}
+  const hasDestroyAll = coreExportLists.m3x.includes('destroyAll');
+  const destroyCode = hasDestroyAll
+    ? `function destroy(root = typeof document !== 'undefined' ? document : null) {
+  return destroyAll(root);
+}`
+    : `const STATIC_INSTANCE_KEYS = Object.freeze(${JSON.stringify(instanceKeys)});
 
 function destroy(root = typeof document !== 'undefined' ? document : null) {
   if (!root || (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11)) {
@@ -926,7 +1235,36 @@ function destroy(root = typeof document !== 'undefined' ? document : null) {
     }
   }
   return { destroyed };
+}`;
+
+  return `
+const VERSION = ${JSON.stringify(version)};
+
+function resolveElement(selectorOrEl) {
+  if (!selectorOrEl) return null;
+  if (typeof selectorOrEl === 'string') {
+    if (typeof document === 'undefined') return null;
+    try {
+      return document.querySelector(selectorOrEl);
+    } catch {
+      return null;
+    }
+  }
+  return selectorOrEl.nodeType === 1 ? selectorOrEl : null;
 }
+
+function syncColorSchemeMeta(mode, targetEl) {
+  if (typeof document === 'undefined' || targetEl !== document.documentElement) return;
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (!meta) return;
+  meta.setAttribute('content', mode === 'light' || mode === 'dark' ? mode : 'light dark');
+}
+
+function init(root = typeof document !== 'undefined' ? document : null) {
+  return initAll(root);
+}
+
+${destroyCode}
 
 /**
  * Dual-mode theme setter supporting BOTH:
@@ -1145,23 +1483,36 @@ async function buildJsWithBun(sources) {
       'utf8',
     );
 
-    async function runBunBuild(entrypoint, { format, minify, externalRelative = [], banner = '' }) {
-      const plugins = externalRelative.length
-        ? [
-            {
-              name: 'm3x-external-relative',
-              setup(build) {
-                for (const spec of externalRelative) {
-                  const escaped = spec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                  build.onResolve({ filter: new RegExp(`^${escaped}$`) }, () => ({
-                    path: spec,
-                    external: true,
-                  }));
-                }
-              },
-            },
-          ]
-        : [];
+    async function runBunBuild(
+      entrypoint,
+      { format, minify, externalRelative = [], externalCoreRelative = false, banner = '' },
+    ) {
+      const plugins = [];
+      if (externalRelative.length > 0) {
+        plugins.push({
+          name: 'm3x-external-relative',
+          setup(build) {
+            for (const spec of externalRelative) {
+              const escaped = spec.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              build.onResolve({ filter: new RegExp(`^${escaped}$`) }, () => ({
+                path: spec,
+                external: true,
+              }));
+            }
+          },
+        });
+      }
+      if (externalCoreRelative) {
+        plugins.push({
+          name: 'm3x-external-core',
+          setup(build) {
+            build.onResolve({ filter: /^\.\.\/\.\.\/core\/(m3x|spring|theme)\.js$/ }, (args) => ({
+              path: `../core/${args.path.slice('../../core/'.length).replace(/\.js$/, '.min.js')}`,
+              external: true,
+            }));
+          },
+        });
+      }
       const result = await Bun.build({
         entrypoints: [entrypoint],
         format,
@@ -1186,10 +1537,12 @@ async function buildJsWithBun(sources) {
       runBunBuild(esmEntryPath, { format: 'esm', minify: true, banner }),
     ]);
 
-    // Granular core ESM files (spring.min.js and theme.min.js import './m3x.min.js')
+    // Granular core ESM files (both unminified and minified; spring & theme reference ./m3x[.min].js)
     const coreOut = {};
     for (const file of CORE_FILES_ORDER) {
       const mod = coreModules[file];
+      const coreBanner = `/*! M3X UI Core (${file}) v${version} | MIT */`;
+      coreOut[file] = `${coreBanner}\n${mod.content.trimStart()}`;
       const adaptedPath = join(tmpDir, `core-${file}`);
       const adaptedSrc = file === 'm3x.js'
         ? mod.content
@@ -1199,17 +1552,18 @@ async function buildJsWithBun(sources) {
         format: 'esm',
         minify: true,
         externalRelative: file === 'm3x.js' ? [] : ['./m3x.min.js'],
-        banner: `/*! M3X UI Core (${file}) v${version} | MIT */`,
+        banner: coreBanner,
       });
       coreOut[file.replace(/\.js$/, '.min.js')] = minCode;
     }
 
-    // 35 self-contained standalone component ESM bundles (all core imports inlined!)
+    // Modular component ESM bundles externalizing ../core/{m3x,spring,theme}.min.js
     const componentsOut = {};
     for (const comp of interactiveComponents) {
       const compMin = await runBunBuild(comp.jsPath, {
         format: 'esm',
         minify: true,
+        externalCoreRelative: true,
         banner: `/*! M3X UI Component (${comp.name}) v${version} | MIT */`,
       });
       componentsOut[`${comp.name}.min.js`] = compMin;
@@ -1341,36 +1695,26 @@ function buildJsWithNode(sources) {
   const esmFull = `${banner}\n${sharedBody}\nexport default M3X;\nexport {\n  ${esmExportSymbols.join(',\n  ')},\n};\n`;
   const esmMin = `${banner}\n${minifyJsSafe(esmFull.slice(banner.length))}\n`;
 
-  // Granular core ESM files
+  // Granular core ESM files (both unminified and minified)
   const coreOut = {};
   for (const file of CORE_FILES_ORDER) {
+    const cBanner = `/*! M3X UI Core (${file}) v${version} | MIT */`;
+    coreOut[file] = `${cBanner}\n${coreModules[file].content.trimStart()}`;
     const raw = file === 'm3x.js'
       ? coreModules[file].content
-      : coreModules[file].content.replace(/from\s+['"]\.\/m3x\.js['"]/g, "from './m3x.min.js'");
-    const cBanner = `/*! M3X UI Core (${file}) v${version} | MIT */`;
+      : coreModules[file].content.replace(/from\s+(['"])\.\/m3x\.js\1/g, 'from $1./m3x.min.js$1');
     coreOut[file.replace(/\.js$/, '.min.js')] = `${cBanner}\n${minifyJsSafe(raw)}\n`;
   }
 
-  // Self-contained standalone component ESM bundles (inline only required core modules)
+  // Modular component ESM bundles externalizing ../core/{m3x,spring,theme}.min.js
   const componentsOut = {};
   for (const comp of interactiveComponents) {
-    const neededCore = new Set();
-    for (const imp of comp.coreImports) {
-      neededCore.add(imp.file);
-      if (imp.file === 'spring.js' || imp.file === 'theme.js') {
-        neededCore.add('m3x.js');
-      }
-    }
-    const orderedNeeded = CORE_FILES_ORDER.filter((f) => neededCore.has(f));
-    const inlinedCore = orderedNeeded.map((f) =>
-      wrapModuleAsScopedIife(coreModules[f].content, coreVarMap[f], coreVarMap),
+    const rewritten = comp.jsContent.replace(
+      /from\s+(['"])\.\.\/\.\.\/core\/(m3x|spring|theme)\.js\1/g,
+      'from $1../core/$2.min.js$1',
     );
-    const compVar = `__m3x_comp_${comp.name.replace(/-/g, '_')}`;
-    const wrappedComp = wrapModuleAsScopedIife(comp.jsContent, compVar, coreVarMap);
-    const exportStmt = `export const { ${comp.jsExports.join(', ')} } = ${compVar};`;
-    const standalone = [...inlinedCore, wrappedComp, exportStmt].join('\n');
     const compBanner = `/*! M3X UI Component (${comp.name}) v${version} | MIT */`;
-    componentsOut[`${comp.name}.min.js`] = `${compBanner}\n${minifyJsSafe(standalone)}\n`;
+    componentsOut[`${comp.name}.min.js`] = `${compBanner}\n${minifyJsSafe(rewritten)}\n`;
   }
 
   return {
@@ -1419,10 +1763,10 @@ export async function buildCdn(opts = {}) {
 
   // 1. Build CSS assets (identical across Node 18+ and Bun 1.x)
   const fullCss = buildAllInOneCss(tokenFiles, components, version);
-  const minCss = `/*! M3X UI v${version} | MIT | https://m3x.umer.ai */\n${minifyCss(fullCss, { label: 'm3x.min.css' })}\n`;
+  const minCss = `${minifyCss(fullCss, { label: 'm3x.min.css' })}\n`;
 
   const tokensAllCss = buildTokensStandaloneCss(tokenFiles, version);
-  const tokensAllMinCss = `/*! M3X UI Tokens v${version} | MIT */\n${minifyCss(tokensAllCss, { label: 'tokens/tokens.min.css' })}\n`;
+  const tokensAllMinCss = `${minifyCss(tokensAllCss, { label: 'tokens/tokens.min.css' })}\n`;
 
   const tokenMinAssets = {
     'tokens.min.css': tokensAllMinCss,
@@ -1586,13 +1930,16 @@ export async function buildCdn(opts = {}) {
   };
 }
 
-const isMain =
-  typeof process !== 'undefined' &&
-  Array.isArray(process.argv) &&
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+function isBuildCdnEntrypoint() {
+  if (typeof process === 'undefined' || !Array.isArray(process.argv) || !process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+  }
+}
 
-if (isMain) {
+if (isBuildCdnEntrypoint()) {
   const args = process.argv.slice(2);
   let outDir;
   let cdnBaseUrl;

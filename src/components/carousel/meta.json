@@ -52,7 +52,7 @@
     ],
     "aria": [
       "Each slide declares role=\"group\", aria-roledescription=\"slide\", and aria-label=\"N of M\"",
-      "Visually hidden role=\"status\" aria-live=\"polite\" element + announce() report settled slide changes",
+      "Live role=\"status\" aria-live=\"polite\" updates (or announce() fallback when omitted) report settled slide changes",
       "Active marker conveys state with both width expansion (pill) and primary color"
     ]
   },
@@ -70,10 +70,9 @@
     "--md-sys-touch-target",
     "--md-sys-typescale-title-medium-emphasized-weight",
     "--md-sys-typescale-body-small-font",
-    "--md-sys-motion-duration-default-spatial",
-    "--md-sys-motion-easing-default-spatial",
-    "--md-sys-motion-duration-fast-spatial",
-    "--md-sys-motion-easing-fast-spatial"
+    "--md-sys-motion-fast-spatial",
+    "--md-sys-motion-fast-effects",
+    "--md-sys-motion-default-effects"
   ],
   "demos": [
     {

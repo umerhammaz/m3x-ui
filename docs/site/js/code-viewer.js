@@ -4,6 +4,9 @@
  */
 
 import { el, showSnackbar } from './m3x-bundle.js';
+import { createIconSvg, copyTextToClipboard } from './icons.js';
+
+export { copyTextToClipboard };
 
 export const CDN_ORIGIN = 'https://m3x.umer.ai';
 export const CDN_BASE_URL = `${CDN_ORIGIN}/cdn/v1`;
@@ -122,6 +125,11 @@ function normalizeCdnManifest(raw) {
     majorBaseUrl,
     'tokens/tokens.min.css',
   );
+  const coreJs = extractEntryMeta(
+    raw?.core?.['m3x.min.js'] || lookupManifestEntry(raw, ['core/m3x.min.js']),
+    majorBaseUrl,
+    'core/m3x.min.js',
+  );
 
   const compMap = new Map();
   const rawComponents = raw?.components;
@@ -169,6 +177,7 @@ function normalizeCdnManifest(raw) {
     fullJs,
     fullEsm,
     tokensCss,
+    coreJs,
     hasIntegrity,
     getComponentAssets,
   };
@@ -211,13 +220,13 @@ function pickUrl(asset, includeIntegrity) {
   return includeIntegrity && asset.integrity ? asset.pinnedUrl || asset.url : asset.url;
 }
 
-function formatLinkTag(asset, includeIntegrity) {
+function formatLinkTag(asset, includeIntegrity, rel = 'stylesheet') {
   const href = pickUrl(asset, includeIntegrity);
   const sri =
     includeIntegrity && asset.integrity
       ? ` integrity="${asset.integrity}" crossorigin="anonymous" referrerpolicy="no-referrer"`
       : '';
-  return `<link rel="stylesheet" href="${href}"${sri}>`;
+  return `<link rel="${rel}" href="${href}"${sri}>`;
 }
 
 function formatScriptTag(asset, { isModule = false, defer = false, includeIntegrity = false } = {}) {
@@ -338,7 +347,13 @@ export function buildCdnSnippet({
   }
 
   if (interactiveItems.length > 0) {
-    lines.push(``, `<!-- 3. Modular ES6 Component Scripts -->`, `<script type="module">`);
+    const coreGzip = formatBytes(m.coreJs?.gzipBytes || 8094);
+    lines.push(
+      ``,
+      `<!-- 3. Shared Core Runtime (~${coreGzip} gzip, cached once) & Modular Component JS -->`,
+      formatLinkTag(m.coreJs, includeIntegrity, 'modulepreload'),
+      `<script type="module">`,
+    );
     for (const { item, js } of interactiveItems) {
       const initFn = toInitFnName(item.name);
       lines.push(`  import { ${initFn} } from '${pickUrl(js, includeIntegrity)}';`);
@@ -394,9 +409,14 @@ export function buildComponentCdnSnippet(component, manifest = FALLBACK_MANIFEST
   }
 
   if (scriptImports.length === 0) {
-    lines.push(`<!-- Pure CSS component: zero JavaScript needed -->`);
+    lines.push(`<!-- Pure CSS component: no JavaScript needed -->`);
   } else {
-    lines.push(`<script type="module">`);
+    const coreGzip = formatBytes(m.coreJs?.gzipBytes || 8094);
+    lines.push(
+      `<!-- Shared core runtime (~${coreGzip} gzip) imported automatically by component JS -->`,
+      formatLinkTag(m.coreJs, includeIntegrity, 'modulepreload'),
+      `<script type="module">`,
+    );
     for (const entry of scriptImports) {
       lines.push(`  import { ${entry.fn} } from '${entry.url}';`);
     }
@@ -811,54 +831,8 @@ export function highlightCode(source, lang = 'html', doc = document) {
 }
 
 /**
- * Copies text safely to clipboard with fallback for restricted contexts.
- * @param {string} text
- * @returns {Promise<boolean>}
- */
-export async function copyTextToClipboard(text) {
-  const value = String(text ?? '');
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(value);
-      return true;
-    }
-  } catch {
-    // Fallback below
-  }
-
-  try {
-    const area = document.createElement('textarea');
-    area.value = value;
-    area.setAttribute('readonly', '');
-    area.style.cssText = 'position:fixed;inset-block-start:-9999px;opacity:0;';
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand('copy');
-    area.remove();
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
-function buildCopyIcon() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('class', 'm3-icon');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute(
-    'd',
-    'M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z',
-  );
-  svg.appendChild(path);
-  return svg;
-}
-
-/**
- * Creates a standalone highlighted code block with header and Copy button.
- * @param {{ code: string, lang?: string, title?: string, showHeader?: boolean, onCopy?: (label: string) => void }} opts
+ * Creates a standalone highlighted code block with optional header, copy button, and expand toggle.
+ * @param {{ code: string, lang?: string, title?: string, showHeader?: boolean, onCopy?: (label: string) => void, collapsible?: boolean, maxCollapsedLines?: number }} opts
  */
 export function createCodeBlock({
   code,
@@ -866,9 +840,14 @@ export function createCodeBlock({
   title = '',
   showHeader = true,
   onCopy = null,
+  collapsible = true,
+  maxCollapsedLines = 22,
 }) {
   const source = String(code ?? '').trimEnd();
   const lines = source ? source.split('\n').length : 0;
+  const canCollapse = collapsible && lines > maxCollapsedLines;
+  let expanded = !canCollapse;
+  let copyTimer = 0;
 
   const wrapper = el('div', { class: 'docs-code-block' });
 
@@ -880,12 +859,18 @@ export function createCodeBlock({
         class: 'docs-action-pill m3-state-layer',
         'aria-label': `Copy ${title || lang.toUpperCase()} code`,
       },
-      [buildCopyIcon(), 'Copy'],
+      [createIconSvg('copy', { size: 15 }), 'Copy'],
     );
 
     copyBtn.addEventListener('click', async () => {
       const ok = await copyTextToClipboard(source);
       if (ok) {
+        copyBtn.replaceChildren(createIconSvg('check', { size: 15 }), 'Copied');
+        if (copyTimer) clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyTimer = 0;
+          copyBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy');
+        }, 1600);
         if (typeof onCopy === 'function') {
           onCopy(title || lang.toUpperCase());
         } else {
@@ -895,7 +880,9 @@ export function createCodeBlock({
     });
 
     const head = el('div', { class: 'docs-code-block__head' }, [
-      el('span', {}, [`${title || lang.toUpperCase()} · ${lines} line${lines === 1 ? '' : 's'}`]),
+      el('span', { class: 'docs-code-block__meta' }, [
+        `${title || lang.toUpperCase()} · ${lines} line${lines === 1 ? '' : 's'}`,
+      ]),
       copyBtn,
     ]);
     wrapper.appendChild(head);
@@ -904,8 +891,46 @@ export function createCodeBlock({
   const codeEl = el('code', { class: `language-${lang}` });
   codeEl.appendChild(highlightCode(source, lang, document));
 
-  const pre = el('pre', { class: 'docs-code-pre', tabindex: '0' }, [codeEl]);
+  const pre = el(
+    'pre',
+    {
+      class: canCollapse ? 'docs-code-pre docs-code-pre--collapsed' : 'docs-code-pre',
+      tabindex: '0',
+    },
+    [codeEl],
+  );
   wrapper.appendChild(pre);
+
+  if (canCollapse) {
+    const expandBtn = el(
+      'button',
+      {
+        type: 'button',
+        class: 'docs-code-expand-btn m3-state-layer',
+        'aria-expanded': 'false',
+      },
+      [createIconSvg('expand', { size: 15 }), `Expand code (${lines} lines)`],
+    );
+    expandBtn.addEventListener('click', () => {
+      expanded = !expanded;
+      pre.classList.toggle('docs-code-pre--collapsed', !expanded);
+      pre.classList.toggle('docs-code-pre--expanded', expanded);
+      expandBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      expandBtn.replaceChildren(
+        createIconSvg(expanded ? 'chevronDown' : 'expand', { size: 15 }),
+        expanded ? 'Collapse code' : `Expand code (${lines} lines)`,
+      );
+    });
+    wrapper.appendChild(el('div', { class: 'docs-code-block__footer' }, [expandBtn]));
+  }
+
+  wrapper._m3xCleanup = () => {
+    if (copyTimer) {
+      clearTimeout(copyTimer);
+      copyTimer = 0;
+    }
+  };
+
   return wrapper;
 }
 
@@ -917,24 +942,24 @@ export function createTabbedCodeViewer(component) {
   const name = component.name;
   const isPureCss = component.code?.js === null || component.interactive === false;
   const depsList = component.registryDependencies?.length
-    ? ` # automatically installs: ${component.registryDependencies.join(', ')}`
+    ? `  # installs deps: ${component.registryDependencies.join(', ')}`
     : '';
 
-  const cliSnippet = [
-    `# Install ${component.title} source files directly into your project`,
-    `bun cli/m3x.mjs add ${name}${depsList}`,
+  const cliInstallCode = [
+    `# Copy ${component.title} source files into your project`,
+    `npx m3x add ${name}${depsList}`,
+    `bun cli/m3x.mjs add ${name}`,
     ``,
-    `# Preview file writes without touching disk`,
-    `bun cli/m3x.mjs add ${name} --dry-run`,
-    ``,
-    `# Compare your customized local copy against upstream`,
-    `bun cli/m3x.mjs diff ${name}`,
-    ``,
-    `<!-- Include in plain HTML5 page -->`,
+    `# Dry-run preview or diff local edits against upstream`,
+    `npx m3x add ${name} --dry-run`,
+    `npx m3x diff ${name}`,
+  ].join('\n');
+
+  const cliHtmlCode = [
     `<link rel="stylesheet" href="./m3x/tokens/index.css">`,
     `<link rel="stylesheet" href="./m3x/components/${name}/${name}.css">`,
     ...(isPureCss
-      ? [`<!-- Pure CSS component: zero JavaScript import needed -->`]
+      ? [`<!-- Pure CSS component: no JavaScript import needed -->`]
       : [
           `<script type="module">`,
           `  import { initAll } from './m3x/core/m3x.js';`,
@@ -967,7 +992,9 @@ export function createTabbedCodeViewer(component) {
       id: 'js',
       label: 'JavaScript',
       lang: 'js',
-      code: component.code?.js || `// ${component.title} is a Pure CSS component — zero JS required!\n// Just link tokens/index.css and components/${name}/${name}.css.`,
+      code:
+        component.code?.js ||
+        `// ${component.title} is Pure CSS (no JavaScript required).\n// Link tokens/index.css and components/${name}/${name}.css.`,
       tag: isPureCss ? 'Pure CSS' : null,
       isZeroJsNotice: isPureCss,
     },
@@ -976,20 +1003,23 @@ export function createTabbedCodeViewer(component) {
       label: 'CDN',
       lang: 'html',
       code: buildComponentCdnSnippet(component, cdnManifest, cdnIncludeSri),
-      tag: 'Drop-in',
+      tag: 'CDN',
       isCdnTab: true,
     },
     {
       id: 'cli',
       label: 'CLI',
       lang: 'bash',
-      code: cliSnippet,
+      code: cliInstallCode,
+      htmlCode: cliHtmlCode,
+      isSplitCli: true,
       tag: null,
     },
   ];
 
   let activeIndex = 0;
   let copyResetTimer = 0;
+  const subCleanups = [];
   const root = el('div', { class: 'docs-code-tabs' });
   const tabList = el('div', {
     class: 'docs-code-tabs__list',
@@ -1000,10 +1030,10 @@ export function createTabbedCodeViewer(component) {
   const copyActiveBtn = el(
     'button',
     { type: 'button', class: 'docs-action-pill m3-state-layer' },
-    [buildCopyIcon(), 'Copy HTML'],
+    [createIconSvg('copy', { size: 15 }), 'Copy HTML'],
   );
 
-  const lineBadge = el('span', { class: 'docs-pill docs-pill--outline' });
+  const lineBadge = el('span', { class: 'docs-code-line-count' });
 
   const barRight = el('div', { class: 'docs-pill-row' }, [lineBadge, copyActiveBtn]);
   const bar = el('div', { class: 'docs-code-tabs__bar' }, [tabList, barRight]);
@@ -1057,23 +1087,31 @@ export function createTabbedCodeViewer(component) {
 
   const tabPanelCache = new Map();
 
+  function trackBlock(block) {
+    if (typeof block?._m3xCleanup === 'function') {
+      subCleanups.push(block._m3xCleanup);
+    }
+    return block;
+  }
+
   function buildCdnPanelBox(tab) {
     tab.code = buildComponentCdnSnippet(component, cdnManifest, cdnIncludeSri);
     const trimmed = tab.code.trimEnd();
     const box = el('div');
 
     const compAssets = cdnManifest.getComponentAssets(name, !isPureCss);
+    const coreGzip = formatBytes(cdnManifest.coreJs?.gzipBytes || 8094);
     const sizeInfo = [
       compAssets.css.gzipBytes ? `CSS ${formatBytes(compAssets.css.gzipBytes)} gzip` : '',
-      compAssets.js?.gzipBytes ? `JS ${formatBytes(compAssets.js.gzipBytes)} gzip` : '',
+      compAssets.js?.gzipBytes
+        ? `JS ${formatBytes(compAssets.js.gzipBytes)} gzip (+ ${coreGzip} core)`
+        : '',
     ].filter(Boolean);
 
     const metaRowChildren = [
-      el('span', {}, [
-        el('strong', {}, ['Zero-build External CDN:']),
-        sizeInfo.length
-          ? ` ${sizeInfo.join(' · ')}`
-          : ' Paste modular tags or the full auto-init bundle straight into HTML.',
+      el('span', { class: 'docs-cdn-tab-banner__meta' }, [
+        el('strong', {}, ['CDN Module:']),
+        sizeInfo.length ? ` ${sizeInfo.join(' · ')}` : ' Direct <link> & <script> drop-in without a build step.',
       ]),
     ];
 
@@ -1098,18 +1136,50 @@ export function createTabbedCodeViewer(component) {
     }
 
     controls.appendChild(
-      el('a', { href: '#cdn', class: 'docs-action-pill', style: 'text-decoration:none;' }, ['Open CDN & AI Hub →']),
+      el('a', { href: '#cdn', class: 'docs-action-pill m3-state-layer' }, [
+        'CDN & AI Hub',
+        createIconSvg('external', { size: 14 }),
+      ]),
     );
     metaRowChildren.push(controls);
 
     box.appendChild(el('div', { class: 'docs-cdn-tab-banner' }, metaRowChildren));
     box.appendChild(
-      createCodeBlock({
-        code: trimmed,
-        lang: 'html',
-        title: 'CDN',
-        showHeader: false,
-      }),
+      trackBlock(
+        createCodeBlock({
+          code: trimmed,
+          lang: 'html',
+          title: 'CDN',
+          showHeader: false,
+        }),
+      ),
+    );
+    return box;
+  }
+
+  function buildSplitCliBox(tab) {
+    const box = el('div', { class: 'docs-cli-split' });
+    box.appendChild(
+      trackBlock(
+        createCodeBlock({
+          code: tab.code,
+          lang: 'bash',
+          title: 'Terminal (CLI)',
+          showHeader: true,
+          collapsible: false,
+        }),
+      ),
+    );
+    box.appendChild(
+      trackBlock(
+        createCodeBlock({
+          code: tab.htmlCode,
+          lang: 'html',
+          title: 'HTML Integration',
+          showHeader: true,
+          collapsible: false,
+        }),
+      ),
     );
     return box;
   }
@@ -1136,24 +1206,28 @@ export function createTabbedCodeViewer(component) {
     if (!cachedContent) {
       if (activeTab.isCdnTab) {
         cachedContent = buildCdnPanelBox(activeTab);
+      } else if (activeTab.isSplitCli) {
+        cachedContent = buildSplitCliBox(activeTab);
       } else {
         const trimmed = String(activeTab.code || '').trimEnd();
         const box = el('div');
         if (activeTab.isZeroJsNotice) {
           box.appendChild(
             el('div', { class: 'docs-pure-css-banner' }, [
-              el('strong', {}, ['Pure CSS — zero JS required:']),
-              ` ${component.title} operates cleanly with HTML5 + CSS3 tokens alone.`,
+              el('strong', {}, ['Pure CSS:']),
+              ` ${component.title} operates with HTML and CSS tokens alone.`,
             ]),
           );
         }
         box.appendChild(
-          createCodeBlock({
-            code: trimmed,
-            lang: activeTab.lang,
-            title: activeTab.label,
-            showHeader: false,
-          }),
+          trackBlock(
+            createCodeBlock({
+              code: trimmed,
+              lang: activeTab.lang,
+              title: activeTab.label,
+              showHeader: false,
+            }),
+          ),
         );
         cachedContent = box;
       }
@@ -1162,12 +1236,14 @@ export function createTabbedCodeViewer(component) {
 
     const trimmed = String(activeTab.code || '').trimEnd();
     const lines = trimmed ? trimmed.split('\n').length : 0;
-    lineBadge.textContent = `${lines} line${lines === 1 ? '' : 's'}`;
+    const extraLines = activeTab.htmlCode ? String(activeTab.htmlCode).trimEnd().split('\n').length : 0;
+    const totalLines = lines + extraLines;
+    lineBadge.textContent = `${totalLines} line${totalLines === 1 ? '' : 's'}`;
     if (copyResetTimer) {
       clearTimeout(copyResetTimer);
       copyResetTimer = 0;
     }
-    copyActiveBtn.replaceChildren(buildCopyIcon(), `Copy ${activeTab.label}`);
+    copyActiveBtn.replaceChildren(createIconSvg('copy', { size: 15 }), `Copy ${activeTab.label}`);
     panelHost.replaceChildren(cachedContent);
 
     if (activeTab.isCdnTab && !cdnManifestHydrated) {
@@ -1187,12 +1263,12 @@ export function createTabbedCodeViewer(component) {
     const activeTab = tabs[activeIndex];
     const ok = await copyTextToClipboard(String(activeTab.code || '').trimEnd());
     if (ok) {
-      copyActiveBtn.replaceChildren(buildCopyIcon(), `Copied ${activeTab.label}!`);
+      copyActiveBtn.replaceChildren(createIconSvg('check', { size: 15 }), `Copied ${activeTab.label}`);
       if (copyResetTimer) clearTimeout(copyResetTimer);
       copyResetTimer = setTimeout(() => {
         copyResetTimer = 0;
         const curr = tabs[activeIndex];
-        copyActiveBtn.replaceChildren(buildCopyIcon(), `Copy ${curr.label}`);
+        copyActiveBtn.replaceChildren(createIconSvg('copy', { size: 15 }), `Copy ${curr.label}`);
       }, 1600);
       showSnackbar({ message: `Copied ${activeTab.label} source to clipboard` });
     }
@@ -1203,6 +1279,14 @@ export function createTabbedCodeViewer(component) {
       clearTimeout(copyResetTimer);
       copyResetTimer = 0;
     }
+    for (const fn of subCleanups) {
+      try {
+        fn();
+      } catch {
+        // ignore
+      }
+    }
+    subCleanups.length = 0;
   };
 
   selectTab(0);

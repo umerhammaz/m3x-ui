@@ -5,10 +5,17 @@ import {
   registerComponent,
   setInstance,
   uid,
+  isDisabledElement,
+  isRtl,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'switch';
 const SELECTOR = '.m3-switch, [data-m3-switch]';
+
+const now = () =>
+  typeof performance !== 'undefined' && typeof performance.now === 'function'
+    ? performance.now()
+    : Date.now();
 
 /**
  * Enhances an M3 Expressive Switch backed by `<input type="checkbox" role="switch">`
@@ -39,6 +46,14 @@ export function createSwitch(rootEl, opts = {}) {
     input.setAttribute('role', 'switch');
   }
 
+  if (rootEl.classList.contains('m3-switch--disabled') && !isDisabledElement(input)) {
+    if ('disabled' in input) {
+      input.disabled = true;
+    } else {
+      input.setAttribute('aria-disabled', 'true');
+    }
+  }
+
   if (label && !input.id) {
     input.id = uid('m3-sw');
   }
@@ -47,16 +62,28 @@ export function createSwitch(rootEl, opts = {}) {
   }
 
   function isDisabled() {
-    return Boolean(
-      rootEl.classList.contains('m3-switch--disabled') ||
-        input.disabled ||
-        input.getAttribute('aria-disabled') === 'true',
-    );
+    return isDisabledElement(input) || rootEl.getAttribute('aria-disabled') === 'true';
   }
 
   function getChecked() {
     if (isCheckbox) return Boolean(input.checked);
     return input.getAttribute('aria-checked') === 'true';
+  }
+
+  function syncState() {
+    const checked = getChecked();
+    input.setAttribute('aria-checked', checked ? 'true' : 'false');
+    rootEl.dataset.checked = checked ? 'true' : 'false';
+    rootEl.classList.toggle('m3-switch--disabled', isDisabled());
+  }
+
+  function emitChange(checked) {
+    rootEl.dispatchEvent(
+      new CustomEvent('m3:change', {
+        bubbles: true,
+        detail: { checked, target: rootEl, input },
+      }),
+    );
   }
 
   function setChecked(next, emit = false) {
@@ -66,18 +93,14 @@ export function createSwitch(rootEl, opts = {}) {
     }
     input.setAttribute('aria-checked', boolVal ? 'true' : 'false');
     rootEl.dataset.checked = boolVal ? 'true' : 'false';
+    rootEl.classList.toggle('m3-switch--disabled', isDisabled());
     if (emit) {
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    }
-  }
-
-  function syncState() {
-    const checked = getChecked();
-    input.setAttribute('aria-checked', checked ? 'true' : 'false');
-    rootEl.dataset.checked = checked ? 'true' : 'false';
-    const disabled = Boolean(input.disabled || input.getAttribute('aria-disabled') === 'true');
-    if (disabled) {
-      rootEl.classList.add('m3-switch--disabled');
+      if (isCheckbox) {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        emitChange(boolVal);
+      }
     }
   }
 
@@ -88,7 +111,10 @@ export function createSwitch(rootEl, opts = {}) {
   }
 
   if (isCheckbox) {
-    scope.on(input, 'change', syncState);
+    scope.on(input, 'change', () => {
+      syncState();
+      emitChange(getChecked());
+    });
     if (input.form) {
       scope.on(input.form, 'reset', () => {
         queueMicrotask(() => syncState());
@@ -101,11 +127,12 @@ export function createSwitch(rootEl, opts = {}) {
     });
   }
 
-  // Horizontal swipe-to-toggle + leak-proof pressed state feedback.
+  // Horizontal swipe-to-toggle + leak-proof pressed state feedback (pointer, Space, and <label>).
   let startX = null;
   let activePointerId = null;
   let swiped = false;
-  let suppressNextClick = false;
+  let dragIsRtl = false;
+  let suppressUntil = 0;
   let pressScope = null;
 
   function clearPressed(event) {
@@ -120,10 +147,7 @@ export function createSwitch(rootEl, opts = {}) {
       // Ignore release errors.
     }
     if (swiped) {
-      suppressNextClick = true;
-      queueMicrotask(() => {
-        suppressNextClick = false;
-      });
+      suppressUntil = now() + 250;
     }
     startX = null;
     activePointerId = null;
@@ -138,6 +162,7 @@ export function createSwitch(rootEl, opts = {}) {
     startX = event.clientX;
     activePointerId = event.pointerId;
     swiped = false;
+    dragIsRtl = isRtl(rootEl);
     rootEl.dataset.pressed = 'true';
 
     try {
@@ -150,32 +175,77 @@ export function createSwitch(rootEl, opts = {}) {
     pressScope = createScope();
     const targetWin = win || doc;
 
-    pressScope.on(targetWin, 'pointermove', (moveEvent) => {
-      if (startX === null || isDisabled()) return;
-      if (activePointerId !== null && moveEvent.pointerId !== activePointerId) return;
-      const dx = moveEvent.clientX - startX;
-      if (Math.abs(dx) >= 10) {
-        swiped = true;
-        const isRtl = Boolean(win?.getComputedStyle?.(rootEl).direction === 'rtl');
-        const targetChecked = isRtl ? dx < 0 : dx > 0;
-        if (getChecked() !== targetChecked) {
-          setChecked(targetChecked, true);
+    pressScope.on(
+      targetWin,
+      'pointermove',
+      (moveEvent) => {
+        if (startX === null || isDisabled()) return;
+        if (activePointerId !== null && moveEvent.pointerId !== activePointerId) return;
+        const dx = moveEvent.clientX - startX;
+        if (Math.abs(dx) >= 10) {
+          swiped = true;
+          const targetChecked = dragIsRtl ? dx < 0 : dx > 0;
+          if (getChecked() !== targetChecked) {
+            setChecked(targetChecked, true);
+          }
         }
-      }
-    }, { passive: true });
+      },
+      { passive: true },
+    );
 
     pressScope.on(targetWin, 'pointerup', clearPressed);
     pressScope.on(targetWin, 'pointercancel', clearPressed);
   });
 
-  scope.on(input, 'blur', () => clearPressed());
-  scope.on(input, 'click', (event) => {
-    if (suppressNextClick) {
-      event.preventDefault();
-      event.stopPropagation();
-      suppressNextClick = false;
+  if (label && label !== input) {
+    scope.on(label, 'pointerdown', (event) => {
+      if (isDisabled() || event.button > 0) return;
+      rootEl.dataset.pressed = 'true';
+      pressScope?.cleanup();
+      pressScope = createScope();
+      const targetWin = win || doc;
+      const release = () => {
+        if (activePointerId === null) {
+          delete rootEl.dataset.pressed;
+        }
+        pressScope?.cleanup();
+        pressScope = null;
+      };
+      pressScope.on(targetWin, 'pointerup', release);
+      pressScope.on(targetWin, 'pointercancel', release);
+    });
+  }
+
+  scope.on(input, 'keydown', (event) => {
+    if (event.key !== ' ' || isDisabled()) return;
+    rootEl.dataset.pressed = 'true';
+  });
+
+  scope.on(input, 'keyup', (event) => {
+    if (event.key === ' ' && activePointerId === null) {
+      delete rootEl.dataset.pressed;
     }
-  }, true);
+  });
+
+  scope.on(input, 'blur', () => clearPressed());
+
+  scope.on(
+    input,
+    'click',
+    (event) => {
+      if (suppressUntil > now()) {
+        event.preventDefault();
+        event.stopPropagation();
+        suppressUntil = 0;
+        return;
+      }
+      if (isDisabled()) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    },
+    true,
+  );
 
   scope.add(() => {
     pressScope?.cleanup();
@@ -200,7 +270,6 @@ export function createSwitch(rootEl, opts = {}) {
     },
     setDisabled(flag) {
       const disabled = Boolean(flag);
-      rootEl.classList.toggle('m3-switch--disabled', disabled);
       if ('disabled' in input) {
         input.disabled = disabled;
       } else {
@@ -238,4 +307,4 @@ export function initSwitch(root = typeof document !== 'undefined' ? document : n
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initSwitch);
+registerComponent(COMPONENT_NAME, initSwitch, SELECTOR);

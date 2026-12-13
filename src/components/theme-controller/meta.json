@@ -22,6 +22,11 @@
       "description": "Full vertical settings card with labeled Theme Mode, Color Scheme, and Motion Physics sections."
     },
     {
+      "name": "Flush",
+      "class": "m3-theme-controller m3-theme-controller--flush",
+      "description": "Frameless layout without outer padding, border, or background for embedding inside sheets and popovers."
+    },
+    {
       "name": "Compact",
       "class": "m3-theme-controller m3-theme-controller--compact",
       "description": "Inline horizontal toolbar widget for headers, nav bars, and developer playgrounds."
@@ -64,8 +69,9 @@
     "--md-sys-color-outline-variant",
     "--md-sys-shape-corner-large-increased",
     "--md-sys-shape-corner-full",
-    "--md-sys-motion-duration-fast-spatial",
-    "--md-sys-motion-easing-fast-spatial"
+    "--md-sys-motion-fast-spatial",
+    "--md-sys-motion-fast-effects",
+    "--md-sys-state-hover-pct"
   ],
   "demos": [
     {

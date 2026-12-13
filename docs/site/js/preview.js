@@ -2,10 +2,12 @@
  * M3X UI Live Interactive Preview Workbench
  * Safely parses trusted catalog demo HTML via <template>, strips active vectors,
  * mounts cloned nodes, initializes M3X components, and supports scoped
- * Light/Dark theme + Full/Tablet/Mobile viewport inspection.
+ * Light/Dark theme, Full/Tablet/Mobile viewports, and per-demo Preview | HTML tabs.
  */
 
-import { el, getInstance, initAllComponents, showSnackbar } from './m3x-bundle.js';
+import { destroyAll, el, getInstance, initAllComponents, showSnackbar } from './m3x-bundle.js';
+import { createIconSvg } from './icons.js';
+import { createCodeBlock } from './code-viewer.js';
 
 const FORBIDDEN_TAGS = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META']);
 const BLOCKED_ATTRS = new Set(['srcdoc']);
@@ -13,47 +15,13 @@ const UNSAFE_URI_RE = /^(?:javascript:|vbscript:|data:text\/html\b)/i;
 const URI_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'poster', 'data', 'srcset']);
 
 /**
- * Deterministic teardown pairs for every stateful/overlay M3X component.
- * Keeps route transitions and preview resets 100% leak-free without MutationObservers.
- */
-const TEARDOWN_PAIRS = [
-  ['.m3-loading', 'loading-indicator'],
-  ['.m3-progress', 'progress-indicator'],
-  ['.m3-tabs', 'tabs'],
-  ['.m3-carousel', 'carousel'],
-  ['.m3-slider', 'slider'],
-  ['[data-m3-theme-controller]', 'theme-controller'],
-  ['.m3-menu', 'menu'],
-  ['[data-m3-menu-trigger], [aria-haspopup="menu"]', 'menu-trigger'],
-  ['.m3-popover', 'popover'],
-  ['[data-m3-popover-target], [popovertarget]', 'popover-trigger'],
-  ['.m3-select, [data-m3-select]', 'select'],
-  ['.m3-split-button', 'split-button'],
-  ['.m3-fab-menu', 'fab-menu'],
-  ['.m3-floating-toolbar', 'floating-toolbar'],
-  ['.m3-sheet', 'sheet'],
-  ['[data-m3-sheet-open]', 'sheet-open-trigger'],
-  ['[data-m3-sheet-close]', 'sheet-close-trigger'],
-  ['.m3-dialog', 'dialog'],
-  ['.m3-tooltip', 'tooltip'],
-  ['[data-m3-tooltip], [data-m3-tooltip-target]', 'tooltip-trigger'],
-  ['.m3-search-bar, [data-m3-search-bar]', 'search-bar'],
-  ['.m3-app-bar', 'app-bar'],
-  ['.m3-breadcrumbs', 'breadcrumbs'],
-  ['.m3-navigation-drawer', 'navigation-drawer'],
-  ['.m3-navigation-rail', 'navigation-rail'],
-  ['.m3-navigation-bar', 'navigation-bar'],
-];
-
-/**
- * Cleanly destroys all initialized M3X component instances (and body-portaled shorthand tooltips)
- * inside `root` before tearing down or resetting a view.
+ * Cleanly destroys all initialized M3X component instances (via WeakRef registry)
+ * and any body-portaled shorthand tooltips inside `root` before tearing down or resetting.
  * @param {ParentNode | null} root
  */
 export function destroyPreviewInstances(root) {
   if (!root || typeof root.querySelectorAll !== 'function') return;
 
-  // Clean up shorthand [data-m3-tooltip] elements appended directly to document.body
   for (const trigger of root.querySelectorAll('[data-m3-tooltip]')) {
     const tipId = trigger.getAttribute('aria-describedby');
     if (tipId) {
@@ -70,18 +38,7 @@ export function destroyPreviewInstances(root) {
     }
   }
 
-  for (const [selector, compName] of TEARDOWN_PAIRS) {
-    for (const elNode of root.querySelectorAll(selector)) {
-      const inst = getInstance(elNode, compName);
-      if (inst && typeof inst.destroy === 'function') {
-        try {
-          inst.destroy();
-        } catch {
-          // ignore
-        }
-      }
-    }
-  }
+  destroyAll(root);
 }
 
 function isUnsafeUri(raw) {
@@ -119,31 +76,17 @@ function sanitizeSubtree(root) {
  *
  * @param {HTMLElement} stageEl
  * @param {string} demoHtml
+ * @param {{ init?: boolean }} [options]
  */
 export function mountTrustedDemoHtml(stageEl, demoHtml, { init = true } = {}) {
   const tpl = document.createElement('template');
-  // Trusted local catalog.json demo markup parsed in an inert <template> and stripped defensively
+  // Trusted local catalog demo markup parsed in an inert <template> and stripped defensively
   tpl.innerHTML = String(demoHtml ?? '');
   sanitizeSubtree(tpl.content);
   stageEl.replaceChildren(tpl.content.cloneNode(true));
   if (init) {
     initAllComponents(stageEl);
   }
-}
-
-function createResetIcon() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('class', 'm3-icon');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute(
-    'd',
-    'M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
-  );
-  svg.appendChild(path);
-  return svg;
 }
 
 /**
@@ -156,9 +99,10 @@ export function createPreviewWorkbench(component) {
   let previewViewport = 'full'; // 'full' | 'tablet' | 'mobile'
 
   const stageEntries = [];
+  const blockCleanups = [];
   const root = el('div', { class: 'docs-workbench' });
 
-  // Toolbar
+  // Workbench toolbar (Theme · Viewport · Reset)
   const themeGroup = el('div', { class: 'docs-seg-group', role: 'group', 'aria-label': 'Preview theme' });
   const themeModes = [
     { id: 'match', label: 'Match Site' },
@@ -188,8 +132,8 @@ export function createPreviewWorkbench(component) {
   const viewportGroup = el('div', { class: 'docs-seg-group', role: 'group', 'aria-label': 'Preview viewport width' });
   const viewportModes = [
     { id: 'full', label: 'Full' },
-    { id: 'tablet', label: 'Tablet 768px' },
-    { id: 'mobile', label: 'Mobile 375px' },
+    { id: 'tablet', label: '768px' },
+    { id: 'mobile', label: '375px' },
   ];
 
   const viewportBtns = viewportModes.map((vp) => {
@@ -220,7 +164,7 @@ export function createPreviewWorkbench(component) {
       class: 'docs-action-pill m3-state-layer',
       title: 'Reset all demos in this preview workbench',
     },
-    [createResetIcon(), 'Reset Demo'],
+    [createIconSvg('reset', { size: 15 }), 'Reset'],
   );
 
   resetBtn.addEventListener('click', () => {
@@ -249,19 +193,71 @@ export function createPreviewWorkbench(component) {
     mountTrustedDemoHtml(stage, demo.html, { init: false });
     stageEntries.push({ demo, stage });
 
-    const headChildren = [
-      el('div', { class: 'docs-demo-card__title-row' }, [
-        el('h3', { class: 'docs-demo-card__title' }, [demo.title || 'Live Demo']),
-        el('span', { class: 'docs-pill docs-pill--outline docs-demo-card__slug' }, [demo.id]),
-      ]),
-    ];
-    if (demo.description) {
-      headChildren.push(el('p', { class: 'docs-demo-card__desc' }, [demo.description]));
+    const codeWrap = el('div', { class: 'docs-demo-code-host', hidden: '' });
+    let codeMounted = false;
+    let activeMode = 'preview';
+
+    const previewTabBtn = el(
+      'button',
+      {
+        type: 'button',
+        class: 'docs-seg-btn',
+        'aria-pressed': 'true',
+      },
+      ['Preview'],
+    );
+    const htmlTabBtn = el(
+      'button',
+      {
+        type: 'button',
+        class: 'docs-seg-btn',
+        'aria-pressed': 'false',
+      },
+      [createIconSvg('code', { size: 14 }), 'HTML'],
+    );
+
+    function setDemoMode(mode) {
+      activeMode = mode;
+      const showCode = activeMode === 'html';
+      previewTabBtn.setAttribute('aria-pressed', showCode ? 'false' : 'true');
+      htmlTabBtn.setAttribute('aria-pressed', showCode ? 'true' : 'false');
+      stage.hidden = showCode;
+      codeWrap.hidden = !showCode;
+
+      if (showCode && !codeMounted) {
+        codeMounted = true;
+        const block = createCodeBlock({
+          code: demo.html || '',
+          lang: 'html',
+          title: demo.title || 'Demo HTML',
+          showHeader: true,
+          collapsible: true,
+          maxCollapsedLines: 20,
+        });
+        if (typeof block._m3xCleanup === 'function') {
+          blockCleanups.push(block._m3xCleanup);
+        }
+        codeWrap.replaceChildren(block);
+      }
     }
 
+    previewTabBtn.addEventListener('click', () => setDemoMode('preview'));
+    htmlTabBtn.addEventListener('click', () => setDemoMode('html'));
+
+    const modeSwitch = el(
+      'div',
+      { class: 'docs-seg-group docs-demo-card__mode', role: 'group', 'aria-label': `${demo.title || 'Demo'} view mode` },
+      [previewTabBtn, htmlTabBtn],
+    );
+
+    const titleBlock = el('div', { class: 'docs-demo-card__meta' }, [
+      el('h3', { class: 'docs-demo-card__title' }, [demo.title || 'Live Demo']),
+      ...(demo.description ? [el('p', { class: 'docs-demo-card__desc' }, [demo.description])] : []),
+    ]);
+
     const card = el('section', { class: 'docs-demo-card', 'aria-label': demo.title || component.title }, [
-      el('div', { class: 'docs-demo-card__head' }, headChildren),
-      el('div', { class: 'docs-preview-frame' }, [stage]),
+      el('div', { class: 'docs-demo-card__head' }, [titleBlock, modeSwitch]),
+      el('div', { class: 'docs-demo-card__surface' }, [stage, codeWrap]),
     ]);
 
     demosStack.appendChild(card);
@@ -294,9 +290,16 @@ export function createPreviewWorkbench(component) {
   const onThemeUpdated = () => syncAllStagesTheme();
   document.addEventListener('m3x:docs-theme-updated', onThemeUpdated);
 
-  // Explicit teardown hook invoked by router before replacing view (zero body MutationObserver!)
   root._m3xCleanup = () => {
     document.removeEventListener('m3x:docs-theme-updated', onThemeUpdated);
+    for (const fn of blockCleanups) {
+      try {
+        fn();
+      } catch {
+        // ignore
+      }
+    }
+    blockCleanups.length = 0;
   };
 
   syncAllStagesTheme();

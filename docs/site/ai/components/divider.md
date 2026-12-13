@@ -6,7 +6,7 @@
 - **Runtime:** CSS-only (no JS required)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/divider.min.css`
 - **CDN JS:** None (CSS-only)
-- **CLI Install:** `bun cli/m3x.mjs add divider --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add divider --registry https://m3x.umer.ai/registry`
 
 ## When to Use
 
@@ -38,7 +38,7 @@
 
 <hr class="m3-divider m3-divider--middle-inset" />
 
-<div style="display: flex; align-items: center; min-block-size: 32px;">
+<div style="display: flex; align-items: center; gap: var(--md-sys-spacing-2); min-block-size: 32px;">
   <span>Left</span>
   <div class="m3-divider m3-divider--vertical" role="separator" aria-orientation="vertical"></div>
   <span>Right</span>

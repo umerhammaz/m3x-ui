@@ -6,7 +6,7 @@
 - **Runtime:** CSS-only (no JS required)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/fab.min.css`
 - **CDN JS:** None (CSS-only)
-- **CLI Install:** `bun cli/m3x.mjs add fab --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add fab --registry https://m3x.umer.ai/registry`
 
 ## When to Use
 

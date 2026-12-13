@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/menu.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/menu.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add menu --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add menu --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -24,8 +24,8 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-context-menu`, `data-m3-keep-open`, `data-m3-measuring`, `data-m3-menu-placement`, `data-m3-menu-status`, `data-m3-menu-submenu`, `data-m3-menu-trigger`
-- **Other `data-*`:** `data-entering`, `data-placement`
+- **`data-m3-*`:** `data-m3-context-menu`, `data-m3-keep-open`, `data-m3-menu-placement`, `data-m3-menu-status`, `data-m3-menu-submenu`, `data-m3-menu-trigger`
+- **Other `data-*`:** `data-placement`
 
 ## JavaScript API & Events
 
@@ -89,7 +89,7 @@
 - **Roles:** menu
 - **Keyboard:** ArrowDown / ArrowUp on trigger opens and navigates items via createRovingTabindex(); Home / End jump to first and last enabled menu item; Printable character keys perform 500ms typeahead search across enabled labels; ArrowRight opens nested submenu; ArrowLeft or Escape closes only the current submenu level; Space toggles menuitemcheckbox without closing; Enter activates and closes
 - **ARIA:** Trigger maintains aria-haspopup="menu", aria-controls, and synced aria-expanded; Supports role="menuitem", role="menuitemcheckbox", role="menuitemradio", and role="group"; Decorative icons, checkmarks, and shortcut text hidden from assistive tech with aria-hidden="true"
-- **Notes:** Reduced motion: Replaces entrance scale/translate with a 90ms opacity transition.
+- **Notes:** Reduced motion: Disables scale/translate motion and resolves menu transitions to 0ms.
 
 ## Design Tokens Used
 

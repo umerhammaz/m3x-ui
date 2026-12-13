@@ -1,44 +1,48 @@
 /**
  * M3X Menu Component (Standard, Vibrant, Grouped & Nested Submenus)
  * Supports positionFloating viewport flipping, createRovingTabindex vertical keyboard nav,
- * printable-character typeahead, LIFO escapeStack, checkable/radio items, and [data-m3-menu-trigger].
+ * createTypeahead character matching, LIFO escapeStack, checkable/radio items,
+ * clean submenu tree containment, and [data-m3-menu-trigger] / [data-m3-context-menu].
  */
 
 import {
   createRovingTabindex,
   createScope,
+  createTypeahead,
   deleteInstance,
   escapeStack,
   getInstance,
+  isDisabledElement,
+  isRtl,
   positionFloating,
   registerComponent,
   setInstance,
+  supportsTopLayerExit,
+  waitForAnimations,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'menu';
-const TRIGGER_KEY = 'menu-trigger';
-const CONTEXT_KEY = 'menu-context-trigger';
-const EXIT_TIMEOUT_MS = 220;
+const MENU_SELECTOR = '.m3-menu';
+const TRIGGER_SELECTOR = '[data-m3-menu-trigger]';
+const CONTEXT_SELECTOR = '[data-m3-context-menu]';
+const STATUS_SELECTOR = '[data-m3-menu-status]';
+const SELECTOR = `${MENU_SELECTOR}, ${TRIGGER_SELECTOR}, ${CONTEXT_SELECTOR}, ${STATUS_SELECTOR}`;
 
-function isItemDisabled(item) {
-  return (
-    !item ||
-    item.hasAttribute('disabled') ||
-    item.getAttribute('aria-disabled') === 'true' ||
-    item.hidden
-  );
+const menuTriggerCleanups = new WeakMap();
+
+function linkMenuTrigger(menuEl, fn) {
+  if (!menuEl) return;
+  let set = menuTriggerCleanups.get(menuEl);
+  if (!set) {
+    set = new Set();
+    menuTriggerCleanups.set(menuEl, set);
+  }
+  set.add(fn);
 }
 
 function getItemLabel(item) {
   const labelNode = item.querySelector('.m3-menu__label');
   return (labelNode ? labelNode.textContent : item.textContent || '').trim();
-}
-
-function isRtl(el) {
-  if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
-    return window.getComputedStyle(el).direction === 'rtl';
-  }
-  return el.closest('[dir]')?.getAttribute('dir') === 'rtl';
 }
 
 /**
@@ -56,11 +60,15 @@ export function createMenu(el, options = {}) {
   if (existing) return existing;
 
   const scope = createScope();
+  const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const supportsPopover =
+    typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
 
   if (!el.hasAttribute('role')) {
     el.setAttribute('role', 'menu');
   }
-  if (Object.hasOwn(HTMLElement.prototype, 'popover') && !el.hasAttribute('popover')) {
+  const addedPopover = supportsPopover && !el.hasAttribute('popover');
+  if (addedPopover) {
     el.setAttribute('popover', 'manual');
   }
 
@@ -71,12 +79,11 @@ export function createMenu(el, options = {}) {
   let virtualAnchor = null;
   let removeEscape = null;
   let outsideScope = null;
+  let manageExpanded = false;
   let isOpen = false;
   let closeSeq = 0;
-  let exitTimerId = 0;
   let hoverSubmenuTimer = 0;
-  let typeaheadQuery = '';
-  let typeaheadTimer = 0;
+  let lastHoveredItem = null;
 
   const roving = createRovingTabindex(el, '.m3-menu__item', {
     orientation: 'vertical',
@@ -90,30 +97,54 @@ export function createMenu(el, options = {}) {
   }
 
   function getEnabledItems() {
-    return getOwnItems().filter((item) => !isItemDisabled(item));
+    return getOwnItems().filter((item) => !isDisabledElement(item) && !item.hidden);
+  }
+
+  const typeahead = createTypeahead({
+    getItems: getEnabledItems,
+    getLabel: getItemLabel,
+    getActiveIndex: () => {
+      const enabled = getEnabledItems();
+      return enabled.findIndex((item) => item === doc?.activeElement);
+    },
+    onMatch: (candidate) => {
+      roving.setActive(candidate, { focus: true });
+    },
+  });
+
+  function getRootApi() {
+    let cur = api;
+    while (cur._getParent()) {
+      cur = cur._getParent();
+    }
+    return cur;
   }
 
   function resolveSubmenuElement(item) {
     const subSel = item.getAttribute('data-m3-menu-submenu');
     const ctrlId = item.getAttribute('aria-controls');
-    if (subSel) {
+    if (subSel && doc) {
       try {
-        return document.querySelector(subSel);
+        return doc.querySelector(subSel);
       } catch {
         return null;
       }
     }
-    if (ctrlId) {
-      return document.getElementById(ctrlId);
+    if (ctrlId && doc) {
+      return doc.getElementById(ctrlId);
     }
     return null;
   }
 
-  function closeSubmenu() {
+  function clearHoverTimer() {
     if (hoverSubmenuTimer) {
       clearTimeout(hoverSubmenuTimer);
       hoverSubmenuTimer = 0;
     }
+  }
+
+  function closeSubmenu() {
+    clearHoverTimer();
     if (activeSubmenu) {
       const sub = activeSubmenu;
       activeSubmenu = null;
@@ -147,13 +178,6 @@ export function createMenu(el, options = {}) {
     return false;
   }
 
-  function clearExitTimer() {
-    if (exitTimerId) {
-      clearTimeout(exitTimerId);
-      exitTimerId = 0;
-    }
-  }
-
   function removeVirtualAnchor() {
     if (virtualAnchor) {
       virtualAnchor.remove();
@@ -171,6 +195,28 @@ export function createMenu(el, options = {}) {
         roving.setActive(enabled[enabled.length - 1], { focus: true });
       }
     }
+  }
+
+  function hideTopLayer() {
+    if (supportsPopover && typeof el.hidePopover === 'function' && el.hasAttribute('popover')) {
+      try {
+        if (el.matches(':popover-open')) {
+          el.hidePopover();
+        }
+      } catch {
+        // Ignore
+      }
+    }
+  }
+
+  function finishHide() {
+    el.removeAttribute('data-closing');
+    el.classList.remove('m3-menu--open');
+    hideTopLayer();
+    el.hidden = true;
+    floatingHandle?.destroy();
+    floatingHandle = null;
+    removeVirtualAnchor();
   }
 
   function open(invoker = triggerEl, openOpts = {}) {
@@ -192,14 +238,23 @@ export function createMenu(el, options = {}) {
     }
 
     closeSeq += 1;
-    clearExitTimer();
     el.removeAttribute('data-closing');
     isOpen = true;
     el.hidden = false;
-    el.setAttribute('data-m3-measuring', 'true');
-    el.classList.add('m3-menu--open');
 
-    if (typeof el.showPopover === 'function' && el.hasAttribute('popover')) {
+    const positionTarget = anchorEl || triggerEl;
+    manageExpanded = Boolean(
+      triggerEl &&
+        !anchorEl &&
+        (triggerEl.hasAttribute('aria-haspopup') ||
+          triggerEl.hasAttribute('data-m3-menu-trigger') ||
+          triggerEl.classList.contains('m3-menu__item')),
+    );
+    if (manageExpanded && triggerEl) {
+      triggerEl.setAttribute('aria-expanded', 'true');
+    }
+
+    if (supportsPopover && typeof el.showPopover === 'function' && el.hasAttribute('popover')) {
       try {
         if (!el.matches(':popover-open')) {
           el.showPopover();
@@ -209,10 +264,6 @@ export function createMenu(el, options = {}) {
       }
     }
 
-    const positionTarget = anchorEl || triggerEl;
-    if (triggerEl && !anchorEl) {
-      triggerEl.setAttribute('aria-expanded', 'true');
-    }
     if (positionTarget) {
       floatingHandle?.destroy();
       floatingHandle = positionFloating(positionTarget, el, {
@@ -223,15 +274,11 @@ export function createMenu(el, options = {}) {
       });
     }
 
-    // Commit exact placement & unscaled coordinates before triggering entry scale+fade
-    el.removeAttribute('data-m3-measuring');
-    el.setAttribute('data-entering', 'true');
-    void el.offsetWidth;
-    el.removeAttribute('data-entering');
-
+    el.classList.add('m3-menu--open');
     roving.refresh();
     focusEdgeItem(focusMode);
 
+    removeEscape?.();
     removeEscape = escapeStack.push((event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -240,34 +287,35 @@ export function createMenu(el, options = {}) {
 
     outsideScope?.cleanup();
     outsideScope = createScope();
-    if (typeof document !== 'undefined') {
-      outsideScope.on(
-        document,
-        'pointerdown',
-        (event) => {
-          if (!containsTarget(event.target)) {
-            closeTree();
-          }
-        },
-        true,
-      );
-      outsideScope.on(document, 'focusin', (event) => {
-        if (isOpen && !containsTarget(event.target)) {
-          closeTree({ restoreFocus: false });
+    if (doc) {
+      const handleOutside = (event) => {
+        if (!isOpen) return;
+        const target = event.target;
+        if (containsTarget(target)) return;
+        const rootApi = getRootApi();
+        if (parentMenuApi && rootApi._containsTarget(target)) {
+          // Interaction moved to ancestor menu (e.g., sibling item in parent menu):
+          // close only this submenu branch, keeping ancestor menus open.
+          close({ restoreFocus: false });
+          return;
         }
-      });
+        closeTree({ restoreFocus: false });
+      };
+
+      outsideScope.on(doc, 'pointerdown', handleOutside, true);
+      outsideScope.on(doc, 'focusin', handleOutside);
     }
 
     el.dispatchEvent(new CustomEvent('m3x:menu-open', { bubbles: true }));
   }
 
   function openAt(x, y, openOpts = {}) {
-    if (typeof document === 'undefined' || !document.body) return;
+    if (!doc || !doc.body) return;
     if (isOpen) {
       close({ restoreFocus: false, immediate: true });
     }
     removeVirtualAnchor();
-    const anchor = document.createElement('span');
+    const anchor = doc.createElement('span');
     anchor.setAttribute('aria-hidden', 'true');
     Object.assign(anchor.style, {
       position: 'fixed',
@@ -277,7 +325,7 @@ export function createMenu(el, options = {}) {
       height: '0px',
       pointerEvents: 'none',
     });
-    document.body.appendChild(anchor);
+    doc.body.appendChild(anchor);
     virtualAnchor = anchor;
     open(openOpts.invoker || triggerEl, {
       placement: 'bottom-start',
@@ -288,16 +336,13 @@ export function createMenu(el, options = {}) {
     });
   }
 
-  function close({ restoreFocus = true, immediate = false } = {}) {
-    if (!isOpen) return;
+  async function close({ restoreFocus = true, immediate = false } = {}) {
+    if (!isOpen && !immediate) return;
     closeSubmenu();
     isOpen = false;
+    lastHoveredItem = null;
+    typeahead.reset();
     const seq = ++closeSeq;
-    clearExitTimer();
-
-    floatingHandle?.destroy();
-    floatingHandle = null;
-    removeVirtualAnchor();
 
     outsideScope?.cleanup();
     outsideScope = null;
@@ -308,7 +353,9 @@ export function createMenu(el, options = {}) {
     }
 
     if (triggerEl) {
-      triggerEl.setAttribute('aria-expanded', 'false');
+      if (manageExpanded) {
+        triggerEl.setAttribute('aria-expanded', 'false');
+      }
       if (restoreFocus && triggerEl.isConnected && typeof triggerEl.focus === 'function') {
         try {
           triggerEl.focus({ preventScroll: true });
@@ -317,58 +364,36 @@ export function createMenu(el, options = {}) {
         }
       }
     }
-
-    const finishHide = () => {
-      if (seq !== closeSeq) return;
-      clearExitTimer();
-      el.removeAttribute('data-closing');
-      el.removeAttribute('data-entering');
-      el.removeAttribute('data-m3-measuring');
-      el.classList.remove('m3-menu--open');
-      if (typeof el.hidePopover === 'function' && el.hasAttribute('popover')) {
-        try {
-          if (el.matches(':popover-open')) {
-            el.hidePopover();
-          }
-        } catch {
-          // Ignore
-        }
-      }
-      el.hidden = true;
-    };
-
-    el.setAttribute('data-closing', '');
-    el.classList.remove('m3-menu--open');
+    manageExpanded = false;
 
     if (immediate) {
       finishHide();
     } else {
-      const anims = typeof el.getAnimations === 'function' ? el.getAnimations() : [];
-      if (anims.length > 0) {
-        Promise.race([
-          Promise.allSettled(anims.map((a) => a.finished)),
-          new Promise((r) => {
-            exitTimerId = setTimeout(r, EXIT_TIMEOUT_MS);
-          }),
-        ]).then(finishHide);
-      } else {
-        finishHide();
+      el.setAttribute('data-closing', '');
+      el.classList.remove('m3-menu--open');
+      const topLayerTransitions =
+        supportsPopover && el.hasAttribute('popover') && supportsTopLayerExit();
+      if (topLayerTransitions) {
+        hideTopLayer();
       }
+      await waitForAnimations(el, 220);
+      if (seq !== closeSeq || isOpen) return;
+      finishHide();
     }
 
     el.dispatchEvent(new CustomEvent('m3x:menu-close', { bubbles: true }));
   }
 
-  function closeTree({ restoreFocus = false } = {}) {
+  function closeTree(closeOpts = { restoreFocus: false }) {
     if (parentMenuApi) {
-      parentMenuApi.closeTree({ restoreFocus });
+      parentMenuApi.closeTree(closeOpts);
     } else {
-      close({ restoreFocus });
+      close(closeOpts);
     }
   }
 
   function activateItem(item, { fromSpace = false } = {}) {
-    if (!item || isItemDisabled(item)) return;
+    if (!item || isDisabledElement(item)) return;
 
     if (resolveSubmenuElement(item)) {
       openSubmenuForItem(item, { focusFirst: true });
@@ -416,42 +441,45 @@ export function createMenu(el, options = {}) {
     closeTree({ restoreFocus: true });
   }
 
-  // Click handling on menu items
   scope.on(el, 'click', (event) => {
     const item = event.target?.closest?.('.m3-menu__item');
-    if (!item || item.closest('.m3-menu') !== el || isItemDisabled(item)) return;
+    if (!item || item.closest('.m3-menu') !== el) return;
+    if (isDisabledElement(item)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
     activateItem(item, { fromSpace: false });
   });
 
-  // Hover submenu preview & focus sync
-  scope.on(el, 'pointermove', (event) => {
+  // Hover submenu preview using pointerover + item-change guard (prevents timer reset per pixel)
+  scope.on(el, 'pointerover', (event) => {
     const item = event.target?.closest?.('.m3-menu__item');
-    if (!item || item.closest('.m3-menu') !== el || isItemDisabled(item)) return;
+    if (!item || item.closest('.m3-menu') !== el || item === lastHoveredItem) return;
+    lastHoveredItem = item;
+    clearHoverTimer();
 
-    if (hoverSubmenuTimer) {
-      clearTimeout(hoverSubmenuTimer);
-      hoverSubmenuTimer = 0;
-    }
-
+    if (isDisabledElement(item)) return;
     if (resolveSubmenuElement(item)) {
       hoverSubmenuTimer = setTimeout(() => {
-        if (isOpen) openSubmenuForItem(item, { focusFirst: false });
+        if (isOpen && lastHoveredItem === item) {
+          openSubmenuForItem(item, { focusFirst: false });
+        }
       }, 120);
     } else if (activeSubmenu) {
       hoverSubmenuTimer = setTimeout(() => {
-        closeSubmenu();
+        if (!lastHoveredItem || !resolveSubmenuElement(lastHoveredItem)) {
+          closeSubmenu();
+        }
       }, 120);
     }
   });
 
   scope.on(el, 'pointerleave', () => {
-    if (hoverSubmenuTimer) {
-      clearTimeout(hoverSubmenuTimer);
-      hoverSubmenuTimer = 0;
-    }
+    lastHoveredItem = null;
+    clearHoverTimer();
   });
 
-  // Keyboard navigation: submenus, Tab close, Space/Enter activation, and Typeahead
   scope.on(el, 'keydown', (event) => {
     const item = event.target?.closest?.('.m3-menu__item');
     if (!item || item.closest('.m3-menu') !== el) return;
@@ -460,7 +488,7 @@ export function createMenu(el, options = {}) {
     const openSubKey = rtl ? 'ArrowLeft' : 'ArrowRight';
     const closeSubKey = rtl ? 'ArrowRight' : 'ArrowLeft';
 
-    if (event.key === openSubKey && resolveSubmenuElement(item)) {
+    if (event.key === openSubKey && resolveSubmenuElement(item) && !isDisabledElement(item)) {
       event.preventDefault();
       event.stopPropagation();
       openSubmenuForItem(item, { focusFirst: true });
@@ -475,64 +503,53 @@ export function createMenu(el, options = {}) {
     }
 
     if (event.key === 'Tab') {
-      closeTree({ restoreFocus: false });
+      const rootTrigger = getRootApi()._getTriggerEl();
+      if (rootTrigger && rootTrigger.isConnected && typeof rootTrigger.focus === 'function') {
+        try {
+          rootTrigger.focus({ preventScroll: true });
+        } catch {
+          rootTrigger.focus();
+        }
+      }
+      closeTree({ restoreFocus: false, immediate: true });
       return;
     }
 
     if (event.key === ' ') {
       event.preventDefault();
-      activateItem(item, { fromSpace: true });
-      return;
-    }
-
-    if (event.key === 'Enter' && item.tagName !== 'A') {
-      event.preventDefault();
-      activateItem(item, { fromSpace: false });
-      return;
-    }
-
-    // Printable character typeahead (excluding Space)
-    if (
-      event.key.length === 1 &&
-      event.key !== ' ' &&
-      !event.ctrlKey &&
-      !event.metaKey &&
-      !event.altKey
-    ) {
-      const enabled = getEnabledItems();
-      if (enabled.length === 0) return;
-
-      typeaheadQuery += event.key.toLowerCase();
-      if (typeaheadTimer) clearTimeout(typeaheadTimer);
-      typeaheadTimer = setTimeout(() => {
-        typeaheadQuery = '';
-      }, 500);
-
-      const currentIndex = enabled.indexOf(item);
-      const startIndex =
-        typeaheadQuery.length === 1
-          ? (currentIndex + 1) % enabled.length
-          : Math.max(0, currentIndex);
-
-      for (let i = 0; i < enabled.length; i += 1) {
-        const candidate = enabled[(startIndex + i) % enabled.length];
-        if (getItemLabel(candidate).toLowerCase().startsWith(typeaheadQuery)) {
-          roving.setActive(candidate, { focus: true });
-          break;
-        }
+      if (!isDisabledElement(item)) {
+        activateItem(item, { fromSpace: true });
       }
+      return;
+    }
+
+    if (event.key === 'Enter') {
+      if (isDisabledElement(item)) {
+        event.preventDefault();
+        return;
+      }
+      if (item.tagName !== 'A') {
+        event.preventDefault();
+        activateItem(item, { fromSpace: false });
+      }
+      return;
+    }
+
+    if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+      typeahead.handleKey(event.key);
     }
   });
 
   scope.add(() => {
-    clearExitTimer();
-    removeVirtualAnchor();
-    if (hoverSubmenuTimer) clearTimeout(hoverSubmenuTimer);
-    if (typeaheadTimer) clearTimeout(typeaheadTimer);
+    clearHoverTimer();
+    typeahead.reset();
     roving.destroy();
-    floatingHandle?.destroy();
     outsideScope?.cleanup();
     removeEscape?.();
+    finishHide();
+    if (addedPopover) {
+      el.removeAttribute('popover');
+    }
   });
 
   const api = {
@@ -554,9 +571,18 @@ export function createMenu(el, options = {}) {
       parentMenuApi = parentApi;
       triggerEl = parentItem;
     },
+    _getParent: () => parentMenuApi,
+    _getTriggerEl: () => triggerEl,
     _containsTarget: containsTarget,
     destroy: () => {
-      if (isOpen) close({ restoreFocus: false, immediate: true });
+      closeSeq += 1;
+      const linked = menuTriggerCleanups.get(el);
+      if (linked) {
+        for (const fn of [...linked]) fn();
+        linked.clear();
+      }
+      isOpen = false;
+      closeSubmenu();
       scope.cleanup();
       deleteInstance(el, COMPONENT_NAME);
     },
@@ -566,19 +592,127 @@ export function createMenu(el, options = {}) {
 }
 
 function resolveMenuForTrigger(trigger, root) {
+  const doc = trigger.ownerDocument || (typeof document !== 'undefined' ? document : null);
   const selector = trigger.getAttribute('data-m3-menu-trigger');
   if (selector) {
     try {
-      return root.querySelector(selector) || document.querySelector(selector);
+      return root?.querySelector?.(selector) || doc?.querySelector?.(selector) || null;
     } catch {
       return null;
     }
   }
   const controlsId = trigger.getAttribute('aria-controls');
-  if (controlsId) {
-    return document.getElementById(controlsId);
+  if (controlsId && doc) {
+    return doc.getElementById(controlsId);
   }
   return null;
+}
+
+function bindMenuTrigger(trigger, root) {
+  if (trigger.classList.contains('m3-menu__item')) return;
+  if (getInstance(trigger, COMPONENT_NAME)) return;
+
+  const menuEl = resolveMenuForTrigger(trigger, root);
+  if (!menuEl) return;
+
+  const menuInst = getInstance(menuEl, COMPONENT_NAME) || createMenu(menuEl);
+  trigger.setAttribute('aria-haspopup', 'menu');
+  if (!trigger.hasAttribute('aria-expanded')) {
+    trigger.setAttribute('aria-expanded', String(menuInst.isOpen()));
+  }
+  if (menuEl.id && !trigger.hasAttribute('aria-controls')) {
+    trigger.setAttribute('aria-controls', menuEl.id);
+  }
+
+  const scope = createScope();
+  scope.on(trigger, 'click', (event) => {
+    event.preventDefault();
+    menuInst.toggle(trigger, { focusMode: event.detail === 0 ? 'first' : 'none' });
+  });
+
+  scope.on(trigger, 'keydown', (event) => {
+    if (event.key === 'ArrowDown' || (menuInst.isOpen() && event.key === 'Home')) {
+      event.preventDefault();
+      menuInst.open(trigger, { focusMode: 'first' });
+    } else if (event.key === 'ArrowUp' || (menuInst.isOpen() && event.key === 'End')) {
+      event.preventDefault();
+      menuInst.open(trigger, { focusMode: 'last' });
+    }
+  });
+
+  const teardown = () => {
+    scope.cleanup();
+    deleteInstance(trigger, COMPONENT_NAME);
+  };
+  linkMenuTrigger(menuEl, teardown);
+  setInstance(trigger, COMPONENT_NAME, { destroy: teardown });
+}
+
+function bindContextSurface(surface, root) {
+  if (getInstance(surface, COMPONENT_NAME)) return;
+  const doc = surface.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const selector = surface.getAttribute('data-m3-context-menu');
+  let menuEl = null;
+  try {
+    menuEl = selector ? root?.querySelector?.(selector) || doc?.querySelector?.(selector) : null;
+  } catch {
+    menuEl = null;
+  }
+  if (!menuEl) return;
+
+  const menuInst = getInstance(menuEl, COMPONENT_NAME) || createMenu(menuEl);
+  const scope = createScope();
+  scope.on(surface, 'contextmenu', (event) => {
+    event.preventDefault();
+    menuInst.openAt(event.clientX, event.clientY, { invoker: surface, focusMode: 'first' });
+  });
+  scope.on(surface, 'keydown', (event) => {
+    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+      event.preventDefault();
+      const rect = surface.getBoundingClientRect();
+      menuInst.openAt(rect.left + rect.width / 2, rect.top + rect.height / 2, {
+        invoker: surface,
+        focusMode: 'first',
+      });
+    }
+  });
+
+  const teardown = () => {
+    scope.cleanup();
+    deleteInstance(surface, COMPONENT_NAME);
+  };
+  linkMenuTrigger(menuEl, teardown);
+  setInstance(surface, COMPONENT_NAME, { destroy: teardown });
+}
+
+function bindStatusReadout(statusEl, root) {
+  if (getInstance(statusEl, COMPONENT_NAME)) return;
+  const scope = createScope();
+  const targetSelectors = statusEl.getAttribute('data-m3-menu-status');
+  const queryRoot = root?.querySelectorAll ? root : statusEl.ownerDocument || document;
+  let menus = [];
+  try {
+    menus = targetSelectors
+      ? Array.from(queryRoot.querySelectorAll(targetSelectors))
+      : Array.from(queryRoot.querySelectorAll(MENU_SELECTOR));
+  } catch {
+    menus = [];
+  }
+  for (const menuEl of menus) {
+    scope.on(menuEl, 'm3x:menu-select', (event) => {
+      const { label, checked } = event.detail || {};
+      if (!label) return;
+      statusEl.textContent =
+        typeof checked === 'boolean'
+          ? `Last action: ${label} (${checked ? 'On' : 'Off'})`
+          : `Last action: ${label}`;
+    });
+  }
+  const teardown = () => {
+    scope.cleanup();
+    deleteInstance(statusEl, COMPONENT_NAME);
+  };
+  setInstance(statusEl, COMPONENT_NAME, { destroy: teardown });
 }
 
 /**
@@ -589,103 +723,27 @@ export function initMenu(root = typeof document !== 'undefined' ? document : nul
   if (!root || typeof root.querySelectorAll !== 'function') return [];
 
   const instances = [];
-  for (const menuEl of root.querySelectorAll('.m3-menu')) {
+  if (root.nodeType === 1) {
+    if (root.matches(MENU_SELECTOR)) instances.push(createMenu(root));
+    if (root.matches(TRIGGER_SELECTOR)) bindMenuTrigger(root, root.ownerDocument || document);
+    if (root.matches(CONTEXT_SELECTOR)) bindContextSurface(root, root.ownerDocument || document);
+    if (root.matches(STATUS_SELECTOR)) bindStatusReadout(root, root.ownerDocument || document);
+  }
+
+  for (const menuEl of root.querySelectorAll(MENU_SELECTOR)) {
     instances.push(createMenu(menuEl));
   }
-
-  for (const trigger of root.querySelectorAll('[data-m3-menu-trigger], [aria-haspopup="menu"]')) {
-    if (trigger.classList.contains('m3-menu__item')) continue;
-    if (getInstance(trigger, TRIGGER_KEY)) continue;
-
-    const menuEl = resolveMenuForTrigger(trigger, root);
-    if (!menuEl) continue;
-
-    const menuInst = getInstance(menuEl, COMPONENT_NAME) || createMenu(menuEl);
-    trigger.setAttribute('aria-haspopup', 'menu');
-    if (!trigger.hasAttribute('aria-expanded')) {
-      trigger.setAttribute('aria-expanded', String(menuInst.isOpen()));
-    }
-    if (menuEl.id && !trigger.hasAttribute('aria-controls')) {
-      trigger.setAttribute('aria-controls', menuEl.id);
-    }
-
-    const scope = createScope();
-    scope.on(trigger, 'click', (event) => {
-      event.preventDefault();
-      menuInst.toggle(trigger, { focusMode: event.detail === 0 ? 'first' : 'none' });
-    });
-
-    scope.on(trigger, 'keydown', (event) => {
-      if (event.key === 'ArrowDown' || (menuInst.isOpen() && event.key === 'Home')) {
-        event.preventDefault();
-        menuInst.open(trigger, { focusMode: 'first' });
-      } else if (event.key === 'ArrowUp' || (menuInst.isOpen() && event.key === 'End')) {
-        event.preventDefault();
-        menuInst.open(trigger, { focusMode: 'last' });
-      }
-    });
-
-    setInstance(trigger, TRIGGER_KEY, { destroy: () => scope.cleanup() });
+  for (const trigger of root.querySelectorAll(TRIGGER_SELECTOR)) {
+    bindMenuTrigger(trigger, root);
   }
-
-  // Right-click / Shift+F10 context menu surfaces: [data-m3-context-menu="#menu-id"]
-  for (const surface of root.querySelectorAll('[data-m3-context-menu]')) {
-    if (getInstance(surface, CONTEXT_KEY)) continue;
-    const selector = surface.getAttribute('data-m3-context-menu');
-    let menuEl = null;
-    try {
-      menuEl = selector ? root.querySelector(selector) || document.querySelector(selector) : null;
-    } catch {
-      menuEl = null;
-    }
-    if (!menuEl) continue;
-
-    const menuInst = getInstance(menuEl, COMPONENT_NAME) || createMenu(menuEl);
-    const scope = createScope();
-    scope.on(surface, 'contextmenu', (event) => {
-      event.preventDefault();
-      menuInst.openAt(event.clientX, event.clientY, { invoker: surface, focusMode: 'first' });
-    });
-    scope.on(surface, 'keydown', (event) => {
-      if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-        event.preventDefault();
-        const rect = surface.getBoundingClientRect();
-        menuInst.openAt(rect.left + rect.width / 2, rect.top + rect.height / 2, {
-          invoker: surface,
-          focusMode: 'first',
-        });
-      }
-    });
-    setInstance(surface, CONTEXT_KEY, { destroy: () => scope.cleanup() });
+  for (const surface of root.querySelectorAll(CONTEXT_SELECTOR)) {
+    bindContextSurface(surface, root);
   }
-
-  // Optional declarative live status readout: [data-m3-menu-status]
-  for (const statusEl of root.querySelectorAll('[data-m3-menu-status]')) {
-    if (getInstance(statusEl, 'menu-status')) continue;
-    const scope = createScope();
-    const targetSelectors = statusEl.getAttribute('data-m3-menu-status');
-    let menus = [];
-    try {
-      menus = targetSelectors
-        ? Array.from(root.querySelectorAll(targetSelectors))
-        : Array.from(root.querySelectorAll('.m3-menu'));
-    } catch {
-      menus = [];
-    }
-    for (const menuEl of menus) {
-      scope.on(menuEl, 'm3x:menu-select', (event) => {
-        const { label, checked } = event.detail || {};
-        if (!label) return;
-        statusEl.textContent =
-          typeof checked === 'boolean'
-            ? `Last action: ${label} (${checked ? 'On' : 'Off'})`
-            : `Last action: ${label}`;
-      });
-    }
-    setInstance(statusEl, 'menu-status', { destroy: () => scope.cleanup() });
+  for (const statusEl of root.querySelectorAll(STATUS_SELECTOR)) {
+    bindStatusReadout(statusEl, root);
   }
 
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initMenu);
+registerComponent(COMPONENT_NAME, initMenu, SELECTOR);

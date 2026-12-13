@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/navigation-bar.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/navigation-bar.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add navigation-bar --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add navigation-bar --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -52,24 +52,24 @@
     </li>
 
     <li class="m3-navigation-bar__entry">
-      <a href="#explore" class="m3-navigation-bar__item" data-value="explore">
+      <a href="#explore" class="m3-navigation-bar__item" data-value="explore" aria-label="Explore, new updates">
         <span class="m3-navigation-bar__icon-wrap">
           <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 10.9c-.61 0-1.1.49-1.1 1.1s.49 1.1 1.1 1.1c.61 0 1.1-.49 1.1-1.1s-.49-1.1-1.1-1.1zM12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm2.19 12.19L6 18l3.81-8.19L18 6l-3.81 8.19z" />
           </svg>
-          <span class="m3-navigation-bar__badge" aria-label="New updates"></span>
+          <span class="m3-navigation-bar__badge" aria-hidden="true"></span>
         </span>
         <span class="m3-navigation-bar__label">Explore</span>
       </a>
     </li>
 
     <li class="m3-navigation-bar__entry">
-      <a href="#saved" class="m3-navigation-bar__item" data-value="saved">
+      <a href="#saved" class="m3-navigation-bar__item" data-value="saved" aria-label="Saved, 12 saved items">
         <span class="m3-navigation-bar__icon-wrap">
           <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z" />
           </svg>
-          <span class="m3-navigation-bar__badge" aria-label="12 saved items">12</span>
+          <span class="m3-navigation-bar__badge" aria-hidden="true">12</span>
         </span>
         <span class="m3-navigation-bar__label">Saved</span>
       </a>
@@ -81,9 +81,9 @@
 ## Accessibility
 
 - **Roles:** navigation (via <nav>)
-- **Keyboard:** Tab / Shift+Tab navigates linearly across destination links or buttons; Enter (and Space on buttons) activates the focused destination
+- **Keyboard:** Tab / Shift+Tab navigates linearly across destination links or buttons; ArrowLeft / ArrowRight / Home / End move focus across enabled destinations (RTL-aware); Enter (and Space on buttons) activates the focused destination
 - **ARIA:** Uses <nav aria-label="..."> landmark and semantic <ul>/<li> list structure; Active destination exposes aria-current="page" plus non-color pill & bold weight affordance; Minimum 48x48px touch targets on all destinations
 
 ## Design Tokens Used
 
-`--md-sys-color-surface-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-error`, `--md-sys-color-on-error`, `--md-sys-color-outline-variant`, `--md-sys-typescale-label-medium-font`, `--md-sys-typescale-label-medium-emphasized-weight`, `--md-sys-typescale-label-small-emphasized-weight`, `--md-sys-shape-corner-full`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-spatial`, `--md-sys-motion-duration-fast-effects`, `--md-sys-motion-easing-fast-effects`
+`--md-sys-color-surface-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-error`, `--md-sys-color-on-error`, `--md-sys-color-outline-variant`, `--md-sys-typescale-label-medium-font`, `--md-sys-typescale-label-medium-emphasized-weight`, `--md-sys-typescale-label-small-emphasized-weight`, `--md-sys-shape-corner-full`, `--md-sys-motion-fast-spatial`, `--md-sys-motion-fast-effects`, `--md-sys-state-hover-pct`, `--md-sys-state-focus-pct`, `--md-sys-state-pressed-pct`

@@ -13,6 +13,7 @@ const SORT_COLLATOR = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: 'base',
 });
+const STRICT_NUMBER_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 function createSortIcon(doc) {
   const svg = doc.createElementNS(SVG_NS, 'svg');
@@ -52,8 +53,31 @@ function ensureSortButtons(table) {
   }
 }
 
-function getRawCellValue(row, colIndex) {
-  const cell = row.cells[colIndex];
+function getLogicalColumnIndex(cell) {
+  const row = cell.parentElement;
+  if (!row || !row.cells) return cell.cellIndex ?? 0;
+  let col = 0;
+  for (const sibling of row.cells) {
+    if (sibling === cell) return col;
+    col += Number(sibling.getAttribute('colspan')) || sibling.colSpan || 1;
+  }
+  return col;
+}
+
+function getCellAtLogicalColumn(row, targetCol) {
+  let col = 0;
+  for (const cell of row.cells) {
+    const span = Number(cell.getAttribute('colspan')) || cell.colSpan || 1;
+    if (targetCol >= col && targetCol < col + span) {
+      return cell;
+    }
+    col += span;
+  }
+  return row.cells[targetCol] || null;
+}
+
+function getRawCellValue(row, targetCol) {
+  const cell = getCellAtLogicalColumn(row, targetCol);
   if (!cell) return '';
   if (cell.dataset.value != null) return cell.dataset.value;
   const timeEl = cell.querySelector('time[datetime]');
@@ -63,15 +87,35 @@ function getRawCellValue(row, colIndex) {
 
 function parseSortableValue(raw, type) {
   if (type === 'number') {
-    const cleaned = String(raw).replace(/[^0-9.+-]/g, '');
-    const num = Number.parseFloat(cleaned);
-    return Number.isFinite(num) ? num : 0;
+    const trimmed = String(raw ?? '').trim();
+    if (!trimmed) return Number.NaN;
+    // Strip currency markers, grouping commas between digits, and trailing % ONLY
+    const normalized = trimmed
+      .replace(/^([$€£¥]\s*)/, '')
+      .replace(/([$€£¥%]\s*)$/, '')
+      .replace(/(?<=\d),(?=\d{3}(?:\D|$))/g, '')
+      .trim();
+    if (!STRICT_NUMBER_RE.test(normalized)) return Number.NaN;
+    const num = Number.parseFloat(normalized);
+    return Number.isFinite(num) ? num : Number.NaN;
   }
   if (type === 'date') {
-    const ts = Date.parse(raw);
-    return Number.isFinite(ts) ? ts : 0;
+    const trimmed = String(raw ?? '').trim();
+    if (!trimmed) return Number.NaN;
+    const ts = Date.parse(trimmed);
+    return Number.isFinite(ts) ? ts : Number.NaN;
   }
-  return String(raw);
+  return String(raw ?? '');
+}
+
+function tbodyHasRowSpan(rows) {
+  for (const row of rows) {
+    for (const cell of row.cells) {
+      const rSpan = Number(cell.getAttribute('rowspan')) || cell.rowSpan || 1;
+      if (rSpan > 1) return true;
+    }
+  }
+  return false;
 }
 
 function reorderRows(tbody, orderedRows) {
@@ -86,11 +130,11 @@ function reorderRows(tbody, orderedRows) {
 }
 
 /**
- * Enhances a semantic M3 Expressive data table with real DOM column sorting
- * (`data-m3-sort`), select-all / indeterminate row checkbox sync, and optional
- * live search filtering (`data-m3-table-search`).
+ * Enhances a semantic M3 Expressive data table with strict DOM column sorting
+ * (`data-m3-sort`, NaN-bottom & colspan/rowspan/multi-tbody safe), select-all / indeterminate
+ * row checkbox sync, and debounced live search filtering (`data-m3-table-search`).
  *
- * @param {HTMLElement} element - Either `<table class="m3-table">`, `.m3-table-container`, or `.m3-table-card`
+ * @param {HTMLElement} element - `<table class="m3-table">`, `.m3-table-container`, or `.m3-table-card`
  * @param {{
  *   onSort?: (detail: { column: string, direction: 'ascending' | 'descending', index: number }) => void,
  *   onSelectionChange?: (detail: { selectedRows: HTMLTableRowElement[], count: number }) => void,
@@ -111,26 +155,47 @@ export function createTable(element, options = {}) {
   const scope = createScope();
   const doc = table.ownerDocument || document;
   const container = table.closest('.m3-table-container');
-  const cardHost = table.closest('.m3-table-card') || container || table.parentElement;
+  const owner = table.closest('.m3-table-card') || container || null;
 
   ensureSortButtons(table);
 
+  let createdStatusEl = null;
   let statusEl =
-    cardHost?.querySelector('.m3-table__status[role="status"]') ||
+    owner?.querySelector('.m3-table__status[role="status"]') ||
     container?.querySelector('.m3-table__status[role="status"]') ||
-    table.parentElement?.querySelector('.m3-table__status[role="status"]');
+    null;
 
-  if (!statusEl && (container || cardHost)) {
-    statusEl = doc.createElement('div');
-    statusEl.className = 'm3-table__status';
-    statusEl.setAttribute('role', 'status');
-    statusEl.setAttribute('aria-live', 'polite');
-    (container || cardHost).appendChild(statusEl);
+  if (!statusEl && owner) {
+    createdStatusEl = doc.createElement('div');
+    createdStatusEl.className = 'm3-table__status';
+    createdStatusEl.setAttribute('role', 'status');
+    createdStatusEl.setAttribute('aria-live', 'polite');
+    (container || owner).appendChild(createdStatusEl);
+    statusEl = createdStatusEl;
   }
 
-  const searchInput = cardHost?.querySelector('[data-m3-table-search]') || null;
-  const selectionBadge = cardHost?.querySelector('[data-m3-table-selection-count]') || null;
+  const searchInput = owner?.querySelector('[data-m3-table-search]') || null;
+  const selectionBadge = owner?.querySelector('[data-m3-table-selection-count]') || null;
   const emptyRow = table.querySelector('tr[data-m3-table-empty]') || null;
+  const visibleCaption = table.querySelector('caption:not(.m3-table__caption--sr-only)') || null;
+  let searchStatusTimer = 0;
+
+  function syncCaptionHeight() {
+    if (!visibleCaption) return;
+    const h = visibleCaption.offsetHeight;
+    if (h > 0) {
+      table.style.setProperty('--m3-table-caption-height', `${h}px`);
+    }
+  }
+
+  if (visibleCaption) {
+    syncCaptionHeight();
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(syncCaptionHeight);
+      ro.observe(visibleCaption);
+      scope.add(() => ro.disconnect());
+    }
+  }
 
   function announceStatus(message) {
     if (statusEl) {
@@ -140,9 +205,17 @@ export function createTable(element, options = {}) {
     }
   }
 
-  function getDataRows(tbody = table.tBodies[0]) {
+  function getDataRows(tbody) {
     if (!tbody) return [];
     return Array.from(tbody.rows).filter((row) => !row.hasAttribute('data-m3-table-empty'));
+  }
+
+  function getAllDataRows() {
+    const rows = [];
+    for (const tbody of table.tBodies) {
+      rows.push(...getDataRows(tbody));
+    }
+    return rows;
   }
 
   function getHeaderCheckboxes() {
@@ -210,9 +283,7 @@ export function createTable(element, options = {}) {
   }
 
   function sortByHeader(th, forcedDirection = null) {
-    if (!th || !table.tHead) return;
-    const tbody = table.tBodies[0];
-    if (!tbody) return;
+    if (!th || !table.tHead || table.tBodies.length === 0) return;
 
     const currentSort = th.getAttribute('aria-sort');
     const direction = forcedDirection
@@ -230,36 +301,47 @@ export function createTable(element, options = {}) {
     }
     th.setAttribute('aria-sort', direction);
 
-    const colIndex = th.cellIndex;
+    const colIndex = getLogicalColumnIndex(th);
     const typeAttr = th.dataset.type || th.dataset.m3Sort || 'text';
     const type = typeAttr === 'number' || typeAttr === 'date' ? typeAttr : 'text';
     const factor = direction === 'ascending' ? 1 : -1;
 
-    const rows = getDataRows(tbody);
-    const decorated = rows.map((row, idx) => ({
-      row,
-      idx,
-      val: parseSortableValue(getRawCellValue(row, colIndex), type),
-    }));
+    let visibleCount = 0;
 
-    decorated.sort((a, b) => {
-      if (type === 'number' || type === 'date') {
-        const diff = a.val - b.val;
-        return diff !== 0 ? factor * diff : a.idx - b.idx;
+    for (const tbody of table.tBodies) {
+      const rows = getDataRows(tbody);
+      visibleCount += rows.filter((r) => !r.hidden).length;
+      if (rows.length <= 1 || tbodyHasRowSpan(rows)) continue;
+
+      const decorated = rows.map((row, idx) => ({
+        row,
+        idx,
+        val: parseSortableValue(getRawCellValue(row, colIndex), type),
+      }));
+
+      decorated.sort((a, b) => {
+        if (type === 'number' || type === 'date') {
+          const aInvalid = !Number.isFinite(a.val);
+          const bInvalid = !Number.isFinite(b.val);
+          if (aInvalid && bInvalid) return a.idx - b.idx;
+          if (aInvalid) return 1;
+          if (bInvalid) return -1;
+          const diff = a.val - b.val;
+          return diff !== 0 ? factor * diff : a.idx - b.idx;
+        }
+        const cmp = SORT_COLLATOR.compare(a.val, b.val);
+        return cmp !== 0 ? factor * cmp : a.idx - b.idx;
+      });
+
+      const ordered = decorated.map((item) => item.row);
+      if (emptyRow && emptyRow.parentElement === tbody) {
+        ordered.push(emptyRow);
       }
-      const cmp = SORT_COLLATOR.compare(a.val, b.val);
-      return cmp !== 0 ? factor * cmp : a.idx - b.idx;
-    });
-
-    const ordered = decorated.map((item) => item.row);
-    if (emptyRow && emptyRow.parentElement === tbody) {
-      ordered.push(emptyRow);
+      reorderRows(tbody, ordered);
     }
-    reorderRows(tbody, ordered);
 
     const columnName =
       (th.querySelector('.m3-table__sort-btn')?.textContent || th.textContent).trim();
-    const visibleCount = rows.filter((r) => !r.hidden).length;
     announceStatus(`Sorted by ${columnName}, ${direction}, ${visibleCount} rows`);
 
     const detail = { column: columnName, direction, index: colIndex };
@@ -269,12 +351,11 @@ export function createTable(element, options = {}) {
     );
   }
 
-  function applyFilter(rawQuery, { emit = true } = {}) {
+  function applyFilter(rawQuery, { emit = true, announceFilter = true } = {}) {
     const query = String(rawQuery ?? '').trim().toLowerCase();
-    const tbody = table.tBodies[0];
-    if (!tbody) return 0;
+    const rows = getAllDataRows();
+    if (rows.length === 0 && table.tBodies.length === 0) return 0;
 
-    const rows = getDataRows(tbody);
     let visibleCount = 0;
 
     for (const row of rows) {
@@ -290,12 +371,14 @@ export function createTable(element, options = {}) {
 
     syncSelectionUI({ emit: false });
 
+    const statusMsg = query
+      ? `Showing ${visibleCount} of ${rows.length} rows matching "${query}"`
+      : `Showing all ${rows.length} rows`;
+
     if (emit) {
-      announceStatus(
-        query
-          ? `Showing ${visibleCount} of ${rows.length} rows matching "${query}"`
-          : `Showing all ${rows.length} rows`,
-      );
+      if (announceFilter) {
+        announceStatus(statusMsg);
+      }
       const detail = { query, visibleCount, totalCount: rows.length };
       options.onFilter?.(detail);
       table.dispatchEvent(new CustomEvent('m3-table:filter', { bubbles: true, detail }));
@@ -310,6 +393,14 @@ export function createTable(element, options = {}) {
 
   scope.on(table, 'command', (event) => {
     if (event.command !== '--sort') return;
+    if (
+      event.source &&
+      'commandForElement' in event.source &&
+      event.source.commandForElement &&
+      event.source.commandForElement !== table
+    ) {
+      return;
+    }
     const th = event.source?.closest?.('th[data-m3-sort]');
     if (th && table.contains(th)) {
       sortByHeader(th);
@@ -320,7 +411,7 @@ export function createTable(element, options = {}) {
     const btn = event.target?.closest?.('th[data-m3-sort] > button');
     if (!btn || !table.contains(btn)) return;
     if (supportsInvokerCommands && btn.getAttribute('command') === '--sort') {
-      return; // Handled cleanly by `command` event without double-sorting
+      return;
     }
     const th = btn.closest('th');
     if (th) sortByHeader(th);
@@ -349,9 +440,29 @@ export function createTable(element, options = {}) {
 
   if (searchInput) {
     scope.on(searchInput, 'input', () => {
-      applyFilter(searchInput.value, { emit: true });
+      const rawVal = searchInput.value;
+      const visibleCount = applyFilter(rawVal, { emit: true, announceFilter: false });
+      const totalCount = getAllDataRows().length;
+      const query = String(rawVal ?? '').trim().toLowerCase();
+      clearTimeout(searchStatusTimer);
+      searchStatusTimer = setTimeout(() => {
+        announceStatus(
+          query
+            ? `Showing ${visibleCount} of ${totalCount} rows matching "${query}"`
+            : `Showing all ${totalCount} rows`,
+        );
+      }, 250);
     });
   }
+
+  scope.add(() => {
+    clearTimeout(searchStatusTimer);
+    table.style.removeProperty('--m3-table-caption-height');
+    if (createdStatusEl) {
+      createdStatusEl.remove();
+      createdStatusEl = null;
+    }
+  });
 
   syncSelectionUI({ emit: false });
 
@@ -366,10 +477,11 @@ export function createTable(element, options = {}) {
       if (th) sortByHeader(th, direction);
     },
     filter: (query) => {
+      clearTimeout(searchStatusTimer);
       if (searchInput && searchInput.value !== String(query ?? '')) {
         searchInput.value = String(query ?? '');
       }
-      return applyFilter(query, { emit: true });
+      return applyFilter(query, { emit: true, announceFilter: true });
     },
     getSelectedRows: () => syncSelectionUI({ emit: false }),
     selectAll: (checked = true) => {
@@ -388,12 +500,12 @@ export function createTable(element, options = {}) {
 }
 
 /**
- * Initializes all `[data-m3-table]` or `.m3-table` tables within `root`.
+ * Initializes all `.m3-table` or `[data-m3-table]` tables within `root`.
  * @param {ParentNode} [root=document]
  */
 export function initTable(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const selector = 'table[data-m3-table], table.m3-table';
+  const selector = 'table.m3-table, table[data-m3-table], .m3-table, [data-m3-table]';
   const targets = [];
   if (root.nodeType === 1 && root.matches?.(selector)) {
     targets.push(root);
@@ -402,4 +514,4 @@ export function initTable(root = typeof document !== 'undefined' ? document : nu
   return targets.map((node) => createTable(node)).filter(Boolean);
 }
 
-registerComponent(COMPONENT_NAME, initTable);
+registerComponent(COMPONENT_NAME, initTable, '.m3-table, [data-m3-table]');

@@ -6,7 +6,7 @@
 - **Runtime:** CSS-only (no JS required)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/layout-grid.min.css`
 - **CDN JS:** None (CSS-only)
-- **CLI Install:** `bun cli/m3x.mjs add layout-grid --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add layout-grid --registry https://m3x.umer.ai/registry`
 
 ## When to Use
 
@@ -17,9 +17,9 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-col-span-1`, `.m3-col-span-10`, `.m3-col-span-11`, `.m3-col-span-12`, `.m3-col-span-2`, `.m3-col-span-3`, `.m3-col-span-4`, `.m3-col-span-5`, `.m3-col-span-6`, `.m3-col-span-7`, `.m3-col-span-8`, `.m3-col-span-9`, `.m3-col-span-full`, `.m3-col-span-lg-12`, `.m3-col-span-lg-3`, `.m3-col-span-lg-4`, `.m3-col-span-lg-6`, `.m3-col-span-lg-8`, `.m3-col-span-lg-9`, `.m3-col-span-md-2`, `.m3-col-span-md-4`, `.m3-col-span-md-6`, `.m3-col-span-md-8`, `.m3-grid-bp-bar`, `.m3-grid-bp-chip`, `.m3-grid-ruler`, `.m3-layout-container`, `.m3-layout-grid`, `.m3-pane`, `.m3-pane-layout`
-- **Modifiers:** `.m3-grid-cell-demo--primary`, `.m3-grid-cell-demo--tertiary`, `.m3-grid-cell-demo--track`, `.m3-layout-grid--container`, `.m3-layout-grid--fluid`, `.m3-pane--elevated`, `.m3-pane--tonal`, `.m3-pane-layout--container`, `.m3-pane-layout--list-detail`, `.m3-pane-layout--supporting`
-- **Elements:** `.m3-grid-bp-chip__compact`, `.m3-grid-bp-chip__expanded`, `.m3-grid-bp-chip__medium`
+- **Root / Containers:** `.m3-col-span-1`, `.m3-col-span-10`, `.m3-col-span-11`, `.m3-col-span-12`, `.m3-col-span-2`, `.m3-col-span-3`, `.m3-col-span-4`, `.m3-col-span-5`, `.m3-col-span-6`, `.m3-col-span-7`, `.m3-col-span-8`, `.m3-col-span-9`, `.m3-col-span-full`, `.m3-col-span-lg-1`, `.m3-col-span-lg-10`, `.m3-col-span-lg-11`, `.m3-col-span-lg-12`, `.m3-col-span-lg-2`, `.m3-col-span-lg-3`, `.m3-col-span-lg-4`, `.m3-col-span-lg-5`, `.m3-col-span-lg-6`, `.m3-col-span-lg-7`, `.m3-col-span-lg-8`, `.m3-col-span-lg-9`, `.m3-col-span-md-1`, `.m3-col-span-md-2`, `.m3-col-span-md-3`, `.m3-col-span-md-4`, `.m3-col-span-md-5`, `.m3-col-span-md-6`, `.m3-col-span-md-7`, `.m3-col-span-md-8`, `.m3-col-span-xl-1`, `.m3-col-span-xl-10`, `.m3-col-span-xl-11`, `.m3-col-span-xl-12`, `.m3-col-span-xl-2`, `.m3-col-span-xl-3`, `.m3-col-span-xl-4`, `.m3-col-span-xl-5`, `.m3-col-span-xl-6`, `.m3-col-span-xl-7`, `.m3-col-span-xl-8`, `.m3-col-span-xl-9`, `.m3-layout-container`, `.m3-layout-grid`, `.m3-pane`, `.m3-pane-layout`
+- **Modifiers:** `.m3-layout-grid--container`, `.m3-layout-grid--fluid`, `.m3-pane--elevated`, `.m3-pane--tonal`, `.m3-pane-layout--container`, `.m3-pane-layout--list-detail`, `.m3-pane-layout--supporting`
+- **Elements:** None
 
 ## Attributes (`data-m3-*` & `data-*`)
 
@@ -33,20 +33,20 @@
 
 ```html
 <div class="m3-layout-container">
-  <div class="m3-layout-grid m3-layout-grid--fluid m3-layout-grid--container" aria-label="Responsive 4/8/12 column layout grid">
-    <div class="m3-col-span-4 m3-col-span-md-4 m3-col-span-lg-6 m3-grid-cell-demo m3-grid-cell-demo--primary">
+  <div class="m3-layout-grid m3-layout-grid--fluid m3-layout-grid--container">
+    <div class="m3-col-span-4 m3-col-span-md-4 m3-col-span-lg-6 m3-pane m3-pane--tonal">
       Primary (6 lg · 4 md · 4 sm)
     </div>
-    <div class="m3-col-span-4 m3-col-span-md-4 m3-col-span-lg-6 m3-grid-cell-demo m3-grid-cell-demo--primary">
+    <div class="m3-col-span-4 m3-col-span-md-4 m3-col-span-lg-6 m3-pane m3-pane--tonal">
       Secondary (6 lg · 4 md · 4 sm)
     </div>
-    <div class="m3-col-span-2 m3-col-span-md-4 m3-col-span-lg-4 m3-grid-cell-demo">
+    <div class="m3-col-span-2 m3-col-span-md-4 m3-col-span-lg-4 m3-pane">
       Tile 1 (4 lg · 4 md · 2 sm)
     </div>
-    <div class="m3-col-span-2 m3-col-span-md-4 m3-col-span-lg-4 m3-grid-cell-demo">
+    <div class="m3-col-span-2 m3-col-span-md-4 m3-col-span-lg-4 m3-pane">
       Tile 2 (4 lg · 4 md · 2 sm)
     </div>
-    <div class="m3-col-span-4 m3-col-span-md-8 m3-col-span-lg-4 m3-grid-cell-demo m3-grid-cell-demo--tertiary">
+    <div class="m3-col-span-4 m3-col-span-md-8 m3-col-span-lg-4 m3-pane m3-pane--elevated">
       Tile 3 (4 lg · 8 md · 4 sm)
     </div>
   </div>
@@ -55,13 +55,13 @@
 <div class="m3-layout-container" style="margin-block-start: 16px;">
   <section class="m3-pane-layout m3-pane-layout--list-detail m3-pane-layout--container" aria-label="Canonical List-Detail layout">
     <aside class="m3-pane">
-      <h3 class="m3-title-medium" style="margin: 0 0 6px;">List Pane</h3>
-      <p class="m3-body-medium" style="margin: 0;">Adapts from stacked on Compact to side pane on Medium/Expanded+.</p>
+      <h2 class="m3-title-medium" style="margin: 0 0 6px;">List Pane</h2>
+      <p class="m3-body-medium" style="margin: 0;">Adapts from stacked on Compact to side pane on Expanded+.</p>
     </aside>
-    <main class="m3-pane m3-pane--elevated">
-      <h3 class="m3-title-medium" style="margin: 0 0 6px;">Detail Pane</h3>
+    <div class="m3-pane m3-pane--elevated">
+      <h2 class="m3-title-medium" style="margin: 0 0 6px;">Detail Pane</h2>
       <p class="m3-body-medium" style="margin: 0;">Fluid remaining area using minmax(0, 1fr) with safe overflow containment.</p>
-    </main>
+    </div>
   </section>
 </div>
 ```

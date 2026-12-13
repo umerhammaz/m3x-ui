@@ -19,7 +19,7 @@
   "variants": {
     "style": ["standard", "vibrant"],
     "orientation": ["horizontal", "vertical"],
-    "positioning": ["inline", "contained", "fixed"]
+    "positioning": ["inline", "contained", "fixed", "docked"]
   },
   "states": [
     "default",

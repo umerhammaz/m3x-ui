@@ -17,8 +17,8 @@
     background-color: var(--m3-app-bar-bg);
     color: var(--m3-app-bar-fg);
     transition:
-      background-color var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out),
-      box-shadow var(--md-sys-motion-duration-default-effects, 230ms) var(--md-sys-motion-easing-default-effects, ease-out);
+      background-color var(--md-sys-motion-default-effects),
+      box-shadow var(--md-sys-motion-default-effects);
   }
 
   .m3-app-bar--sticky {
@@ -50,6 +50,15 @@
     flex-shrink: 0;
   }
 
+  .m3-app-bar__title-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-inline-size: 0;
+    flex: 1 1 auto;
+    padding-inline: var(--md-sys-spacing-2);
+  }
+
   .m3-app-bar__title {
     margin: 0;
     min-inline-size: 0;
@@ -61,6 +70,18 @@
     font-weight: var(--md-sys-typescale-title-large-weight);
     letter-spacing: var(--md-sys-typescale-title-large-tracking);
     color: var(--m3-app-bar-fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m3-app-bar__title-group .m3-app-bar__title {
+    flex: 0 0 auto;
+    padding-inline: 0;
+  }
+
+  .m3-app-bar__title-group .m3-app-bar__subtitle {
+    margin: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -82,8 +103,8 @@
     text-decoration: none;
     --m3-state-color: var(--md-sys-color-on-surface-variant);
     transition:
-      color var(--md-sys-motion-duration-fast-effects, 149ms) var(--md-sys-motion-easing-fast-effects, ease-out),
-      transform var(--md-sys-motion-duration-fast-spatial, 359ms) var(--md-sys-motion-easing-fast-spatial, ease-out);
+      color var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial);
   }
 
   .m3-app-bar__action:hover {
@@ -112,7 +133,8 @@
     justify-self: start;
   }
 
-  .m3-app-bar--center .m3-app-bar__title {
+  .m3-app-bar--center .m3-app-bar__title,
+  .m3-app-bar--center .m3-app-bar__title-group {
     justify-self: center;
     text-align: center;
     max-inline-size: 100%;
@@ -164,11 +186,11 @@
 
   .m3-app-bar--large .m3-app-bar__headline {
     margin: 0;
-    font-family: var(--md-sys-typescale-headline-medium-font);
-    font-size: var(--md-sys-typescale-headline-medium-size);
-    line-height: var(--md-sys-typescale-headline-medium-line-height);
-    font-weight: var(--md-sys-typescale-headline-medium-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-headline-medium-emphasized-tracking);
+    font-family: var(--md-sys-typescale-headline-large-font);
+    font-size: var(--md-sys-typescale-headline-large-size);
+    line-height: var(--md-sys-typescale-headline-large-line-height);
+    font-weight: var(--md-sys-typescale-headline-large-emphasized-weight);
+    letter-spacing: var(--md-sys-typescale-headline-large-emphasized-tracking);
     color: var(--m3-app-bar-fg);
   }
 
@@ -203,32 +225,11 @@
   .m3-app-bar--collapsible .m3-app-bar__headline-wrap {
     opacity: clamp(0, calc(1 - var(--m3-app-bar-progress, 0) * 1.45), 1);
     transform: translateY(calc(var(--m3-app-bar-progress, 0) * -8px));
-    transform-origin: start top;
+    transform-origin: left top;
   }
 
-  /* Contained Scrollable Preview Frame Helper */
-  .m3-app-bar-viewport {
-    position: relative;
-    block-size: 320px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    border-radius: var(--md-sys-shape-corner-large);
-    border: 1px solid var(--md-sys-color-outline-variant);
-    background-color: var(--md-sys-color-surface);
-  }
-
-  .m3-app-bar-viewport__body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--md-sys-spacing-3);
-    padding: var(--md-sys-spacing-4);
-  }
-
-  .m3-app-bar-viewport__item {
-    padding: var(--md-sys-spacing-4);
-    border-radius: var(--md-sys-shape-corner-medium);
-    background-color: var(--md-sys-color-surface-container-low);
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+  .m3-app-bar--collapsible:dir(rtl) .m3-app-bar__headline-wrap {
+    transform-origin: right top;
   }
 
   @media (forced-colors: active) {
@@ -240,11 +241,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .m3-app-bar,
-    .m3-app-bar__action {
-      transition: none;
-    }
-
     .m3-app-bar__action:active,
     .m3-app-bar--collapsible .m3-app-bar__title,
     .m3-app-bar--collapsible .m3-app-bar__headline-wrap {

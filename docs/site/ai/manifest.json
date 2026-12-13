@@ -1,7 +1,7 @@
 {
   "name": "m3x-ui",
   "version": "1.0.0",
-  "generatedAt": "2026-12-12T23:53:19.447Z",
+  "generatedAt": "2026-12-13T23:04:44.115Z",
   "baseUrl": "https://m3x.umer.ai",
   "cdnBaseUrl": "https://m3x.umer.ai/cdn/v1",
   "llmsTxtUrl": "https://m3x.umer.ai/llms.txt",
@@ -27,12 +27,12 @@
     "tokensCss": "https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css",
     "coreJs": "https://m3x.umer.ai/cdn/v1/core/m3x.min.js",
     "sizes": {
-      "cssBytes": 402589,
-      "cssGzipBytes": 45374,
-      "jsClassicBytes": 228379,
-      "jsClassicGzipBytes": 66007,
-      "jsEsmBytes": 230392,
-      "jsEsmGzipBytes": 66551
+      "cssBytes": 354982,
+      "cssGzipBytes": 43841,
+      "jsClassicBytes": 253575,
+      "jsClassicGzipBytes": 73557,
+      "jsEsmBytes": 255834,
+      "jsEsmGzipBytes": 74180
     }
   },
   "globalApi": {
@@ -62,14 +62,24 @@
     ],
     "coreExports": {
       "m3x": [
-        "registerComponent(name, initFn)",
+        "registerComponent(name, initFn, selector = null)",
         "getRegisteredComponents()",
         "initAll(root = document)",
+        "destroyAll(root = document)",
         "getInstance(el, name)",
         "setInstance(el, name, instance)",
         "deleteInstance(el, name)",
         "createScope()",
         "trapFocus(container, options = {})",
+        "isDisabledElement(el)",
+        "isRtl(el)",
+        "canTransitionDisplay()",
+        "supportsTopLayerExit()",
+        "supportsUserInvalid()",
+        "waitForAnimations(el, fallbackMs = 350, options = {})",
+        "releaseScrollLock(doc = document)",
+        "acquireScrollLock(doc = document)",
+        "createTypeahead({ getItems, getLabel = (item) => String(item?.textContent ?? '').trim(), onMatch, getActiveIndex = null, timeoutMs = 500, } = {})",
         "createRovingTabindex(container, itemSelector, options = {})",
         "positionFloating(anchor, floating, options = {})",
         "announce(message, politeness = 'polite')",
@@ -295,6 +305,30 @@
       {
         "token": "--md-sys-state-disabled-content-opacity",
         "value": "0.38"
+      },
+      {
+        "token": "--md-sys-state-hover-pct",
+        "value": "8%"
+      },
+      {
+        "token": "--md-sys-state-focus-pct",
+        "value": "10%"
+      },
+      {
+        "token": "--md-sys-state-pressed-pct",
+        "value": "10%"
+      },
+      {
+        "token": "--md-sys-state-dragged-pct",
+        "value": "16%"
+      },
+      {
+        "token": "--md-sys-state-disabled-container-pct",
+        "value": "12%"
+      },
+      {
+        "token": "--md-sys-state-disabled-content-pct",
+        "value": "38%"
       }
     ],
     "utilityClasses": [
@@ -361,24 +395,34 @@
       "oval",
       "pill",
       "triangle",
+      "arrow",
+      "fan",
       "diamond",
+      "clam-shell",
       "pentagon",
       "gem",
       "sunny",
       "very-sunny",
       "cookie-4",
       "cookie-6",
+      "cookie-7",
       "cookie-9",
       "cookie-12",
-      "ghostish",
       "clover-4",
       "clover-8",
       "burst",
       "soft-burst",
+      "boom",
+      "soft-boom",
       "flower",
+      "puffy",
+      "puffy-diamond",
+      "ghostish",
+      "pixel-circle",
+      "pixel-triangle",
+      "bun",
       "heart",
-      "hexagon",
-      "fan"
+      "hexagon"
     ]
   },
   "decisionMatrix": [
@@ -678,7 +722,7 @@
         },
         {
           "component": "expressive-shapes",
-          "chooseWhen": "Organic 26-polygon decorative containers, hover morphs, or clipped imagery",
+          "chooseWhen": "35 official M3 Expressive SVG containers, smooth path hover morphs, or clipped imagery",
           "modal": "Decorative",
           "trigger": "Hover (`data-m3-shape-hover`)"
         }
@@ -799,10 +843,7 @@
       },
       "dataAttributes": {
         "m3": [
-          "data-m3-accordion",
-          "data-m3-animating",
-          "data-m3-closing",
-          "data-m3-orig-name"
+          "data-m3-accordion"
         ],
         "other": []
       },
@@ -824,7 +865,7 @@
       "events": [
         {
           "name": "m3:accordion-change",
-          "detail": "{ item: target, index, open: target.open }"
+          "detail": "{ item: target, index, open: isOpen }"
         }
       ],
       "accessibility": {
@@ -854,10 +895,9 @@
         "--md-sys-typescale-title-medium-emphasized-weight",
         "--md-sys-typescale-body-medium-font",
         "--md-sys-typescale-body-small-font",
-        "--md-sys-motion-duration-default-spatial",
-        "--md-sys-motion-easing-default-spatial",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-motion-default-effects",
+        "--md-sys-motion-fast-effects",
+        "--md-sys-motion-fast-spatial"
       ]
     },
     {
@@ -890,8 +930,7 @@
       "registrationKey": "app-bar",
       "classes": {
         "blocks": [
-          ".m3-app-bar",
-          ".m3-app-bar-viewport"
+          ".m3-app-bar"
         ],
         "modifiers": [
           ".m3-app-bar--center",
@@ -902,8 +941,6 @@
           ".m3-app-bar--sticky"
         ],
         "elements": [
-          ".m3-app-bar-viewport__body",
-          ".m3-app-bar-viewport__item",
           ".m3-app-bar__action",
           ".m3-app-bar__headline",
           ".m3-app-bar__headline-wrap",
@@ -911,6 +948,7 @@
           ".m3-app-bar__row",
           ".m3-app-bar__subtitle",
           ".m3-app-bar__title",
+          ".m3-app-bar__title-group",
           ".m3-app-bar__trailing"
         ],
         "states": []
@@ -922,9 +960,7 @@
           "data-m3-app-bar-static",
           "data-m3-scroll-threshold"
         ],
-        "other": [
-          "data-scrolled"
-        ]
+        "other": []
       },
       "exports": [
         "createAppBar(el, opts = {})",
@@ -967,13 +1003,12 @@
         "--md-sys-typescale-title-large-font",
         "--md-sys-typescale-title-large-size",
         "--md-sys-typescale-headline-small-emphasized-weight",
-        "--md-sys-typescale-headline-medium-emphasized-weight",
+        "--md-sys-typescale-headline-large-emphasized-weight",
         "--md-sys-shape-corner-full",
         "--md-sys-touch-target",
-        "--md-sys-motion-duration-default-effects",
-        "--md-sys-motion-easing-default-effects",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-motion-default-effects",
+        "--md-sys-motion-fast-effects",
+        "--md-sys-motion-fast-spatial"
       ]
     },
     {
@@ -1071,9 +1106,8 @@
         "--md-sys-color-tertiary",
         "--md-sys-color-error",
         "--md-sys-color-outline",
-        "--md-sys-shape-corner-full",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-shape-corner-large",
+        "--md-sys-shape-corner-full"
       ]
     },
     {
@@ -1081,7 +1115,7 @@
       "title": "Badge",
       "category": "Data Display",
       "interactive": false,
-      "description": "Material 3 Expressive 6px dot and 16px numeric pill badges with 999+ overflow truncation, logical corner anchoring via .m3-badge-anchor, and surface cutout ring contrast.",
+      "description": "Material 3 Expressive 6px dot, 16px numeric pill, and inline text tag badges with 999+ overflow truncation, logical corner anchoring via .m3-badge-anchor, and parameterized --m3-badge-outline-color cutout ring.",
       "oneLiner": "Status dot (`--small`) or unread counter (`--large`) on icons.",
       "useWhen": "Status dot (`--small`) or compact count/tag (`--large`, `--primary`, `--tonal`) anchored via `.m3-badge-anchor` on icon buttons or navigation items.",
       "avoidWhen": "Clickable filters, removable tags, or interactive actions (`chip`).",
@@ -1096,7 +1130,9 @@
         "navigation-rail",
         "card"
       ],
-      "registryDependencies": [],
+      "registryDependencies": [
+        "icon-button"
+      ],
       "coreDependencies": [],
       "cdnCss": "https://m3x.umer.ai/cdn/v1/components/badge.min.css",
       "cdnJs": null,
@@ -1105,9 +1141,7 @@
       "classes": {
         "blocks": [
           ".m3-badge",
-          ".m3-badge-anchor",
-          ".m3-badge-icon-btn",
-          ".m3-badge-row"
+          ".m3-badge-anchor"
         ],
         "modifiers": [
           ".m3-badge--large",
@@ -1115,19 +1149,15 @@
           ".m3-badge--secondary",
           ".m3-badge--small",
           ".m3-badge--tertiary",
+          ".m3-badge--text",
           ".m3-badge--tonal",
           ".m3-badge--truncate"
         ],
-        "elements": [
-          ".m3-navigation-bar__badge",
-          ".m3-navigation-rail__badge"
-        ],
+        "elements": [],
         "states": []
       },
       "dataAttributes": {
-        "m3": [
-          "data-m3-badge-count"
-        ],
+        "m3": [],
         "other": []
       },
       "exports": [],
@@ -1135,7 +1165,8 @@
       "events": [],
       "accessibility": {
         "roles": [
-          "status (for standalone live/count badges)"
+          "status (for standalone live/count badges)",
+          "group (for badge showcase/bar containers)"
         ],
         "keyboard": [
           "Non-focusable status indicator; parent interactive controls remain focusable"
@@ -1159,8 +1190,8 @@
         "--md-sys-color-surface",
         "--md-sys-shape-corner-full",
         "--md-sys-typescale-label-small-size",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-motion-fast-spatial",
+        "--md-sys-motion-fast-effects"
       ]
     },
     {
@@ -1182,7 +1213,9 @@
         "button",
         "layout-grid"
       ],
-      "registryDependencies": [],
+      "registryDependencies": [
+        "button"
+      ],
       "coreDependencies": [
         "m3x.js"
       ],
@@ -1192,17 +1225,20 @@
       "registrationKey": "banner",
       "classes": {
         "blocks": [
-          ".m3-banner"
+          ".m3-banner",
+          ".m3-button"
         ],
         "modifiers": [
           ".m3-banner--closing",
           ".m3-banner--error",
-          ".m3-banner--tonal"
+          ".m3-banner--tonal",
+          ".m3-button--text"
         ],
         "elements": [
           ".m3-banner__action",
           ".m3-banner__actions",
           ".m3-banner__content",
+          ".m3-banner__inner",
           ".m3-banner__leading",
           ".m3-banner__message",
           ".m3-banner__title"
@@ -1211,9 +1247,9 @@
       },
       "dataAttributes": {
         "m3": [
-          "data-m3-banner-animating",
           "data-m3-banner-dismiss",
           "data-m3-banner-feedback",
+          "data-m3-banner-open",
           "data-m3-banner-show"
         ],
         "other": []
@@ -1319,10 +1355,10 @@
         ]
       },
       "dataAttributes": {
-        "m3": [
-          "data-m3-breadcrumbs-status"
-        ],
-        "other": []
+        "m3": [],
+        "other": [
+          "data-placement"
+        ]
       },
       "exports": [
         "createBreadcrumbs(el, opts = {})",
@@ -1345,7 +1381,7 @@
         ],
         "keyboard": [
           "Tab / Shift+Tab moves through trail links and the optional overflow button",
-          "Enter / Space activates links or opens the collapsed middle popover menu",
+          "Enter / Space / ArrowDown / ArrowUp activates or opens the collapsed middle popover menu",
           "ArrowUp / ArrowDown / Home / End navigate items inside the open overflow menu; Escape closes it and restores focus"
         ],
         "aria": [
@@ -1370,9 +1406,10 @@
         "--md-sys-typescale-label-large-font",
         "--md-sys-typescale-label-large-emphasized-weight",
         "--md-sys-typescale-body-medium-font",
-        "--md-sys-motion-duration-fast-effects",
-        "--md-sys-motion-duration-default-effects",
-        "--md-sys-motion-duration-fast-spatial"
+        "--md-sys-motion-fast-effects",
+        "--md-sys-motion-default-effects",
+        "--md-sys-motion-fast-spatial",
+        "--md-sys-color-disabled-content"
       ]
     },
     {
@@ -1415,7 +1452,6 @@
           ".m3-button--md",
           ".m3-button--outlined",
           ".m3-button--round",
-          ".m3-button--sm",
           ".m3-button--square",
           ".m3-button--text",
           ".m3-button--tonal",
@@ -1430,6 +1466,7 @@
       },
       "dataAttributes": {
         "m3": [
+          "data-m3-press-feedback",
           "data-m3-toggle"
         ],
         "other": [
@@ -1442,7 +1479,7 @@
       ],
       "instanceMethods": [
         "el",
-        "isToggle",
+        "get isToggle",
         "isPressed()",
         "setPressed()",
         "isLoading()",
@@ -1549,7 +1586,6 @@
           ".m3-button-group--lg",
           ".m3-button-group--md",
           ".m3-button-group--outlined",
-          ".m3-button-group--sm",
           ".m3-button-group--xl",
           ".m3-button-group--xs"
         ],
@@ -1660,9 +1696,11 @@
       "registrationKey": null,
       "classes": {
         "blocks": [
-          ".m3-card"
+          ".m3-card",
+          ".m3-state-layer"
         ],
         "modifiers": [
+          ".m3-card--dragged",
           ".m3-card--elevated",
           ".m3-card--filled",
           ".m3-card--interactive",
@@ -1717,13 +1755,17 @@
         "--md-sys-elevation-level0",
         "--md-sys-elevation-level1",
         "--md-sys-elevation-level2",
+        "--md-sys-elevation-level4",
         "--md-sys-shape-corner-medium",
         "--md-sys-shape-corner-large",
         "--md-sys-shape-corner-full",
         "--md-sys-typescale-title-large-emphasized-weight",
         "--md-sys-typescale-body-medium-font",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-color-disabled-container",
+        "--md-sys-color-disabled-content",
+        "--md-sys-state-dragged-pct",
+        "--md-sys-motion-fast-spatial",
+        "--md-sys-motion-fast-effects"
       ]
     },
     {
@@ -1796,6 +1838,7 @@
       "instanceMethods": [
         "el",
         "getCurrentIndex()",
+        "refresh()",
         "goTo()",
         "next()",
         "prev()",
@@ -1818,7 +1861,7 @@
         ],
         "aria": [
           "Each slide declares role=\"group\", aria-roledescription=\"slide\", and aria-label=\"N of M\"",
-          "Visually hidden role=\"status\" aria-live=\"polite\" element + announce() report settled slide changes",
+          "Live role=\"status\" aria-live=\"polite\" updates (or announce() fallback when omitted) report settled slide changes",
           "Active marker conveys state with both width expansion (pill) and primary color"
         ],
         "notes": []
@@ -1837,10 +1880,9 @@
         "--md-sys-touch-target",
         "--md-sys-typescale-title-medium-emphasized-weight",
         "--md-sys-typescale-body-small-font",
-        "--md-sys-motion-duration-default-spatial",
-        "--md-sys-motion-easing-default-spatial",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-motion-fast-spatial",
+        "--md-sys-motion-fast-effects",
+        "--md-sys-motion-default-effects"
       ]
     },
     {
@@ -1900,8 +1942,7 @@
           "data-m3-select-all"
         ],
         "other": [
-          "data-indeterminate",
-          "data-invalid"
+          "data-indeterminate"
         ]
       },
       "exports": [
@@ -1920,6 +1961,7 @@
         "toggle()",
         "setError()",
         "setDisabled()",
+        "refresh()",
         "destroy()"
       ],
       "events": [],
@@ -1988,7 +2030,8 @@
       "classes": {
         "blocks": [
           ".m3-chip",
-          ".m3-chip-group"
+          ".m3-chip-group",
+          ".m3-state-layer"
         ],
         "modifiers": [
           ".m3-chip--assist",
@@ -2036,8 +2079,16 @@
       ],
       "events": [
         {
+          "name": "m3:change",
+          "detail": "{ selected, value: element.dataset.value || getChipLabel(element), chip: element, }"
+        },
+        {
           "name": "m3-chip:change",
           "detail": "{ selected, value: element.dataset.value || getChipLabel(element), chip: element, }"
+        },
+        {
+          "name": "m3:remove",
+          "detail": "{ value: element.dataset.value || label, chip: element, }"
         },
         {
           "name": "m3-chip:remove",
@@ -2184,7 +2235,7 @@
           "Prevents background scrolling cleanly via overscroll-behavior: contain on dialog and ::backdrop"
         ],
         "notes": [
-          "Reduced motion: Disables scale/translate motion and shortens backdrop and surface fade to 100ms."
+          "Reduced motion: Disables scale/translate motion and resolves dialog and backdrop transitions to 0ms."
         ]
       },
       "tokens": [
@@ -2270,9 +2321,9 @@
       "title": "Expressive Shapes",
       "category": "Layout and Structure",
       "interactive": true,
-      "description": "Reusable Material 3 Expressive geometry library of 26 organic SVG shapes (cookies, clovers, bursts, sunny, ghostish, arch, flower, heart, etc.) with safe createElementNS DOM construction, image clipping, and [data-m3-shape] auto-hydration.",
-      "oneLiner": "26 organic SVG polygons with hover morphing and image masking.",
-      "useWhen": "Decorative brand accents, hero illustrations, organic icon containers, hover shape morphing (`data-m3-shape-hover`), or polygon-clipped media (`data-m3-src`).",
+      "description": "Reusable Material 3 Expressive geometry library of all 35 official organic SVG shapes (plus hexagon alias) with compact procedural Bezier generation, smooth path morphing on hover/click, safe createElementNS DOM construction, and aspect-safe image clipping.",
+      "oneLiner": "35 official Material 3 Expressive SVG shapes with smooth path morphing and image masking.",
+      "useWhen": "Decorative brand accents, hero illustrations, organic icon containers, smooth path hover morphing (`data-m3-shape-hover`), or polygon-clipped media (`data-m3-src`).",
       "avoidWhen": "Interactive text buttons (`button`) or user presence avatars (`avatar`).",
       "alternatives": [
         "avatar",
@@ -2295,9 +2346,7 @@
       "registrationKey": "expressive-shapes",
       "classes": {
         "blocks": [
-          ".m3-shape",
-          ".m3-shape-gallery",
-          ".m3-shape-tile"
+          ".m3-shape"
         ],
         "modifiers": [
           ".m3-shape--interactive",
@@ -2315,7 +2364,6 @@
           ".m3-shape--xs"
         ],
         "elements": [
-          ".m3-shape-tile__label",
           ".m3-shape__clip-defs",
           ".m3-shape__content",
           ".m3-shape__path",
@@ -2348,10 +2396,10 @@
       "events": [],
       "accessibility": {
         "roles": [
-          "Decorative aria-hidden=\"true\" by default; role=\"img\" + <title> when data-m3-label is provided"
+          "Decorative aria-hidden=\"true\" by default; role=\"img\" + <title> when data-m3-label is set on unlabeled hosts"
         ],
         "keyboard": [
-          "Non-interactive decorative containers by default; wrap in a native <button> with .m3-focus-ring--within when interactive"
+          "Button hosts toggle active shape on Enter/Space with aria-pressed and preserve focus ring"
         ],
         "aria": [
           "data-m3-shape",
@@ -2360,8 +2408,8 @@
           "data-m3-src"
         ],
         "notes": [
-          "Rejects unsafe javascript:/vbscript: URIs when rendering clipped images.",
-          "Disables spin and hover rotation under prefers-reduced-motion: reduce."
+          "Rejects unsafe javascript:/vbscript:/data:text/html/data:application/xhtml+xml URIs on clipped images.",
+          "Disables path morphing, spin, and hover rotation under prefers-reduced-motion: reduce."
         ]
       },
       "tokens": [
@@ -2371,8 +2419,9 @@
         "--md-sys-color-secondary-container",
         "--md-sys-color-tertiary-container",
         "--md-sys-color-surface-container-low",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-touch-target",
+        "--md-sys-motion-fast-spatial",
+        "--md-sys-motion-fast-effects"
       ]
     },
     {
@@ -2652,11 +2701,13 @@
       "registrationKey": "floating-toolbar",
       "classes": {
         "blocks": [
+          ".m3-fab",
           ".m3-floating-toolbar",
           ".m3-floating-toolbar-layout"
         ],
         "modifiers": [
           ".m3-floating-toolbar--contained",
+          ".m3-floating-toolbar--docked",
           ".m3-floating-toolbar--fixed",
           ".m3-floating-toolbar--standard",
           ".m3-floating-toolbar--vertical",
@@ -2780,20 +2831,14 @@
       "registrationKey": null,
       "classes": {
         "blocks": [
-          ".m3-focus-ring",
-          ".m3-focus-ring-clipped",
-          ".m3-focus-ring-group",
-          ".m3-focus-ring-inverse-frame",
-          ".m3-focus-ring-surface"
+          ".m3-focus-ring"
         ],
         "modifiers": [
           ".m3-focus-ring--inverse",
           ".m3-focus-ring--inward",
           ".m3-focus-ring--primary",
           ".m3-focus-ring--tertiary",
-          ".m3-focus-ring--within",
-          ".m3-focus-ring-surface--filled",
-          ".m3-focus-ring-surface--inverse"
+          ".m3-focus-ring--within"
         ],
         "elements": [],
         "states": []
@@ -2829,9 +2874,7 @@
         "--md-sys-color-secondary",
         "--md-sys-color-primary",
         "--md-sys-color-tertiary",
-        "--md-sys-color-inverse-primary",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-color-inverse-primary"
       ]
     },
     {
@@ -2890,6 +2933,7 @@
       },
       "dataAttributes": {
         "m3": [
+          "data-m3-press-feedback",
           "data-m3-toggle"
         ],
         "other": []
@@ -2900,7 +2944,7 @@
       ],
       "instanceMethods": [
         "el",
-        "isToggle",
+        "get isToggle",
         "isPressed()",
         "setPressed()",
         "destroy()"
@@ -2931,6 +2975,8 @@
       "tokens": [
         "--md-sys-color-primary",
         "--md-sys-color-on-primary",
+        "--md-sys-color-secondary",
+        "--md-sys-color-on-secondary",
         "--md-sys-color-secondary-container",
         "--md-sys-color-on-secondary-container",
         "--md-sys-color-surface-container-highest",
@@ -2996,28 +3042,44 @@
           ".m3-col-span-8",
           ".m3-col-span-9",
           ".m3-col-span-full",
+          ".m3-col-span-lg-1",
+          ".m3-col-span-lg-10",
+          ".m3-col-span-lg-11",
           ".m3-col-span-lg-12",
+          ".m3-col-span-lg-2",
           ".m3-col-span-lg-3",
           ".m3-col-span-lg-4",
+          ".m3-col-span-lg-5",
           ".m3-col-span-lg-6",
+          ".m3-col-span-lg-7",
           ".m3-col-span-lg-8",
           ".m3-col-span-lg-9",
+          ".m3-col-span-md-1",
           ".m3-col-span-md-2",
+          ".m3-col-span-md-3",
           ".m3-col-span-md-4",
+          ".m3-col-span-md-5",
           ".m3-col-span-md-6",
+          ".m3-col-span-md-7",
           ".m3-col-span-md-8",
-          ".m3-grid-bp-bar",
-          ".m3-grid-bp-chip",
-          ".m3-grid-ruler",
+          ".m3-col-span-xl-1",
+          ".m3-col-span-xl-10",
+          ".m3-col-span-xl-11",
+          ".m3-col-span-xl-12",
+          ".m3-col-span-xl-2",
+          ".m3-col-span-xl-3",
+          ".m3-col-span-xl-4",
+          ".m3-col-span-xl-5",
+          ".m3-col-span-xl-6",
+          ".m3-col-span-xl-7",
+          ".m3-col-span-xl-8",
+          ".m3-col-span-xl-9",
           ".m3-layout-container",
           ".m3-layout-grid",
           ".m3-pane",
           ".m3-pane-layout"
         ],
         "modifiers": [
-          ".m3-grid-cell-demo--primary",
-          ".m3-grid-cell-demo--tertiary",
-          ".m3-grid-cell-demo--track",
           ".m3-layout-grid--container",
           ".m3-layout-grid--fluid",
           ".m3-pane--elevated",
@@ -3026,11 +3088,7 @@
           ".m3-pane-layout--list-detail",
           ".m3-pane-layout--supporting"
         ],
-        "elements": [
-          ".m3-grid-bp-chip__compact",
-          ".m3-grid-bp-chip__expanded",
-          ".m3-grid-bp-chip__medium"
-        ],
+        "elements": [],
         "states": []
       },
       "dataAttributes": {
@@ -3188,8 +3246,12 @@
         "--md-sys-shape-corner-medium",
         "--md-sys-shape-corner-large-increased",
         "--md-sys-shape-corner-extra-large",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-motion-fast-spatial",
+        "--md-sys-motion-fast-effects",
+        "--md-sys-state-hover-pct",
+        "--md-sys-state-pressed-pct",
+        "--md-sys-color-disabled-container",
+        "--md-sys-color-disabled-content"
       ]
     },
     {
@@ -3197,7 +3259,7 @@
       "title": "Loading Indicator",
       "category": "Feedback and Notifications",
       "interactive": true,
-      "description": "Brand-new Material 3 Expressive shape-morphing loading indicator that cycles smoothly across organic SVG geometries (soft-burst, cookie-9, pentagon, pill, sunny, clover-4) with analytical spring rhythm.",
+      "description": "Material 3 Expressive shape-morphing loading indicator cycling smoothly across 7 organic SVG geometries (soft-burst, cookie-9, pentagon, pill, sunny, clover-4, oval) with 60-point polar splines and analytical spring rhythm.",
       "oneLiner": "Morphing polygon indeterminate busy indicator for short waits (<5s).",
       "useWhen": "Indeterminate short loading, live sync states, or pull-to-refresh feedback using morphing organic shapes (`--contained`, `--sm`, `--lg`).",
       "avoidWhen": "Percentage progress is known (`progress-indicator`) or inside inline button loading (`button` with `data-loading=\"true\"`).",
@@ -3239,8 +3301,6 @@
       "dataAttributes": {
         "m3": [
           "data-m3-loading-action",
-          "data-m3-loading-active",
-          "data-m3-loading-managed",
           "data-m3-loading-shape",
           "data-m3-loading-target"
         ],
@@ -3249,6 +3309,7 @@
       "exports": [
         "createLoadingIndicator(el, options = {})",
         "initLoadingIndicator(root = document)",
+        "SHAPE_NAMES",
         "STATIC_SOFT_BURST_PATH"
       ],
       "instanceMethods": [
@@ -3339,14 +3400,12 @@
         "m3": [
           "data-m3-context-menu",
           "data-m3-keep-open",
-          "data-m3-measuring",
           "data-m3-menu-placement",
           "data-m3-menu-status",
           "data-m3-menu-submenu",
           "data-m3-menu-trigger"
         ],
         "other": [
-          "data-entering",
           "data-placement"
         ]
       },
@@ -3396,7 +3455,7 @@
           "Decorative icons, checkmarks, and shortcut text hidden from assistive tech with aria-hidden=\"true\""
         ],
         "notes": [
-          "Reduced motion: Replaces entrance scale/translate with a 90ms opacity transition."
+          "Reduced motion: Disables scale/translate motion and resolves menu transitions to 0ms."
         ]
       },
       "tokens": [
@@ -3493,6 +3552,7 @@
         ],
         "keyboard": [
           "Tab / Shift+Tab navigates linearly across destination links or buttons",
+          "ArrowLeft / ArrowRight / Home / End move focus across enabled destinations (RTL-aware)",
           "Enter (and Space on buttons) activates the focused destination"
         ],
         "aria": [
@@ -3515,10 +3575,11 @@
         "--md-sys-typescale-label-medium-emphasized-weight",
         "--md-sys-typescale-label-small-emphasized-weight",
         "--md-sys-shape-corner-full",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial",
-        "--md-sys-motion-duration-fast-effects",
-        "--md-sys-motion-easing-fast-effects"
+        "--md-sys-motion-fast-spatial",
+        "--md-sys-motion-fast-effects",
+        "--md-sys-state-hover-pct",
+        "--md-sys-state-focus-pct",
+        "--md-sys-state-pressed-pct"
       ]
     },
     {
@@ -3577,6 +3638,7 @@
       "dataAttributes": {
         "m3": [
           "data-m3-drawer-close",
+          "data-m3-drawer-dismissible",
           "data-m3-drawer-open"
         ],
         "other": [
@@ -3641,10 +3703,10 @@
         "--md-sys-typescale-title-medium-emphasized-weight",
         "--md-sys-typescale-title-small-font",
         "--md-sys-typescale-label-large-emphasized-weight",
-        "--md-sys-motion-duration-default-spatial",
-        "--md-sys-motion-easing-default-spatial",
-        "--md-sys-motion-duration-default-effects",
-        "--md-sys-motion-easing-default-effects"
+        "--md-sys-motion-default-spatial",
+        "--md-sys-motion-default-effects",
+        "--md-sys-motion-fast-effects",
+        "--md-sys-color-disabled-content"
       ]
     },
     {
@@ -3718,6 +3780,8 @@
         "collapse()",
         "toggle()",
         "setExpanded()",
+        "getActiveIndex()",
+        "getActiveItem()",
         "setActive()",
         "destroy()"
       ],
@@ -3761,10 +3825,13 @@
         "--md-sys-elevation-level2",
         "--md-sys-shape-corner-large",
         "--md-sys-shape-corner-full",
-        "--md-sys-motion-duration-default-spatial",
-        "--md-sys-motion-easing-default-spatial",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-motion-default-spatial",
+        "--md-sys-motion-fast-spatial",
+        "--md-sys-motion-default-effects",
+        "--md-sys-motion-fast-effects",
+        "--md-sys-state-hover-pct",
+        "--md-sys-state-focus-pct",
+        "--md-sys-state-pressed-pct"
       ]
     },
     {
@@ -3816,14 +3883,12 @@
       },
       "dataAttributes": {
         "m3": [
-          "data-m3-measuring",
           "data-m3-popover-close",
           "data-m3-popover-offset",
           "data-m3-popover-placement",
           "data-m3-popover-target"
         ],
         "other": [
-          "data-entering",
           "data-placement"
         ]
       },
@@ -3864,7 +3929,7 @@
           "Uses overscroll-behavior: contain inside scrollable popover content"
         ],
         "notes": [
-          "Reduced motion: Removes scale/translate transform and shortens opacity transition to 90ms."
+          "Reduced motion: Removes scale/translate transform and resolves transitions to 0ms."
         ]
       },
       "tokens": [
@@ -3940,7 +4005,8 @@
           "data-m3-progress-output",
           "data-m3-progress-target",
           "data-m3-progress-toggle",
-          "data-m3-progress-value"
+          "data-m3-progress-value",
+          "data-m3-wave-prepared"
         ],
         "other": []
       },
@@ -4034,9 +4100,7 @@
           "data-m3-radio",
           "data-m3-radio-group"
         ],
-        "other": [
-          "data-invalid"
-        ]
+        "other": []
       },
       "exports": [
         "createRadio(rootEl, opts = {})",
@@ -4044,7 +4108,7 @@
       ],
       "instanceMethods": [
         "element",
-        "inputs",
+        "get inputs",
         "get value",
         "set value",
         "setError()",
@@ -4110,7 +4174,8 @@
       "registrationKey": "ripple",
       "classes": {
         "blocks": [
-          ".m3-ripple-surface"
+          ".m3-ripple-surface",
+          ".m3-state-layer"
         ],
         "modifiers": [],
         "elements": [
@@ -4131,7 +4196,7 @@
       ],
       "instanceMethods": [
         "element",
-        "trigger()",
+        "trigger",
         "destroy()"
       ],
       "events": [],
@@ -4153,7 +4218,7 @@
       },
       "tokens": [
         "--md-sys-shape-corner-full",
-        "--md-sys-state-pressed-opacity",
+        "--md-sys-state-pressed-pct",
         "--md-sys-color-primary-container",
         "--md-sys-color-on-primary-container"
       ]
@@ -4207,8 +4272,7 @@
           ".m3-search-bar__leading",
           ".m3-search-bar__list",
           ".m3-search-bar__trailing",
-          ".m3-search-bar__view",
-          ".m3-search-bar__view--collapsed"
+          ".m3-search-bar__view"
         ],
         "states": []
       },
@@ -4218,8 +4282,7 @@
           "data-m3-search-bar",
           "data-m3-search-empty",
           "data-m3-search-item",
-          "data-m3-search-view",
-          "data-m3-view-animating"
+          "data-m3-search-view"
         ],
         "other": [
           "data-open",
@@ -4269,7 +4332,7 @@
         ],
         "aria": [
           "Semantic <search> landmark container",
-          "aria-controls and aria-expanded linking input to expandable search view",
+          "aria-controls, role=\"combobox\", and aria-expanded linking input to expandable search view",
           "Debounced polite live region announcements for result counts"
         ],
         "notes": []
@@ -4354,7 +4417,8 @@
           "data-m3-select"
         ],
         "other": [
-          "data-invalid",
+          "data-has-error-text",
+          "data-has-leading",
           "data-name",
           "data-open",
           "data-placement",
@@ -4459,6 +4523,7 @@
           ".m3-sheet--leading",
           ".m3-sheet--open",
           ".m3-sheet--side",
+          ".m3-sheet--standard",
           ".m3-sheet--trailing"
         ],
         "elements": [
@@ -4480,8 +4545,8 @@
           "data-m3-sheet-open"
         ],
         "other": [
-          "data-animating",
-          "data-state"
+          "data-at-top",
+          "data-modal"
         ]
       },
       "exports": [
@@ -4594,13 +4659,11 @@
       },
       "dataAttributes": {
         "m3": [
-          "data-m3-dragging",
-          "data-m3-pressed",
-          "data-m3-ready",
           "data-m3-slider"
         ],
         "other": [
           "data-discrete",
+          "data-inset-hidden",
           "data-max",
           "data-min",
           "data-prefix",
@@ -4718,6 +4781,7 @@
       },
       "dataAttributes": {
         "m3": [
+          "data-m3-keep-open",
           "data-m3-snackbar-action",
           "data-m3-snackbar-action-announce",
           "data-m3-snackbar-dismiss",
@@ -4727,6 +4791,7 @@
           "data-m3-snackbar-multiline",
           "data-m3-snackbar-replace",
           "data-m3-snackbar-show",
+          "data-m3-snackbar-singleton",
           "data-m3-snackbar-trigger"
         ],
         "other": []
@@ -4769,7 +4834,7 @@
           "Timer pauses on focusin and pointerenter so assistive tech users have ample time to act"
         ],
         "notes": [
-          "Reduced motion: Replaces slide/scale motion with a calm 100ms opacity fade."
+          "Reduced motion: Removes slide/scale motion and resolves snackbar transitions to 0ms."
         ]
       },
       "tokens": [
@@ -4821,7 +4886,6 @@
           ".m3-split-button--lg",
           ".m3-split-button--md",
           ".m3-split-button--outlined",
-          ".m3-split-button--sm",
           ".m3-split-button--tonal",
           ".m3-split-button--xl",
           ".m3-split-button--xs"
@@ -4975,9 +5039,7 @@
         "m3": [
           "data-m3-switch"
         ],
-        "other": [
-          "data-checked"
-        ]
+        "other": []
       },
       "exports": [
         "createSwitch(rootEl, opts = {})",
@@ -4994,7 +5056,12 @@
         "refresh()",
         "destroy()"
       ],
-      "events": [],
+      "events": [
+        {
+          "name": "m3:change",
+          "detail": "{ checked, target: rootEl, input }"
+        }
+      ],
       "accessibility": {
         "roles": [
           "switch"
@@ -5164,8 +5231,10 @@
         "--md-sys-shape-corner-large",
         "--md-sys-typescale-title-small-size",
         "--md-sys-typescale-body-medium-size",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-touch-target",
+        "--md-sys-state-hover-pct",
+        "--md-sys-motion-fast-effects",
+        "--md-sys-motion-default-effects"
       ]
     },
     {
@@ -5219,7 +5288,9 @@
         ]
       },
       "dataAttributes": {
-        "m3": [],
+        "m3": [
+          "data-m3-until-found"
+        ],
         "other": [
           "data-value"
         ]
@@ -5248,7 +5319,7 @@
         "keyboard": [
           "ArrowLeft / ArrowRight moves focus and activates adjacent enabled tabs (RTL-aware)",
           "Home / End jumps to the first or last enabled tab",
-          "Tab moves focus out of the tablist into the active tabpanel"
+          "Tab moves focus out of the tablist into the active tabpanel (panel exposes tabindex=\"0\" when it lacks focusable elements)"
         ],
         "aria": [
           "Tabs expose role=\"tab\", aria-selected, and aria-controls pointing to their panel ID",
@@ -5266,11 +5337,9 @@
         "--md-sys-typescale-title-small-font",
         "--md-sys-typescale-title-small-emphasized-weight",
         "--md-sys-typescale-body-medium-font",
-        "--md-sys-state-disabled-content-opacity",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial",
-        "--md-sys-motion-duration-fast-effects",
-        "--md-sys-motion-easing-fast-effects"
+        "--md-sys-color-disabled-content",
+        "--md-sys-motion-fast-spatial",
+        "--md-sys-motion-fast-effects"
       ]
     },
     {
@@ -5342,8 +5411,13 @@
           "data-m3-text-field"
         ],
         "other": [
-          "data-invalid",
-          "data-maxlength"
+          "data-disabled",
+          "data-has-error-text",
+          "data-has-label",
+          "data-has-leading",
+          "data-has-trailing",
+          "data-maxlength",
+          "data-readonly"
         ]
       },
       "exports": [
@@ -5426,7 +5500,8 @@
           ".m3-theme-controller"
         ],
         "modifiers": [
-          ".m3-theme-controller--compact"
+          ".m3-theme-controller--compact",
+          ".m3-theme-controller--flush"
         ],
         "elements": [
           ".m3-theme-controller__btn",
@@ -5455,7 +5530,9 @@
           "data-m3-theme-controller",
           "data-m3-theme-mode"
         ],
-        "other": []
+        "other": [
+          "data-default"
+        ]
       },
       "exports": [
         "createThemeController(element, options = {})",
@@ -5510,8 +5587,9 @@
         "--md-sys-color-outline-variant",
         "--md-sys-shape-corner-large-increased",
         "--md-sys-shape-corner-full",
-        "--md-sys-motion-duration-fast-spatial",
-        "--md-sys-motion-easing-fast-spatial"
+        "--md-sys-motion-fast-spatial",
+        "--md-sys-motion-fast-effects",
+        "--md-sys-state-hover-pct"
       ]
     },
     {
@@ -5548,7 +5626,6 @@
         ],
         "modifiers": [
           ".m3-tooltip--open",
-          ".m3-tooltip--plain",
           ".m3-tooltip--rich"
         ],
         "elements": [
@@ -5561,8 +5638,8 @@
       },
       "dataAttributes": {
         "m3": [
+          "data-m3-generated",
           "data-m3-keep-open",
-          "data-m3-measuring",
           "data-m3-tooltip",
           "data-m3-tooltip-close",
           "data-m3-tooltip-delay",
@@ -5570,7 +5647,6 @@
           "data-m3-tooltip-target"
         ],
         "other": [
-          "data-entering",
           "data-placement"
         ]
       },
@@ -5609,11 +5685,11 @@
           "Escape dismisses the visible tooltip via escapeStack without moving pointer hover or keyboard focus"
         ],
         "aria": [
-          "role=\"tooltip\" linked via aria-describedby when tooltip text adds supplemental description",
-          "Pointer can safely enter Rich tooltip content without premature dismissal (WCAG 1.4.13)"
+          "role=\"tooltip\" on Plain tooltips (linked via aria-describedby) and role=\"dialog\" on Rich interactive tooltips",
+          "Pointer can safely move onto both Plain and Rich tooltips without dismissal (WCAG 1.4.13)"
         ],
         "notes": [
-          "Reduced motion: Removes scale animation and applies a 75ms opacity fade."
+          "Reduced motion: Removes scale animation and resolves tooltip transitions to 0ms."
         ]
       },
       "tokens": [

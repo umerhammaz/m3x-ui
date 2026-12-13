@@ -10,8 +10,8 @@
 <!-- Auto-inits on DOMContentLoaded (pass data-m3-auto-init="false" to disable) -->
 ```
 
-- **ESM:** `https://m3x.umer.ai/cdn/v1/m3x.esm.min.js` | **Modular:** `https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css` + `components/<name>.min.{css,js}`
-- **CLI:** `bun cli/m3x.mjs add <name> --registry https://m3x.umer.ai/registry`
+- **ESM:** `https://m3x.umer.ai/cdn/v1/m3x.esm.min.js` | **Modular:** `https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css` + `components/<name>.min.{css,js}` (imports shared `../core/m3x.min.js`)
+- **CLI:** `npx m3x add <name> --registry https://m3x.umer.ai/registry`
 - **`window.M3X`:** `init(root?)`, `destroy(root?)`, `getInstance(el, name)`, `setTheme({ theme, scheme, seed, motion })`, `toast(opts)`, `openDialog(sel)`, `closeDialog(sel)`, `openSheet(sel)`, `closeSheet(sel)`, `applySeedColor('#hex')`
 - **Root Attrs:** `data-m3-theme`, `data-m3-scheme="baseline|berry|forest|ocean|custom"`, `data-m3-motion="expressive|standard"`, `data-m3-seed-color`
 
@@ -26,7 +26,7 @@
 | **Forms** | Text: `text-field`; search: `search-bar`; 5+ options: `select`; 2–5 visible: `radio`; instant toggle: `switch`; form multi-select: `checkbox`; range: `slider` |
 | **Surfaces** | Grouped unit: `card`; collapsible details: `accordion`; media strip: `carousel`; 1px rule: `divider` |
 | **Data Display** | Sortable/selectable grid: `table`; 1–3 line/segmented rows: `list`; filter/input pills: `chip`; count/dot: `badge`; identity: `avatar` |
-| **Layout** | 4/8/12-col responsive grid & panes: `layout-grid`; 26 organic SVG polygons: `expressive-shapes` |
+| **Layout** | 4/8/12-col responsive grid & panes: `layout-grid`; 35 official M3 Expressive SVG shapes (smooth path morphing): `expressive-shapes` |
 | **Utilities** | Theme switcher UI: `theme-controller`; ink wave: `ripple`; 3px focus ring: `focus-ring` |
 
 ## Docs & Indexes
@@ -90,7 +90,7 @@
 - [Table](https://m3x.umer.ai/ai/components/table.md): Sortable, selectable multi-column data table with sticky headers.
 
 ### Layout and Structure
-- [Expressive Shapes](https://m3x.umer.ai/ai/components/expressive-shapes.md): 26 organic SVG polygons with hover morphing and image masking.
+- [Expressive Shapes](https://m3x.umer.ai/ai/components/expressive-shapes.md): 35 official Material 3 Expressive SVG shapes with smooth path morphing and image masking.
 - [Layout Grid](https://m3x.umer.ai/ai/components/layout-grid.md): Responsive 4/8/12-col Window Size Class grid and multi-pane layouts. (CSS-only)
 
 ### Utilities

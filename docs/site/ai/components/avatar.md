@@ -6,7 +6,7 @@
 - **Runtime:** CSS-only (no JS required)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/avatar.min.css`
 - **CDN JS:** None (CSS-only)
-- **CLI Install:** `bun cli/m3x.mjs add avatar --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add avatar --registry https://m3x.umer.ai/registry`
 
 ## When to Use
 
@@ -32,7 +32,7 @@
 ## Minimal Working HTML
 
 ```html
-<div class="m3-avatar-row" aria-label="Avatar sizes, shapes, and presence states">
+<div class="m3-avatar-row" role="group" aria-label="Avatar sizes, shapes, and presence states">
   <!-- Size scale XS (24px) to XL (80px) -->
   <span class="m3-avatar m3-avatar--xs">
     <span class="m3-avatar__media">
@@ -103,4 +103,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-color-primary-container`, `--md-sys-color-on-primary-container`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-tertiary-container`, `--md-sys-color-on-tertiary-container`, `--md-sys-color-surface`, `--md-sys-color-primary`, `--md-sys-color-tertiary`, `--md-sys-color-error`, `--md-sys-color-outline`, `--md-sys-shape-corner-full`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-spatial`
+`--md-sys-color-primary-container`, `--md-sys-color-on-primary-container`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-tertiary-container`, `--md-sys-color-on-tertiary-container`, `--md-sys-color-surface`, `--md-sys-color-primary`, `--md-sys-color-tertiary`, `--md-sys-color-error`, `--md-sys-color-outline`, `--md-sys-shape-corner-large`, `--md-sys-shape-corner-full`

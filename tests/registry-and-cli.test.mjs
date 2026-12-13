@@ -131,6 +131,74 @@ function rawHttpGet(port, rawPath) {
   });
 }
 
+function resolveUrlPath(fromPath, specifier) {
+  return new URL(specifier, `http://127.0.0.1${fromPath}`).pathname;
+}
+
+function extractHtmlAssets(html) {
+  const assets = [];
+  for (const m of html.matchAll(/<link\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
+    if (/\brel\s*=\s*["']stylesheet["']/i.test(m[0])) {
+      assets.push({ kind: 'css', specifier: m[1] });
+    }
+  }
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
+    assets.push({ kind: 'js', specifier: m[1] });
+  }
+  return assets;
+}
+
+function extractCssImports(cssText) {
+  const stripped = cssText.replace(/\/\*[\s\S]*?\*\//g, '');
+  const imports = [];
+  for (const m of stripped.matchAll(/@import\s+(?:url\(\s*["']?([^"')]+)["']?\s*\)|["']([^"']+)["'])/gi)) {
+    const spec = (m[1] || m[2] || '').trim();
+    if (spec) imports.push(spec);
+  }
+  return imports;
+}
+
+function createVerifiedAssetFetcher(port, transpiler, label = '') {
+  const visited = new Map();
+  const ctx = label ? ` in ${label}` : '';
+
+  async function fetchVerified(urlPath, expectedKind) {
+    if (visited.has(urlPath)) return visited.get(urlPath);
+    const res = await rawHttpGet(port, urlPath);
+    expect(res.status, `Expected 200${ctx} for ${urlPath}, got ${res.status}`).toBe(200);
+    expect(res.body.trim().length, `Expected non-empty body${ctx} for ${urlPath}`).toBeGreaterThan(0);
+
+    const ctype = String(res.headers['content-type'] || '');
+    if (expectedKind === 'html') {
+      expect(ctype).toContain('text/html');
+    } else if (expectedKind === 'css') {
+      expect(ctype).toContain('text/css');
+    } else if (expectedKind === 'js') {
+      expect(ctype).toMatch(/javascript/);
+    } else if (expectedKind === 'json') {
+      expect(ctype).toContain('application/json');
+    }
+
+    visited.set(urlPath, res.body);
+
+    if (expectedKind === 'css') {
+      for (const imp of extractCssImports(res.body)) {
+        await fetchVerified(resolveUrlPath(urlPath, imp), 'css');
+      }
+    } else if (expectedKind === 'js') {
+      const scanned = transpiler.scan(res.body);
+      for (const imp of scanned.imports) {
+        expect(imp.path.startsWith('.'), `Unexpected non-relative JS import "${imp.path}" in ${urlPath}`).toBe(true);
+        await fetchVerified(resolveUrlPath(urlPath, imp.path), 'js');
+      }
+    }
+
+    return res.body;
+  }
+
+  return { visited, fetchVerified };
+}
+
 // ===========================================================================
 // 1. Material 3 Expressive Design Token Accuracy
 // ===========================================================================
@@ -895,7 +963,7 @@ describe('4. Security & Static Server Hardening', () => {
       const okRoutes = [
         { path: '/docs/site/index.html', expectedType: 'text/html', snippet: 'M3X UI' },
         { path: '/docs/site/data/catalog.json', expectedType: 'application/json', snippet: '"totalComponents": 43' },
-        { path: '/examples/starter-app/index.html', expectedType: 'text/html', snippet: 'Pulse Studio' },
+        { path: '/examples/starter-app/index.html', expectedType: 'text/html', snippet: 'Fieldnotes' },
       ];
 
       for (const route of okRoutes) {
@@ -1026,34 +1094,6 @@ describe('6. Docs Site & Starter App HTTP Asset Graph & Module Integrity', () =>
     const server = createStaticServer({ rootDir: REPO_ROOT });
     const transpiler = new Bun.Transpiler({ loader: 'js' });
 
-    function resolveUrlPath(fromPath, specifier) {
-      return new URL(specifier, `http://127.0.0.1${fromPath}`).pathname;
-    }
-
-    function extractHtmlAssets(html) {
-      const assets = [];
-      for (const m of html.matchAll(/<link\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
-        const tag = m[0];
-        if (/\brel\s*=\s*["']stylesheet["']/i.test(tag)) {
-          assets.push({ kind: 'css', specifier: m[1] });
-        }
-      }
-      for (const m of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
-        assets.push({ kind: 'js', specifier: m[1] });
-      }
-      return assets;
-    }
-
-    function extractCssImports(cssText) {
-      const stripped = cssText.replace(/\/\*[\s\S]*?\*\//g, '');
-      const imports = [];
-      for (const m of stripped.matchAll(/@import\s+(?:url\(\s*["']?([^"')]+)["']?\s*\)|["']([^"']+)["'])/gi)) {
-        const spec = (m[1] || m[2] || '').trim();
-        if (spec) imports.push(spec);
-      }
-      return imports;
-    }
-
     try {
       await new Promise((resolveListen, rejectListen) => {
         server.once('error', rejectListen);
@@ -1069,48 +1109,20 @@ describe('6. Docs Site & Starter App HTTP Asset Graph & Module Integrity', () =>
       expect(rootRes.status).toBe(302);
       expect(rootRes.headers.location).toBe('/docs/site/');
 
-      const visited = new Map();
-
-      async function fetchVerified(urlPath, expectedKind) {
-        if (visited.has(urlPath)) return visited.get(urlPath);
-        const res = await rawHttpGet(port, urlPath);
-        expect(res.status, `Expected 200 for ${urlPath}, got ${res.status}`).toBe(200);
-        expect(res.body.trim().length, `Expected non-empty body for ${urlPath}`).toBeGreaterThan(0);
-
-        const ctype = String(res.headers['content-type'] || '');
-        if (expectedKind === 'html') {
-          expect(ctype).toContain('text/html');
-        } else if (expectedKind === 'css') {
-          expect(ctype).toContain('text/css');
-        } else if (expectedKind === 'js') {
-          expect(ctype).toMatch(/javascript/);
-        } else if (expectedKind === 'json') {
-          expect(ctype).toContain('application/json');
-        }
-
-        visited.set(urlPath, res.body);
-
-        if (expectedKind === 'css') {
-          for (const imp of extractCssImports(res.body)) {
-            const nextPath = resolveUrlPath(urlPath, imp);
-            await fetchVerified(nextPath, 'css');
-          }
-        } else if (expectedKind === 'js') {
-          const scanned = transpiler.scan(res.body);
-          for (const imp of scanned.imports) {
-            expect(imp.path.startsWith('.'), `Unexpected non-relative JS import "${imp.path}" in ${urlPath}`).toBe(true);
-            const nextPath = resolveUrlPath(urlPath, imp.path);
-            await fetchVerified(nextPath, 'js');
-          }
-        }
-
-        return res.body;
-      }
+      const { visited, fetchVerified } = createVerifiedAssetFetcher(port, transpiler, 'workspace');
 
       // Crawl Docs Site + catalog.json
       const docsHtml = await fetchVerified('/docs/site/index.html', 'html');
       for (const asset of extractHtmlAssets(docsHtml)) {
         await fetchVerified(resolveUrlPath('/docs/site/index.html', asset.specifier), asset.kind);
+      }
+      for (const lazyModule of [
+        '/docs/site/js/view-cdn.js',
+        '/docs/site/js/view-guides.js',
+        '/docs/site/js/icons.js',
+      ]) {
+        const modSource = await fetchVerified(lazyModule, 'js');
+        expect(transpiler.scan(modSource).exports.length).toBeGreaterThan(0);
       }
       const catalogText = await fetchVerified('/docs/site/data/catalog.json', 'json');
       expect(JSON.parse(catalogText).stats.totalComponents).toBe(43);
@@ -1119,7 +1131,7 @@ describe('6. Docs Site & Starter App HTTP Asset Graph & Module Integrity', () =>
       const starterPathsBefore = new Set(visited.keys());
       const starterHtml = await fetchVerified('/examples/starter-app/index.html', 'html');
       const starterEntryAssets = extractHtmlAssets(starterHtml);
-      expect(starterEntryAssets.length).toBeGreaterThan(10);
+      expect(starterEntryAssets.length).toBeGreaterThanOrEqual(3);
 
       for (const asset of starterEntryAssets) {
         const resolved = resolveUrlPath('/examples/starter-app/index.html', asset.specifier);
@@ -1129,6 +1141,9 @@ describe('6. Docs Site & Starter App HTTP Asset Graph & Module Integrity', () =>
         ).toBe(true);
         await fetchVerified(resolved, asset.kind);
       }
+      expect(visited.has('/examples/starter-app/m3x/m3x.css')).toBe(true);
+      expect(visited.has('/examples/starter-app/app.css')).toBe(true);
+      expect(visited.has('/examples/starter-app/app.js')).toBe(true);
 
       for (const p of visited.keys()) {
         if (!starterPathsBefore.has(p)) {
@@ -1151,7 +1166,7 @@ describe('6. Docs Site & Starter App HTTP Asset Graph & Module Integrity', () =>
       }
 
       // Confirm substantial transitive coverage across HTML, CSS, JS, JSON
-      expect(visited.size).toBeGreaterThan(45);
+      expect(visited.size).toBeGreaterThan(35);
     } finally {
       await new Promise((resolveClose) => server.close(resolveClose));
     }
@@ -1162,95 +1177,42 @@ describe('6. Docs Site & Starter App HTTP Asset Graph & Module Integrity', () =>
 // 7. Cloudflare Pages `dist/` Build Output Integrity
 // ===========================================================================
 describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
-  test('buildPages() produces a self-contained root dist/ bundle with 200 OK across docs, CDN, AI docs, and registry', async () => {
-    const distDir = resolve(REPO_ROOT, 'dist');
-    const buildSummary = await buildPages({ rootDir: REPO_ROOT, outDir: distDir });
-    expect(buildSummary.files).toBeGreaterThan(400);
-    expect(existsSync(resolve(distDir, '_headers'))).toBe(true);
-    expect(existsSync(resolve(distDir, '404.html'))).toBe(true);
-
-    const headersText = readFileSync(resolve(distDir, '_headers'), 'utf8');
-    expect(headersText).toContain('X-Content-Type-Options: nosniff');
-    expect(headersText).toContain('/registry/*');
-    expect(headersText).toContain('/cdn/v1.0.0/*');
-    expect(headersText).toContain('Cross-Origin-Resource-Policy: cross-origin');
-    expect(headersText).toContain('immutable');
-    expect(headersText).toContain('/llms.txt');
-    expect(headersText).toContain('/llms-full.txt');
-    expect(headersText).toContain('Access-Control-Allow-Origin: *');
-
-    const distIndex = readFileSync(resolve(distDir, 'index.html'), 'utf8');
-    expect(distIndex).not.toContain('../../examples/starter-app/');
-    expect(distIndex).toContain('./examples/starter-app/index.html');
-
-    const distAppJs = readFileSync(resolve(distDir, 'js', 'app.js'), 'utf8');
-    expect(distAppJs).not.toContain('../../examples/starter-app/');
-
-    const server = createStaticServer({ rootDir: distDir });
-    const transpiler = new Bun.Transpiler({ loader: 'js' });
-
-    function resolveUrlPath(fromPath, specifier) {
-      return new URL(specifier, `http://127.0.0.1${fromPath}`).pathname;
-    }
-
-    function extractHtmlAssets(html) {
-      const assets = [];
-      for (const m of html.matchAll(/<link\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
-        if (/\brel\s*=\s*["']stylesheet["']/i.test(m[0])) {
-          assets.push({ kind: 'css', specifier: m[1] });
-        }
-      }
-      for (const m of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
-        assets.push({ kind: 'js', specifier: m[1] });
-      }
-      return assets;
-    }
-
-    function extractCssImports(cssText) {
-      const stripped = cssText.replace(/\/\*[\s\S]*?\*\//g, '');
-      const imports = [];
-      for (const m of stripped.matchAll(/@import\s+(?:url\(\s*["']?([^"')]+)["']?\s*\)|["']([^"']+)["'])/gi)) {
-        const spec = (m[1] || m[2] || '').trim();
-        if (spec) imports.push(spec);
-      }
-      return imports;
-    }
+  test('buildPages() produces a self-contained temp dist bundle with 200 OK across docs, CDN, AI docs, and registry', async () => {
+    const distDir = mkdtempSync(join(tmpdir(), 'm3x-dist-test-'));
+    let server = null;
 
     try {
+      const buildSummary = await buildPages({ rootDir: REPO_ROOT, outDir: distDir });
+      expect(buildSummary.files).toBeGreaterThan(400);
+      expect(existsSync(resolve(distDir, '_headers'))).toBe(true);
+      expect(existsSync(resolve(distDir, '404.html'))).toBe(true);
+
+      const headersText = readFileSync(resolve(distDir, '_headers'), 'utf8');
+      expect(headersText).toContain('X-Content-Type-Options: nosniff');
+      expect(headersText).toContain('/registry/*');
+      expect(headersText).toContain('/cdn/v1.0.0/*');
+      expect(headersText).toContain('Cross-Origin-Resource-Policy: cross-origin');
+      expect(headersText).toContain('immutable');
+      expect(headersText).toContain('/llms.txt');
+      expect(headersText).toContain('/llms-full.txt');
+      expect(headersText).toContain('Access-Control-Allow-Origin: *');
+
+      const distIndex = readFileSync(resolve(distDir, 'index.html'), 'utf8');
+      expect(distIndex).not.toContain('../../examples/starter-app/');
+      expect(distIndex).toContain('./examples/starter-app/index.html');
+
+      const distAppJs = readFileSync(resolve(distDir, 'js', 'app.js'), 'utf8');
+      expect(distAppJs).not.toContain('../../examples/starter-app/');
+
+      server = createStaticServer({ rootDir: distDir });
+      const transpiler = new Bun.Transpiler({ loader: 'js' });
+
       await new Promise((resolveListen, rejectListen) => {
         server.once('error', rejectListen);
         server.listen(0, '127.0.0.1', resolveListen);
       });
       const port = server.address().port;
-      const visited = new Map();
-
-      async function fetchVerified(urlPath, expectedKind) {
-        if (visited.has(urlPath)) return visited.get(urlPath);
-        const res = await rawHttpGet(port, urlPath);
-        expect(res.status, `Expected 200 in dist/ for ${urlPath}, got ${res.status}`).toBe(200);
-        expect(res.body.trim().length).toBeGreaterThan(0);
-
-        const ctype = String(res.headers['content-type'] || '');
-        if (expectedKind === 'html') expect(ctype).toContain('text/html');
-        if (expectedKind === 'css') expect(ctype).toContain('text/css');
-        if (expectedKind === 'js') expect(ctype).toMatch(/javascript/);
-        if (expectedKind === 'json') expect(ctype).toContain('application/json');
-
-        visited.set(urlPath, res.body);
-
-        if (expectedKind === 'css') {
-          for (const imp of extractCssImports(res.body)) {
-            await fetchVerified(resolveUrlPath(urlPath, imp), 'css');
-          }
-        } else if (expectedKind === 'js') {
-          const scanned = transpiler.scan(res.body);
-          for (const imp of scanned.imports) {
-            expect(imp.path.startsWith('.')).toBe(true);
-            await fetchVerified(resolveUrlPath(urlPath, imp.path), 'js');
-          }
-        }
-        return res.body;
-      }
+      const { visited, fetchVerified } = createVerifiedAssetFetcher(port, transpiler, 'dist/');
 
       const rootHtml = await fetchVerified('/index.html', 'html');
       for (const asset of extractHtmlAssets(rootHtml)) {
@@ -1298,6 +1260,19 @@ describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
       await fetchVerified('/cdn/v1/components/dialog.min.js', 'js');
       await fetchVerified('/cdn/v1/components/breadcrumbs.min.js', 'js');
 
+      for (const esmPath of [
+        '/cdn/v1/core/m3x.min.js',
+        '/cdn/v1/core/spring.min.js',
+        '/cdn/v1/core/theme.min.js',
+        '/js/view-cdn.js',
+        '/js/view-guides.js',
+        '/js/icons.js',
+      ]) {
+        const modBody = await fetchVerified(esmPath, 'js');
+        const scanned = transpiler.scan(modBody);
+        expect(scanned.exports.length, `Expected ESM exports in ${esmPath}`).toBeGreaterThan(0);
+      }
+
       const cdnDemoHtml = await fetchVerified('/examples/cdn-demo/index.html', 'html');
       expect(cdnDemoHtml).toContain('../../cdn/v1/m3x.min.css');
       expect(cdnDemoHtml).toContain('../../cdn/v1/m3x.min.js');
@@ -1322,9 +1297,12 @@ describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
       const notFoundHtml = await fetchVerified('/404.html', 'html');
       expect(notFoundHtml).toContain('404');
 
-      expect(visited.size).toBeGreaterThan(70);
+      expect(visited.size).toBeGreaterThan(50);
     } finally {
-      await new Promise((resolveClose) => server.close(resolveClose));
+      if (server && server.listening) {
+        await new Promise((resolveClose) => server.close(resolveClose));
+      }
+      rmSync(distDir, { recursive: true, force: true });
     }
   });
 

@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/ripple.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/ripple.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add ripple --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add ripple --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -18,7 +18,7 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-ripple-surface`
+- **Root / Containers:** `.m3-ripple-surface`, `.m3-state-layer`
 - **Modifiers:** None
 - **Elements:** `.m3-ripple__wave`
 
@@ -30,26 +30,26 @@
 
 - **Exports:** `createRipple(element, options = {})`, `initRipple(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'ripple')`
-- **Controller Methods / Props:** `element`, `trigger()`, `destroy()`
+- **Controller Methods / Props:** `element`, `trigger`, `destroy()`
 - **Custom Events:** Native DOM events (`change`, `input`, `click`)
 
 ## Minimal Working HTML
 
 ```html
-<div class="m3-ripple-demo-grid" role="group" aria-label="Ripple surface examples">
-  <button type="button" class="m3-ripple-demo-tile m3-state-layer" data-m3-ripple>
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;" role="group" aria-label="Ripple surface examples">
+  <button type="button" class="m3-state-layer" data-m3-ripple style="min-inline-size:140px;min-block-size:48px;padding:12px 20px;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);cursor:pointer;">
     Surface Ripple
   </button>
 
-  <button type="button" class="m3-ripple-demo-tile m3-ripple-demo-tile--primary m3-state-layer" data-m3-ripple>
+  <button type="button" class="m3-state-layer" data-m3-ripple style="min-inline-size:140px;min-block-size:48px;padding:12px 20px;border:0;border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);cursor:pointer;">
     Tonal Container Ripple
   </button>
 
-  <button type="button" class="m3-ripple-demo-tile m3-state-layer" data-m3-ripple data-m3-ripple-centered="true">
+  <button type="button" class="m3-state-layer" data-m3-ripple data-m3-ripple-centered="true" style="min-inline-size:140px;min-block-size:48px;padding:12px 20px;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);cursor:pointer;">
     Centered Ripple
   </button>
 
-  <button type="button" class="m3-ripple-demo-tile" data-m3-ripple disabled>
+  <button type="button" data-m3-ripple disabled style="min-inline-size:140px;min-block-size:48px;padding:12px 20px;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-disabled-container);color:var(--md-sys-color-disabled-content);cursor:not-allowed;">
     Disabled Surface
   </button>
 </div>
@@ -64,4 +64,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-shape-corner-full`, `--md-sys-state-pressed-opacity`, `--md-sys-color-primary-container`, `--md-sys-color-on-primary-container`
+`--md-sys-shape-corner-full`, `--md-sys-state-pressed-pct`, `--md-sys-color-primary-container`, `--md-sys-color-on-primary-container`

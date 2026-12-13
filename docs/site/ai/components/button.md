@@ -6,7 +6,7 @@
 - **Runtime:** Interactive (CSS + JS)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/button.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/button.min.js`
-- **CLI Install:** `bun cli/m3x.mjs add button --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add button --registry https://m3x.umer.ai/registry`
 - **Core Dependencies:** `m3x.js`
 
 ## When to Use
@@ -19,19 +19,19 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-button`
-- **Modifiers:** `.m3-button--elevated`, `.m3-button--filled`, `.m3-button--lg`, `.m3-button--md`, `.m3-button--outlined`, `.m3-button--round`, `.m3-button--sm`, `.m3-button--square`, `.m3-button--text`, `.m3-button--tonal`, `.m3-button--xl`, `.m3-button--xs`
+- **Modifiers:** `.m3-button--elevated`, `.m3-button--filled`, `.m3-button--lg`, `.m3-button--md`, `.m3-button--outlined`, `.m3-button--round`, `.m3-button--square`, `.m3-button--text`, `.m3-button--tonal`, `.m3-button--xl`, `.m3-button--xs`
 - **Elements:** `.m3-button__label`, `.m3-button__spinner`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-toggle`
+- **`data-m3-*`:** `data-m3-press-feedback`, `data-m3-toggle`
 - **Other `data-*`:** `data-loading`
 
 ## JavaScript API & Events
 
 - **Exports:** `createButton(el, opts = {})`, `initButton(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'button')`
-- **Controller Methods / Props:** `el`, `isToggle`, `isPressed()`, `setPressed()`, `isLoading()`, `setLoading()`, `triggerPressFeedback()`, `destroy()`
+- **Controller Methods / Props:** `el`, `get isToggle`, `isPressed()`, `setPressed()`, `isLoading()`, `setLoading()`, `triggerPressFeedback()`, `destroy()`
 - **Custom Events:** `m3:change` (`detail: { pressed, target: el }`)
 
 ## Minimal Working HTML

@@ -6,7 +6,7 @@
 - **Runtime:** CSS-only (no JS required)
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/focus-ring.min.css`
 - **CDN JS:** None (CSS-only)
-- **CLI Install:** `bun cli/m3x.mjs add focus-ring --registry https://m3x.umer.ai/registry`
+- **CLI Install:** `npx m3x add focus-ring --registry https://m3x.umer.ai/registry`
 
 ## When to Use
 
@@ -17,8 +17,8 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-focus-ring`, `.m3-focus-ring-clipped`, `.m3-focus-ring-group`, `.m3-focus-ring-inverse-frame`, `.m3-focus-ring-surface`
-- **Modifiers:** `.m3-focus-ring--inverse`, `.m3-focus-ring--inward`, `.m3-focus-ring--primary`, `.m3-focus-ring--tertiary`, `.m3-focus-ring--within`, `.m3-focus-ring-surface--filled`, `.m3-focus-ring-surface--inverse`
+- **Root / Containers:** `.m3-focus-ring`
+- **Modifiers:** `.m3-focus-ring--inverse`, `.m3-focus-ring--inward`, `.m3-focus-ring--primary`, `.m3-focus-ring--tertiary`, `.m3-focus-ring--within`
 - **Elements:** None
 
 ## Attributes (`data-m3-*` & `data-*`)
@@ -32,31 +32,31 @@
 ## Minimal Working HTML
 
 ```html
-<div class="m3-focus-ring-group" role="group" aria-label="Focus ring examples">
-  <button type="button" class="m3-focus-ring-surface m3-focus-ring">
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;" role="group" aria-label="Focus ring examples">
+  <button type="button" class="m3-focus-ring" style="min-block-size:48px;padding:12px 20px;border-radius:var(--md-sys-shape-corner-full);border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);cursor:pointer;">
     Outward Secondary Ring
   </button>
 
-  <button type="button" class="m3-focus-ring-surface m3-focus-ring-surface--filled m3-focus-ring m3-focus-ring--primary">
+  <button type="button" class="m3-focus-ring m3-focus-ring--primary" style="min-block-size:48px;padding:12px 20px;border-radius:var(--md-sys-shape-corner-full);border:0;background:var(--md-sys-color-primary);color:var(--md-sys-color-on-primary);cursor:pointer;">
     Outward Primary Ring
   </button>
 
-  <button type="button" class="m3-focus-ring-surface m3-focus-ring m3-focus-ring--tertiary">
+  <button type="button" class="m3-focus-ring m3-focus-ring--tertiary" style="min-block-size:48px;padding:12px 20px;border-radius:var(--md-sys-shape-corner-full);border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);cursor:pointer;">
     Outward Tertiary Ring
   </button>
 
-  <button type="button" class="m3-focus-ring-surface m3-focus-ring m3-focus-ring--inward">
+  <button type="button" class="m3-focus-ring m3-focus-ring--inward" style="min-block-size:48px;padding:12px 20px;border-radius:var(--md-sys-shape-corner-full);border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);cursor:pointer;">
     Inward Focus Ring
   </button>
 
-  <div class="m3-focus-ring-inverse-frame">
-    <button type="button" class="m3-focus-ring-surface m3-focus-ring-surface--inverse m3-focus-ring m3-focus-ring--inverse">
+  <div style="display:inline-flex;padding:8px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-inverse-surface);">
+    <button type="button" class="m3-focus-ring m3-focus-ring--inverse" style="min-block-size:48px;padding:12px 20px;border-radius:var(--md-sys-shape-corner-full);border:1px solid color-mix(in srgb,var(--md-sys-color-inverse-on-surface) 28%,transparent);background:transparent;color:var(--md-sys-color-inverse-on-surface);cursor:pointer;">
       Inverse Surface Ring
     </button>
   </div>
 
   <div class="m3-focus-ring--within m3-focus-ring--primary">
-    <button type="button" class="m3-focus-ring-surface m3-focus-ring-clipped">
+    <button type="button" style="min-block-size:48px;padding:12px 20px;border-radius:var(--md-sys-shape-corner-large);clip-path:inset(0 round var(--md-sys-shape-corner-large));border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);cursor:pointer;">
       Clipped Child Wrapper
     </button>
   </div>
@@ -72,4 +72,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-focus-ring-width`, `--md-sys-focus-ring-offset`, `--md-sys-color-secondary`, `--md-sys-color-primary`, `--md-sys-color-tertiary`, `--md-sys-color-inverse-primary`, `--md-sys-motion-duration-fast-spatial`, `--md-sys-motion-easing-fast-spatial`
+`--md-sys-focus-ring-width`, `--md-sys-focus-ring-offset`, `--md-sys-color-secondary`, `--md-sys-color-primary`, `--md-sys-color-tertiary`, `--md-sys-color-inverse-primary`
