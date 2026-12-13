@@ -4,6 +4,7 @@
  * exclusively (zero npm dependencies, runs identically on Node 18+ and Bun 1.x).
  */
 
+import { createHash } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -116,11 +117,24 @@ function buildNotFoundHtml() {
 `;
 }
 
+function shortHash(text) {
+  return createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 8);
+}
+
 function buildHeadersFile() {
   return `/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
+
+/css/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/js/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/examples/*
+  Cache-Control: public, max-age=0, must-revalidate
 
 /registry/*
   Access-Control-Allow-Origin: *
@@ -196,15 +210,11 @@ export async function buildPages(opts = {}) {
   mkdirSync(join(outDir, 'src', 'core'), { recursive: true });
   mkdirSync(join(outDir, 'src', 'components'), { recursive: true });
 
-  // 1. Copy & adapt docs/site/ root files
-  const indexHtml = readFileSync(join(docsSiteDir, 'index.html'), 'utf8').replaceAll(
-    '../../examples/starter-app/index.html',
-    './examples/starter-app/index.html',
-  );
-  writeFileSync(join(outDir, 'index.html'), indexHtml, 'utf8');
-
-  cpSync(join(docsSiteDir, 'css', 'm3x-all.css'), join(outDir, 'css', 'm3x-all.css'));
-  cpSync(join(docsSiteDir, 'css', 'docs.css'), join(outDir, 'css', 'docs.css'));
+  // 1. Copy & adapt docs/site/ root files with content-hash cache busting
+  const m3xAllCss = readFileSync(join(docsSiteDir, 'css', 'm3x-all.css'), 'utf8');
+  const docsCss = readFileSync(join(docsSiteDir, 'css', 'docs.css'), 'utf8');
+  writeFileSync(join(outDir, 'css', 'm3x-all.css'), m3xAllCss, 'utf8');
+  writeFileSync(join(outDir, 'css', 'docs.css'), docsCss, 'utf8');
 
   // Minify catalog.json & copy split catalog-index.json + per-component JSONs
   const rawCatalog = JSON.parse(readFileSync(join(docsSiteDir, 'data', 'catalog.json'), 'utf8'));
@@ -218,19 +228,42 @@ export async function buildPages(opts = {}) {
     cpSync(compDataDir, join(outDir, 'data', 'components'), { recursive: true });
   }
 
-  // Rewrite JS relative paths cleanly for root hosting
-  const appJs = readFileSync(join(docsSiteDir, 'js', 'app.js'), 'utf8').replaceAll(
-    '../../examples/starter-app/index.html',
-    './examples/starter-app/index.html',
-  );
-  writeFileSync(join(outDir, 'js', 'app.js'), appJs, 'utf8');
+  // Copy & hash JS files so returning browsers never serve stale cached ESM modules
+  const m3xBundlePath = join(docsSiteDir, 'js', 'm3x-bundle.js');
+  const m3xBundleText = existsSync(m3xBundlePath) ? readFileSync(m3xBundlePath, 'utf8') : '';
+  const bundleHash = shortHash(m3xBundleText);
+  if (m3xBundleText) {
+    writeFileSync(join(outDir, 'js', 'm3x-bundle.js'), m3xBundleText, 'utf8');
+  }
 
-  for (const jsFile of ['code-viewer.js', 'preview.js', 'token-studio.js', 'm3x-bundle.js']) {
+  const jsHashes = { 'm3x-bundle.js': bundleHash };
+  for (const jsFile of ['code-viewer.js', 'preview.js', 'token-studio.js']) {
     const srcJs = join(docsSiteDir, 'js', jsFile);
     if (existsSync(srcJs)) {
-      cpSync(srcJs, join(outDir, 'js', jsFile));
+      const content = readFileSync(srcJs, 'utf8').replaceAll(
+        "'./m3x-bundle.js'",
+        `'./m3x-bundle.js?v=${bundleHash}'`,
+      );
+      jsHashes[jsFile] = shortHash(content);
+      writeFileSync(join(outDir, 'js', jsFile), content, 'utf8');
     }
   }
+
+  const appJs = readFileSync(join(docsSiteDir, 'js', 'app.js'), 'utf8')
+    .replaceAll('../../examples/starter-app/index.html', './examples/starter-app/index.html')
+    .replaceAll("'./m3x-bundle.js'", `'./m3x-bundle.js?v=${jsHashes['m3x-bundle.js'] || ''}'`)
+    .replaceAll("'./code-viewer.js'", `'./code-viewer.js?v=${jsHashes['code-viewer.js'] || ''}'`)
+    .replaceAll("'./preview.js'", `'./preview.js?v=${jsHashes['preview.js'] || ''}'`)
+    .replaceAll("'./token-studio.js'", `'./token-studio.js?v=${jsHashes['token-studio.js'] || ''}'`);
+  const appHash = shortHash(appJs);
+  writeFileSync(join(outDir, 'js', 'app.js'), appJs, 'utf8');
+
+  const indexHtml = readFileSync(join(docsSiteDir, 'index.html'), 'utf8')
+    .replaceAll('../../examples/starter-app/index.html', './examples/starter-app/index.html')
+    .replaceAll('href="./css/m3x-all.css"', `href="./css/m3x-all.css?v=${shortHash(m3xAllCss)}"`)
+    .replaceAll('href="./css/docs.css"', `href="./css/docs.css?v=${shortHash(docsCss)}"`)
+    .replaceAll('src="./js/app.js"', `src="./js/app.js?v=${appHash}"`);
+  writeFileSync(join(outDir, 'index.html'), indexHtml, 'utf8');
 
   const m3xAllJs = readFileSync(join(docsSiteDir, 'js', 'm3x-all.js'), 'utf8').replaceAll(
     "'../../../src/",
@@ -254,7 +287,19 @@ export async function buildPages(opts = {}) {
 
   // 3. Copy standalone consumer starter app, CDN demo, and public shadcn-compatible JSON registry
   if (existsSync(examplesStarterDir)) {
-    cpSync(examplesStarterDir, join(outDir, 'examples', 'starter-app'), { recursive: true });
+    const starterDest = join(outDir, 'examples', 'starter-app');
+    cpSync(examplesStarterDir, starterDest, { recursive: true });
+    const starterIndexPath = join(starterDest, 'index.html');
+    const starterCssPath = join(starterDest, 'app.css');
+    const starterJsPath = join(starterDest, 'app.js');
+    if (existsSync(starterIndexPath) && existsSync(starterCssPath) && existsSync(starterJsPath)) {
+      const starterCssHash = shortHash(readFileSync(starterCssPath, 'utf8'));
+      const starterJsHash = shortHash(readFileSync(starterJsPath, 'utf8'));
+      const updatedStarterHtml = readFileSync(starterIndexPath, 'utf8')
+        .replaceAll('href="./app.css"', `href="./app.css?v=${starterCssHash}"`)
+        .replaceAll('src="./app.js"', `src="./app.js?v=${starterJsHash}"`);
+      writeFileSync(starterIndexPath, updatedStarterHtml, 'utf8');
+    }
   }
   if (existsSync(examplesCdnDemoDir)) {
     cpSync(examplesCdnDemoDir, join(outDir, 'examples', 'cdn-demo'), { recursive: true });
