@@ -30,6 +30,7 @@
     justify-content: center;
     gap: var(--md-sys-spacing-2, 8px);
     width: var(--_fab-size);
+    max-inline-size: 100%;
     height: var(--_fab-size);
     padding: 0;
     margin: 0;
@@ -55,16 +56,17 @@
       color var(--md-sys-motion-fast-effects);
   }
 
-  /* M3 State Layer */
+  /* M3 State Layer (GPU-composited opacity) */
   .m3-fab::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background-color: transparent;
+    background-color: currentColor;
+    opacity: 0;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-fast-effects);
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-fab .m3-icon {
@@ -120,9 +122,6 @@
     transition:
       border-radius var(--md-sys-motion-fast-spatial),
       grid-template-columns var(--md-sys-motion-default-effects),
-      gap var(--md-sys-motion-default-effects),
-      min-width var(--md-sys-motion-default-effects),
-      padding-inline var(--md-sys-motion-default-effects),
       background-color var(--md-sys-motion-fast-effects),
       color var(--md-sys-motion-fast-effects);
   }
@@ -138,6 +137,7 @@
   .m3-fab--extended > span:not(.m3-icon) {
     min-inline-size: 0;
     overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
     opacity: 1;
     transition:
@@ -245,11 +245,11 @@
   }
 
   .m3-fab:not(:disabled, [aria-disabled="true"]):hover::after {
-    background-color: color-mix(in srgb, currentColor var(--md-sys-state-hover-pct), transparent);
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   .m3-fab:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(in srgb, currentColor var(--md-sys-state-focus-pct), transparent);
+    opacity: var(--md-sys-state-focus-opacity);
   }
 
   .m3-fab:not(:disabled, [aria-disabled="true"]):active {
@@ -258,7 +258,7 @@
   }
 
   .m3-fab:not(:disabled, [aria-disabled="true"]):active::after {
-    background-color: color-mix(in srgb, currentColor var(--md-sys-state-pressed-pct), transparent);
+    opacity: var(--md-sys-state-pressed-opacity);
   }
 
   .m3-fab:disabled,
@@ -272,6 +272,11 @@
   @media (forced-colors: active) {
     .m3-fab {
       border: 1px solid ButtonBorder;
+    }
+
+    .m3-fab:is(:disabled, [aria-disabled="true"]) {
+      border-color: GrayText;
+      color: GrayText;
     }
   }
 }

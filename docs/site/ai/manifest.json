@@ -1,7 +1,7 @@
 {
   "name": "m3x-ui",
   "version": "1.0.0",
-  "generatedAt": "2026-12-14T00:59:15.099Z",
+  "generatedAt": "2026-12-14T04:11:33.655Z",
   "baseUrl": "https://m3x.umer.ai",
   "cdnBaseUrl": "https://m3x.umer.ai/cdn/v1",
   "llmsTxtUrl": "https://m3x.umer.ai/llms.txt",
@@ -27,12 +27,12 @@
     "tokensCss": "https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css",
     "coreJs": "https://m3x.umer.ai/cdn/v1/core/m3x.min.js",
     "sizes": {
-      "cssBytes": 358203,
-      "cssGzipBytes": 44535,
-      "jsClassicBytes": 265791,
-      "jsClassicGzipBytes": 77285,
-      "jsEsmBytes": 268051,
-      "jsEsmGzipBytes": 77915
+      "cssBytes": 355380,
+      "cssGzipBytes": 45119,
+      "jsClassicBytes": 245322,
+      "jsClassicGzipBytes": 75238,
+      "jsEsmBytes": 247813,
+      "jsEsmGzipBytes": 75931
     }
   },
   "globalApi": {
@@ -62,31 +62,42 @@
     ],
     "coreExports": {
       "m3x": [
+        "queryElements(root, selector)",
+        "emit(target, name, detail, opts = {})",
+        "supportsPopover(node)",
+        "linkCleanup(target, fn)",
+        "runLinkedCleanups(target)",
         "registerComponent(name, initFn, selector = null)",
         "getRegisteredComponents()",
         "initAll(root = document)",
         "destroyAll(root = document)",
-        "getInstance(el, name)",
-        "setInstance(el, name, instance)",
-        "deleteInstance(el, name)",
+        "getInstance(node, name)",
+        "setInstance(node, name, instance)",
+        "deleteInstance(node, name)",
         "createScope()",
         "trapFocus(container, options = {})",
-        "isDisabledElement(el)",
-        "isRtl(el)",
+        "isDisabledElement(node)",
+        "isRtl(node)",
         "canTransitionDisplay()",
         "supportsTopLayerExit()",
         "supportsUserInvalid()",
-        "waitForAnimations(el, fallbackMs = 350, options = {})",
+        "waitForAnimations(node, fallbackMs = 350, options = {})",
         "releaseScrollLock(doc = document)",
         "acquireScrollLock(doc = document)",
         "createTypeahead({ getItems, getLabel = (item) => String(item?.textContent ?? '').trim(), onMatch, getActiveIndex = null, timeoutMs = 500, } = {})",
         "createRovingTabindex(container, itemSelector, options = {})",
+        "bindPressableKeys(scope, target, selector, opts = {})",
+        "resolveScrollTarget(node, spec, fallback = null)",
+        "getScrollOffset(target)",
+        "preassignPlacement(anchor, floating, opts = {})",
         "positionFloating(anchor, floating, options = {})",
         "announce(message, politeness = 'polite')",
         "uid(prefix = 'm3x')",
         "el(tag, attrs = {}, children = [])",
-        "prefersReducedMotion()",
-        "escapeStack"
+        "observeVisibility(node, onChange)",
+        "addRafTask(fn)",
+        "escapeStack",
+        "prefersReducedMotion"
       ],
       "theme": [
         "normalizeHex(hex)",
@@ -94,13 +105,13 @@
         "wcagLevel(ratio, isLarge = false)",
         "generateThemeFromSeed(hex)",
         "updateCustomSeedStyle(hex, doc = document)",
-        "setTheme(mode, target = document.documentElement)",
-        "setScheme(scheme, target = document.documentElement)",
-        "setMotion(motion, target = document.documentElement)",
-        "applySeedColor(hex, target = document.documentElement)",
         "clearSeedColor(target = document.documentElement)",
         "initTheme({ storageKey = 'm3x-theme-prefs', target = document.documentElement, } = {})",
-        "M3_COLOR_ROLES"
+        "M3_COLOR_ROLES",
+        "setTheme",
+        "setScheme",
+        "setMotion",
+        "applySeedColor"
       ],
       "spring": [
         "solveSpringDisplacement(tSeconds, config = {})",
@@ -829,7 +840,7 @@
       "events": [
         {
           "name": "m3:accordion-change",
-          "detail": "{ item: target, index, open: isOpen }"
+          "detail": "detail"
         }
       ],
       "accessibility": {
@@ -1241,7 +1252,7 @@
         },
         {
           "name": "m3x:banner-action",
-          "detail": "{ label, button: actionBtn }"
+          "detail": "{ label: actionBtn.textContent?.trim() || '', button: actionBtn }"
         }
       ],
       "accessibility": {
@@ -1337,7 +1348,7 @@
       "events": [
         {
           "name": "m3:breadcrumbs-navigate",
-          "detail": "{ label, href, item: link }"
+          "detail": "detail"
         }
       ],
       "accessibility": {
@@ -1585,7 +1596,7 @@
       "events": [
         {
           "name": "m3:change",
-          "detail": "{ value: values[0] ?? null, values, selectedItems, }"
+          "detail": "detail"
         }
       ],
       "accessibility": {
@@ -2048,19 +2059,11 @@
       "events": [
         {
           "name": "m3:change",
-          "detail": "{ selected, value: element.dataset.value || getChipLabel(element), chip: element, }"
+          "detail": "detail"
         },
         {
           "name": "m3-chip:change",
-          "detail": "{ selected, value: element.dataset.value || getChipLabel(element), chip: element, }"
-        },
-        {
-          "name": "m3:remove",
-          "detail": "{ value: element.dataset.value || label, chip: element, }"
-        },
-        {
-          "name": "m3-chip:remove",
-          "detail": "{ value: element.dataset.value || label, chip: element, }"
+          "detail": "detail"
         }
       ],
       "accessibility": {
@@ -2179,12 +2182,8 @@
           "detail": null
         },
         {
-          "name": "m3x:dialog-cancel",
-          "detail": null
-        },
-        {
           "name": "m3x:dialog-close",
-          "detail": "{ returnValue: result }"
+          "detail": "{ returnValue }"
         }
       ],
       "accessibility": {
@@ -2726,7 +2725,7 @@
         },
         {
           "name": "m3:change",
-          "detail": "{ button: btn, pressed, activeButtons: getActiveButtons(), }"
+          "detail": "detail"
         },
         {
           "name": "m3:action",
@@ -3181,7 +3180,7 @@
       "events": [
         {
           "name": "m3-list:change",
-          "detail": "{ selectedItems, selectedValues, lastItem }"
+          "detail": "detail"
         }
       ],
       "accessibility": {
@@ -3272,7 +3271,6 @@
         "m3": [
           "data-m3-loading-action",
           "data-m3-loading-shape",
-          "data-m3-loading-static",
           "data-m3-loading-target",
           "data-m3-motion"
         ],
@@ -3398,16 +3396,16 @@
       ],
       "events": [
         {
-          "name": "m3x:menu-open",
-          "detail": null
-        },
-        {
           "name": "m3x:menu-close",
           "detail": null
         },
         {
           "name": "m3x:menu-select",
           "detail": "{ item, label: getItemLabel(item), checked: nextChecked }"
+        },
+        {
+          "name": "m3x:menu-open",
+          "detail": null
         }
       ],
       "accessibility": {
@@ -3977,8 +3975,7 @@
           "data-m3-progress-output",
           "data-m3-progress-target",
           "data-m3-progress-toggle",
-          "data-m3-progress-value",
-          "data-m3-wave-prepared"
+          "data-m3-progress-value"
         ],
         "other": []
       },
@@ -4151,6 +4148,7 @@
         ],
         "modifiers": [],
         "elements": [
+          ".m3-ripple__surface",
           ".m3-ripple__wave"
         ],
         "states": []
@@ -4227,7 +4225,9 @@
         "blocks": [
           ".m3-search-bar"
         ],
-        "modifiers": [],
+        "modifiers": [
+          ".m3-search-bar--disabled"
+        ],
         "elements": [
           ".m3-search-bar__avatar",
           ".m3-search-bar__bar",
@@ -4259,6 +4259,7 @@
         "other": [
           "data-open",
           "data-open-on-focus",
+          "data-placement",
           "data-search-text",
           "data-value"
         ]
@@ -4632,7 +4633,6 @@
       },
       "dataAttributes": {
         "m3": [
-          "data-m3-animated",
           "data-m3-slider"
         ],
         "other": [
@@ -4765,7 +4765,6 @@
           "data-m3-snackbar-multiline",
           "data-m3-snackbar-replace",
           "data-m3-snackbar-show",
-          "data-m3-snackbar-singleton",
           "data-m3-snackbar-trigger"
         ],
         "other": []
@@ -4906,7 +4905,7 @@
         },
         {
           "name": "m3:select",
-          "detail": "{ item, value, label }"
+          "detail": "detail"
         },
         {
           "name": "m3:action",
@@ -5162,15 +5161,15 @@
       "events": [
         {
           "name": "m3-table:selection-change",
-          "detail": "{ selectedRows, count: selectedRows.length }"
+          "detail": "detail"
         },
         {
           "name": "m3-table:sort",
-          "detail": "{ column: columnName, direction, index: colIndex }"
+          "detail": "detail"
         },
         {
           "name": "m3-table:filter",
-          "detail": "{ query, visibleCount, totalCount: rows.length }"
+          "detail": "detail"
         }
       ],
       "accessibility": {
@@ -5482,6 +5481,7 @@
           ".m3-theme-controller__group",
           ".m3-theme-controller__label",
           ".m3-theme-controller__section",
+          ".m3-theme-controller__seed-row",
           ".m3-theme-controller__swatch",
           ".m3-theme-controller__swatch--baseline",
           ".m3-theme-controller__swatch--berry",
@@ -5612,7 +5612,6 @@
       },
       "dataAttributes": {
         "m3": [
-          "data-m3-generated",
           "data-m3-keep-open",
           "data-m3-tooltip",
           "data-m3-tooltip-close",

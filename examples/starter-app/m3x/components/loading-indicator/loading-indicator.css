@@ -55,9 +55,9 @@
     fill: currentColor;
   }
 
-  /* GPU-composited steady container rotation (pauses when paused, fixed-shape, or off-screen) */
+  /* GPU-composited steady container rotation (pauses in place when paused or off-screen) */
   @media (prefers-reduced-motion: no-preference) {
-    .m3-loading:not(.m3-loading--paused):not([data-m3-offscreen="true"]):not([data-m3-loading-static="true"]) .m3-loading__svg {
+    .m3-loading:not([data-m3-loading-static="true"]) .m3-loading__svg {
       animation: m3-loading-fallback-spin 3s linear infinite;
     }
 

@@ -40,10 +40,6 @@
     --_col-md: initial;
     --_col-lg: initial;
     --_col-xl: initial;
-  }
-
-  /* Base & Responsive Column Span Custom Properties (shared by @media and @container) */
-  .m3-layout-grid > [class*="m3-col-span-"] {
     grid-column: var(--_col, auto);
   }
 
@@ -104,7 +100,7 @@
       --m3-grid-gutter: var(--md-sys-spacing-4);
     }
 
-    .m3-layout-grid:not(.m3-layout-grid--container) > [class*="m3-col-span-"] {
+    .m3-layout-grid:not(.m3-layout-grid--container) > * {
       grid-column: var(--_col-md, var(--_base-md, var(--_col, auto)));
     }
   }
@@ -116,7 +112,7 @@
       --m3-grid-gutter: var(--md-sys-spacing-6);
     }
 
-    .m3-layout-grid:not(.m3-layout-grid--container) > [class*="m3-col-span-"] {
+    .m3-layout-grid:not(.m3-layout-grid--container) > * {
       grid-column: var(--_col-lg, var(--_col-md, var(--_base-lg, var(--_base-md, var(--_col, auto)))));
     }
   }
@@ -128,7 +124,7 @@
       --m3-grid-gutter: var(--md-sys-spacing-6);
     }
 
-    .m3-layout-grid:not(.m3-layout-grid--container) > [class*="m3-col-span-"] {
+    .m3-layout-grid:not(.m3-layout-grid--container) > * {
       grid-column: var(--_col-xl, var(--_col-lg, var(--_col-md, var(--_base-lg, var(--_base-md, var(--_col, auto))))));
     }
   }
@@ -152,7 +148,7 @@
       --m3-grid-gutter: var(--md-sys-spacing-4);
     }
 
-    .m3-layout-grid--container > [class*="m3-col-span-"] {
+    .m3-layout-grid--container > * {
       grid-column: var(--_col-md, var(--_base-md, var(--_col, auto)));
     }
   }
@@ -163,7 +159,7 @@
       --m3-grid-gutter: var(--md-sys-spacing-4);
     }
 
-    .m3-layout-grid--container > [class*="m3-col-span-"] {
+    .m3-layout-grid--container > * {
       grid-column: var(--_col-lg, var(--_col-md, var(--_base-lg, var(--_base-md, var(--_col, auto)))));
     }
   }
@@ -173,7 +169,7 @@
       --m3-grid-gutter: var(--md-sys-spacing-6);
     }
 
-    .m3-layout-grid--container > [class*="m3-col-span-"] {
+    .m3-layout-grid--container > * {
       grid-column: var(--_col-xl, var(--_col-lg, var(--_col-md, var(--_base-lg, var(--_base-md, var(--_col, auto))))));
     }
   }

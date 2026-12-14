@@ -24,6 +24,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--md-sys-spacing-2);
+    max-inline-size: 100%;
     min-block-size: 32px;
     padding-inline: var(--md-sys-spacing-4);
     padding-block: 6px;
@@ -46,7 +47,6 @@
       color var(--md-sys-motion-fast-effects),
       border-color var(--md-sys-motion-fast-effects),
       border-radius var(--md-sys-motion-fast-spatial),
-      padding-inline-start var(--md-sys-motion-fast-effects),
       transform var(--md-sys-motion-fast-spatial),
       opacity var(--md-sys-motion-fast-effects);
   }
@@ -218,6 +218,9 @@
   .m3-chip__label {
     position: relative;
     z-index: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     line-height: 1.25;
   }
 
@@ -259,18 +262,18 @@
     transform: scale(0.9);
   }
 
-  /* Compositor-only Dismiss Exit */
+  /* Compositor-only Dismiss Exit (critically damped, matches waitForAnimations 150ms) */
   .m3-chip.is-removing {
     opacity: 0;
     transform: scale(0.84);
     pointer-events: none;
     transition:
       opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial);
+      transform var(--md-sys-motion-fast-effects);
   }
 
   /* Disabled State (M3 12%/38% tokens) */
-  .m3-chip:where(:disabled, [aria-disabled="true"]) {
+  .m3-chip:is(:disabled, [aria-disabled="true"]) {
     --m3-chip-fg: var(--md-sys-color-disabled-content);
     --m3-chip-icon-color: var(--md-sys-color-disabled-content);
     --m3-chip-border: var(--md-sys-color-disabled-container);
@@ -278,13 +281,13 @@
     box-shadow: none;
   }
 
-  .m3-chip--elevated:where(:disabled, [aria-disabled="true"]),
-  .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected):where(:disabled, [aria-disabled="true"]) {
+  .m3-chip--elevated:is(:disabled, [aria-disabled="true"]),
+  .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected):is(:disabled, [aria-disabled="true"]) {
     --m3-chip-bg: var(--md-sys-color-disabled-container);
     --m3-chip-border: transparent;
   }
 
-  .m3-chip:where(:disabled, [aria-disabled="true"]) .m3-chip__remove {
+  .m3-chip:is(:disabled, [aria-disabled="true"]) .m3-chip__remove {
     cursor: not-allowed;
     pointer-events: none;
     color: var(--md-sys-color-disabled-content);
@@ -309,7 +312,7 @@
       color: HighlightText;
     }
 
-    .m3-chip:where(:disabled, [aria-disabled="true"]) {
+    .m3-chip:is(:disabled, [aria-disabled="true"]) {
       border-color: GrayText;
       color: GrayText;
       --m3-chip-icon-color: GrayText;

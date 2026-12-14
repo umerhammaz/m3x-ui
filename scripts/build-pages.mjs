@@ -338,19 +338,33 @@ export async function buildPages(opts = {}) {
     }
   }
 
-  // Minify ALL docs/site/js/*.js and topologically hash-stamp static + dynamic ESM imports
+  // Minify docs/site/js/*.js (skipping already-Bun-minified bundles) and topologically hash-stamp imports
+  const PREMINIFIED_BUNDLES = new Map([
+    ['m3x-shell.js', '/* M3X UI Shell ES6+ Bundle (AUTO-GENERATED) */'],
+    ['m3x-extended.js', '/* M3X UI Extended ES6+ Bundle (AUTO-GENERATED) */'],
+    ['m3x-bundle.js', '/* M3X UI Single-File Vanilla ES6+ Bundle (AUTO-GENERATED) */'],
+  ]);
   const docsJsDir = join(docsSiteDir, 'js');
-  const adaptedJsFiles = {};
+  const toMinifyJsFiles = {};
+  const preminifiedJsFiles = {};
   for (const jsFile of readdirSync(docsJsDir).filter((f) => f.endsWith('.js')).sort()) {
     let code = readFileSync(join(docsJsDir, jsFile), 'utf8');
     if (jsFile === 'm3x-all.js' || jsFile === 'm3x-shell.js' || jsFile === 'm3x-extended.js') {
       code = code.replace(/(['"])\.\.\/\.\.\/\.\.\/src\//g, '$1../src/');
     }
     code = code.replaceAll('../../examples/starter-app/index.html', './examples/starter-app/index.html');
-    adaptedJsFiles[jsFile] = code;
+    const banner = PREMINIFIED_BUNDLES.get(jsFile);
+    if (banner && code.startsWith(banner)) {
+      preminifiedJsFiles[jsFile] = code;
+    } else {
+      toMinifyJsFiles[jsFile] = code;
+    }
   }
 
-  const minifiedJsFiles = await minifyPagesJsFiles(adaptedJsFiles);
+  const minifiedJsFiles = {
+    ...(await minifyPagesJsFiles(toMinifyJsFiles)),
+    ...preminifiedJsFiles,
+  };
   const topoOrder = topoSortJsModules(minifiedJsFiles);
   const jsHashes = {};
 

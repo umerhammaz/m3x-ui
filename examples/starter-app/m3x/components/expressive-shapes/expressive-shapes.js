@@ -2,7 +2,9 @@ import {
   createScope,
   deleteInstance,
   getInstance,
+  observeVisibility,
   prefersReducedMotion,
+  queryElements,
   registerComponent,
   setInstance,
   uid,
@@ -16,40 +18,43 @@ const K = 0.55228475;
 const MORPH_POINTS = 72;
 const UNSAFE_URI_RE = /^(?:javascript:|vbscript:|data:(?:text\/html|application\/xhtml\+xml)\b)/i;
 
-let sharedSpinIo = null;
-let spinObservedCount = 0;
+let sharedImgRo = null;
+const imgClipTargets = new WeakMap();
+let imgObservedCount = 0;
 
-function getSharedSpinIo() {
-  if (sharedSpinIo) return sharedSpinIo;
-  if (typeof IntersectionObserver !== 'function') return null;
-  sharedSpinIo = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.removeAttribute('data-m3-offscreen');
-        } else {
-          entry.target.setAttribute('data-m3-offscreen', 'true');
-        }
-      }
-    },
-    { rootMargin: '60px' },
-  );
-  return sharedSpinIo;
+function applyImgClipTransform(clipPathNode, w, h) {
+  if (!clipPathNode) return;
+  if (w > 0 && h > 0 && Math.abs(w - h) > 1) {
+    clipPathNode.setAttribute(
+      'transform',
+      w > h
+        ? `translate(${((1 - h / w) / 2).toFixed(4)},0) scale(${((0.01 * h) / w).toFixed(6)},0.01)`
+        : `translate(0,${((1 - w / h) / 2).toFixed(4)}) scale(0.01,${((0.01 * w) / h).toFixed(6)})`,
+    );
+  } else {
+    clipPathNode.setAttribute('transform', 'scale(0.01)');
+  }
 }
 
-function observeSpinElement(element, scope) {
-  const io = getSharedSpinIo();
-  if (!io) return;
-  element.setAttribute('data-m3-offscreen', 'true');
-  io.observe(element);
-  spinObservedCount += 1;
+function observeImgClip(img, clipPathNode, scope) {
+  applyImgClipTransform(clipPathNode, img.clientWidth || img.width || 0, img.clientHeight || img.height || 0);
+  if (typeof ResizeObserver !== 'function') return;
+  sharedImgRo ??= new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const node = imgClipTargets.get(entry.target);
+      if (node) applyImgClipTransform(node, entry.contentRect.width, entry.contentRect.height);
+    }
+  });
+  imgClipTargets.set(img, clipPathNode);
+  sharedImgRo.observe(img);
+  imgObservedCount += 1;
   scope.add(() => {
-    io.unobserve(element);
-    element.removeAttribute('data-m3-offscreen');
-    spinObservedCount = Math.max(0, spinObservedCount - 1);
-    if (spinObservedCount === 0 && sharedSpinIo) {
-      sharedSpinIo.disconnect();
-      sharedSpinIo = null;
+    imgClipTargets.delete(img);
+    sharedImgRo?.unobserve(img);
+    imgObservedCount = Math.max(0, imgObservedCount - 1);
+    if (imgObservedCount === 0 && sharedImgRo) {
+      sharedImgRo.disconnect();
+      sharedImgRo = null;
     }
   });
 }
@@ -408,21 +413,6 @@ export function createExpressiveShapes(element, options = {}) {
     }
   }
 
-  function syncImgClipTransform() {
-    if (!imgClipPathNode || !clippedImg) return;
-    const { width: w, height: h } = clippedImg.getBoundingClientRect();
-    if (w > 0 && h > 0 && Math.abs(w - h) > 1) {
-      imgClipPathNode.setAttribute(
-        'transform',
-        w > h
-          ? `translate(${((1 - h / w) / 2).toFixed(4)},0) scale(${((0.01 * h) / w).toFixed(6)},0.01)`
-          : `translate(0,${((1 - w / h) / 2).toFixed(4)}) scale(0.01,${((0.01 * w) / h).toFixed(6)})`,
-      );
-    } else {
-      imgClipPathNode.setAttribute('transform', 'scale(0.01)');
-    }
-  }
-
   function morphToPath(pathNode, fromShapeName, targetDef) {
     cancelMorph();
     if (prefersReducedMotion() || typeof requestAnimationFrame !== 'function') {
@@ -488,12 +478,7 @@ export function createExpressiveShapes(element, options = {}) {
         element.appendChild(clipSvg);
         clippedImg = childImg;
         clippedImg.style.clipPath = `url(#${clipId})`;
-        syncImgClipTransform();
-        if (typeof ResizeObserver === 'function') {
-          const ro = new ResizeObserver(syncImgClipTransform);
-          ro.observe(clippedImg);
-          scope.add(() => ro.disconnect());
-        }
+        observeImgClip(clippedImg, imgClipPathNode, scope);
       } else if (imgClipPathNode) {
         if (animateSwap && changed) morphToPath(imgClipPathNode, prevShape, def);
         else { cancelMorph(); activeContour = null; imgClipPathNode.setAttribute('d', def.path); }
@@ -527,7 +512,14 @@ export function createExpressiveShapes(element, options = {}) {
   baseShape = currentShape;
 
   if (element.classList.contains('m3-shape--spin')) {
-    observeSpinElement(element, scope);
+    const stopVis = observeVisibility(element, (visible) => {
+      if (visible) element.removeAttribute('data-m3-offscreen');
+      else element.setAttribute('data-m3-offscreen', 'true');
+    });
+    scope.add(() => {
+      stopVis();
+      element.removeAttribute('data-m3-offscreen');
+    });
   }
 
   const hoverShape = element.dataset.m3ShapeHover;
@@ -590,14 +582,7 @@ export function createExpressiveShapes(element, options = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initExpressiveShapes(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const selector = '[data-m3-shape], .m3-shape';
-  const targets = [];
-  if (root.nodeType === 1 && root.matches?.(selector)) {
-    targets.push(root);
-  }
-  targets.push(...root.querySelectorAll(selector));
-  return targets.map((node) => createExpressiveShapes(node)).filter(Boolean);
+  return queryElements(root, '[data-m3-shape], .m3-shape').map((node) => createExpressiveShapes(node)).filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initExpressiveShapes, '[data-m3-shape], .m3-shape');

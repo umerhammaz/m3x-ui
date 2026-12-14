@@ -32,7 +32,7 @@
 - **Exports:** `createMenu(el, options = {})`, `initMenu(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'menu')`
 - **Controller Methods / Props:** `el`, `open()`, `openAt()`, `close()`, `closeTree()`, `toggle()`, `isOpen()`, `refresh()`, `destroy()`
-- **Custom Events:** `m3x:menu-open`; `m3x:menu-close`; `m3x:menu-select` (`detail: { item, label: getItemLabel(item), checked: nextChecked }`)
+- **Custom Events:** `m3x:menu-close`; `m3x:menu-select` (`detail: { item, label: getItemLabel(item), checked: nextChecked }`); `m3x:menu-open`
 
 ## Minimal Working HTML
 

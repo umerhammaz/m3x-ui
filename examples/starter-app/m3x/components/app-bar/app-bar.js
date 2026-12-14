@@ -1,68 +1,16 @@
 import {
   createScope,
   deleteInstance,
+  emit,
   getInstance,
+  getScrollOffset,
+  queryElements,
   registerComponent,
+  resolveScrollTarget,
   setInstance,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'app-bar';
-
-function findScrollableAncestor(el, win) {
-  let curr = el.parentElement;
-  while (curr && curr !== el.ownerDocument?.body && curr !== el.ownerDocument?.documentElement) {
-    if (win && typeof win.getComputedStyle === 'function') {
-      const ov = win.getComputedStyle(curr).overflowY;
-      if (ov === 'auto' || ov === 'scroll' || ov === 'overlay') {
-        return curr;
-      }
-    } else if (curr.classList?.contains('m3-app-bar-viewport')) {
-      return curr;
-    }
-    curr = curr.parentElement;
-  }
-  return win;
-}
-
-/**
- * Resolves the scroll container or window watched by an app bar.
- * Supports explicit Element/Window, CSS selector, `"parent"` / `"closest"`, or auto-detecting
- * an enclosing `.m3-app-bar-viewport`.
- *
- * @param {HTMLElement} el
- * @param {Window | Element | string | null | undefined} explicitTarget
- */
-function resolveScrollTarget(el, explicitTarget) {
-  const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
-
-  if (explicitTarget && typeof explicitTarget !== 'string') {
-    return explicitTarget;
-  }
-
-  const selector =
-    typeof explicitTarget === 'string'
-      ? explicitTarget
-      : el.getAttribute('data-m3-app-bar-scroll');
-
-  if (selector === 'parent' || selector === 'closest') {
-    return findScrollableAncestor(el, win);
-  }
-
-  if (selector && doc) {
-    try {
-      const matched = doc.querySelector(selector);
-      if (matched) return matched;
-    } catch {
-      // Ignore invalid selector attributes cleanly
-    }
-  }
-
-  const viewportHost = el.closest?.('.m3-app-bar-viewport');
-  if (viewportHost) return viewportHost;
-
-  return win;
-}
 
 /**
  * Enhances a Material 3 Expressive Top App Bar with scroll-triggered
@@ -95,7 +43,11 @@ export function createAppBar(el, opts = {}) {
   const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
   const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
   const scope = createScope();
-  const scrollTarget = resolveScrollTarget(el, explicitTarget);
+  const scrollTarget = resolveScrollTarget(
+    el,
+    explicitTarget ?? el.getAttribute('data-m3-app-bar-scroll'),
+    el.closest?.('.m3-app-bar-viewport') || win,
+  );
   const isStatic = el.getAttribute('data-m3-app-bar-static') === 'true';
   const isCollapsible = el.classList.contains('m3-app-bar--collapsible');
   const rowEl = el.querySelector(':scope > .m3-app-bar__row');
@@ -138,26 +90,13 @@ export function createAppBar(el, opts = {}) {
       onScrollChange(value);
     }
 
-    el.dispatchEvent(
-      new CustomEvent('m3:app-bar-scroll', {
-        bubbles: true,
-        detail: { scrolled: value },
-      }),
-    );
-  }
-
-  function readScrollOffset() {
-    if (!scrollTarget) return 0;
-    if (scrollTarget === win) {
-      return win.scrollY ?? doc?.documentElement?.scrollTop ?? 0;
-    }
-    return scrollTarget.scrollTop ?? 0;
+    emit(el, 'm3:app-bar-scroll', { scrolled: value });
   }
 
   function syncFromScroll() {
     rafId = 0;
     if (isStatic) return;
-    const offset = readScrollOffset();
+    const offset = getScrollOffset(scrollTarget);
     if (isCollapsible) {
       const progress = Math.max(0, Math.min(1, offset / Math.max(1, collapseRange)));
       const formatted = progress.toFixed(4);
@@ -259,9 +198,7 @@ export function createAppBar(el, opts = {}) {
  * @param {ParentNode | null} [root=document]
  */
 export function initAppBar(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const elements = Array.from(root.querySelectorAll('.m3-app-bar'));
-  return elements.map((el) => createAppBar(el));
+  return queryElements(root, '.m3-app-bar').map((el) => createAppBar(el));
 }
 
 registerComponent(COMPONENT_NAME, initAppBar, '.m3-app-bar');

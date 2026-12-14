@@ -6,11 +6,16 @@
  */
 
 import {
+  addRafTask,
   createScope,
   deleteInstance,
   getInstance,
+  linkCleanup,
+  observeVisibility,
   prefersReducedMotion,
+  queryElements,
   registerComponent,
+  runLinkedCleanups,
   setInstance,
   uid,
 } from '../../core/m3x.js';
@@ -26,36 +31,9 @@ const MAX_CIRC_PTS = 40;
 const CIRC_X = new Float64Array(MAX_CIRC_PTS);
 const CIRC_Y = new Float64Array(MAX_CIRC_PTS);
 
-const activeCircularWavyInstances = new Set();
-const allProgressInstances = new Set();
-const progressIoRecords = new WeakMap();
-const progressTriggerCleanups = new WeakMap();
-let sharedWaveRaf = 0;
 let sharedWavePhase = 0;
-let lastWaveTimestamp = 0;
-let sharedIo = null;
-let sharedMotionMq = null;
-let sharedListenersBound = false;
+let lastPhaseNow = 0;
 let cachedLinearWaveTilePath = null;
-
-function linkTriggerToTargets(targets, cleanupFn) {
-  let alive = targets.length;
-  const perTarget = new Map();
-  for (const target of targets) {
-    const release = () => {
-      perTarget.delete(target);
-      alive -= 1;
-      if (alive <= 0) cleanupFn();
-    };
-    perTarget.set(target, release);
-    let set = progressTriggerCleanups.get(target);
-    if (!set) {
-      set = new Set();
-      progressTriggerCleanups.set(target, set);
-    }
-    set.add(release);
-  }
-}
 
 function clampPercent(value) {
   const num = Number(value);
@@ -108,7 +86,7 @@ function ensureLinearWaveSvg(svgEl) {
   path.setAttribute('class', 'm3-progress__wave-path');
   path.setAttribute('d', getLinearWaveTilePath());
   path.setAttribute('fill', 'none');
-  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke', 'var(--m3-progress-color, currentColor)');
   path.setAttribute('stroke-width', '4');
   path.setAttribute('stroke-linecap', 'round');
   path.setAttribute('stroke-linejoin', 'round');
@@ -198,115 +176,6 @@ function buildCircularWavyPath({
   return fullCircle ? `${d}Z` : d;
 }
 
-function tickCircularWaves(now) {
-  if (activeCircularWavyInstances.size === 0 || prefersReducedMotion()) {
-    sharedWaveRaf = 0;
-    lastWaveTimestamp = 0;
-    return;
-  }
-
-  if (typeof document !== 'undefined' && document.hidden) {
-    sharedWaveRaf = 0;
-    lastWaveTimestamp = 0;
-    return;
-  }
-
-  if (lastWaveTimestamp > 0) {
-    const dt = Math.min(0.05, (now - lastWaveTimestamp) / 1000);
-    sharedWavePhase = (sharedWavePhase + dt * 4.2) % (Math.PI * 2);
-  }
-  lastWaveTimestamp = now;
-
-  for (const updater of Array.from(activeCircularWavyInstances)) {
-    updater(sharedWavePhase, now);
-  }
-
-  if (activeCircularWavyInstances.size > 0) {
-    sharedWaveRaf = requestAnimationFrame(tickCircularWaves);
-  } else {
-    sharedWaveRaf = 0;
-  }
-}
-
-function handleSharedVisibilityChange() {
-  if (typeof document !== 'undefined' && !document.hidden) {
-    for (const rec of allProgressInstances) rec.syncLoop();
-  } else if (sharedWaveRaf && typeof cancelAnimationFrame === 'function') {
-    cancelAnimationFrame(sharedWaveRaf);
-    sharedWaveRaf = 0;
-    lastWaveTimestamp = 0;
-  }
-}
-
-function handleSharedMotionChange() {
-  for (const rec of allProgressInstances) rec.syncLoop();
-}
-
-function bindSharedListeners() {
-  if (sharedListenersBound) return;
-  sharedListenersBound = true;
-  if (typeof document !== 'undefined') {
-    document.addEventListener('visibilitychange', handleSharedVisibilityChange);
-  }
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
-    sharedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    sharedMotionMq?.addEventListener?.('change', handleSharedMotionChange);
-  }
-}
-
-function unbindSharedListenersIfEmpty() {
-  if (allProgressInstances.size > 0) return;
-  if (sharedIo) {
-    sharedIo.disconnect();
-    sharedIo = null;
-  }
-  if (sharedListenersBound) {
-    sharedListenersBound = false;
-    if (typeof document !== 'undefined') {
-      document.removeEventListener('visibilitychange', handleSharedVisibilityChange);
-    }
-    sharedMotionMq?.removeEventListener?.('change', handleSharedMotionChange);
-    sharedMotionMq = null;
-  }
-}
-
-function getSharedIo() {
-  if (sharedIo) return sharedIo;
-  if (typeof IntersectionObserver !== 'function') return null;
-  sharedIo = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        const rec = progressIoRecords.get(entry.target);
-        if (rec) rec.setVisible(entry.isIntersecting);
-      }
-    },
-    { rootMargin: '60px' },
-  );
-  return sharedIo;
-}
-
-function registerCircularWaveLoop(updater) {
-  activeCircularWavyInstances.add(updater);
-  if (
-    !sharedWaveRaf &&
-    !prefersReducedMotion() &&
-    typeof requestAnimationFrame === 'function' &&
-    !(typeof document !== 'undefined' && document.hidden)
-  ) {
-    lastWaveTimestamp = 0;
-    sharedWaveRaf = requestAnimationFrame(tickCircularWaves);
-  }
-}
-
-function unregisterCircularWaveLoop(updater) {
-  activeCircularWavyInstances.delete(updater);
-  if (activeCircularWavyInstances.size === 0 && sharedWaveRaf && typeof cancelAnimationFrame === 'function') {
-    cancelAnimationFrame(sharedWaveRaf);
-    sharedWaveRaf = 0;
-    lastWaveTimestamp = 0;
-  }
-}
-
 /**
  * Enhances a `.m3-progress` element with determinate/indeterminate state control,
  * expressive wavy SVG path updates, and declarative `aria-valuenow` observation.
@@ -335,8 +204,9 @@ export function createProgressIndicator(el, options = {}) {
       (el.classList.contains('m3-progress--indeterminate') || !el.hasAttribute('aria-valuenow')),
   );
   let isWavy = Boolean(options.wavy ?? el.classList.contains('m3-progress--wavy'));
-  const hasIo = typeof IntersectionObserver === 'function';
-  let isVisible = !hasIo;
+  let isVisible = !(typeof document !== 'undefined' && document.hidden);
+  let stopWaveRaf = null;
+  let lastWaveD = '';
   let mo = null;
 
   if (el.getAttribute('role') !== 'progressbar') {
@@ -375,13 +245,17 @@ export function createProgressIndicator(el, options = {}) {
     }
   }
 
+  function stopCircularWaveLoop() {
+    stopWaveRaf?.();
+    stopWaveRaf = null;
+  }
+
   function updateCircularWave(phase = 0, nowMs = 0) {
     if (!circularWavy || !el.isConnected || !isVisible) {
-      if (!el.isConnected) unregisterCircularWaveLoop(updateCircularWave);
+      if (!el.isConnected) stopCircularWaveLoop();
       return;
     }
-    const isCircular = el.classList.contains('m3-progress--circular');
-    if (!isCircular || !isWavy) return;
+    if (!el.classList.contains('m3-progress--circular') || !isWavy) return;
 
     let ratio = currentValue / 100;
     if (isIndeterminate) {
@@ -397,11 +271,23 @@ export function createProgressIndicator(el, options = {}) {
       phase,
       indeterminate: isIndeterminate,
     });
-    if (d) {
-      circularWavy.setAttribute('d', d);
-    } else {
-      circularWavy.removeAttribute('d');
+    if (d !== lastWaveD) {
+      lastWaveD = d;
+      if (d) circularWavy.setAttribute('d', d);
+      else circularWavy.removeAttribute('d');
     }
+  }
+
+  function onWaveTick(nowMs, dtSec) {
+    if (!isVisible || prefersReducedMotion()) {
+      stopCircularWaveLoop();
+      return;
+    }
+    if (nowMs !== lastPhaseNow) {
+      lastPhaseNow = nowMs;
+      sharedWavePhase = (sharedWavePhase + dtSec * 4.2) % (Math.PI * 2);
+    }
+    updateCircularWave(sharedWavePhase, nowMs);
   }
 
   function syncCircularWaveLoop() {
@@ -410,12 +296,12 @@ export function createProgressIndicator(el, options = {}) {
       isVisible &&
       isCircular &&
       isWavy &&
-      (isIndeterminate || currentValue > 0) &&
+      (isIndeterminate || (currentValue > 0 && currentValue < 100)) &&
       !prefersReducedMotion();
     if (needsLoop) {
-      registerCircularWaveLoop(updateCircularWave);
+      stopWaveRaf ??= addRafTask(onWaveTick);
     } else {
-      unregisterCircularWaveLoop(updateCircularWave);
+      stopCircularWaveLoop();
     }
   }
 
@@ -543,39 +429,19 @@ export function createProgressIndicator(el, options = {}) {
     scope.add(() => mo.disconnect());
   }
 
-  const sharedRec = {
-    syncLoop: syncCircularWaveLoop,
-    setVisible(nextVis) {
-      if (nextVis === isVisible) return;
-      isVisible = nextVis;
-      if (isVisible) {
-        el.removeAttribute('data-m3-offscreen');
-      } else {
-        el.setAttribute('data-m3-offscreen', 'true');
-      }
-      syncCircularWaveLoop();
-    },
-  };
+  scope.add(observeVisibility(el, (visible) => {
+    if (visible === isVisible) return;
+    isVisible = visible;
+    if (visible) el.removeAttribute('data-m3-offscreen');
+    else el.setAttribute('data-m3-offscreen', 'true');
+    syncCircularWaveLoop();
+  }));
 
-  allProgressInstances.add(sharedRec);
-  bindSharedListeners();
-
-  const io = getSharedIo();
-  if (io) {
-    el.setAttribute('data-m3-offscreen', 'true');
-    progressIoRecords.set(el, sharedRec);
-    io.observe(el);
-    scope.add(() => {
-      io.unobserve(el);
-      progressIoRecords.delete(el);
-    });
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    scope.on(mq, 'change', syncCircularWaveLoop);
   }
-
-  scope.add(() => {
-    unregisterCircularWaveLoop(updateCircularWave);
-    allProgressInstances.delete(sharedRec);
-    unbindSharedListenersIfEmpty();
-  });
+  scope.add(stopCircularWaveLoop);
   render();
 
   const api = {
@@ -585,12 +451,8 @@ export function createProgressIndicator(el, options = {}) {
     setIndeterminate,
     setWavy,
     destroy: () => {
-      const linked = progressTriggerCleanups.get(el);
-      if (linked) {
-        for (const release of [...linked]) release();
-        linked.clear();
-      }
-      unregisterCircularWaveLoop(updateCircularWave);
+      runLinkedCleanups(el);
+      stopCircularWaveLoop();
       scope.cleanup();
       deleteInstance(el, COMPONENT_NAME);
     },
@@ -606,13 +468,7 @@ export function createProgressIndicator(el, options = {}) {
 export function initProgressIndicator(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
 
-  const instances = [];
-  if (root.nodeType === 1 && root.matches?.(SELECTOR)) {
-    instances.push(createProgressIndicator(root));
-  }
-  for (const el of root.querySelectorAll(SELECTOR)) {
-    instances.push(createProgressIndicator(el));
-  }
+  const instances = queryElements(root, SELECTOR).map((node) => createProgressIndicator(node));
 
   function resolveProgressTargets(selector) {
     const targets = [];
@@ -695,7 +551,8 @@ export function initProgressIndicator(root = typeof document !== 'undefined' ? d
     };
     setInstance(trigger, COMPONENT_NAME, { destroy: teardownTrigger });
     if (initialTargets.length > 0) {
-      linkTriggerToTargets(initialTargets, teardownTrigger);
+      let alive = initialTargets.length;
+      for (const t of initialTargets) linkCleanup(t, () => { if (--alive <= 0) teardownTrigger(); });
     }
   }
 

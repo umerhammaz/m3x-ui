@@ -19,13 +19,13 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-search-bar`
-- **Modifiers:** None
+- **Modifiers:** `.m3-search-bar--disabled`
 - **Elements:** `.m3-search-bar__avatar`, `.m3-search-bar__bar`, `.m3-search-bar__clear`, `.m3-search-bar__empty`, `.m3-search-bar__icon-back`, `.m3-search-bar__icon-search`, `.m3-search-bar__input`, `.m3-search-bar__item`, `.m3-search-bar__item-body`, `.m3-search-bar__item-icon`, `.m3-search-bar__item-subtitle`, `.m3-search-bar__item-title`, `.m3-search-bar__leading`, `.m3-search-bar__list`, `.m3-search-bar__trailing`, `.m3-search-bar__view`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-clear`, `data-m3-search-bar`, `data-m3-search-empty`, `data-m3-search-item`, `data-m3-search-view`
-- **Other `data-*`:** `data-open`, `data-open-on-focus`, `data-search-text`, `data-value`
+- **Other `data-*`:** `data-open`, `data-open-on-focus`, `data-placement`, `data-search-text`, `data-value`
 
 ## JavaScript API & Events
 

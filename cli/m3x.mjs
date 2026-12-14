@@ -515,10 +515,6 @@ function resolveOutputDirs(flags, cwd, localCfg) {
   };
 }
 
-function resolveTargetDir(flags, cwd, localCfg) {
-  return resolveOutputDirs(flags, cwd, localCfg).baseDir;
-}
-
 function resolveTargetFileDestination(dirs, relTarget) {
   assertSafeTargetRelPath(relTarget);
   if (relTarget.startsWith('tokens/')) {

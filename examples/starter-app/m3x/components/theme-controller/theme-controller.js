@@ -3,8 +3,10 @@ import {
   createScope,
   deleteInstance,
   el,
+  emit,
   getInstance,
   isDisabledElement,
+  queryElements,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
@@ -39,61 +41,13 @@ function buildSvgIcon(doc, key) {
 
 function buildDefaultControls(container) {
   const doc = container.ownerDocument || document;
-
-  const modeGroup = el('div', { class: 'm3-theme-controller__group', role: 'group', 'aria-label': 'Theme mode' }, [
-    el('button', { type: 'button', class: 'm3-theme-controller__btn', 'data-m3-set-theme': 'light', 'aria-pressed': 'false' }, [
-      buildSvgIcon(doc, 'light'),
-      'Light',
-    ]),
-    el('button', { type: 'button', class: 'm3-theme-controller__btn', 'data-m3-set-theme': 'dark', 'aria-pressed': 'false' }, [
-      buildSvgIcon(doc, 'dark'),
-      'Dark',
-    ]),
-    el('button', { type: 'button', class: 'm3-theme-controller__btn', 'data-m3-set-theme': 'system', 'aria-pressed': 'true' }, [
-      buildSvgIcon(doc, 'system'),
-      'System',
-    ]),
-  ]);
-
-  const schemeOptions = [
-    { id: 'baseline', label: 'Baseline' },
-    { id: 'berry', label: 'Berry' },
-    { id: 'ocean', label: 'Ocean' },
-    { id: 'forest', label: 'Forest' },
-  ];
-
-  const schemeGroup = el(
-    'div',
-    { class: 'm3-theme-controller__group', role: 'group', 'aria-label': 'Color scheme' },
-    schemeOptions.map((item) =>
-      el(
-        'button',
-        {
-          type: 'button',
-          class: 'm3-theme-controller__btn',
-          'data-m3-set-scheme': item.id,
-          'aria-pressed': item.id === 'baseline' ? 'true' : 'false',
-        },
-        [
-          el('span', {
-            class: `m3-theme-controller__swatch m3-theme-controller__swatch--${item.id}`,
-            ...(item.id === 'baseline' ? {} : { 'data-m3-scheme': item.id }),
-            'aria-hidden': 'true',
-          }),
-          item.label,
-        ],
-      ),
-    ),
-  );
-
-  const motionGroup = el('div', { class: 'm3-theme-controller__group', role: 'group', 'aria-label': 'Spring motion' }, [
-    el('button', { type: 'button', class: 'm3-theme-controller__btn', 'data-m3-set-motion': 'expressive', 'aria-pressed': 'true' }, [
-      'Expressive',
-    ]),
-    el('button', { type: 'button', class: 'm3-theme-controller__btn', 'data-m3-set-motion': 'standard', 'aria-pressed': 'false' }, [
-      'Standard',
-    ]),
-  ]);
+  const makeBtn = (attr, value, pressed, children) =>
+    el('button', { type: 'button', class: 'm3-theme-controller__btn', [attr]: value, 'aria-pressed': String(pressed) }, children);
+  const makeSection = (title, groupLabel, buttons) =>
+    el('div', { class: 'm3-theme-controller__section' }, [
+      el('p', { class: 'm3-theme-controller__label' }, [title]),
+      el('div', { class: 'm3-theme-controller__group', role: 'group', 'aria-label': groupLabel }, buttons),
+    ]);
 
   if (!container.hasAttribute('aria-label') && !container.hasAttribute('aria-labelledby')) {
     if (!container.hasAttribute('role') && container.tagName !== 'SECTION') {
@@ -103,17 +57,33 @@ function buildDefaultControls(container) {
   }
 
   container.append(
-    el('div', { class: 'm3-theme-controller__section' }, [
-      el('p', { class: 'm3-theme-controller__label' }, ['Theme Mode']),
-      modeGroup,
+    makeSection('Theme Mode', 'Theme mode', [
+      makeBtn('data-m3-set-theme', 'light', false, [buildSvgIcon(doc, 'light'), 'Light']),
+      makeBtn('data-m3-set-theme', 'dark', false, [buildSvgIcon(doc, 'dark'), 'Dark']),
+      makeBtn('data-m3-set-theme', 'system', true, [buildSvgIcon(doc, 'system'), 'System']),
     ]),
-    el('div', { class: 'm3-theme-controller__section' }, [
-      el('p', { class: 'm3-theme-controller__label' }, ['Color Scheme']),
-      schemeGroup,
-    ]),
-    el('div', { class: 'm3-theme-controller__section' }, [
-      el('p', { class: 'm3-theme-controller__label' }, ['Motion Physics']),
-      motionGroup,
+    makeSection(
+      'Color Scheme',
+      'Color scheme',
+      [
+        ['baseline', 'Baseline'],
+        ['berry', 'Berry'],
+        ['ocean', 'Ocean'],
+        ['forest', 'Forest'],
+      ].map(([id, label]) =>
+        makeBtn('data-m3-set-scheme', id, id === 'baseline', [
+          el('span', {
+            class: `m3-theme-controller__swatch m3-theme-controller__swatch--${id}`,
+            ...(id === 'baseline' ? {} : { 'data-m3-scheme': id }),
+            'aria-hidden': 'true',
+          }),
+          label,
+        ]),
+      ),
+    ),
+    makeSection('Motion Physics', 'Spring motion', [
+      makeBtn('data-m3-set-motion', 'expressive', true, ['Expressive']),
+      makeBtn('data-m3-set-motion', 'standard', false, ['Standard']),
     ]),
   );
 }
@@ -136,9 +106,7 @@ export function createThemeController(element, options = {}) {
   const target = options.target || doc.documentElement;
   const storageKey = options.storageKey !== undefined ? options.storageKey : 'm3x-theme-prefs';
 
-  if (
-    !element.querySelector('[data-m3-set-theme], [data-m3-set-scheme], [data-m3-set-motion]')
-  ) {
+  if (!element.querySelector('[data-m3-set-theme], [data-m3-set-scheme], [data-m3-set-motion], [data-m3-set-seed]')) {
     buildDefaultControls(element);
   }
 
@@ -146,6 +114,8 @@ export function createThemeController(element, options = {}) {
   const scope = createScope();
   let seedRaf = 0;
   let pendingSeedHex = null;
+  let syncing = false;
+  let lastStateKey = '';
 
   function readState() {
     const mode = target?.getAttribute('data-m3-theme-mode') || 'system';
@@ -163,91 +133,56 @@ export function createThemeController(element, options = {}) {
     }
   }
 
-  function syncUI() {
+  function syncUI(force = false) {
     const state = readState();
-
-    for (const btn of element.querySelectorAll('[data-m3-set-theme]')) {
-      setPressedIfChanged(btn, btn.dataset.m3SetTheme === state.mode);
-    }
-
-    for (const btn of element.querySelectorAll('[data-m3-set-scheme]')) {
-      setPressedIfChanged(btn, btn.dataset.m3SetScheme === state.scheme);
-    }
-
-    for (const btn of element.querySelectorAll('[data-m3-set-motion]')) {
-      setPressedIfChanged(btn, btn.dataset.m3SetMotion === state.motion);
-    }
-
-    const seedInput = element.querySelector('[data-m3-set-seed]');
-    if (seedInput) {
-      if (state.seedColor) {
-        if (seedInput.value.toUpperCase() !== state.seedColor.toUpperCase()) {
-          seedInput.value = state.seedColor;
-        }
-      } else {
-        const fallback = seedInput.dataset.default || seedInput.getAttribute('value') || '#6750A4';
-        if (seedInput.value.toUpperCase() !== fallback.toUpperCase()) {
-          seedInput.value = fallback;
-        }
+    const key = `${state.mode}|${state.resolvedMode}|${state.scheme}|${state.motion}|${state.seedColor || ''}`;
+    if (syncing || (!force && key === lastStateKey)) return state;
+    syncing = true;
+    lastStateKey = key;
+    try {
+      for (const btn of element.querySelectorAll('[data-m3-set-theme]')) {
+        setPressedIfChanged(btn, btn.dataset.m3SetTheme === state.mode);
       }
+      for (const btn of element.querySelectorAll('[data-m3-set-scheme]')) {
+        setPressedIfChanged(btn, btn.dataset.m3SetScheme === state.scheme);
+      }
+      for (const btn of element.querySelectorAll('[data-m3-set-motion]')) {
+        setPressedIfChanged(btn, btn.dataset.m3SetMotion === state.motion);
+      }
+      const seedInput = element.querySelector('[data-m3-set-seed]');
+      if (seedInput) {
+        const want = state.seedColor || seedInput.dataset.default || seedInput.getAttribute('value') || '#6750A4';
+        if (seedInput.value.toUpperCase() !== want.toUpperCase()) seedInput.value = want;
+      }
+    } finally {
+      syncing = false;
     }
-
     return state;
   }
 
   function emitChange(kind, value) {
     const state = syncUI();
-    element.dispatchEvent(
-      new CustomEvent('m3-theme-controller:change', {
-        bubbles: true,
-        detail: { kind, value, state },
-      }),
-    );
+    emit(element, 'm3-theme-controller:change', { kind, value, state });
   }
 
+  const clickActions = [
+    ['[data-m3-set-theme]', (b) => { const v = b.dataset.m3SetTheme; return setTheme(v, target) && ['theme', v, `Theme mode set to ${v}`]; }],
+    ['[data-m3-set-scheme]', (b) => { const v = b.dataset.m3SetScheme; return setScheme(v, target) && ['scheme', v, `Color scheme set to ${v}`]; }],
+    ['[data-m3-set-motion]', (b) => { const v = b.dataset.m3SetMotion; return setMotion(v, target) && ['motion', v, `Motion preset set to ${v}`]; }],
+    ['[data-m3-clear-seed]', () => { clearSeedColor(target); return ['seed', null, 'Custom seed color cleared']; }],
+  ];
+
   scope.on(element, 'click', (event) => {
-    const themeBtn = event.target?.closest?.('[data-m3-set-theme]');
-    if (themeBtn && element.contains(themeBtn)) {
-      if (isDisabledElement(themeBtn)) return;
-      const mode = themeBtn.dataset.m3SetTheme;
-      const resolved = setTheme(mode, target);
-      if (resolved) {
-        announce(`Theme mode set to ${mode}`);
-        emitChange('theme', mode);
+    for (const [sel, run] of clickActions) {
+      const btn = event.target?.closest?.(sel);
+      if (!btn || !element.contains(btn)) continue;
+      if (isDisabledElement(btn)) return;
+      const res = run(btn);
+      if (res) {
+        announce(res[2]);
+        emitChange(res[0], res[1]);
       }
       return;
-    }
-
-    const schemeBtn = event.target?.closest?.('[data-m3-set-scheme]');
-    if (schemeBtn && element.contains(schemeBtn)) {
-      if (isDisabledElement(schemeBtn)) return;
-      const scheme = schemeBtn.dataset.m3SetScheme;
-      const applied = setScheme(scheme, target);
-      if (applied) {
-        announce(`Color scheme set to ${scheme}`);
-        emitChange('scheme', scheme);
-      }
-      return;
-    }
-
-    const motionBtn = event.target?.closest?.('[data-m3-set-motion]');
-    if (motionBtn && element.contains(motionBtn)) {
-      if (isDisabledElement(motionBtn)) return;
-      const motion = motionBtn.dataset.m3SetMotion;
-      const applied = setMotion(motion, target);
-      if (applied) {
-        announce(`Motion preset set to ${motion}`);
-        emitChange('motion', motion);
-      }
-      return;
-    }
-
-    const clearSeedBtn = event.target?.closest?.('[data-m3-clear-seed]');
-    if (clearSeedBtn && element.contains(clearSeedBtn)) {
-      if (isDisabledElement(clearSeedBtn)) return;
-      clearSeedColor(target);
-      announce('Custom seed color cleared');
-      emitChange('seed', null);
     }
   });
 
@@ -345,7 +280,7 @@ export function createThemeController(element, options = {}) {
       clearSeedColor(target);
       syncUI();
     },
-    sync: syncUI,
+    sync: () => syncUI(true),
     destroy() {
       scope.cleanup();
       themeApi?.destroy?.();
@@ -361,14 +296,9 @@ export function createThemeController(element, options = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initThemeController(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const selector = '.m3-theme-controller, [data-m3-theme-controller]';
-  const targets = [];
-  if (root.nodeType === 1 && root.matches?.(selector)) {
-    targets.push(root);
-  }
-  targets.push(...root.querySelectorAll(selector));
-  return targets.map((node) => createThemeController(node)).filter(Boolean);
+  return queryElements(root, '.m3-theme-controller, [data-m3-theme-controller]')
+    .map((node) => createThemeController(node))
+    .filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initThemeController, '.m3-theme-controller, [data-m3-theme-controller]');

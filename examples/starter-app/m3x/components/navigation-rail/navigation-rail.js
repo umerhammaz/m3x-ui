@@ -2,8 +2,10 @@ import {
   announce,
   createScope,
   deleteInstance,
+  emit,
   getInstance,
   isDisabledElement,
+  queryElements,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
@@ -54,7 +56,7 @@ export function createNavigationRail(el, opts = {}) {
     );
   }
 
-  function syncExpandedState({ emit = false, announceChange = false } = {}) {
+  function syncExpandedState({ emit: shouldEmit = false, announceChange = false } = {}) {
     el.classList.toggle('m3-navigation-rail--expanded', expanded);
     el.setAttribute('data-expanded', expanded ? 'true' : 'false');
 
@@ -73,26 +75,21 @@ export function createNavigationRail(el, opts = {}) {
       announce(expanded ? 'Navigation rail expanded' : 'Navigation rail collapsed');
     }
 
-    if (emit) {
-      if (typeof onToggle === 'function') {
-        onToggle(expanded);
-      }
-      el.dispatchEvent(
-        new CustomEvent('m3:navigation-rail-toggle', {
-          bubbles: true,
-          detail: { expanded },
-        }),
-      );
+    if (shouldEmit) {
+      if (typeof onToggle === 'function') onToggle(expanded);
+      emit(el, 'm3:navigation-rail-toggle', { expanded });
     }
   }
 
-  function setExpanded(next, { emit = true, announceChange = false } = {}) {
+  function setExpanded(next, { emit: shouldEmit = true, announceChange = false } = {}) {
+    if (isDisabledElement(el)) return expanded;
     expanded = Boolean(next);
-    syncExpandedState({ emit, announceChange });
+    syncExpandedState({ emit: shouldEmit, announceChange });
     return expanded;
   }
 
-  function setActive(target, { emit = true } = {}) {
+  function setActive(target, { emit: shouldEmit = true } = {}) {
+    if (isDisabledElement(el)) return null;
     const items = getItems();
     if (items.length === 0) return null;
 
@@ -120,16 +117,9 @@ export function createNavigationRail(el, opts = {}) {
     const index = items.indexOf(activeItem);
     const value = activeItem.dataset.value || activeItem.getAttribute('href') || String(index);
 
-    if (emit) {
-      if (typeof onChange === 'function') {
-        onChange({ index, item: activeItem, value });
-      }
-      el.dispatchEvent(
-        new CustomEvent('m3:navigation-rail-change', {
-          bubbles: true,
-          detail: { index, item: activeItem, value },
-        }),
-      );
+    if (shouldEmit) {
+      if (typeof onChange === 'function') onChange({ index, item: activeItem, value });
+      emit(el, 'm3:navigation-rail-change', { index, item: activeItem, value });
     }
 
     return activeItem;
@@ -171,6 +161,23 @@ export function createNavigationRail(el, opts = {}) {
     }
   });
 
+  scope.on(el, 'keydown', (event) => {
+    const item = event.target?.closest?.('.m3-navigation-rail__item');
+    if (!item || !el.contains(item)) return;
+    const enabled = getItems().filter((entry) => !isDisabledElement(entry));
+    if (!enabled.length) return;
+    const idx = enabled.indexOf(item);
+    if (idx === -1) return;
+    let nextIdx = -1;
+    if (event.key === 'ArrowDown') nextIdx = (idx + 1) % enabled.length;
+    else if (event.key === 'ArrowUp') nextIdx = (idx - 1 + enabled.length) % enabled.length;
+    else if (event.key === 'Home') nextIdx = 0;
+    else if (event.key === 'End') nextIdx = enabled.length - 1;
+    else return;
+    event.preventDefault();
+    enabled[nextIdx]?.focus();
+  });
+
   syncExpandedState({ emit: false, announceChange: false });
 
   const instance = {
@@ -201,8 +208,7 @@ export function createNavigationRail(el, opts = {}) {
  * @param {ParentNode | null} [root=document]
  */
 export function initNavigationRail(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  return Array.from(root.querySelectorAll('.m3-navigation-rail')).map((el) => createNavigationRail(el));
+  return queryElements(root, '.m3-navigation-rail').map((el) => createNavigationRail(el));
 }
 
 registerComponent(COMPONENT_NAME, initNavigationRail, '.m3-navigation-rail');

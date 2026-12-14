@@ -28,17 +28,6 @@
     block-size: var(--md-sys-touch-target);
   }
 
-  /* 40px circular M3 state layer centered inside the 48px touch target */
-  .m3-checkbox__control::before {
-    content: "";
-    position: absolute;
-    inset: 4px;
-    border-radius: var(--md-sys-shape-corner-full);
-    background-color: transparent;
-    pointer-events: none;
-    transition: background-color var(--md-sys-motion-fast-effects);
-  }
-
   .m3-checkbox__input {
     position: absolute;
     inset: 0;
@@ -66,6 +55,22 @@
       background-color var(--md-sys-motion-fast-effects),
       border-color var(--md-sys-motion-fast-effects),
       transform var(--md-sys-motion-fast-spatial);
+  }
+
+  /* 40px circular GPU-composited M3 state layer centered inside the 48px touch target */
+  .m3-checkbox__box::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 40px;
+    block-size: 40px;
+    translate: -50% -50%;
+    border-radius: var(--md-sys-shape-corner-full);
+    background-color: var(--_cb-state-color);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-checkbox__icon {
@@ -99,6 +104,7 @@
   /* Checked & Indeterminate States */
   .m3-checkbox__input:checked ~ .m3-checkbox__box,
   .m3-checkbox__input:indeterminate ~ .m3-checkbox__box {
+    --_cb-state-color: var(--_cb-box-color);
     border-color: var(--_cb-box-color);
     background-color: var(--_cb-box-color);
   }
@@ -119,26 +125,21 @@
       opacity var(--md-sys-motion-fast-effects);
   }
 
-  .m3-checkbox:has(.m3-checkbox__input:checked),
-  .m3-checkbox:has(.m3-checkbox__input:indeterminate) {
-    --_cb-state-color: var(--_cb-box-color);
+  /* O(1) sibling Hover / Focus / Pressed GPU-opacity State Layers */
+  .m3-checkbox__input:not(:disabled, [aria-disabled="true"]):hover ~ .m3-checkbox__box::before {
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
-  /* Hover / Focus / Pressed State Layers */
-  .m3-checkbox:not(.m3-checkbox--disabled, [aria-disabled="true"]):has(.m3-checkbox__input:not(:disabled, [aria-disabled="true"])):hover .m3-checkbox__control::before {
-    background-color: color-mix(in srgb, var(--_cb-state-color) var(--md-sys-state-hover-pct), transparent);
+  .m3-checkbox__input:not(:disabled, [aria-disabled="true"]):focus-visible ~ .m3-checkbox__box::before {
+    opacity: var(--md-sys-state-focus-opacity);
   }
 
-  .m3-checkbox:not(.m3-checkbox--disabled, [aria-disabled="true"]) .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled, [aria-disabled="true"]):focus-visible)::before {
-    background-color: color-mix(in srgb, var(--_cb-state-color) var(--md-sys-state-focus-pct), transparent);
-  }
-
-  .m3-checkbox:not(.m3-checkbox--disabled, [aria-disabled="true"]) .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled, [aria-disabled="true"]):active)::before {
-    background-color: color-mix(in srgb, var(--_cb-state-color) var(--md-sys-state-pressed-pct), transparent);
+  .m3-checkbox__input:not(:disabled, [aria-disabled="true"]):active ~ .m3-checkbox__box::before {
+    opacity: var(--md-sys-state-pressed-opacity);
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .m3-checkbox:not(.m3-checkbox--disabled, [aria-disabled="true"]) .m3-checkbox__control:has(.m3-checkbox__input:not(:disabled, [aria-disabled="true"]):active) .m3-checkbox__box {
+    .m3-checkbox__input:not(:disabled, [aria-disabled="true"]):active ~ .m3-checkbox__box {
       transform: scale(0.92);
     }
   }
@@ -231,6 +232,13 @@
 
     .m3-checkbox:is(.m3-checkbox--disabled, [aria-disabled="true"]) .m3-checkbox__box,
     .m3-checkbox__input:is(:disabled, [aria-disabled="true"]) ~ .m3-checkbox__box {
+      border-color: GrayText;
+      color: GrayText;
+    }
+
+    .m3-checkbox:is(.m3-checkbox--disabled, [aria-disabled="true"]) .m3-checkbox__input:is(:checked, :indeterminate) ~ .m3-checkbox__box,
+    .m3-checkbox__input:is(:disabled, [aria-disabled="true"]):is(:checked, :indeterminate) ~ .m3-checkbox__box {
+      background-color: Canvas;
       border-color: GrayText;
       color: GrayText;
     }

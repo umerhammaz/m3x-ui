@@ -31,7 +31,7 @@
 - **Exports:** `createDialog(el)`, `initDialog(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'dialog')`
 - **Controller Methods / Props:** `el`, `open()`, `close()`, `isOpen()`, `destroy()`
-- **Custom Events:** `m3x:dialog-open`; `m3x:dialog-cancel`; `m3x:dialog-close` (`detail: { returnValue: result }`)
+- **Custom Events:** `m3x:dialog-open`; `m3x:dialog-close` (`detail: { returnValue }`)
 
 ## Minimal Working HTML
 

@@ -4,12 +4,16 @@ import {
   createTypeahead,
   deleteInstance,
   el,
+  emit,
   escapeStack,
   getInstance,
   isDisabledElement,
   positionFloating,
+  preassignPlacement,
+  queryElements,
   registerComponent,
   setInstance,
+  supportsPopover,
   supportsTopLayerExit,
   uid,
   waitForAnimations,
@@ -19,13 +23,13 @@ const COMPONENT_NAME = 'select';
 const SELECTOR = '.m3-select, [data-m3-select]';
 const CHECK_PATH = 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z';
 
-function createCheckIcon() {
+function createCheckIcon(doc) {
   const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
+  const svg = doc.createElementNS(ns, 'svg');
   svg.setAttribute('class', 'm3-icon');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(ns, 'path');
+  const path = doc.createElementNS(ns, 'path');
   path.setAttribute('d', CHECK_PATH);
   svg.appendChild(path);
   return el('span', { class: 'm3-select__check', 'aria-hidden': 'true' }, svg);
@@ -42,29 +46,6 @@ function buildOutlineDom(labelText) {
     trailing,
   ]);
   return { outline, spacer };
-}
-
-function preassignPlacement(anchor, floating, placement = 'bottom-start', offset = 4, padding = 8, estH = 220) {
-  if (!anchor || !floating || typeof anchor.getBoundingClientRect !== 'function') return;
-  const doc = floating.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
-  const vw = doc?.documentElement?.clientWidth || win?.innerWidth || 0;
-  const vh = doc?.documentElement?.clientHeight || win?.innerHeight || 0;
-  const rect = anchor.getBoundingClientRect();
-  const [rawSide = 'bottom', rawAlign = 'start'] = String(placement || 'bottom-start').split('-');
-  let side = rawSide === 'top' || rawSide === 'bottom' ? rawSide : 'bottom';
-  if (vw > 0 && vh > 0 && (rect.width > 0 || rect.height > 0)) {
-    const fh = floating.offsetHeight > 0 ? floating.offsetHeight : estH;
-    if (side === 'bottom' && rect.bottom + fh + offset > vh - padding && rect.top - padding > vh - padding - rect.bottom) {
-      side = 'top';
-    } else if (side === 'top' && rect.top - fh - offset < padding && vh - padding - rect.bottom > rect.top - padding) {
-      side = 'bottom';
-    }
-  }
-  const next = rawAlign === 'center' ? side : `${side}-${rawAlign}`;
-  if (floating.dataset && floating.dataset.placement !== next) {
-    floating.dataset.placement = next;
-  }
 }
 
 /**
@@ -93,9 +74,8 @@ export function createSelect(rootEl, opts = {}) {
 
   const scope = createScope();
   const doc = rootEl.ownerDocument || document;
-  const supportsPopover =
-    typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
-  const addedPopover = supportsPopover && !listbox.hasAttribute('popover');
+  const canPopover = supportsPopover(listbox);
+  const addedPopover = canPopover && !listbox.hasAttribute('popover');
 
   let isOpen = false;
   let floatingCtrl = null;
@@ -179,7 +159,7 @@ export function createSelect(rootEl, opts = {}) {
       opt.setAttribute('aria-selected', 'false');
     }
     if (!opt.querySelector('.m3-select__check')) {
-      const check = createCheckIcon();
+      const check = createCheckIcon(doc);
       opt.appendChild(check);
       injectedChecks.push(check);
     }
@@ -243,7 +223,7 @@ export function createSelect(rootEl, opts = {}) {
     }
   }
 
-  function applySelection(option, emit = false) {
+  function applySelection(option, shouldEmit = false) {
     const options = getOptions();
     const nextVal = option ? getOptionValue(option) : '';
     const nextLabel = option ? getOptionLabel(option) : '';
@@ -264,10 +244,9 @@ export function createSelect(rootEl, opts = {}) {
       syncErrorState(false);
     }
 
-    if (emit && changed) {
+    if (shouldEmit && changed) {
       rootEl.dataset.interacted = 'true';
-      const detail = { value: nextVal, label: nextLabel, option };
-      rootEl.dispatchEvent(new CustomEvent('m3:change', { bubbles: true, detail }));
+      emit(rootEl, 'm3:change', { value: nextVal, label: nextLabel, option });
       if (hiddenInput) {
         hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
       } else {
@@ -298,7 +277,7 @@ export function createSelect(rootEl, opts = {}) {
   });
 
   function hideTopLayer() {
-    if (supportsPopover && typeof listbox.hidePopover === 'function' && listbox.hasAttribute('popover')) {
+    if (canPopover && typeof listbox.hidePopover === 'function' && listbox.hasAttribute('popover')) {
       try {
         if (listbox.matches(':popover-open')) {
           listbox.hidePopover();
@@ -347,7 +326,7 @@ export function createSelect(rootEl, opts = {}) {
 
     listbox.dataset.closing = 'true';
     const topLayerTransitions =
-      supportsPopover && listbox.hasAttribute('popover') && supportsTopLayerExit();
+      canPopover && listbox.hasAttribute('popover') && supportsTopLayerExit();
     if (topLayerTransitions) {
       hideTopLayer();
     }
@@ -376,10 +355,9 @@ export function createSelect(rootEl, opts = {}) {
     listbox.hidden = false;
     delete listbox.dataset.open;
 
-    const estH = Math.min(280, Math.max(56, getOptions().length * 48 + 16));
-    preassignPlacement(trigger, listbox, 'bottom-start', 4, 8, estH);
+    preassignPlacement(trigger, listbox, { placement: 'bottom-start', offset: 4, padding: 8 });
 
-    if (supportsPopover && typeof listbox.showPopover === 'function' && listbox.hasAttribute('popover')) {
+    if (canPopover && typeof listbox.showPopover === 'function' && listbox.hasAttribute('popover')) {
       try {
         if (!listbox.matches(':popover-open')) {
           listbox.showPopover();
@@ -578,6 +556,7 @@ export function createSelect(rootEl, opts = {}) {
     set value(next) {
       const targetVal = next == null ? '' : String(next);
       const match = getOptions().find((opt) => getOptionValue(opt) === targetVal) || null;
+      if (match && isDisabledElement(match)) return;
       applySelection(match, false);
     },
     open,
@@ -612,17 +591,7 @@ export function createSelect(rootEl, opts = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initSelect(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const instances = [];
-  if (root.nodeType === 1 && root.matches(SELECTOR)) {
-    const inst = createSelect(root);
-    if (inst) instances.push(inst);
-  }
-  for (const node of root.querySelectorAll(SELECTOR)) {
-    const inst = createSelect(node);
-    if (inst) instances.push(inst);
-  }
-  return instances;
+  return queryElements(root, SELECTOR).map((node) => createSelect(node)).filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initSelect, SELECTOR);

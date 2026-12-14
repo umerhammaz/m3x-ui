@@ -1,9 +1,12 @@
 import {
   announce,
+  bindPressableKeys,
   createScope,
   deleteInstance,
+  emit,
   getInstance,
   isDisabledElement,
+  queryElements,
   registerComponent,
   setInstance,
   waitForAnimations,
@@ -97,7 +100,7 @@ export function createChip(element, options = {}) {
     );
   }
 
-  function setSelected(nextSelected, { emit = true } = {}) {
+  function setSelected(nextSelected, { emit: shouldEmit = true } = {}) {
     if (isDisabledElement(element)) return isSelected();
     const selected = Boolean(nextSelected);
     if (isFilter) {
@@ -112,15 +115,15 @@ export function createChip(element, options = {}) {
       element.classList.remove('m3-chip--selected');
     }
 
-    if (emit) {
+    if (shouldEmit) {
       const detail = {
         selected,
         value: element.dataset.value || getChipLabel(element),
         chip: element,
       };
       options.onChange?.(detail);
-      element.dispatchEvent(new CustomEvent('m3:change', { bubbles: true, detail }));
-      element.dispatchEvent(new CustomEvent('m3-chip:change', { bubbles: true, detail }));
+      emit(element, 'm3:change', detail);
+      emit(element, 'm3-chip:change', detail);
     }
     return selected;
   }
@@ -136,19 +139,9 @@ export function createChip(element, options = {}) {
       chip: element,
     };
 
-    const m3Evt = new CustomEvent('m3:remove', {
-      bubbles: true,
-      cancelable: true,
-      detail,
-    });
-    const legacyEvt = new CustomEvent('m3-chip:remove', {
-      bubbles: true,
-      cancelable: true,
-      detail,
-    });
-    element.dispatchEvent(m3Evt);
-    element.dispatchEvent(legacyEvt);
-    if (m3Evt.defaultPrevented || legacyEvt.defaultPrevented) return false;
+    const m3Ok = emit(element, 'm3:remove', detail, { cancelable: true });
+    const legacyOk = emit(element, 'm3-chip:remove', detail, { cancelable: true });
+    if (!m3Ok || !legacyOk) return false;
 
     removing = true;
     options.onRemove?.(detail);
@@ -156,7 +149,7 @@ export function createChip(element, options = {}) {
     const nextFocus = findNextFocusTarget(element);
     element.classList.add('is-removing');
 
-    await waitForAnimations(element, 200);
+    await waitForAnimations(element, 150);
     if (scope.aborted) return true;
 
     element.remove();
@@ -185,34 +178,11 @@ export function createChip(element, options = {}) {
       setSelected(!isSelected(), { emit: true });
     });
 
-    scope.on(element, 'keydown', (event) => {
-      if (removeBtn && removeBtn.contains(event.target)) return;
-      if (isDisabledElement(element)) {
-        if (event.key === ' ' || event.key === 'Enter') {
-          event.preventDefault();
-        }
-        return;
-      }
-      if (element.tagName === 'BUTTON') return;
-      if (element.tagName === 'A') {
-        if (event.key === ' ') event.preventDefault();
-        return;
-      }
-      if (event.key === ' ' || event.key === 'Enter') {
-        event.preventDefault();
-        if (event.key === 'Enter') {
-          setSelected(!isSelected(), { emit: true });
-        }
-      }
-    });
-
-    scope.on(element, 'keyup', (event) => {
-      if (removeBtn && removeBtn.contains(event.target)) return;
-      if (element.tagName === 'BUTTON' || isDisabledElement(element)) return;
-      if (event.key === ' ') {
-        setSelected(!isSelected(), { emit: true });
-      }
-    });
+    if (element.tagName !== 'BUTTON') {
+      bindPressableKeys(scope, element, null, {
+        isDisabled: (n) => isDisabledElement(n) || Boolean(removeBtn?.contains(n)),
+      });
+    }
   }
 
   if (removeBtn) {
@@ -259,13 +229,7 @@ export function createChip(element, options = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initChip(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const targets = [];
-  if (root.nodeType === 1 && root.matches?.(SELECTOR)) {
-    targets.push(root);
-  }
-  targets.push(...root.querySelectorAll(SELECTOR));
-  return targets.map((node) => createChip(node)).filter(Boolean);
+  return queryElements(root, SELECTOR).map((node) => createChip(node)).filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initChip, SELECTOR);

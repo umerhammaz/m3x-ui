@@ -3,8 +3,8 @@
  * Loaded dynamically only when navigating to #installation or #architecture.
  */
 
-import { animateSpring, el, M3_SPRINGS, prefersReducedMotion, showSnackbar } from './m3x-shell.js';
-import { copyTextToClipboard, createIconSvg } from './icons.js';
+import { animateSpring, el, M3_SPRINGS, prefersReducedMotion } from './m3x-shell.js';
+import { bindTablistKeys, createCopyButton, createIconSvg, createSegGroup } from './icons.js';
 import { createCodeBlock } from './code-viewer.js';
 
 const SPRING_COMPARISON_PAIRS = [
@@ -35,42 +35,25 @@ const SPRING_COMPARISON_PAIRS = [
 ];
 
 const CASCADE_LAYERS = [
-  {
-    order: '01',
-    name: '@layer m3.tokens',
-    role: 'Palette, OKLCH custom properties, shape scales, typography, spring curves.',
-    precedence: 'Lowest',
-    isApp: false,
-  },
-  {
-    order: '02',
-    name: '@layer m3.base',
-    role: 'Scoped surface defaults, state layers, and reduced-motion fallbacks.',
-    precedence: 'Low',
-    isApp: false,
-  },
-  {
-    order: '03',
-    name: '@layer m3.components',
-    role: 'All 43 Light-DOM component selectors and state modifiers.',
-    precedence: 'Medium',
-    isApp: false,
-  },
-  {
-    order: '04',
-    name: '@layer m3.utilities',
-    role: 'Type role helpers, elevation surfaces, spacing, and focus rings.',
-    precedence: 'High',
-    isApp: false,
-  },
-  {
-    order: '05',
-    name: 'Unlayered App CSS',
-    role: 'Your stylesheets always override every layer cleanly with zero !important.',
-    precedence: 'Wins',
-    isApp: true,
-  },
+  { order: '01', name: '@layer m3.tokens', role: 'Palette, OKLCH custom properties, shape scales, typography, spring curves.', precedence: 'Lowest' },
+  { order: '02', name: '@layer m3.base', role: 'Scoped surface defaults, state layers, and reduced-motion fallbacks.', precedence: 'Low' },
+  { order: '03', name: '@layer m3.components', role: 'All 43 Light-DOM component selectors and state modifiers.', precedence: 'Medium' },
+  { order: '04', name: '@layer m3.utilities', role: 'Type role helpers, elevation surfaces, spacing, and focus rings.', precedence: 'High' },
+  { order: '05', name: 'Unlayered App CSS', role: 'Your stylesheets always override every layer cleanly with zero !important.', precedence: 'Wins', isApp: true },
 ];
+
+const CLI_STEPS = [
+  ['# Initialize m3x.json + copy tokens & core runtime', 'init --dir ./m3x'],
+  ['# List all 43 components grouped across 9 categories', 'list'],
+  ['# Add components (auto-resolves dependencies such as fab and ripple)', 'add button split-button fab-menu dialog slider tabs'],
+  ['# Preview writes safely without modifying files', 'add sheet --dry-run'],
+  ['# Diff local customizations against the upstream registry', 'diff button'],
+  ['# Generate an accessible OKLCH palette from any hex seed color', 'theme "#006874" --dir ./m3x'],
+];
+
+function buildCliCommands(prefix) {
+  return CLI_STEPS.map(([comment, cmd]) => `${comment}\n${prefix} ${cmd}`).join('\n\n');
+}
 
 /**
  * Renders the Installation & CLI documentation page.
@@ -80,9 +63,7 @@ const CASCADE_LAYERS = [
 export function renderInstallationView({ registerCleanup } = {}) {
   const cleanups = [];
   const track = (node) => {
-    if (typeof node?._m3xCleanup === 'function') {
-      cleanups.push(node._m3xCleanup);
-    }
+    if (typeof node?._m3xCleanup === 'function') cleanups.push(node._m3xCleanup);
     return node;
   };
 
@@ -96,11 +77,7 @@ export function renderInstallationView({ registerCleanup } = {}) {
   <link rel="stylesheet" href="./m3x/components/dialog/dialog.css">
 </head>
 <body>
-  <button
-    type="button"
-    class="m3-button m3-button--filled"
-    data-m3-dialog-open="#welcome"
-  >
+  <button type="button" class="m3-button m3-button--filled" data-m3-dialog-open="#welcome">
     <span class="m3-button__label">Open Dialog</span>
   </button>
 
@@ -112,13 +89,7 @@ export function renderInstallationView({ registerCleanup } = {}) {
       <p>Zero frameworks. Pure Light-DOM HTML5, CSS, and ES6.</p>
     </div>
     <div class="m3-dialog__actions">
-      <button
-        type="button"
-        class="m3-dialog__action m3-dialog__action--filled"
-        data-m3-dialog-close
-      >
-        Done
-      </button>
+      <button type="button" class="m3-dialog__action m3-dialog__action--filled" data-m3-dialog-close>Done</button>
     </div>
   </dialog>
 
@@ -132,91 +103,28 @@ export function renderInstallationView({ registerCleanup } = {}) {
 </html>`;
 
   const cliRunners = [
-    {
-      id: 'npx',
-      label: 'npx',
-      code: [
-        '# 1. Initialize m3x.json + copy tokens & core runtime',
-        'npx m3x init --dir ./m3x',
-        '',
-        '# 2. List all 43 components grouped across 9 categories',
-        'npx m3x list',
-        '',
-        '# 3. Add components (auto-resolves dependencies such as fab and ripple)',
-        'npx m3x add button split-button fab-menu dialog slider tabs',
-        '',
-        '# 4. Preview writes safely without modifying files',
-        'npx m3x add sheet --dry-run',
-        '',
-        '# 5. Diff local customizations against the upstream registry',
-        'npx m3x diff button',
-        '',
-        '# 6. Generate an accessible OKLCH palette from any hex seed color',
-        'npx m3x theme "#006874" --dir ./m3x',
-      ].join('\n'),
-    },
-    {
-      id: 'bun',
-      label: 'bun',
-      code: [
-        '# 1. Initialize m3x.json + copy tokens & core runtime',
-        'bun cli/m3x.mjs init --dir ./m3x',
-        '',
-        '# 2. List all 43 components grouped across 9 categories',
-        'bun cli/m3x.mjs list',
-        '',
-        '# 3. Add components (auto-resolves dependencies such as fab and ripple)',
-        'bun cli/m3x.mjs add button split-button fab-menu dialog slider tabs',
-        '',
-        '# 4. Preview writes safely without modifying files',
-        'bun cli/m3x.mjs add sheet --dry-run',
-        '',
-        '# 5. Diff local customizations against the upstream registry',
-        'bun cli/m3x.mjs diff button',
-        '',
-        '# 6. Generate an accessible OKLCH palette from any hex seed color',
-        'bun cli/m3x.mjs theme "#006874" --dir ./m3x',
-      ].join('\n'),
-    },
-    {
-      id: 'node',
-      label: 'node',
-      code: [
-        '# 1. Initialize m3x.json + copy tokens & core runtime',
-        'node cli/m3x.mjs init --dir ./m3x',
-        '',
-        '# 2. List all 43 components grouped across 9 categories',
-        'node cli/m3x.mjs list',
-        '',
-        '# 3. Add components (auto-resolves dependencies such as fab and ripple)',
-        'node cli/m3x.mjs add button split-button fab-menu dialog slider tabs',
-        '',
-        '# 4. Preview writes safely without modifying files',
-        'node cli/m3x.mjs add sheet --dry-run',
-        '',
-        '# 5. Diff local customizations against the upstream registry',
-        'node cli/m3x.mjs diff button',
-        '',
-        '# 6. Generate an accessible OKLCH palette from any hex seed color',
-        'node cli/m3x.mjs theme "#006874" --dir ./m3x',
-      ].join('\n'),
-    },
+    { id: 'npx', label: 'npx', code: buildCliCommands('npx m3x') },
+    { id: 'bun', label: 'bun', code: buildCliCommands('bun cli/m3x.mjs') },
+    { id: 'node', label: 'node', code: buildCliCommands('node cli/m3x.mjs') },
   ];
 
   let activeRunnerIdx = 0;
-  let cliCopyTimer = 0;
   const cliTabList = el('div', {
     class: 'docs-code-tabs__list',
     role: 'tablist',
     'aria-label': 'CLI package runner',
   });
-  const cliCopyBtn = el(
-    'button',
-    { type: 'button', class: 'docs-action-pill m3-state-layer' },
-    [createIconSvg('copy', { size: 15 }), 'Copy Commands'],
+  const cliCopyBtn = track(
+    createCopyButton({
+      getText: () => cliRunners[activeRunnerIdx].code,
+      label: 'Copy Commands',
+      copiedLabel: 'Copied',
+      snackbarMessage: () => `Copied ${cliRunners[activeRunnerIdx].label} CLI commands`,
+    }),
   );
   const cliLineBadge = el('span', { class: 'docs-code-line-count' });
   const cliPanelHost = el('div', { id: 'install-cli-panel', role: 'tabpanel', tabindex: '0' });
+
   const cliTabBtns = cliRunners.map((runner, idx) => {
     const btn = el(
       'button',
@@ -231,42 +139,21 @@ export function renderInstallationView({ registerCleanup } = {}) {
       [runner.label],
     );
     btn.addEventListener('click', () => selectRunner(idx));
-    btn.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        const next = (idx + 1) % cliRunners.length;
-        selectRunner(next);
-        cliTabBtns[next].focus();
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        const prev = (idx - 1 + cliRunners.length) % cliRunners.length;
-        selectRunner(prev);
-        cliTabBtns[prev].focus();
-      } else if (e.key === 'Home') {
-        e.preventDefault();
-        selectRunner(0);
-        cliTabBtns[0].focus();
-      } else if (e.key === 'End') {
-        e.preventDefault();
-        selectRunner(cliRunners.length - 1);
-        cliTabBtns[cliRunners.length - 1].focus();
-      }
-    });
     cliTabList.appendChild(btn);
     return btn;
   });
+  bindTablistKeys(cliTabBtns, selectRunner);
 
   function selectRunner(idx) {
     activeRunnerIdx = idx;
     const runner = cliRunners[idx];
     cliTabBtns.forEach((b, i) => {
-      const selected = i === idx;
-      b.setAttribute('aria-selected', selected ? 'true' : 'false');
-      b.setAttribute('tabindex', selected ? '0' : '-1');
+      b.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+      b.setAttribute('tabindex', i === idx ? '0' : '-1');
     });
     cliPanelHost.setAttribute('aria-labelledby', `install-cli-tab-${runner.id}`);
-    const lines = runner.code.split('\n').length;
-    cliLineBadge.textContent = `${lines} lines`;
+    cliLineBadge.textContent = `${runner.code.split('\n').length} lines`;
+    cliCopyBtn.resetLabel?.();
     cliPanelHost.replaceChildren(
       track(
         createCodeBlock({
@@ -279,27 +166,6 @@ export function renderInstallationView({ registerCleanup } = {}) {
       ),
     );
   }
-
-  cliCopyBtn.addEventListener('click', async () => {
-    const runner = cliRunners[activeRunnerIdx];
-    if (await copyTextToClipboard(runner.code)) {
-      cliCopyBtn.replaceChildren(createIconSvg('check', { size: 15 }), 'Copied');
-      if (cliCopyTimer) clearTimeout(cliCopyTimer);
-      cliCopyTimer = setTimeout(() => {
-        cliCopyTimer = 0;
-        if (cliCopyBtn.isConnected) {
-          cliCopyBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy Commands');
-        }
-      }, 1500);
-      showSnackbar({ message: `Copied ${runner.label} CLI commands` });
-    }
-  });
-  cleanups.push(() => {
-    if (cliCopyTimer) {
-      clearTimeout(cliCopyTimer);
-      cliCopyTimer = 0;
-    }
-  });
 
   const cliTabsCard = el('div', { class: 'docs-code-tabs' }, [
     el('div', { class: 'docs-code-tabs__bar' }, [
@@ -335,15 +201,15 @@ export function renderInstallationView({ registerCleanup } = {}) {
       ]),
     ]),
     el('section', { class: 'docs-section' }, [
-      el('h2', { class: 'docs-section__title' }, ['1. CLI Workflow (Source Ownership)']),
+      el('h2', { class: 'docs-section__title' }, ['CLI Workflow (Source Ownership)']),
       cliTabsCard,
     ]),
     el('section', { class: 'docs-section' }, [
-      el('h2', { class: 'docs-section__title' }, ['2. Project Configuration (m3x.json)']),
+      el('h2', { class: 'docs-section__title' }, ['Project Configuration (m3x.json)']),
       track(createCodeBlock({ code: m3xJsonExample, lang: 'json', title: 'm3x.json', collapsible: false })),
     ]),
     el('section', { class: 'docs-section' }, [
-      el('h2', { class: 'docs-section__title' }, ['3. Plain HTML5 Consumer Page']),
+      el('h2', { class: 'docs-section__title' }, ['Plain HTML5 Consumer Page']),
       track(createCodeBlock({ code: htmlExample, lang: 'html', title: 'index.html' })),
     ]),
     el('section', { class: 'docs-section' }, [
@@ -351,7 +217,7 @@ export function renderInstallationView({ registerCleanup } = {}) {
         el('div', { class: 'docs-starter-banner__copy' }, [
           el('h3', { class: 'docs-starter-banner__title' }, ['Explore the Standalone Starter App']),
           el('p', { class: 'docs-starter-banner__desc' }, [
-            'examples/starter-app/ was initialized with m3x init + m3x add and runs strictly on its local ./m3x/ source files.',
+            'examples/starter-app/ runs strictly on local ./m3x/ source files added via m3x init and m3x add.',
           ]),
         ]),
         el(
@@ -380,10 +246,7 @@ export function renderInstallationView({ registerCleanup } = {}) {
     cleanups.length = 0;
   };
   root._m3xCleanup = cleanup;
-  if (typeof registerCleanup === 'function') {
-    registerCleanup(cleanup);
-  }
-
+  registerCleanup?.(cleanup);
   return root;
 }
 
@@ -397,7 +260,6 @@ export function renderArchitectureView({ registerCleanup } = {}) {
   let raceDirection = 1;
   let activeHandles = [];
 
-  // Visual @layer Cascade Stack
   const layerList = el('ol', { class: 'docs-layer-stack' });
   for (const layer of CASCADE_LAYERS) {
     layerList.appendChild(
@@ -410,7 +272,6 @@ export function renderArchitectureView({ registerCleanup } = {}) {
     );
   }
 
-  // Interactive Expressive vs Standard Spring Comparison Widget
   const expPuck = el('span', { class: 'docs-spring-puck docs-spring-puck--exp' });
   const stdPuck = el('span', { class: 'docs-spring-puck docs-spring-puck--std' });
   const expRail = el('div', { class: 'docs-spring-track__rail' }, [
@@ -424,26 +285,16 @@ export function renderArchitectureView({ registerCleanup } = {}) {
   const expMetaEl = el('span', { class: 'docs-spring-compare__meta' });
   const stdMetaEl = el('span', { class: 'docs-spring-compare__meta' });
 
-  const presetGroup = el('div', { class: 'docs-seg-group', role: 'group', 'aria-label': 'Spatial spring speed' });
-  const presetBtns = SPRING_COMPARISON_PAIRS.map((pair, idx) => {
-    const btn = el(
-      'button',
-      {
-        type: 'button',
-        class: 'docs-seg-btn',
-        'aria-pressed': idx === activePairIdx ? 'true' : 'false',
-      },
-      [pair.label],
-    );
-    btn.addEventListener('click', () => {
-      activePairIdx = idx;
-      presetBtns.forEach((b, i) => b.setAttribute('aria-pressed', i === idx ? 'true' : 'false'));
+  const presetSeg = createSegGroup(
+    'Spatial spring speed',
+    SPRING_COMPARISON_PAIRS.map((p) => ({ id: p.id, label: p.label })),
+    SPRING_COMPARISON_PAIRS[0].id,
+    (id) => {
+      activePairIdx = Math.max(0, SPRING_COMPARISON_PAIRS.findIndex((p) => p.id === id));
       syncPairMeta();
       runComparison();
-    });
-    presetGroup.appendChild(btn);
-    return btn;
-  });
+    },
+  );
 
   const triggerCompareBtn = el(
     'button',
@@ -481,8 +332,6 @@ export function renderArchitectureView({ registerCleanup } = {}) {
       { key: pair.expressiveKey, puck: expPuck, rail: expRail },
       { key: pair.standardKey, puck: stdPuck, rail: stdRail },
     ];
-
-    // Batch ALL layout reads before any style writes
     const widths = lanes.map((lane) => Math.max(120, lane.rail.clientWidth || 220));
 
     for (let i = 0; i < lanes.length; i++) {
@@ -492,15 +341,16 @@ export function renderArchitectureView({ registerCleanup } = {}) {
         lane.puck.style.transform = `translateX(${(to * width).toFixed(1)}px)`;
         continue;
       }
-      const ctrl = animateSpring({
-        from,
-        to,
-        preset: lane.key,
-        onUpdate(val) {
-          lane.puck.style.transform = `translateX(${(val * width).toFixed(2)}px)`;
-        },
-      });
-      activeHandles.push(ctrl);
+      activeHandles.push(
+        animateSpring({
+          from,
+          to,
+          preset: lane.key,
+          onUpdate(val) {
+            lane.puck.style.transform = `translateX(${(val * width).toFixed(2)}px)`;
+          },
+        }),
+      );
     }
   }
 
@@ -509,30 +359,29 @@ export function renderArchitectureView({ registerCleanup } = {}) {
 
   const springCompareWidget = el('div', { class: 'docs-spring-compare' }, [
     el('div', { class: 'docs-spring-compare__head' }, [
-      el('div', { class: 'docs-spring-compare__intro' }, [
-        el('p', { class: 'docs-spring-compare__desc' }, [
-          'Expressive tokens allow controlled spatial overshoot; Standard tokens settle without bounce.',
-        ]),
+      el('p', { class: 'docs-spring-compare__desc' }, [
+        'Expressive tokens allow controlled spatial overshoot; Standard tokens settle without bounce.',
       ]),
-      el('div', { class: 'docs-pill-row' }, [presetGroup, triggerCompareBtn]),
+      el('div', { class: 'docs-pill-row' }, [presetSeg.root, triggerCompareBtn]),
     ]),
     el('div', { class: 'docs-spring-compare__lanes' }, [
       el('div', { class: 'docs-spring-compare__lane' }, [
-        el('div', { class: 'docs-spring-compare__label' }, [
-          el('strong', {}, ['Expressive']),
-          expMetaEl,
-        ]),
+        el('div', { class: 'docs-spring-compare__label' }, [el('strong', {}, ['Expressive']), expMetaEl]),
         el('div', { class: 'docs-spring-track' }, [expRail]),
       ]),
       el('div', { class: 'docs-spring-compare__lane' }, [
-        el('div', { class: 'docs-spring-compare__label' }, [
-          el('strong', {}, ['Standard']),
-          stdMetaEl,
-        ]),
+        el('div', { class: 'docs-spring-compare__label' }, [el('strong', {}, ['Standard']), stdMetaEl]),
         el('div', { class: 'docs-spring-track' }, [stdRail]),
       ]),
     ]),
   ]);
+
+  const compareRows = [
+    ['Status & Spec', 'Active Material 3 Expressive reference implementation', 'Maintenance mode; excludes Material 3 Expressive', 'Coupled to specific framework runtimes or build plugins'],
+    ['Distribution', 'Local source ownership via CLI or drop-in ES modules', 'Compiled Lit custom elements inside node_modules', 'Compiled runtime packages inside node_modules'],
+    ['DOM & Cascade', 'Light-DOM HTML5 with explicit CSS @layer precedence', 'Shadow DOM encapsulation requiring ::part() overrides', 'Runtime CSS-in-JS or utility classes in JSX templates'],
+    ['Spring Physics', 'Analytical ODE CSS linear() curves and gesture springs', 'Fixed cubic-bezier transitions', 'External JS spring dependencies required'],
+  ];
 
   const root = el('div', { class: 'docs-arch-page' }, [
     el('header', { class: 'docs-page-header' }, [
@@ -565,32 +414,14 @@ export function renderArchitectureView({ registerCleanup } = {}) {
               el('th', { scope: 'col' }, ['Framework Component Libraries']),
             ]),
           ]),
-          el('tbody', {}, [
+          el('tbody', {}, compareRows.map(([cap, m3x, mw, fw]) =>
             el('tr', {}, [
-              el('th', { scope: 'row', class: 'docs-table__rowhead' }, ['Status & Spec']),
-              el('td', { 'data-col-label': 'M3X UI' }, ['Active Material 3 Expressive reference implementation']),
-              el('td', { 'data-col-label': '@material/web' }, ['Maintenance mode; excludes Material 3 Expressive']),
-              el('td', { 'data-col-label': 'Framework Libraries' }, ['Coupled to specific framework runtimes or build plugins']),
+              el('th', { scope: 'row', class: 'docs-table__rowhead' }, [cap]),
+              el('td', { 'data-col-label': 'M3X UI' }, [m3x]),
+              el('td', { 'data-col-label': '@material/web' }, [mw]),
+              el('td', { 'data-col-label': 'Framework Libraries' }, [fw]),
             ]),
-            el('tr', {}, [
-              el('th', { scope: 'row', class: 'docs-table__rowhead' }, ['Distribution']),
-              el('td', { 'data-col-label': 'M3X UI' }, ['Local source ownership via CLI or drop-in ES modules']),
-              el('td', { 'data-col-label': '@material/web' }, ['Compiled Lit custom elements inside node_modules']),
-              el('td', { 'data-col-label': 'Framework Libraries' }, ['Compiled runtime packages inside node_modules']),
-            ]),
-            el('tr', {}, [
-              el('th', { scope: 'row', class: 'docs-table__rowhead' }, ['DOM & Cascade']),
-              el('td', { 'data-col-label': 'M3X UI' }, ['Light-DOM HTML5 with explicit CSS @layer precedence']),
-              el('td', { 'data-col-label': '@material/web' }, ['Shadow DOM encapsulation requiring ::part() overrides']),
-              el('td', { 'data-col-label': 'Framework Libraries' }, ['Runtime CSS-in-JS or utility classes in JSX templates']),
-            ]),
-            el('tr', {}, [
-              el('th', { scope: 'row', class: 'docs-table__rowhead' }, ['Spring Physics']),
-              el('td', { 'data-col-label': 'M3X UI' }, ['Analytical ODE CSS linear() curves and gesture springs']),
-              el('td', { 'data-col-label': '@material/web' }, ['Fixed cubic-bezier transitions']),
-              el('td', { 'data-col-label': 'Framework Libraries' }, ['External JS spring dependencies required']),
-            ]),
-          ]),
+          )),
         ]),
       ]),
     ]),
@@ -627,9 +458,6 @@ export function renderArchitectureView({ registerCleanup } = {}) {
 
   const cleanup = () => cancelActiveHandles();
   root._m3xCleanup = cleanup;
-  if (typeof registerCleanup === 'function') {
-    registerCleanup(cleanup);
-  }
-
+  registerCleanup?.(cleanup);
   return root;
 }

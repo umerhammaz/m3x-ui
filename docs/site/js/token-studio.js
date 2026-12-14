@@ -19,6 +19,7 @@ import {
   wcagLevel,
 } from './m3x-shell.js';
 import { createShapeSvg, M3_SHAPE_NAMES, M3_SHAPES } from './m3x-extended.js';
+import { createSegGroup } from './icons.js';
 import { copyTextToClipboard, createCodeBlock } from './code-viewer.js';
 
 const PRESET_SEEDS = [
@@ -268,10 +269,6 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     spellcheck: 'false',
   });
 
-  const applySeedBtn = el('button', { type: 'button', class: 'm3-button m3-button--filled m3-button--xs' }, [
-    el('span', { class: 'm3-button__label' }, ['Apply Live Seed']),
-  ]);
-
   const resetSeedBtn = el('button', { type: 'button', class: 'm3-button m3-button--outlined m3-button--xs' }, [
     el('span', { class: 'm3-button__label' }, ['Reset Baseline']),
   ]);
@@ -312,25 +309,47 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
   const seedControls = el('div', { class: 'docs-seed-controls' }, [
     el('div', { class: 'docs-seed-inputs' }, [colorInput, hexInput]),
     el('div', { class: 'docs-seed-actions' }, [
-      applySeedBtn,
       resetSeedBtn,
       copyCssBtn,
       toggleCssBtn,
     ]),
   ]);
 
-  const paletteModeGroup = el('div', { class: 'docs-seg-group', role: 'group', 'aria-label': 'Swatch preview mode' });
-  const lightSwBtn = el(
-    'button',
-    { type: 'button', class: 'docs-seg-btn', 'aria-pressed': palettePreviewMode === 'light' ? 'true' : 'false' },
-    ['Light Roles'],
+  const paletteModeSeg = createSegGroup(
+    'Swatch preview mode',
+    [
+      { id: 'light', label: 'Light Roles' },
+      { id: 'dark', label: 'Dark Roles' },
+    ],
+    palettePreviewMode,
+    (mode) => {
+      palettePreviewMode = mode;
+      renderPaletteAndAudit(lastTheme);
+    },
   );
-  const darkSwBtn = el(
-    'button',
-    { type: 'button', class: 'docs-seg-btn', 'aria-pressed': palettePreviewMode === 'dark' ? 'true' : 'false' },
-    ['Dark Roles'],
-  );
-  paletteModeGroup.append(lightSwBtn, darkSwBtn);
+
+  // Key live contrast role pair cards (Primary + On Primary, Containers, Secondary, Tertiary, Error)
+  const KEY_PAIR_DEFS = [
+    { label: 'Primary', fg: 'on-primary', bg: 'primary' },
+    { label: 'Primary Container', fg: 'on-primary-container', bg: 'primary-container' },
+    { label: 'Secondary', fg: 'on-secondary', bg: 'secondary' },
+    { label: 'Tertiary', fg: 'on-tertiary', bg: 'tertiary' },
+    { label: 'Error', fg: 'on-error', bg: 'error' },
+  ];
+  const pairCardsHost = el('div', { class: 'docs-contrast-pairs', 'aria-label': 'Key color role contrast pairs' });
+  const pairCardRefs = KEY_PAIR_DEFS.map((def) => {
+    const ratioEl = el('span', { class: 'docs-pair-card__ratio' });
+    const metaEl = el('span', { class: 'docs-pair-card__meta' });
+    const card = el('div', { class: 'docs-pair-card' }, [
+      el('div', { class: 'docs-pair-card__top' }, [
+        el('span', { class: 'docs-pair-card__title' }, [def.label]),
+        ratioEl,
+      ]),
+      metaEl,
+    ]);
+    pairCardsHost.appendChild(card);
+    return { def, card, ratioEl, metaEl };
+  });
 
   const cssPreviewHost = el('div', { class: 'docs-css-export-host', hidden: '' });
   const bandsHost = el('div', { class: 'docs-swatch-bands' });
@@ -443,14 +462,62 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
   );
 
   let rafSeedId = 0;
+  let cssExportTimer = 0;
   let pendingSeedHex = null;
   let isInternalSync = false;
+  let lastTheme = null;
 
-  function renderPaletteAndAudit() {
-    const theme = generateThemeFromSeed(activeSeed);
+  function renderCssExportBlock(theme) {
+    if (!showCssExport || !theme) return;
+    if (cssBlockCleanup) {
+      try {
+        cssBlockCleanup();
+      } catch {
+        // ignore
+      }
+      cssBlockCleanup = null;
+    }
+    const block = createCodeBlock({
+      code: theme.cssText,
+      lang: 'css',
+      title: `colors.css (Seed ${theme.seed})`,
+    });
+    cssBlockCleanup = block._m3xCleanup || null;
+    cssPreviewHost.replaceChildren(block);
+  }
+
+  function scheduleCssExport(theme, immediate = false) {
+    if (!showCssExport || !theme) return;
+    if (cssExportTimer) {
+      clearTimeout(cssExportTimer);
+      cssExportTimer = 0;
+    }
+    if (immediate) {
+      renderCssExportBlock(theme);
+    } else {
+      cssExportTimer = setTimeout(() => {
+        cssExportTimer = 0;
+        renderCssExportBlock(lastTheme || theme);
+      }, 180);
+    }
+  }
+
+  function renderPaletteAndAudit(precomputedTheme = null, { immediateCss = false } = {}) {
+    const theme = precomputedTheme || generateThemeFromSeed(activeSeed);
     if (!theme) return;
+    lastTheme = theme;
 
     const modeMap = theme[palettePreviewMode];
+    for (const ref of pairCardRefs) {
+      const bg = modeMap[ref.def.bg];
+      const fg = modeMap[ref.def.fg];
+      const ratio = contrastRatio(fg, bg);
+      ref.card.style.backgroundColor = bg;
+      ref.card.style.color = fg;
+      ref.ratioEl.textContent = `${ratio?.toFixed(2) ?? '—'}:1 ${wcagLevel(ratio)}`;
+      ref.metaEl.textContent = `${ref.def.fg} on ${ref.def.bg}`;
+    }
+
     for (const role of M3_COLOR_ROLES) {
       const hex = modeMap[role];
       const refs = swatchNodes.get(role);
@@ -481,45 +548,28 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
       row.darkBadge.textContent = dLevel;
     }
 
-    if (showCssExport) {
-      if (cssBlockCleanup) {
-        try {
-          cssBlockCleanup();
-        } catch {
-          // ignore
-        }
-        cssBlockCleanup = null;
-      }
-      const block = createCodeBlock({
-        code: theme.cssText,
-        lang: 'css',
-        title: `colors.css (Seed ${theme.seed})`,
-      });
-      cssBlockCleanup = block._m3xCleanup || null;
-      cssPreviewHost.replaceChildren(block);
-    }
+    scheduleCssExport(theme, immediateCss);
   }
 
-  function applyAndRenderSeed(rawHex, applyLive = true) {
+  function applyAndRenderSeed(rawHex, applyLive = true, immediateCss = false) {
     const normalized = normalizeHex(rawHex);
-    if (!normalized) {
-      showSnackbar({ message: 'Enter a valid 6-digit hex color (e.g. #006874)' });
-      return;
-    }
+    if (!normalized) return;
     activeSeed = normalized;
     colorInput.value = normalized;
     hexInput.value = normalized;
     syncPresetSwatches();
+    let appliedTheme = null;
     if (applyLive) {
       isInternalSync = true;
       try {
-        themeApi.applySeedColor(normalized);
+        // Reuse returned theme object (1x OKLCH calculation instead of 2x per frame)
+        appliedTheme = themeApi.applySeedColor(normalized);
         onThemeSync?.();
       } finally {
         isInternalSync = false;
       }
     }
-    renderPaletteAndAudit();
+    renderPaletteAndAudit(appliedTheme, { immediateCss });
   }
 
   colorInput.addEventListener('input', () => {
@@ -530,10 +580,11 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
       if (pendingSeedHex) {
         const nextHex = pendingSeedHex;
         pendingSeedHex = null;
-        applyAndRenderSeed(nextHex, true);
+        applyAndRenderSeed(nextHex, true, false);
       }
     });
   });
+  colorInput.addEventListener('change', () => scheduleCssExport(lastTheme, true));
 
   const onExternalThemeUpdated = (event) => {
     if (isInternalSync) return;
@@ -544,16 +595,23 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
       colorInput.value = externalSeed;
       hexInput.value = externalSeed;
       syncPresetSwatches();
-      renderPaletteAndAudit();
+      renderPaletteAndAudit(null, { immediateCss: false });
     }
   };
   document.addEventListener('m3x:docs-theme-updated', onExternalThemeUpdated);
 
-  applySeedBtn.addEventListener('click', () => applyAndRenderSeed(hexInput.value, true));
+  hexInput.addEventListener('input', () => {
+    const normalized = normalizeHex(hexInput.value);
+    if (normalized) applyAndRenderSeed(normalized, true, false);
+  });
   hexInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      applyAndRenderSeed(hexInput.value, true);
+      if (!normalizeHex(hexInput.value)) {
+        showSnackbar({ message: 'Enter a valid 6-digit hex color (e.g. #006874)' });
+      } else {
+        applyAndRenderSeed(hexInput.value, true, true);
+      }
     }
   });
 
@@ -564,12 +622,12 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     hexInput.value = activeSeed;
     syncPresetSwatches();
     onThemeSync?.();
-    renderPaletteAndAudit();
+    renderPaletteAndAudit(null, { immediateCss: true });
     showSnackbar({ message: 'Reset color scheme to M3 Baseline (#6750A4)' });
   });
 
   copyCssBtn.addEventListener('click', async () => {
-    const theme = generateThemeFromSeed(activeSeed);
+    const theme = lastTheme || generateThemeFromSeed(activeSeed);
     if (!theme) return;
     if (await copyTextToClipboard(theme.cssText)) {
       showSnackbar({ message: 'Copied custom colors.css to clipboard' });
@@ -581,21 +639,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     toggleCssBtn.setAttribute('aria-expanded', showCssExport ? 'true' : 'false');
     toggleCssBtn.textContent = showCssExport ? 'Hide CSS Output' : 'Show CSS Output';
     cssPreviewHost.hidden = !showCssExport;
-    if (showCssExport) renderPaletteAndAudit();
-  });
-
-  lightSwBtn.addEventListener('click', () => {
-    palettePreviewMode = 'light';
-    lightSwBtn.setAttribute('aria-pressed', 'true');
-    darkSwBtn.setAttribute('aria-pressed', 'false');
-    renderPaletteAndAudit();
-  });
-
-  darkSwBtn.addEventListener('click', () => {
-    palettePreviewMode = 'dark';
-    lightSwBtn.setAttribute('aria-pressed', 'false');
-    darkSwBtn.setAttribute('aria-pressed', 'true');
-    renderPaletteAndAudit();
+    if (showCssExport) scheduleCssExport(lastTheme || generateThemeFromSeed(activeSeed), true);
   });
 
   seedSection.append(
@@ -605,8 +649,9 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
         el('span', { class: 'm3-label-medium' }, ['Presets:']),
         presetRow,
       ]),
-      paletteModeGroup,
+      paletteModeSeg.root,
     ]),
+    pairCardsHost,
     cssPreviewHost,
     bandsHost,
     el('h3', { class: 'docs-studio-subhead' }, ['WCAG 2.1 Contrast Audit']),
@@ -623,8 +668,18 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     class: 'docs-studio-card',
     'aria-labelledby': 'studio-type-heading',
   });
-  const baseTypeBtn = el('button', { type: 'button', class: 'docs-seg-btn', 'aria-pressed': 'true' }, ['Baseline (15)']);
-  const emphTypeBtn = el('button', { type: 'button', class: 'docs-seg-btn', 'aria-pressed': 'false' }, ['Emphasized (15)']);
+  const typeWeightSeg = createSegGroup(
+    'Typography weight variant',
+    [
+      { id: 'base', label: 'Baseline (15)' },
+      { id: 'emph', label: 'Emphasized (15)' },
+    ],
+    'base',
+    (id) => {
+      typeEmphasized = id === 'emph';
+      renderTypeRows();
+    },
+  );
   const specimenInput = el('input', {
     type: 'text',
     id: 'studio-type-specimen',
@@ -676,20 +731,6 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     }
   });
 
-  baseTypeBtn.addEventListener('click', () => {
-    typeEmphasized = false;
-    baseTypeBtn.setAttribute('aria-pressed', 'true');
-    emphTypeBtn.setAttribute('aria-pressed', 'false');
-    renderTypeRows();
-  });
-
-  emphTypeBtn.addEventListener('click', () => {
-    typeEmphasized = true;
-    baseTypeBtn.setAttribute('aria-pressed', 'false');
-    emphTypeBtn.setAttribute('aria-pressed', 'true');
-    renderTypeRows();
-  });
-
   typeSection.append(
     el('div', { class: 'docs-studio-toolbar-row' }, [
       el('div', { class: 'docs-studio-toolbar-row__copy' }, [
@@ -703,10 +744,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
       el('div', { class: 'docs-studio-type-controls' }, [
         el('label', { for: 'studio-type-specimen', class: 'docs-sr-only' }, ['Specimen text']),
         specimenInput,
-        el('div', { class: 'docs-seg-group', role: 'group', 'aria-label': 'Typography weight variant' }, [
-          baseTypeBtn,
-          emphTypeBtn,
-        ]),
+        typeWeightSeg.root,
       ]),
     ]),
     typeList,
@@ -740,20 +778,17 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     radiusGrid.appendChild(card);
   }
 
-  const fmtHtmlBtn = el('button', { type: 'button', class: 'docs-seg-btn', 'aria-pressed': 'true' }, ['Copy HTML']);
-  const fmtSvgBtn = el('button', { type: 'button', class: 'docs-seg-btn', 'aria-pressed': 'false' }, ['Copy SVG']);
-
-  fmtHtmlBtn.addEventListener('click', () => {
-    shapeCopyFormat = 'html';
-    fmtHtmlBtn.setAttribute('aria-pressed', 'true');
-    fmtSvgBtn.setAttribute('aria-pressed', 'false');
-  });
-
-  fmtSvgBtn.addEventListener('click', () => {
-    shapeCopyFormat = 'svg';
-    fmtHtmlBtn.setAttribute('aria-pressed', 'false');
-    fmtSvgBtn.setAttribute('aria-pressed', 'true');
-  });
+  const shapeFormatSeg = createSegGroup(
+    'Shape copy format',
+    [
+      { id: 'html', label: 'Copy HTML' },
+      { id: 'svg', label: 'Copy SVG' },
+    ],
+    shapeCopyFormat,
+    (fmt) => {
+      shapeCopyFormat = fmt;
+    },
+  );
 
   const shapesGrid = el('div', { class: 'docs-shapes-grid' });
   for (const shapeName of M3_SHAPE_NAMES) {
@@ -787,7 +822,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
       el('h3', { class: 'docs-studio-subhead docs-studio-subhead--flush' }, [
         `All ${M3_SHAPE_NAMES.length} Expressive Shapes (M3_SHAPES)`,
       ]),
-      el('div', { class: 'docs-seg-group', role: 'group', 'aria-label': 'Shape copy format' }, [fmtHtmlBtn, fmtSvgBtn]),
+      shapeFormatSeg.root,
     ]),
     shapesGrid,
   );
@@ -801,23 +836,20 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     class: 'docs-studio-card',
     'aria-labelledby': 'studio-springs-heading',
   });
-  const jsSpringBtn = el('button', { type: 'button', class: 'docs-seg-btn', 'aria-pressed': 'true' }, ['JS animateSpring']);
-  const cssSpringBtn = el('button', { type: 'button', class: 'docs-seg-btn', 'aria-pressed': 'false' }, ['CSS linear()']);
+  const springEngineSeg = createSegGroup(
+    'Spring engine mode',
+    [
+      { id: 'js', label: 'JS animateSpring' },
+      { id: 'css', label: 'CSS linear()' },
+    ],
+    springMode,
+    (mode) => {
+      springMode = mode;
+    },
+  );
   const triggerRaceBtn = el('button', { type: 'button', class: 'm3-button m3-button--filled m3-button--xs' }, [
     el('span', { class: 'm3-button__label' }, ['Trigger Spring Race']),
   ]);
-
-  jsSpringBtn.addEventListener('click', () => {
-    springMode = 'js';
-    jsSpringBtn.setAttribute('aria-pressed', 'true');
-    cssSpringBtn.setAttribute('aria-pressed', 'false');
-  });
-
-  cssSpringBtn.addEventListener('click', () => {
-    springMode = 'css';
-    jsSpringBtn.setAttribute('aria-pressed', 'false');
-    cssSpringBtn.setAttribute('aria-pressed', 'true');
-  });
 
   const springCards = [];
   const springGrid = el('div', { class: 'docs-spring-grid' });
@@ -846,7 +878,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
           el('span', { class: 'docs-code-line-count' }, [spec.kind]),
         ]),
         el('div', { class: 'docs-spring-card__meta' }, [
-          `stiffness ${cfg.stiffness} · damping ${cfg.damping} · ~${spec.dur} · click to replay`,
+          `stiffness ${cfg.stiffness} · damping ${cfg.damping} · ~${spec.dur}`,
         ]),
         buildSpringCurveSvg(cfg),
         track,
@@ -924,13 +956,10 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
           'Interactive Spring Physics Lab',
         ]),
         el('p', { class: 'docs-section__subtitle docs-section__subtitle--tight' }, [
-          'Compare Expressive spatial overshoot against Standard spatial and critically damped Effects curves.',
+          'Click any card to replay its curve, or race all nine across JS animateSpring and CSS linear().',
         ]),
       ]),
-      el('div', { class: 'docs-pill-row' }, [
-        el('div', { class: 'docs-seg-group', role: 'group', 'aria-label': 'Spring engine mode' }, [jsSpringBtn, cssSpringBtn]),
-        triggerRaceBtn,
-      ]),
+      el('div', { class: 'docs-pill-row' }, [springEngineSeg.root, triggerRaceBtn]),
     ]),
     el('div', { class: 'docs-spring-wrap' }, [springGrid]),
   );
@@ -1032,9 +1061,9 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     el('p', { class: 'docs-section__subtitle' }, [
       'Material 3 separates surface hierarchy via tonal container steps while reserving cast shadows for floating overlays.',
     ]),
-    el('div', { class: 'docs-surface-tray' }, [ladderGrid]),
+    ladderGrid,
     el('h3', { class: 'docs-studio-subhead' }, ['Cast Shadow Levels (0–5)']),
-    el('div', { class: 'docs-surface-tray' }, [elevGrid]),
+    elevGrid,
     stateGrid,
   );
   root.appendChild(elevSection);
@@ -1067,6 +1096,10 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     if (rafSeedId) {
       cancelAnimationFrame(rafSeedId);
       rafSeedId = 0;
+    }
+    if (cssExportTimer) {
+      clearTimeout(cssExportTimer);
+      cssExportTimer = 0;
     }
     if (observer) {
       observer.disconnect();

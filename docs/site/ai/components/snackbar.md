@@ -24,7 +24,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-keep-open`, `data-m3-snackbar-action`, `data-m3-snackbar-action-announce`, `data-m3-snackbar-dismiss`, `data-m3-snackbar-dismissible`, `data-m3-snackbar-duration`, `data-m3-snackbar-message`, `data-m3-snackbar-multiline`, `data-m3-snackbar-replace`, `data-m3-snackbar-show`, `data-m3-snackbar-singleton`, `data-m3-snackbar-trigger`
+- **`data-m3-*`:** `data-m3-keep-open`, `data-m3-snackbar-action`, `data-m3-snackbar-action-announce`, `data-m3-snackbar-dismiss`, `data-m3-snackbar-dismissible`, `data-m3-snackbar-duration`, `data-m3-snackbar-message`, `data-m3-snackbar-multiline`, `data-m3-snackbar-replace`, `data-m3-snackbar-show`, `data-m3-snackbar-trigger`
 
 ## JavaScript API & Events
 

@@ -4,7 +4,7 @@
  */
 
 import { el, showSnackbar } from './m3x-shell.js';
-import { createIconSvg, copyTextToClipboard } from './icons.js';
+import { bindTablistKeys, copyTextToClipboard, createCopyButton, createIconSvg } from './icons.js';
 
 export { copyTextToClipboard };
 
@@ -372,68 +372,35 @@ export function buildCdnSnippet({
 
 /**
  * Generates combined Modular + Full-Bundle CDN tags for a single component's Code Viewer tab.
+ * Delegates modular resolution and formatting to buildCdnSnippet().
  */
 export function buildComponentCdnSnippet(component, manifest = FALLBACK_MANIFEST, includeIntegrity = false) {
   const m = manifest || FALLBACK_MANIFEST;
   const name = component.name;
   const isPureCss = component.code?.js === null || component.interactive === false;
-  const deps = Array.isArray(component.registryDependencies) && component.registryDependencies.length > 0
-    ? component.registryDependencies
-    : KNOWN_COMPONENT_DEPS[name] || [];
   const compAssets = m.getComponentAssets(name, !isPureCss);
-
   const sizeParts = [
     compAssets.css.gzipBytes ? `CSS ${formatBytes(compAssets.css.gzipBytes)} gzip` : '',
     compAssets.js?.gzipBytes ? `JS ${formatBytes(compAssets.js.gzipBytes)} gzip` : '',
   ].filter(Boolean);
   const sizeSuffix = sizeParts.length ? ` (${sizeParts.join(' · ')})` : '';
+  const allComponentsMap = new Map([[name, component]]);
+  const modular = buildCdnSnippet({
+    mode: 'modular',
+    components: [component],
+    manifest: m,
+    includeIntegrity,
+    allComponentsMap,
+  });
 
-  const lines = [
+  return [
     `<!-- Option A: Modular ${component.title} Only${sizeSuffix} -->`,
-    formatLinkTag(m.tokensCss, includeIntegrity),
-  ];
-
-  const scriptImports = [];
-  for (const dep of deps) {
-    const depInteractive = !KNOWN_PURE_CSS_DEPS.has(dep);
-    const depAssets = m.getComponentAssets(dep, depInteractive);
-    lines.push(formatLinkTag(depAssets.css, includeIntegrity));
-    if (depInteractive && depAssets.js) {
-      scriptImports.push({ fn: toInitFnName(dep), url: pickUrl(depAssets.js, includeIntegrity) });
-    }
-  }
-
-  lines.push(formatLinkTag(compAssets.css, includeIntegrity));
-  if (!isPureCss && compAssets.js) {
-    scriptImports.push({ fn: toInitFnName(name), url: pickUrl(compAssets.js, includeIntegrity) });
-  }
-
-  if (scriptImports.length === 0) {
-    lines.push(`<!-- Pure CSS component: no JavaScript needed -->`);
-  } else {
-    const coreGzip = formatBytes(m.coreJs?.gzipBytes || 8094);
-    lines.push(
-      `<!-- Shared core runtime (~${coreGzip} gzip) imported automatically by component JS -->`,
-      formatLinkTag(m.coreJs, includeIntegrity, 'modulepreload'),
-      `<script type="module">`,
-    );
-    for (const entry of scriptImports) {
-      lines.push(`  import { ${entry.fn} } from '${entry.url}';`);
-    }
-    for (const entry of scriptImports) {
-      lines.push(`  ${entry.fn}();`);
-    }
-    lines.push(`</script>`);
-  }
-
-  lines.push(
+    modular,
     ``,
     `<!-- Option B: Full M3X Bundle Drop-In (all 43 components, auto-init via window.M3X) -->`,
     formatLinkTag(m.fullCss, includeIntegrity),
     formatScriptTag(m.fullJs, { defer: true, includeIntegrity }),
-  );
-
-  return lines.join('\n');
+  ].join('\n');
 }
 
 const MAX_HIGHLIGHT_CHARS = 28000;
@@ -847,37 +814,27 @@ export function createCodeBlock({
   const lines = source ? source.split('\n').length : 0;
   const canCollapse = collapsible && lines > maxCollapsedLines;
   let expanded = !canCollapse;
-  let copyTimer = 0;
+  let copyBtnCleanup = null;
 
   const wrapper = el('div', { class: 'docs-code-block' });
 
   if (showHeader) {
-    const copyBtn = el(
-      'button',
-      {
-        type: 'button',
-        class: 'docs-action-pill m3-state-layer',
-        'aria-label': `Copy ${title || lang.toUpperCase()} code`,
-      },
-      [createIconSvg('copy', { size: 15 }), 'Copy'],
-    );
-
-    copyBtn.addEventListener('click', async () => {
-      const ok = await copyTextToClipboard(source);
-      if (ok) {
-        copyBtn.replaceChildren(createIconSvg('check', { size: 15 }), 'Copied');
-        if (copyTimer) clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => {
-          copyTimer = 0;
-          copyBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy');
-        }, 1600);
+    const copyBtn = createCopyButton({
+      getText: source,
+      label: 'Copy',
+      copiedLabel: 'Copied',
+      iconSize: 15,
+      ariaLabel: `Copy ${title || lang.toUpperCase()} code`,
+      onCopy: () => {
         if (typeof onCopy === 'function') {
           onCopy(title || lang.toUpperCase());
         } else {
           showSnackbar({ message: `Copied ${title || lang.toUpperCase()} source to clipboard` });
         }
-      }
+      },
+      duration: 1600,
     });
+    copyBtnCleanup = copyBtn._m3xCleanup;
 
     const head = el('div', { class: 'docs-code-block__head' }, [
       el('span', { class: 'docs-code-block__meta' }, [
@@ -925,10 +882,7 @@ export function createCodeBlock({
   }
 
   wrapper._m3xCleanup = () => {
-    if (copyTimer) {
-      clearTimeout(copyTimer);
-      copyTimer = 0;
-    }
+    copyBtnCleanup?.();
   };
 
   return wrapper;
@@ -1003,7 +957,7 @@ export function createTabbedCodeViewer(component) {
       label: 'CDN',
       lang: 'html',
       code: buildComponentCdnSnippet(component, cdnManifest, cdnIncludeSri),
-      tag: 'CDN',
+      tag: null,
       isCdnTab: true,
     },
     {
@@ -1018,8 +972,6 @@ export function createTabbedCodeViewer(component) {
   ];
 
   let activeIndex = 0;
-  let copyResetTimer = 0;
-  let copyExtraResetTimer = 0;
   const subCleanups = [];
   const root = el('div', { class: 'docs-code-tabs' });
   const tabList = el('div', {
@@ -1028,21 +980,18 @@ export function createTabbedCodeViewer(component) {
     'aria-label': `${component.title} source files`,
   });
 
-  const copyActiveBtn = el(
-    'button',
-    { type: 'button', class: 'docs-action-pill m3-state-layer' },
-    [createIconSvg('copy', { size: 15 }), 'Copy HTML'],
-  );
-
-  const copyExtraBtn = el(
-    'button',
-    { type: 'button', class: 'docs-action-pill m3-state-layer', hidden: '' },
-    [createIconSvg('copy', { size: 15 }), 'Copy HTML'],
-  );
+  const copyActiveBtn = createCopyButton({
+    getText: () => String(tabs[activeIndex].code || '').trimEnd(),
+    label: () => `Copy ${tabs[activeIndex].label}`,
+    copiedLabel: () => `Copied ${tabs[activeIndex].label}`,
+    iconSize: 15,
+    snackbarMessage: () => `Copied ${tabs[activeIndex].label} source to clipboard`,
+    duration: 1600,
+  });
 
   const lineBadge = el('span', { class: 'docs-code-line-count' });
 
-  const barRight = el('div', { class: 'docs-pill-row' }, [lineBadge, copyActiveBtn, copyExtraBtn]);
+  const barRight = el('div', { class: 'docs-pill-row' }, [lineBadge, copyActiveBtn]);
   const bar = el('div', { class: 'docs-code-tabs__bar' }, [tabList, barRight]);
   const panelId = `code-panel-${name}-${Math.random().toString(36).slice(2, 7)}`;
   const panelHost = el('div', { id: panelId, role: 'tabpanel', tabindex: '0' });
@@ -1066,31 +1015,10 @@ export function createTabbedCodeViewer(component) {
     );
 
     btn.addEventListener('click', () => selectTab(idx));
-    btn.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        const next = (idx + 1) % tabs.length;
-        selectTab(next);
-        tabButtons[next].focus();
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        const prev = (idx - 1 + tabs.length) % tabs.length;
-        selectTab(prev);
-        tabButtons[prev].focus();
-      } else if (e.key === 'Home') {
-        e.preventDefault();
-        selectTab(0);
-        tabButtons[0].focus();
-      } else if (e.key === 'End') {
-        e.preventDefault();
-        selectTab(tabs.length - 1);
-        tabButtons[tabs.length - 1].focus();
-      }
-    });
-
     tabList.appendChild(btn);
     return btn;
   });
+  bindTablistKeys(tabButtons, selectTab);
 
   const tabPanelCache = new Map();
 
@@ -1246,21 +1174,9 @@ export function createTabbedCodeViewer(component) {
     const extraLines = activeTab.htmlCode ? String(activeTab.htmlCode).trimEnd().split('\n').length : 0;
     const totalLines = lines + extraLines;
     lineBadge.textContent = `${totalLines} line${totalLines === 1 ? '' : 's'}`;
-    if (copyResetTimer) {
-      clearTimeout(copyResetTimer);
-      copyResetTimer = 0;
-    }
-    if (copyExtraResetTimer) {
-      clearTimeout(copyExtraResetTimer);
-      copyExtraResetTimer = 0;
-    }
-    copyActiveBtn.replaceChildren(createIconSvg('copy', { size: 15 }), `Copy ${activeTab.label}`);
-    if (activeTab.htmlCode) {
-      copyExtraBtn.hidden = false;
-      copyExtraBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy HTML');
-    } else {
-      copyExtraBtn.hidden = true;
-    }
+    // In split CLI mode each code block renders its own Copy button — hide header Copy to avoid duplicates
+    copyActiveBtn.hidden = Boolean(activeTab.isSplitCli);
+    copyActiveBtn.resetLabel?.();
     panelHost.replaceChildren(cachedContent);
 
     if (activeTab.isCdnTab && !cdnManifestHydrated) {
@@ -1276,53 +1192,8 @@ export function createTabbedCodeViewer(component) {
     }
   }
 
-  copyActiveBtn.addEventListener('click', async () => {
-    const activeTab = tabs[activeIndex];
-    const ok = await copyTextToClipboard(String(activeTab.code || '').trimEnd());
-    if (ok) {
-      copyActiveBtn.replaceChildren(createIconSvg('check', { size: 15 }), `Copied ${activeTab.label}`);
-      if (copyResetTimer) clearTimeout(copyResetTimer);
-      copyResetTimer = setTimeout(() => {
-        copyResetTimer = 0;
-        const curr = tabs[activeIndex];
-        if (copyActiveBtn.isConnected) {
-          copyActiveBtn.replaceChildren(createIconSvg('copy', { size: 15 }), `Copy ${curr.label}`);
-        }
-      }, 1600);
-      showSnackbar({
-        message: activeTab.isSplitCli
-          ? 'Copied CLI commands to clipboard'
-          : `Copied ${activeTab.label} source to clipboard`,
-      });
-    }
-  });
-
-  copyExtraBtn.addEventListener('click', async () => {
-    const activeTab = tabs[activeIndex];
-    if (!activeTab.htmlCode) return;
-    const ok = await copyTextToClipboard(String(activeTab.htmlCode).trimEnd());
-    if (ok) {
-      copyExtraBtn.replaceChildren(createIconSvg('check', { size: 15 }), 'Copied HTML');
-      if (copyExtraResetTimer) clearTimeout(copyExtraResetTimer);
-      copyExtraResetTimer = setTimeout(() => {
-        copyExtraResetTimer = 0;
-        if (copyExtraBtn.isConnected) {
-          copyExtraBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy HTML');
-        }
-      }, 1600);
-      showSnackbar({ message: 'Copied HTML integration snippet to clipboard' });
-    }
-  });
-
   root._m3xCleanup = () => {
-    if (copyResetTimer) {
-      clearTimeout(copyResetTimer);
-      copyResetTimer = 0;
-    }
-    if (copyExtraResetTimer) {
-      clearTimeout(copyExtraResetTimer);
-      copyExtraResetTimer = 0;
-    }
+    copyActiveBtn._m3xCleanup?.();
     for (const fn of subCleanups) {
       try {
         fn();

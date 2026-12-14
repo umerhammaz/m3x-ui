@@ -61,16 +61,17 @@
     z-index: -2;
   }
 
-  /* M3 State Layer */
+  /* M3 State Layer (GPU-composited opacity) */
   .m3-icon-button::after {
     content: "";
     position: absolute;
     inset: calc(var(--_ib-border-width) * -1);
     border-radius: inherit;
     pointer-events: none;
-    background-color: transparent;
+    background-color: var(--_ib-color);
+    opacity: 0;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-fast-effects);
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-icon-button .m3-icon {
@@ -170,6 +171,7 @@
   .m3-icon-button--square,
   .m3-icon-button[aria-pressed="true"] {
     --_ib-radius: var(--_ib-radius-square);
+    --_ib-color: var(--md-sys-color-primary);
   }
 
   .m3-icon-button--square[aria-pressed="true"] {
@@ -226,11 +228,11 @@
    * Interactive States (Hover, Focus-Visible, Active Press Morph)
    * ------------------------------------------------------------------------ */
   .m3-icon-button:not(:disabled, [aria-disabled="true"]):hover::after {
-    background-color: color-mix(in srgb, var(--_ib-color) var(--md-sys-state-hover-pct), transparent);
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   .m3-icon-button:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(in srgb, var(--_ib-color) var(--md-sys-state-focus-pct), transparent);
+    opacity: var(--md-sys-state-focus-opacity);
   }
 
   .m3-icon-button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressed-feedback="true"]) {
@@ -238,7 +240,7 @@
   }
 
   .m3-icon-button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressed-feedback="true"])::after {
-    background-color: color-mix(in srgb, var(--_ib-color) var(--md-sys-state-pressed-pct), transparent);
+    opacity: var(--md-sys-state-pressed-opacity);
   }
 
   /* ------------------------------------------------------------------------
@@ -247,16 +249,15 @@
   .m3-icon-button:disabled,
   .m3-icon-button[aria-disabled="true"] {
     cursor: not-allowed;
-    --_ib-bg: var(--md-sys-color-disabled-container);
+    --_ib-bg: transparent;
     --_ib-color: var(--md-sys-color-disabled-content);
   }
 
-  .m3-icon-button--standard:is(:disabled, [aria-disabled="true"]) {
-    --_ib-bg: transparent;
+  :is(.m3-icon-button--filled, .m3-icon-button--tonal):is(:disabled, [aria-disabled="true"]) {
+    --_ib-bg: var(--md-sys-color-disabled-container);
   }
 
   .m3-icon-button--outlined:is(:disabled, [aria-disabled="true"]) {
-    --_ib-bg: transparent;
     --_ib-border-color: var(--md-sys-color-disabled-container);
   }
 

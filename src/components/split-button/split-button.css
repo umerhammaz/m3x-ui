@@ -167,23 +167,18 @@
     content: "";
     position: absolute;
     top: 50%;
-    left: 50%;
     width: max(100%, var(--md-sys-touch-target, 48px));
     height: max(100%, var(--md-sys-touch-target, 48px));
-    transform: translate(-50%, -50%);
+    transform: translateY(-50%);
     z-index: -2;
   }
 
   .m3-split-button__action::before {
-    left: auto;
     inset-inline-end: 0;
-    transform: translateY(-50%);
   }
 
   .m3-split-button__trigger::before {
-    left: auto;
     inset-inline-start: 0;
-    transform: translateY(-50%);
   }
 
   .m3-split-button__action::after,
@@ -193,9 +188,10 @@
     inset: calc(var(--_sb-border-width) * -1);
     border-radius: inherit;
     pointer-events: none;
-    background-color: transparent;
+    background-color: currentColor;
+    opacity: 0;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-fast-effects);
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   /* Leading Action Segment sits above trailing trigger hit-expansion */
@@ -219,7 +215,7 @@
     display: block;
   }
 
-  /* Trailing Dropdown Trigger Segment */
+  /* Trailing Dropdown Trigger Segment (constant width avoids sibling bounce & menu jitter) */
   .m3-split-button__trigger {
     z-index: 0;
     inline-size: var(--_sb-trigger-width);
@@ -231,7 +227,6 @@
     border-end-end-radius: var(--_sb-radius-full);
     transition:
       border-radius var(--md-sys-motion-fast-spatial),
-      inline-size var(--md-sys-motion-fast-spatial),
       background-color var(--md-sys-motion-fast-effects),
       color var(--md-sys-motion-fast-effects);
   }
@@ -251,7 +246,6 @@
   }
 
   .m3-split-button__trigger[aria-expanded="true"] {
-    inline-size: var(--_sb-height);
     border-radius: var(--_sb-radius-full);
   }
 
@@ -267,12 +261,12 @@
 
   .m3-split-button__action:not(:disabled, [aria-disabled="true"]):hover::after,
   .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):hover::after {
-    background-color: color-mix(in srgb, currentColor var(--md-sys-state-hover-pct), transparent);
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   .m3-split-button__action:not(:disabled, [aria-disabled="true"]):focus-visible::after,
   .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(in srgb, currentColor var(--md-sys-state-focus-pct), transparent);
+    opacity: var(--md-sys-state-focus-opacity);
   }
 
   .m3-split-button__action:not(:disabled, [aria-disabled="true"]):active {
@@ -287,7 +281,7 @@
 
   .m3-split-button__action:not(:disabled, [aria-disabled="true"]):active::after,
   .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):active::after {
-    background-color: color-mix(in srgb, currentColor var(--md-sys-state-pressed-pct), transparent);
+    opacity: var(--md-sys-state-pressed-opacity);
   }
 
   .m3-split-button__action:focus-visible,
@@ -418,7 +412,7 @@
     align-items: center;
     gap: var(--md-sys-spacing-3, 12px);
     inline-size: 100%;
-    min-block-size: 44px;
+    min-block-size: var(--md-sys-touch-target);
     padding: 0 var(--md-sys-spacing-3, 12px);
     border: 0;
     border-radius: var(--md-sys-shape-corner-medium, 12px);
@@ -441,9 +435,10 @@
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background-color: transparent;
+    background-color: var(--md-sys-color-on-surface);
+    opacity: 0;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-fast-effects);
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-split-button__menuitem .m3-icon {
@@ -456,15 +451,15 @@
   }
 
   .m3-split-button__menuitem:not(:disabled, [aria-disabled="true"]):hover::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   .m3-split-button__menuitem:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-focus-pct), transparent);
+    opacity: var(--md-sys-state-focus-opacity);
   }
 
   .m3-split-button__menuitem:not(:disabled, [aria-disabled="true"]):active::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-pressed-pct), transparent);
+    opacity: var(--md-sys-state-pressed-opacity);
   }
 
   .m3-split-button__menuitem:focus-visible {

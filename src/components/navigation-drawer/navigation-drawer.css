@@ -1,6 +1,38 @@
 @layer m3.components {
-  .m3-navigation-drawer__trigger {
+  .m3-navigation-drawer__trigger,
+  .m3-navigation-drawer__close,
+  .m3-navigation-drawer__item {
     position: relative;
+    isolation: isolate;
+  }
+
+  .m3-navigation-drawer__trigger::after,
+  .m3-navigation-drawer__close::after,
+  .m3-navigation-drawer__item::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background-color: var(--m3-state-color, currentColor);
+    opacity: 0;
+    transition: opacity var(--md-sys-motion-fast-effects);
+  }
+
+  :is(.m3-navigation-drawer__trigger, .m3-navigation-drawer__close, .m3-navigation-drawer__item):not(:disabled, [aria-disabled="true"]):hover::after {
+    opacity: var(--md-sys-state-hover-opacity);
+  }
+
+  :is(.m3-navigation-drawer__trigger, .m3-navigation-drawer__close, .m3-navigation-drawer__item):not(:disabled, [aria-disabled="true"]):focus-visible::after {
+    opacity: var(--md-sys-state-focus-opacity);
+  }
+
+  :is(.m3-navigation-drawer__trigger, .m3-navigation-drawer__close, .m3-navigation-drawer__item):not(:disabled, [aria-disabled="true"]):active::after {
+    opacity: var(--md-sys-state-pressed-opacity);
+  }
+
+  .m3-navigation-drawer__trigger {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -70,6 +102,24 @@
 
   dialog.m3-navigation-drawer--modal:dir(rtl) {
     box-shadow: var(--md-sys-elevation-level1), 64px 0 0 0 var(--m3-drawer-bg);
+  }
+
+  .m3-navigation-drawer--modal:not(dialog) {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 1200;
+    block-size: 100dvh;
+    max-inline-size: calc(100dvw - 48px);
+    box-shadow: var(--md-sys-elevation-level1);
+  }
+
+  .m3-navigation-drawer--modal:not(dialog)[hidden] {
+    display: none;
+  }
+
+  dialog.m3-navigation-drawer--modal[data-closing] {
+    pointer-events: none;
   }
 
   dialog.m3-navigation-drawer--modal[open] {
@@ -168,7 +218,6 @@
   }
 
   .m3-navigation-drawer__close {
-    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -214,7 +263,6 @@
   }
 
   .m3-navigation-drawer__item {
-    position: relative;
     display: flex;
     align-items: center;
     gap: var(--md-sys-spacing-3);

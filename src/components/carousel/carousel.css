@@ -60,20 +60,19 @@
     --m3-state-color: var(--md-sys-color-on-surface);
     transition:
       opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial),
-      box-shadow var(--md-sys-motion-fast-effects);
+      transform var(--md-sys-motion-fast-spatial);
   }
 
-  .m3-carousel__btn:hover:not(:disabled) {
+  .m3-carousel__btn:not(:disabled, [aria-disabled="true"]):hover {
     box-shadow: var(--md-sys-elevation-level3);
     transform: scale(1.04);
   }
 
-  .m3-carousel__btn:active:not(:disabled) {
+  .m3-carousel__btn:not(:disabled, [aria-disabled="true"]):active {
     transform: scale(0.94);
   }
 
-  .m3-carousel__btn:disabled {
+  .m3-carousel__btn:is(:disabled, [aria-disabled="true"]) {
     opacity: 0.32;
     box-shadow: none;
     cursor: not-allowed;
@@ -91,6 +90,7 @@
 
   /* Native Scroll-Snap Track */
   .m3-carousel__track {
+    position: relative;
     display: flex;
     align-items: stretch;
     gap: var(--m3-carousel-gap);
@@ -254,6 +254,7 @@
   /* Zero-Reflow Pagination Pill Markers (fixed 28x28 visual box + 48px vertical hit-target) */
   .m3-carousel__markers {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     gap: var(--md-sys-spacing-1);
@@ -348,8 +349,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .m3-carousel__btn:hover:not(:disabled),
-    .m3-carousel__btn:active:not(:disabled) {
+    .m3-carousel__btn:not(:disabled, [aria-disabled="true"]):hover,
+    .m3-carousel__btn:not(:disabled, [aria-disabled="true"]):active {
       transform: none;
     }
   }

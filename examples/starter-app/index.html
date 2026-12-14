@@ -101,7 +101,7 @@
 
           <div class="m3-app-bar__title-group">
             <h1 class="m3-app-bar__title">Fieldnotes</h1>
-            <p class="m3-app-bar__subtitle field-appbar-subtitle">Botanical &amp; Architecture Archive · Folio IV</p>
+            <p class="m3-app-bar__subtitle field-appbar-subtitle">Botanical &amp; Architecture Archive</p>
           </div>
 
           <div class="m3-app-bar__trailing">
@@ -125,7 +125,7 @@
               id="appearance-btn"
               class="m3-icon-button m3-icon-button--tonal"
               data-m3-sheet-open="#appearance-sheet"
-              aria-label="Appearance and motion settings"
+              aria-label="Appearance and display settings"
             >
               <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 18q-.425 0-.712-.288T3 17t.288-.712T4 16h5q.425 0 .713.288T10 17t-.288.713T9 18H4Zm11 2q-.425 0-.712-.288T14 19v-4q0-.425.288-.712T15 14t.713.288T16 15v1h4q.425 0 .713.288T21 17t-.288.713T20 18h-4v1q0 .425-.288.713T15 20ZM7 14q-.425 0-.712-.288T6 13v-2q0-.425.288-.712T7 10t.713.288T8 11v2q0 .425-.288.713T7 14Zm-3-1q-.425 0-.712-.288T3 12t.288-.712T4 11h1q.425 0 .713.288T6 12t-.288.713T5 13H4Zm7 0q-.425 0-.712-.288T10 12t.288-.712T11 11h9q.425 0 .713.288T21 12t-.288.713T20 13h-9Zm2-4q-.425 0-.712-.288T12 8V4q0-.425.288-.712T13 3t.713.288T14 4v1h6q.425 0 .713.288T21 6t-.288.713T20 7h-6v1q0 .425-.288.713T13 9Zm-9-2q-.425 0-.712-.288T3 6t.288-.712T4 5h6q.425 0 .713.288T11 6t-.288.713T10 7H4Z" />
@@ -139,53 +139,49 @@
         <main id="workspace-main" class="field-main" tabindex="-1">
           <!-- View 1: Field Entries Catalog -->
           <section id="view-catalog" class="field-view" aria-labelledby="catalog-heading">
-            <div class="field-hero-grid">
-              <article class="m3-card m3-card--elevated m3-card--large field-hero-card">
-                <header class="m3-card__header field-hero-card__head">
-                  <div class="field-hero-card__topbar">
-                    <span class="m3-badge m3-badge--text m3-badge--primary">Autumn Survey · 2026</span>
-                    <div class="m3-split-button m3-split-button--filled" id="archive-split-btn">
-                      <button type="button" class="m3-split-button__action">
-                        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M12 15.58 7.75 11.33q-.29-.29-.29-.7t.3-.71q.29-.29.7-.29t.71.29L11 11.75V5q0-.425.288-.712T12 4t.713.288T13 5v6.75l1.83-1.83q.3-.3.71-.29t.71.3q.29.29.29.7t-.3.71L12 15.58ZM6 20q-.825 0-1.412-.587T4 18v-2q0-.425.288-.712T5 15t.713.288T6 16v2h12v-2q0-.425.288-.712T19 15t.713.288T20 16v2q0 .825-.587 1.413T18 20H6Z" />
-                        </svg>
-                        <span class="m3-split-button__label">Export JSON</span>
+            <article class="m3-card m3-card--elevated m3-card--large field-summary-card">
+              <div class="m3-card__body field-summary-body">
+                <div class="field-summary-top">
+                  <div class="field-summary-copy">
+                    <h2 id="catalog-heading" class="m3-card__title field-summary-title">Survey Verification</h2>
+                    <p class="m3-card__subtitle" id="catalog-summary-line">3 of 6 cataloged · 21 field hrs</p>
+                  </div>
+                  <div class="m3-split-button m3-split-button--filled" id="archive-split-btn">
+                    <button type="button" class="m3-split-button__action">
+                      <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 15.58 7.75 11.33q-.29-.29-.29-.7t.3-.71q.29-.29.7-.29t.71.29L11 11.75V5q0-.425.288-.712T12 4t.713.288T13 5v6.75l1.83-1.83q.3-.3.71-.29t.71.3q.29.29.29.7t-.3.71L12 15.58ZM6 20q-.825 0-1.412-.587T4 18v-2q0-.425.288-.712T5 15t.713.288T6 16v2h12v-2q0-.425.288-.712T19 15t.713.288T20 16v2q0 .825-.587 1.413T18 20H6Z" />
+                      </svg>
+                      <span class="m3-split-button__label">Export JSON</span>
+                    </button>
+                    <button type="button" class="m3-split-button__trigger" aria-label="More archive actions" aria-haspopup="menu" aria-expanded="false">
+                      <svg class="m3-split-button__chevron" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 14.7q-.2 0-.375-.075t-.325-.225l-4.6-4.6q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l3.9 3.9 3.9-3.9q.275-.275.7-.275t.7.275t.275.7t-.275.7l-4.6 4.6q-.15.15-.325.225T12 14.7Z" />
+                      </svg>
+                    </button>
+                    <div class="m3-split-button__menu" role="menu" hidden>
+                      <button type="button" class="m3-split-button__menuitem" role="menuitem" data-value="export-json">
+                        <span>Download JSON Archive</span>
                       </button>
-                      <button type="button" class="m3-split-button__trigger" aria-label="More archive actions" aria-haspopup="menu" aria-expanded="false">
-                        <svg class="m3-split-button__chevron" viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M12 14.7q-.2 0-.375-.075t-.325-.225l-4.6-4.6q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l3.9 3.9 3.9-3.9q.275-.275.7-.275t.7.275t.275.7t-.275.7l-4.6 4.6q-.15.15-.325.225T12 14.7Z" />
-                        </svg>
+                      <button type="button" class="m3-split-button__menuitem" role="menuitem" data-value="copy-summary">
+                        <span>Copy Archive Summary</span>
                       </button>
-                      <div class="m3-split-button__menu" role="menu" hidden>
-                        <button type="button" class="m3-split-button__menuitem" role="menuitem" data-value="export-json">
-                          <span>Download JSON Archive</span>
-                        </button>
-                        <button type="button" class="m3-split-button__menuitem" role="menuitem" data-value="copy-summary">
-                          <span>Copy Archive Summary</span>
-                        </button>
-                        <button type="button" class="m3-split-button__menuitem" role="menuitem" data-value="restore-samples">
-                          <span>Restore Sample Entries</span>
-                        </button>
-                      </div>
+                      <button type="button" class="m3-split-button__menuitem" role="menuitem" data-value="restore-samples">
+                        <span>Restore Sample Entries</span>
+                      </button>
                     </div>
                   </div>
-                  <div class="field-hero-card__intro">
-                    <h2 id="catalog-heading" class="m3-card__title field-hero-title">Botanical &amp; Architecture Field Archive</h2>
-                    <p class="m3-card__subtitle">
-                      Curate pressed herbarium plates, masonry &amp; joinery surveys, and calibrated optical field logs with verified locality metadata.
-                    </p>
-                  </div>
-                </header>
+                </div>
 
-                <div class="m3-card__body field-hero-card__body">
-                  <div class="field-progress-block">
+                <div class="field-progress-row">
+                  <div class="field-progress-wrap">
                     <div class="field-progress-header">
-                      <span class="m3-label-large">Verified Catalog Ratio</span>
+                      <span class="m3-label-large">Verified Ratio</span>
                       <span class="m3-title-small-emphasized field-tabular" id="catalog-pct-label">50%</span>
                     </div>
                     <div
                       id="catalog-progress"
                       class="m3-progress m3-progress--wavy"
+                      style="--_m3-progress-pct: 50; --_m3-progress-ratio: 0.5;"
                       role="progressbar"
                       aria-label="Catalog verification progress"
                       aria-valuemin="0"
@@ -206,70 +202,14 @@
                     </div>
                   </div>
 
-                  <div class="field-contributors-row">
-                    <div class="m3-avatar-group" aria-label="Archive field researchers">
-                      <span class="m3-avatar m3-avatar--md m3-avatar--squircle m3-avatar--primary" title="Elena Holm — Botany">
-                        <span class="m3-avatar__media"><span class="m3-avatar__initials">EH</span></span>
-                        <span class="m3-avatar__status m3-avatar__status--online" role="img" aria-label="On survey"></span>
-                      </span>
-                      <span class="m3-avatar m3-avatar--md m3-avatar--cookie m3-avatar--secondary" title="Kenji Takahashi — Lithics">
-                        <span class="m3-avatar__media"><span class="m3-avatar__initials">KT</span></span>
-                        <span class="m3-avatar__status m3-avatar__status--online" role="img" aria-label="Cataloging"></span>
-                      </span>
-                      <span class="m3-avatar m3-avatar--md m3-avatar--clover m3-avatar--tertiary" title="Nadia Rossi — Optics">
-                        <span class="m3-avatar__media"><span class="m3-avatar__initials">NR</span></span>
-                        <span class="m3-avatar__status m3-avatar__status--away" role="img" aria-label="In darkroom"></span>
-                      </span>
-                    </div>
-                    <span class="m3-body-small field-muted field-contributors-caption">3 field researchers · Botany, Lithics, Optics</span>
-                  </div>
-                </div>
-              </article>
-
-              <article class="m3-card m3-card--outlined m3-card--large field-controls-card">
-                <header class="m3-card__header">
-                  <h2 class="m3-card__title">Catalog Scope</h2>
-                  <p class="m3-card__subtitle">Filter verification status &amp; progress geometry</p>
-                </header>
-                <div class="m3-card__body field-controls-body">
-                  <div class="field-stats-strip" aria-label="Archive entry summary">
-                    <div class="field-stat-tile">
-                      <span class="field-stat-tile__value" id="stat-open-count">3</span>
-                      <span class="field-stat-tile__label">Open</span>
-                    </div>
-                    <div class="field-stat-tile">
-                      <span class="field-stat-tile__value" id="stat-cataloged-count">3</span>
-                      <span class="field-stat-tile__label">Cataloged</span>
-                    </div>
-                    <div class="field-stat-tile">
-                      <span class="field-stat-tile__value" id="stat-total-hours">21 hrs</span>
-                      <span class="field-stat-tile__label">Field Hours</span>
-                    </div>
-                  </div>
-
                   <div class="m3-button-group m3-button-group--connected field-scope-group" id="scope-filter-group" role="radiogroup" aria-label="Verification scope" data-selection="single">
                     <button type="button" class="m3-button-group__item" role="radio" aria-checked="true" data-value="all">All</button>
                     <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="open">Open</button>
                     <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="cataloged">Cataloged</button>
                   </div>
-
-                  <div class="field-switch-row">
-                    <label class="m3-body-medium" for="wavy-mode-switch">Expressive wavy progress track</label>
-                    <div class="m3-switch" data-m3-switch>
-                      <span class="m3-switch__control">
-                        <input class="m3-switch__input" type="checkbox" role="switch" id="wavy-mode-switch" checked aria-checked="true">
-                        <span class="m3-switch__track" aria-hidden="true">
-                          <span class="m3-switch__thumb-anchor">
-                            <span class="m3-switch__halo"></span>
-                            <span class="m3-switch__thumb"></span>
-                          </span>
-                        </span>
-                      </span>
-                    </div>
-                  </div>
                 </div>
-              </article>
-            </div>
+              </div>
+            </article>
 
             <div class="field-catalog-panel">
               <search class="field-filter-bar" aria-label="Filter field archive entries">
@@ -292,7 +232,7 @@
                   </div>
                 </div>
 
-                <div class="m3-chip-group" id="discipline-chips" role="group" aria-label="Filter by discipline">
+                <div class="m3-chip-group field-discipline-chips" id="discipline-chips" role="group" aria-label="Filter by discipline">
                   <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-m3-chip="filter" data-m3-ripple data-discipline="Botany" aria-pressed="true">
                     <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M9.55 17.3 4.58 12.3q-.3-.3-.3-.71t.3-.71q.3-.3.71-.3t.71.3l3.55 3.55 8.45-8.45q.3-.3.71-.3t.71.3q.3.3.3.71t-.3.71l-9.16 9.16q-.3.3-.71.3t-.71-.3Z" /></svg></span>
                     <span class="m3-chip__label">Botany</span>
@@ -312,25 +252,25 @@
             </div>
           </section>
 
-          <!-- View 2: Archive Index & Live Telemetry -->
+          <!-- View 2: Archive Index & Coverage -->
           <section id="view-insights" class="field-view" aria-labelledby="insights-heading" hidden>
             <header class="field-view-header">
               <div>
-                <h2 id="insights-heading" class="m3-headline-small-emphasized">Archive Index &amp; Telemetry</h2>
-                <p class="m3-body-medium field-view-sub">Live completion ratio, discipline coverage, and geographic survey ledger synced from active records.</p>
+                <h2 id="insights-heading" class="m3-headline-small-emphasized">Archive Index</h2>
+                <p class="m3-body-medium field-view-sub">Completion ratio, discipline coverage, and locality ledger synced from active records.</p>
               </div>
             </header>
 
             <div class="field-insights-grid">
               <article class="m3-card m3-card--elevated m3-card--large">
                 <header class="m3-card__header">
-                  <h3 class="m3-card__title">Catalog Verification Ratio</h3>
-                  <p class="m3-card__subtitle">Synchronized with live entry checkoffs</p>
+                  <h3 class="m3-card__title">Catalog Verification</h3>
                 </header>
                 <div class="m3-card__body field-center-row">
                   <div
                     id="insights-circular-progress"
                     class="m3-progress m3-progress--circular m3-progress--wavy"
+                    style="--_m3-progress-pct: 50; --_m3-progress-ratio: 0.5;"
                     role="progressbar"
                     aria-label="Verified catalog percentage"
                     aria-valuemin="0"
@@ -353,7 +293,6 @@
               <article class="m3-card m3-card--outlined m3-card--large">
                 <header class="m3-card__header">
                   <h3 class="m3-card__title">Discipline Coverage</h3>
-                  <p class="m3-card__subtitle">Verified ratio across Botany, Lithics, and Optics</p>
                 </header>
                 <div class="m3-card__body">
                   <ul class="field-breakdown-list" id="discipline-breakdown" role="list"></ul>
@@ -363,8 +302,7 @@
 
             <article class="m3-card m3-card--outlined m3-card--large">
               <header class="m3-card__header">
-                <h3 class="m3-card__title">Survey Coordinate Ledger</h3>
-                <p class="m3-card__subtitle">Chronological locality index and verification tags</p>
+                <h3 class="m3-card__title">Locality Ledger</h3>
               </header>
               <div class="m3-card__body">
                 <ul class="m3-list m3-list--segmented" id="insights-ledger-list" role="list"></ul>
@@ -372,12 +310,12 @@
             </article>
           </section>
 
-          <!-- View 3: All 35 Official M3 Expressive Shapes Specimen Inspector -->
+          <!-- View 3: 35 Expressive Shape Specimens -->
           <section id="view-shapes" class="field-view" aria-labelledby="shapes-heading" hidden>
             <header class="field-view-header">
               <div>
-                <h2 id="shapes-heading" class="m3-headline-small-emphasized">35 Expressive Shapes Specimen Inspector</h2>
-                <p class="m3-body-medium field-view-sub">Inspect all 35 official Material 3 Expressive organic silhouettes, morph target pairs, and surface roles.</p>
+                <h2 id="shapes-heading" class="m3-headline-small-emphasized">Shape Specimens</h2>
+                <p class="m3-body-medium field-view-sub">Inspect all 35 Material 3 Expressive organic silhouettes, morph pairs, and tonal roles.</p>
               </div>
             </header>
 
@@ -398,7 +336,7 @@
                     <span class="m3-badge m3-badge--text m3-badge--secondary" id="shape-stage-index">Specimen 22 / 35</span>
                     <h3 class="m3-headline-small-emphasized field-inspector-name" id="shape-stage-label">Clover 4</h3>
                     <p class="m3-body-medium field-view-sub">
-                      Hover the specimen to preview organic arc-length contour morphing toward <code class="field-mono" id="shape-stage-pair">sunny</code>, or switch role tones below.
+                      Hover the specimen to morph toward <strong id="shape-stage-pair">sunny</strong>.
                     </p>
                   </div>
 
@@ -414,11 +352,9 @@
                       <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M9 18q-.825 0-1.412-.587T7 16V4q0-.825.588-1.412T9 2h9q.825 0 1.413.588T20 4v12q0 .825-.587 1.413T18 18H9Zm0-2h9V4H9v12Zm-4 6q-.825 0-1.412-.587T3 20V7q0-.425.288-.712T4 6t.713.288T5 7v13h10q.425 0 .713.288T16 21t-.288.713T15 22H5Z" />
                       </svg>
-                      <span class="m3-button__label">Copy Attribute</span>
+                      <span class="m3-button__label">Copy Markup</span>
                     </button>
                   </div>
-
-                  <pre class="field-code-line"><code id="shape-stage-snippet">&lt;div class="m3-shape m3-shape--primary" data-m3-shape="clover-4"&gt;&lt;/div&gt;</code></pre>
                 </div>
               </div>
             </article>
@@ -429,14 +365,14 @@
 
         <footer class="field-footer">
           <p class="field-footer__colophon m3-body-small">
-            Fieldnotes — Built with M3X UI local CLI modules. Independent open-source Material 3 Expressive library; not affiliated with Google.
+            Fieldnotes — Built with M3X UI local CLI modules. Independent open-source library; not affiliated with Google.
           </p>
         </footer>
       </div>
     </div>
   </div>
 
-  <!-- Mobile Create FAB (single primary action at <=720px where Rail is hidden) -->
+  <!-- Mobile Create FAB (hidden cleanly while any dialog or sheet is open) -->
   <button
     type="button"
     class="m3-fab m3-fab--primary field-mobile-fab"
@@ -500,8 +436,8 @@
     </div>
   </dialog>
 
-  <!-- Create Field Entry Modal Dialog -->
-  <dialog id="new-entry-dialog" class="m3-dialog" closedby="any" aria-labelledby="new-entry-title">
+  <!-- Create Field Entry Modal Dialog (Scrollable for small viewports) -->
+  <dialog id="new-entry-dialog" class="m3-dialog m3-dialog--scrollable" closedby="any" aria-labelledby="new-entry-title">
     <div class="m3-dialog__header">
       <h2 id="new-entry-title" class="m3-dialog__title">Log Field Entry</h2>
     </div>
@@ -524,7 +460,7 @@
         </div>
       </div>
 
-      <div class="m3-select m3-select--outlined" data-m3-select id="new-entry-disc-select">
+      <div class="m3-select m3-select--outlined" data-m3-select data-populated="true" id="new-entry-disc-select">
         <input type="hidden" name="discipline" value="Botany">
         <div class="m3-select__control">
           <button
@@ -594,8 +530,8 @@
     </div>
   </dialog>
 
-  <!-- Trailing Appearance Side Sheet -->
-  <div id="appearance-sheet" class="m3-sheet m3-sheet--side m3-sheet--trailing" role="dialog" aria-modal="true" aria-labelledby="appearance-sheet-title" hidden>
+  <!-- Trailing Appearance Side Sheet (promoted to top-layer popover="manual") -->
+  <div id="appearance-sheet" class="m3-sheet m3-sheet--side m3-sheet--trailing" popover="manual" role="dialog" aria-modal="true" aria-labelledby="appearance-sheet-title" hidden>
     <div class="m3-sheet__scrim" aria-hidden="true"></div>
     <div class="m3-sheet__panel">
       <div class="m3-sheet__header">
@@ -607,7 +543,38 @@
         </button>
       </div>
       <div class="m3-sheet__body field-sheet-body">
-        <section class="m3-theme-controller m3-theme-controller--flush" data-m3-theme-controller aria-label="Appearance and motion settings"></section>
+        <section id="field-theme-controller" class="m3-theme-controller m3-theme-controller--flush" data-m3-theme-controller aria-label="Appearance and motion settings"></section>
+
+        <div id="field-seed-controls" class="field-sheet-section">
+          <p class="m3-theme-controller__label">Custom Seed Color (OKLCH)</p>
+          <div class="field-seed-row">
+            <label class="field-seed-picker" for="field-seed-input">
+              <input id="field-seed-input" type="color" data-m3-set-seed data-default="#6750A4" value="#6750A4" aria-label="Custom OKLCH seed color">
+              <span class="field-mono" id="field-seed-label">#6750A4</span>
+            </label>
+            <button type="button" class="m3-button m3-button--outlined m3-button--xs" data-m3-clear-seed>
+              <span class="m3-button__label">Reset Seed</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="field-sheet-section">
+          <p class="m3-theme-controller__label">Progress Indicator Geometry</p>
+          <div class="field-switch-row">
+            <label class="m3-body-medium" for="wavy-mode-switch">Expressive wavy progress track</label>
+            <div class="m3-switch" data-m3-switch>
+              <span class="m3-switch__control">
+                <input class="m3-switch__input" type="checkbox" role="switch" id="wavy-mode-switch" checked aria-checked="true">
+                <span class="m3-switch__track" aria-hidden="true">
+                  <span class="m3-switch__thumb-anchor">
+                    <span class="m3-switch__halo"></span>
+                    <span class="m3-switch__thumb"></span>
+                  </span>
+                </span>
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>

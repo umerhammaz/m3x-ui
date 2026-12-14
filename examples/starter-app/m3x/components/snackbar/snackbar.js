@@ -10,9 +10,14 @@ import {
   createScope,
   deleteInstance,
   el as createEl,
+  emit,
   getInstance,
+  linkCleanup,
+  queryElements,
   registerComponent,
+  runLinkedCleanups,
   setInstance,
+  supportsPopover,
   waitForAnimations,
 } from '../../core/m3x.js';
 
@@ -28,20 +33,18 @@ const EXIT_TIMEOUT_MS = 260;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const snackbarQueue = [];
-const showTriggerCleanups = new WeakMap();
 let singletonHost = null;
 let activeEntry = null;
 let isExiting = false;
 let exitSeq = 0;
 
-function linkShowTrigger(targetEl, fn) {
-  if (!targetEl) return;
-  let set = showTriggerCleanups.get(targetEl);
-  if (!set) {
-    set = new Set();
-    showTriggerCleanups.set(targetEl, set);
-  }
-  set.add(fn);
+function bindPauseResume(scope, node, timer, doc) {
+  scope.on(node, 'pointerenter', () => timer.pause());
+  scope.on(node, 'pointerleave', () => { if (!doc || !node.contains(doc.activeElement)) timer.resume(); });
+  scope.on(node, 'focusin', () => timer.pause());
+  scope.on(node, 'focusout', (e) => {
+    if ((!e.relatedTarget || !node.contains(e.relatedTarget)) && !node.matches(':hover')) timer.resume();
+  });
 }
 
 function createCloseIcon() {
@@ -118,7 +121,7 @@ function ensureSingletonHost() {
     role: 'region',
     'aria-label': 'Notifications',
   });
-  if (Object.hasOwn(HTMLElement.prototype, 'popover')) {
+  if (supportsPopover(region)) {
     region.setAttribute('popover', 'manual');
   }
 
@@ -154,21 +157,7 @@ function ensureSingletonHost() {
   document.body.appendChild(region);
 
   const scope = createScope();
-  scope.on(card, 'pointerenter', () => singletonTimer.pause());
-  scope.on(card, 'pointerleave', () => {
-    if (!card.contains(document.activeElement)) {
-      singletonTimer.resume();
-    }
-  });
-  scope.on(card, 'focusin', () => singletonTimer.pause());
-  scope.on(card, 'focusout', (event) => {
-    const nextFocused = event.relatedTarget;
-    if (!nextFocused || !card.contains(nextFocused)) {
-      if (!card.matches(':hover')) {
-        singletonTimer.resume();
-      }
-    }
-  });
+  bindPauseResume(scope, card, singletonTimer, document);
   scope.on(card, 'keydown', (event) => {
     if (event.key === 'Escape' && activeEntry) {
       event.stopPropagation();
@@ -400,7 +389,7 @@ export function createSnackbar(el, options = {}) {
     if (el.hidden && !el.classList.contains('m3-snackbar--open')) return;
     const seq = ++hideSeq;
     el.classList.remove('m3-snackbar--open');
-    el.dispatchEvent(new CustomEvent('m3x:snackbar-dismiss', { bubbles: true }));
+    emit(el, 'm3x:snackbar-dismiss');
 
     if (!immediate) {
       await waitForAnimations(el, EXIT_TIMEOUT_MS);
@@ -418,12 +407,7 @@ export function createSnackbar(el, options = {}) {
     const actionEl = event.target?.closest?.('.m3-snackbar__action');
     if (actionEl && el.contains(actionEl)) {
       const label = actionEl.textContent?.trim() || '';
-      el.dispatchEvent(
-        new CustomEvent('m3x:snackbar-action', {
-          bubbles: true,
-          detail: { label, button: actionEl },
-        }),
-      );
+      emit(el, 'm3x:snackbar-action', { label, button: actionEl });
       if (!actionEl.hasAttribute('data-m3-keep-open')) {
         hide();
       }
@@ -441,20 +425,7 @@ export function createSnackbar(el, options = {}) {
     }
   });
 
-  scope.on(el, 'pointerenter', () => timer.pause());
-  scope.on(el, 'pointerleave', () => {
-    if (!doc || !el.contains(doc.activeElement)) {
-      timer.resume();
-    }
-  });
-  scope.on(el, 'focusin', () => timer.pause());
-  scope.on(el, 'focusout', (event) => {
-    if (!event.relatedTarget || !el.contains(event.relatedTarget)) {
-      if (!el.matches(':hover')) {
-        timer.resume();
-      }
-    }
-  });
+  bindPauseResume(scope, el, timer, doc);
 
   scope.add(() => {
     hideSeq += 1;
@@ -471,11 +442,7 @@ export function createSnackbar(el, options = {}) {
     hide,
     dismiss: hide,
     destroy: () => {
-      const linked = showTriggerCleanups.get(el);
-      if (linked) {
-        for (const fn of [...linked]) fn();
-        linked.clear();
-      }
+      runLinkedCleanups(el);
       scope.cleanup();
       deleteInstance(el, COMPONENT_NAME);
     },
@@ -507,12 +474,7 @@ function bindSnackbarTrigger(trigger) {
       duration,
       returnFocusTo: trigger,
       onAction: () => {
-        trigger.dispatchEvent(
-          new CustomEvent('m3x:snackbar-action', {
-            bubbles: true,
-            detail: { message, actionLabel },
-          }),
-        );
+        emit(trigger, 'm3x:snackbar-action', { message, actionLabel });
         if (actionAnnounce) {
           showSnackbar({ message: actionAnnounce, duration: 2500 });
         }
@@ -547,13 +509,13 @@ function bindShowButton(showBtn, root) {
   };
 
   const preTarget = resolve();
-  if (preTarget) linkShowTrigger(preTarget, teardown);
+  if (preTarget) linkCleanup(preTarget, teardown);
 
   scope.on(showBtn, 'click', () => {
     const target = resolve();
     if (!target) return;
     const inst = getInstance(target, COMPONENT_NAME) || createSnackbar(target);
-    linkShowTrigger(target, teardown);
+    linkCleanup(target, teardown);
     inst.show();
   });
   setInstance(showBtn, COMPONENT_NAME, { destroy: teardown });
@@ -565,29 +527,12 @@ function bindShowButton(showBtn, root) {
  */
 export function initSnackbar(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
-
-  const instances = [];
-  if (root.nodeType === 1) {
-    if (root.matches(SNACKBAR_SELECTOR) && !root.hasAttribute('data-m3-snackbar-singleton')) {
-      instances.push(createSnackbar(root));
-    }
-    if (root.matches(TRIGGER_SELECTOR)) bindSnackbarTrigger(root);
-    if (root.matches(SHOW_SELECTOR)) bindShowButton(root, root.ownerDocument || document);
-  }
-
-  for (const el of root.querySelectorAll(SNACKBAR_SELECTOR)) {
-    if (el.hasAttribute('data-m3-snackbar-singleton')) continue;
-    instances.push(createSnackbar(el));
-  }
-
-  for (const trigger of root.querySelectorAll(TRIGGER_SELECTOR)) {
-    bindSnackbarTrigger(trigger);
-  }
-
-  for (const showBtn of root.querySelectorAll(SHOW_SELECTOR)) {
-    bindShowButton(showBtn, root);
-  }
-
+  const docRoot = root.nodeType === 1 ? root.ownerDocument || document : root;
+  const instances = queryElements(root, SNACKBAR_SELECTOR)
+    .filter((node) => !node.hasAttribute('data-m3-snackbar-singleton'))
+    .map((node) => createSnackbar(node));
+  for (const trigger of queryElements(root, TRIGGER_SELECTOR)) bindSnackbarTrigger(trigger);
+  for (const showBtn of queryElements(root, SHOW_SELECTOR)) bindShowButton(showBtn, root === showBtn ? docRoot : root);
   return instances;
 }
 

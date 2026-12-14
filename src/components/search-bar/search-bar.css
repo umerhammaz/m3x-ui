@@ -15,18 +15,26 @@
     font-family: var(--md-sys-typescale-body-large-font);
     transition:
       background-color var(--md-sys-motion-fast-effects),
-      border-radius var(--md-sys-motion-fast-effects),
-      box-shadow var(--md-sys-motion-fast-effects);
+      border-radius var(--md-sys-motion-fast-effects);
   }
 
   .m3-search-bar:dir(rtl) {
     --_sb-dir: -1;
   }
 
-  .m3-search-bar[data-open="true"] {
+  .m3-search-bar:is([data-open="true"], [data-closing="true"]) {
     border-radius: var(--md-sys-shape-corner-extra-large, 28px) var(--md-sys-shape-corner-extra-large, 28px) 0 0;
     box-shadow: var(--md-sys-elevation-level3);
     z-index: 50;
+  }
+
+  .m3-search-bar:is(.m3-search-bar--disabled, :has(.m3-search-bar__input:disabled)) {
+    opacity: var(--md-sys-state-disabled-content-opacity);
+    cursor: not-allowed;
+  }
+
+  .m3-search-bar:is(.m3-search-bar--disabled, :has(.m3-search-bar__input:disabled)) :is(button, input) {
+    cursor: not-allowed;
   }
 
   .m3-search-bar__bar {
@@ -42,19 +50,24 @@
     isolation: isolate;
   }
 
-  .m3-search-bar__bar::after {
+  .m3-search-bar__bar::after,
+  .m3-search-bar__leading::after,
+  .m3-search-bar__clear::after,
+  .m3-search-bar__trailing::after,
+  .m3-search-bar__item::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     border-radius: inherit;
     pointer-events: none;
-    background-color: transparent;
-    transition: background-color var(--md-sys-motion-fast-effects);
+    background-color: var(--_sb-fg);
+    opacity: 0;
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
-  .m3-search-bar:not([data-open="true"]) .m3-search-bar__bar:hover::after {
-    background-color: color-mix(in srgb, var(--_sb-fg) var(--md-sys-state-hover-pct), transparent);
+  .m3-search-bar:not([data-open="true"]):not(:has(.m3-search-bar__input:disabled)) .m3-search-bar__bar:hover::after {
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   /* Leading & Trailing 48px Icon Buttons */
@@ -84,25 +97,20 @@
   .m3-search-bar__leading::after,
   .m3-search-bar__clear::after,
   .m3-search-bar__trailing::after {
-    content: "";
-    position: absolute;
     inset: 4px;
-    z-index: -1;
     border-radius: var(--md-sys-shape-corner-full);
-    background-color: transparent;
-    transition: background-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-search-bar__leading:hover::after,
   .m3-search-bar__clear:hover::after,
   .m3-search-bar__trailing:hover::after {
-    background-color: color-mix(in srgb, var(--_sb-fg) var(--md-sys-state-hover-pct), transparent);
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   .m3-search-bar__leading:active::after,
   .m3-search-bar__clear:active::after,
   .m3-search-bar__trailing:active::after {
-    background-color: color-mix(in srgb, var(--_sb-fg) var(--md-sys-state-pressed-pct), transparent);
+    opacity: var(--md-sys-state-pressed-opacity);
   }
 
   .m3-search-bar__leading:focus-visible,
@@ -126,26 +134,31 @@
     pointer-events: none;
     transition:
       opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial);
+      transform var(--md-sys-motion-fast-spatial),
+      visibility var(--md-sys-motion-fast-effects) allow-discrete;
   }
 
   .m3-search-bar__icon-search {
     opacity: 1;
+    visibility: visible;
     transform: rotate(0deg) scale(1);
   }
 
   .m3-search-bar__icon-back {
     opacity: 0;
+    visibility: hidden;
     transform: scaleX(var(--_sb-dir)) rotate(-45deg) scale(0.8);
   }
 
   .m3-search-bar[data-open="true"] .m3-search-bar__icon-search {
     opacity: 0;
+    visibility: hidden;
     transform: rotate(45deg) scale(0.8);
   }
 
   .m3-search-bar[data-open="true"] .m3-search-bar__icon-back {
     opacity: 1;
+    visibility: visible;
     transform: scaleX(var(--_sb-dir)) rotate(0deg) scale(1);
   }
 
@@ -202,18 +215,22 @@
     outline-offset: 2px;
   }
 
-  /* Docked Floating Search View Overlay (zero page reflow, GPU compositor animated) */
+  /* Docked Floating Search View Overlay (top-layer popover escapes clipped ancestors) */
   .m3-search-bar__view {
     box-sizing: border-box;
     position: absolute;
     inset-block-start: 100%;
     inset-inline: 0;
     z-index: 50;
+    margin: 0;
     padding-block: var(--md-sys-spacing-2);
+    padding-inline: 0;
+    border: 0;
     max-block-size: min(320px, calc(100dvh - 100px));
     overflow-y: auto;
     overscroll-behavior: contain;
     background-color: var(--_sb-bg);
+    color: var(--_sb-fg);
     border-block-start: 1px solid var(--md-sys-color-outline-variant);
     border-radius: 0 0 var(--md-sys-shape-corner-extra-large, 28px) var(--md-sys-shape-corner-extra-large, 28px);
     box-shadow: var(--md-sys-elevation-level3);
@@ -227,7 +244,21 @@
       overlay var(--md-sys-motion-fast-effects) allow-discrete;
   }
 
-  .m3-search-bar[data-open="true"] .m3-search-bar__view:not([hidden]):not([data-closing="true"]) {
+  .m3-search-bar__view[popover] {
+    position: fixed;
+    inset: auto;
+  }
+
+  .m3-search-bar__view[data-placement^="top"] {
+    border-block-start: 0;
+    border-block-end: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-extra-large, 28px) var(--md-sys-shape-corner-extra-large, 28px) 0 0;
+    clip-path: inset(-32px -24px 0 -24px);
+    transform: translate3d(0, 8px, 0);
+  }
+
+  .m3-search-bar[data-open="true"] .m3-search-bar__view:not([hidden]):not([data-closing="true"]),
+  .m3-search-bar__view:popover-open:not([data-closing="true"]) {
     opacity: 1;
     transform: translate3d(0, 0, 0);
     transition:
@@ -238,7 +269,8 @@
   }
 
   @starting-style {
-    .m3-search-bar[data-open="true"] .m3-search-bar__view:not([hidden]) {
+    .m3-search-bar[data-open="true"] .m3-search-bar__view:not([hidden]):not([data-closing="true"]),
+    .m3-search-bar__view:popover-open:not([data-closing="true"]) {
       opacity: 0;
       transform: translate3d(0, -8px, 0);
     }
@@ -281,18 +313,8 @@
     display: none;
   }
 
-  .m3-search-bar__item::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-color: transparent;
-    transition: background-color var(--md-sys-motion-fast-effects);
-  }
-
   .m3-search-bar__item:hover::after {
-    background-color: color-mix(in srgb, var(--_sb-fg) var(--md-sys-state-hover-pct), transparent);
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   .m3-search-bar__item:focus-visible {
@@ -300,11 +322,11 @@
   }
 
   .m3-search-bar__item:focus-visible::after {
-    background-color: color-mix(in srgb, var(--_sb-fg) var(--md-sys-state-focus-pct), transparent);
+    opacity: var(--md-sys-state-focus-opacity);
   }
 
   .m3-search-bar__item:active::after {
-    background-color: color-mix(in srgb, var(--_sb-fg) var(--md-sys-state-pressed-pct), transparent);
+    opacity: var(--md-sys-state-pressed-opacity);
   }
 
   .m3-search-bar__item-icon {

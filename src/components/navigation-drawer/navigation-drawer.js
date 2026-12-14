@@ -1,10 +1,12 @@
 import {
   createScope,
   deleteInstance,
+  emit,
   escapeStack,
   getInstance,
   isDisabledElement,
   prefersReducedMotion,
+  queryElements,
   registerComponent,
   setInstance,
   waitForAnimations,
@@ -66,7 +68,6 @@ export function createNavigationDrawer(el, opts = {}) {
   let removeEscapeHandler = null;
   let pressedOutside = false;
   let isClosing = false;
-  let closeTimer = 0;
   let closeFrame = 0;
 
   function syncTriggerExpanded(expanded) {
@@ -106,13 +107,13 @@ export function createNavigationDrawer(el, opts = {}) {
   }
 
   function open(trigger = null) {
+    if (isDisabledElement(el) || (trigger && isDisabledElement(trigger))) return;
     if (trigger && trigger.nodeType === 1) {
       activeTrigger = trigger;
     } else if (doc?.activeElement && doc.activeElement !== doc.body) {
       activeTrigger = doc.activeElement;
     }
 
-    clearTimeout(closeTimer);
     if (closeFrame && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(closeFrame);
       closeFrame = 0;
@@ -139,11 +140,10 @@ export function createNavigationDrawer(el, opts = {}) {
 
     syncTriggerExpanded(true);
     if (typeof onOpen === 'function') onOpen();
-    el.dispatchEvent(new CustomEvent('m3:navigation-drawer-open', { bubbles: true }));
+    emit(el, 'm3:navigation-drawer-open');
   }
 
   function finalizeDialogClose() {
-    clearTimeout(closeTimer);
     if (closeFrame && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(closeFrame);
       closeFrame = 0;
@@ -184,14 +184,11 @@ export function createNavigationDrawer(el, opts = {}) {
 
       isClosing = true;
       el.setAttribute('data-closing', '');
-      closeTimer = setTimeout(finalizeDialogClose, EXIT_TIMEOUT_MS + 32);
 
       const startWait = () => {
         closeFrame = 0;
         if (!isClosing) return;
-        waitForAnimations(el, EXIT_TIMEOUT_MS).then(() => {
-          finalizeDialogClose();
-        });
+        waitForAnimations(el, EXIT_TIMEOUT_MS).then(finalizeDialogClose);
       };
 
       if (typeof requestAnimationFrame === 'function') {
@@ -210,7 +207,6 @@ export function createNavigationDrawer(el, opts = {}) {
   }
 
   function handleCloseCleanup() {
-    clearTimeout(closeTimer);
     if (closeFrame && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(closeFrame);
       closeFrame = 0;
@@ -223,14 +219,14 @@ export function createNavigationDrawer(el, opts = {}) {
     syncTriggerExpanded(false);
     restoreFocusIfNeeded();
     if (typeof onClose === 'function') onClose();
-    el.dispatchEvent(new CustomEvent('m3:navigation-drawer-close', { bubbles: true }));
+    emit(el, 'm3:navigation-drawer-close');
   }
 
   function getItems() {
     return Array.from(el.querySelectorAll('.m3-navigation-drawer__item'));
   }
 
-  function setActive(target, { emit = true } = {}) {
+  function setActive(target, { emit: shouldEmit = true } = {}) {
     const items = getItems();
     if (items.length === 0) return null;
 
@@ -258,16 +254,11 @@ export function createNavigationDrawer(el, opts = {}) {
     const index = items.indexOf(activeItem);
     const value = activeItem.dataset.value || activeItem.getAttribute('href') || String(index);
 
-    if (emit) {
+    if (shouldEmit) {
       if (typeof onChange === 'function') {
         onChange({ index, item: activeItem, value });
       }
-      el.dispatchEvent(
-        new CustomEvent('m3:navigation-drawer-change', {
-          bubbles: true,
-          detail: { index, item: activeItem, value },
-        }),
-      );
+      emit(el, 'm3:navigation-drawer-change', { index, item: activeItem, value });
     }
 
     return activeItem;
@@ -343,7 +334,6 @@ export function createNavigationDrawer(el, opts = {}) {
   }
 
   scope.add(() => {
-    clearTimeout(closeTimer);
     if (closeFrame && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(closeFrame);
       closeFrame = 0;
@@ -439,14 +429,8 @@ export function initNavigationDrawer(root = typeof document !== 'undefined' ? do
   if (!root || typeof root.querySelectorAll !== 'function') return [];
 
   const doc = root.nodeType === 9 ? root : root.ownerDocument || document;
-  const instances = Array.from(root.querySelectorAll('.m3-navigation-drawer')).map((el) =>
-    createNavigationDrawer(el),
-  );
-
-  const openTriggers = Array.from(root.querySelectorAll('[data-m3-drawer-open]'));
-  if (root.nodeType === 1 && root.matches?.('[data-m3-drawer-open]') && !openTriggers.includes(root)) {
-    openTriggers.push(root);
-  }
+  const instances = queryElements(root, '.m3-navigation-drawer').map((el) => createNavigationDrawer(el));
+  const openTriggers = queryElements(root, '[data-m3-drawer-open]');
 
   if (openTriggers.length > 0 || instances.length > 0) {
     const entry = attachRootTriggers(root, doc);

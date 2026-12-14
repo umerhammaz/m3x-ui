@@ -33,7 +33,7 @@
 - **Exports:** `createTable(element, options = {})`, `initTable(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'table')`
 - **Controller Methods / Props:** `element`, `container`, `sort()`, `filter()`, `getSelectedRows()`, `selectAll()`, `destroy()`
-- **Custom Events:** `m3-table:selection-change` (`detail: { selectedRows, count: selectedRows.length }`); `m3-table:sort` (`detail: { column: columnName, direction, index: colIndex }`); `m3-table:filter` (`detail: { query, visibleCount, totalCount: rows.length }`)
+- **Custom Events:** `m3-table:selection-change` (`detail: detail`); `m3-table:sort` (`detail: detail`); `m3-table:filter` (`detail: detail`)
 
 ## Minimal Working HTML
 

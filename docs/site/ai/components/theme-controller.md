@@ -20,7 +20,7 @@
 
 - **Root / Containers:** `.m3-theme-controller`
 - **Modifiers:** `.m3-theme-controller--compact`, `.m3-theme-controller--flush`
-- **Elements:** `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--ocean`
+- **Elements:** `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__seed-row`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--ocean`
 
 ## Attributes (`data-m3-*` & `data-*`)
 

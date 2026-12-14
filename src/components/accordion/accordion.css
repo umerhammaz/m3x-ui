@@ -20,7 +20,6 @@
     overflow: clip;
     transition:
       border-radius var(--md-sys-motion-default-spatial),
-      margin-block var(--md-sys-motion-default-spatial),
       background-color var(--md-sys-motion-fast-effects);
   }
 
@@ -150,18 +149,18 @@
   }
 
   /* Progressive CSS-only fallback (critically damped, zero overshoot) when JS WAAPI isn't active */
-  .m3-accordion__item:not([data-m3-animating])::details-content {
+  .m3-accordion:not([data-m3-accordion-js]) > .m3-accordion__item::details-content {
     interpolate-size: allow-keywords;
     overflow: clip;
     contain: layout;
   }
 
-  .m3-accordion__item:not([open]):not([data-m3-animating])::details-content {
+  .m3-accordion:not([data-m3-accordion-js]) > .m3-accordion__item:not([open])::details-content {
     block-size: 0;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .m3-accordion__item:not([data-m3-animating])::details-content {
+    .m3-accordion:not([data-m3-accordion-js]) > .m3-accordion__item::details-content {
       transition-property: block-size, content-visibility;
       transition-duration: var(--md-sys-motion-duration-default-effects);
       transition-timing-function: var(--md-sys-motion-easing-default-effects);

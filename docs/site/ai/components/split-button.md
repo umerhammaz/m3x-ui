@@ -32,7 +32,7 @@
 - **Exports:** `createSplitButton(el, opts = {})`, `initSplitButton(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'split-button')`
 - **Controller Methods / Props:** `el`, `open()`, `close()`, `toggle()`, `isOpen()`, `destroy()`
-- **Custom Events:** `m3:close` (`detail: { target: el }`); `m3:open` (`detail: { target: el }`); `m3:select` (`detail: { item, value, label }`); `m3:action` (`detail: { target: el, action: actionBtn }`)
+- **Custom Events:** `m3:close` (`detail: { target: el }`); `m3:open` (`detail: { target: el }`); `m3:select` (`detail: detail`); `m3:action` (`detail: { target: el, action: actionBtn }`)
 
 ## Minimal Working HTML
 

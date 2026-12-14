@@ -99,7 +99,7 @@
     </div>
   </header>
 
-  <!-- Appearance Popover (Accessible on desktop & mobile) -->
+  <!-- Appearance Popover (Dogfoods .m3-theme-controller--flush lazily) -->
   <div
     id="appearance-popover"
     class="m3-popover docs-appearance-popover"
@@ -120,52 +120,12 @@
         </svg>
       </button>
     </div>
-
-    <div class="docs-appearance-popover__group">
-      <span class="docs-appearance-popover__label">Theme Mode</span>
-      <div class="docs-seg-group docs-appearance-mode-group" role="group" aria-label="Theme mode">
-        <button type="button" class="docs-seg-btn" data-docs-theme="light" aria-pressed="false">Light</button>
-        <button type="button" class="docs-seg-btn" data-docs-theme="dark" aria-pressed="false">Dark</button>
-        <button type="button" class="docs-seg-btn" data-docs-theme="system" aria-pressed="true">System</button>
-      </div>
-    </div>
-
-    <div class="docs-appearance-popover__group">
-      <label for="scheme-select" class="docs-appearance-popover__label">Color Scheme</label>
-      <div class="docs-appearance-scheme-row">
-        <select id="scheme-select" class="docs-scheme-select" aria-label="Color scheme">
-          <option value="baseline">Baseline Violet</option>
-          <option value="berry">Expressive Berry</option>
-          <option value="ocean">Cerulean Ocean</option>
-          <option value="forest">Botanical Forest</option>
-          <option value="custom">Custom Seed Hex</option>
-        </select>
-        <input
-          type="color"
-          id="topbar-seed-input"
-          class="docs-topbar-seed"
-          value="#6750A4"
-          aria-label="Custom seed color"
-          title="Pick custom OKLCH seed color"
-          hidden
-        >
-      </div>
-    </div>
-
-    <div class="docs-appearance-popover__group">
-      <span class="docs-appearance-popover__label">Spring Motion</span>
-      <button
-        type="button"
-        id="motion-toggle-btn"
-        class="docs-motion-btn m3-state-layer"
-        aria-pressed="true"
-      >
-        <svg class="m3-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M10.5 19q-.275 0-.475-.175t-.25-.45l-.9-3.6l-.8 1.6q-.15.3-.425.463T7 17H3q-.425 0-.712-.288T2 16t.288-.712T3 15h3.375l1.75-3.5q.15-.3.438-.425t.587-.075t.525.213t.275.487l.75 3l1.725-6.9q.075-.325.338-.512t.587-.188t.588.188t.337.512l1.25 5l1.025-2.05q.15-.3.438-.475T18 10h3q.425 0 .713.288T22 11t-.288.713T21 12h-2.375l-1.75 3.5q-.15.3-.437.425t-.588.075t-.525-.213t-.275-.487L13.5 9.15l-1.925 7.725q-.075.325-.338.525t-.587.2t-.15 0" />
-        </svg>
-        <span id="motion-toggle-label">Expressive</span>
-      </button>
-    </div>
+    <section
+      id="docs-theme-controller"
+      class="m3-theme-controller m3-theme-controller--flush"
+      data-m3-theme-controller
+      aria-label="Theme, scheme, and motion settings"
+    ></section>
   </div>
 
   <!-- Shell Layout: Left Sidebar + Main Content -->
@@ -179,7 +139,7 @@
           type="search"
           id="sidebar-filter-input"
           class="docs-sidebar__filter-input"
-          placeholder="Filter 43 components…"
+          placeholder="Filter components…"
           aria-label="Filter components"
           autocomplete="off"
         >
@@ -190,7 +150,7 @@
     <div class="docs-content-column">
       <main id="docs-main" class="docs-main">
         <div id="docs-view" class="docs-view">
-          <!-- Static SSR Overview Hero & Interactive Surface for 0ms LCP -->
+          <!-- Static SSR Overview Hero for 0ms LCP (cloned in JS for return navigation) -->
           <div id="docs-ssr-overview" class="docs-overview-page" data-ssr-overview="true">
             <section class="docs-hero">
               <div class="docs-hero__grid">
@@ -228,19 +188,14 @@
                   </p>
                 </div>
 
-                <div id="hero-live-surface" class="docs-hero__showcase" data-density="expressive">
-                  <div class="docs-hero__showcase-top">
-                    <div class="docs-hero__showcase-brand">
-                      <span class="docs-hero__morph-badge">
-                        <svg id="hero-morph-svg" class="docs-hero__morph-svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-                          <path id="hero-morph-path" fill="currentColor" d="M 29.3 3.5 C 31.7 2.9 37.7 5.8 40.0 8.1 C 42.3 10.3 45.1 16.3 44.5 18.7 C 44.0 21.1 36.0 22.4 36.0 24.0 C 36.0 25.6 44.0 26.9 44.5 29.3 C 45.1 31.7 42.3 37.7 40.0 40.0 C 37.7 42.3 31.7 45.1 29.3 44.5 C 26.9 44.0 25.6 36.0 24.0 36.0 C 22.4 36.0 21.1 44.0 18.7 44.5 C 16.3 45.1 10.3 42.3 8.1 40.0 C 5.8 37.7 2.9 31.7 3.5 29.3 C 4.0 26.9 12.0 25.6 12.0 24.0 C 12.0 22.4 4.0 21.1 3.5 18.7 C 2.9 16.3 5.8 10.3 8.1 8.1 C 10.3 5.8 16.3 2.9 18.7 3.5 C 21.1 4.0 22.4 12.0 24.0 12.0 C 25.6 12.0 26.9 4.0 29.3 3.5 Z" />
-                        </svg>
-                      </span>
-                      <div>
-                        <div class="docs-hero__showcase-title">Live OKLCH &amp; Spring Surface</div>
-                        <div class="docs-hero__showcase-sub">Changes apply live across the docs</div>
-                      </div>
-                    </div>
+                <div id="hero-live-surface" class="docs-hero__showcase">
+                  <div class="docs-hero__showcase-brand">
+                    <span class="docs-hero__morph-badge">
+                      <svg id="hero-morph-svg" class="docs-hero__morph-svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+                        <path id="hero-morph-path" fill="currentColor" d="M 29.3 3.5 C 31.7 2.9 37.7 5.8 40.0 8.1 C 42.3 10.3 45.1 16.3 44.5 18.7 C 44.0 21.1 36.0 22.4 36.0 24.0 C 36.0 25.6 44.0 26.9 44.5 29.3 C 45.1 31.7 42.3 37.7 40.0 40.0 C 37.7 42.3 31.7 45.1 29.3 44.5 C 26.9 44.0 25.6 36.0 24.0 36.0 C 22.4 36.0 21.1 44.0 18.7 44.5 C 16.3 45.1 10.3 42.3 8.1 40.0 C 5.8 37.7 2.9 31.7 3.5 29.3 C 4.0 26.9 12.0 25.6 12.0 24.0 C 12.0 22.4 4.0 21.1 3.5 18.7 C 2.9 16.3 5.8 10.3 8.1 8.1 C 10.3 5.8 16.3 2.9 18.7 3.5 C 21.1 4.0 22.4 12.0 24.0 12.0 C 25.6 12.0 26.9 4.0 29.3 3.5 Z" />
+                      </svg>
+                    </span>
+                    <div class="docs-hero__showcase-title">Live OKLCH &amp; Spring Surface</div>
                   </div>
 
                   <div class="docs-hero__control-row">
@@ -254,7 +209,7 @@
                     </div>
                   </div>
 
-                  <div class="docs-hero__control-row docs-hero__motion-row">
+                  <div class="docs-hero__control-row">
                     <label for="hero-demo-switch" class="docs-hero__control-label">Expressive Motion</label>
                     <div class="m3-switch" id="hero-live-motion-switch" data-m3-switch>
                       <span class="m3-switch__control">
@@ -275,12 +230,6 @@
                         </span>
                       </span>
                     </div>
-                  </div>
-
-                  <div class="m3-button-group m3-button-group--connected m3-button-group--xs docs-hero__density-group" role="radiogroup" aria-label="Showcase density" data-selection="single">
-                    <button type="button" class="m3-button-group__item" role="radio" aria-checked="true" data-value="expressive" data-hero-density="expressive">Comfortable</button>
-                    <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="balanced" data-hero-density="balanced">Balanced</button>
-                    <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="dense" data-hero-density="dense">Compact</button>
                   </div>
 
                   <div class="docs-hero__scrub">
@@ -408,7 +357,7 @@
         aria-autocomplete="list"
         aria-expanded="false"
         aria-controls="cmd-results"
-        placeholder="Search 43 components, CDN, AI docs, tokens, or guides..."
+        placeholder="Search components, CDN, AI docs, tokens, or guides..."
         autocomplete="off"
         autofocus
       >

@@ -2,10 +2,12 @@ import {
   createRovingTabindex,
   createScope,
   deleteInstance,
+  emit,
   getInstance,
   isDisabledElement,
   isRtl,
   prefersReducedMotion,
+  queryElements,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
@@ -69,12 +71,20 @@ export function createTabs(el, opts = {}) {
   const untilFoundPanels = new WeakSet();
   const managedTabindexPanels = new Set();
 
-  let readyRaf1 = 0;
-  let readyRaf2 = 0;
-  let resizeRaf1 = 0;
-  let resizeRaf2 = 0;
-  let roRaf = 0;
+  let pendingRaf = 0;
   let destroyed = false;
+
+  const cancelRaf = () => {
+    if (pendingRaf && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(pendingRaf);
+      pendingRaf = 0;
+    }
+  };
+  const scheduleRaf = (fn) => {
+    if (typeof requestAnimationFrame !== 'function') { fn(); return; }
+    cancelRaf();
+    pendingRaf = requestAnimationFrame(() => { pendingRaf = 0; if (!destroyed) fn(); });
+  };
 
   function getTabs() {
     return Array.from(tablist.querySelectorAll('[role="tab"]'));
@@ -152,17 +162,7 @@ export function createTabs(el, opts = {}) {
     indicator.classList.add('is-positioned');
 
     if (!animate && wasReady) {
-      if (typeof requestAnimationFrame === 'function') {
-        cancelAnimationFrame(resizeRaf1);
-        cancelAnimationFrame(resizeRaf2);
-        resizeRaf1 = requestAnimationFrame(() => {
-          resizeRaf2 = requestAnimationFrame(() => {
-            if (!destroyed && indicator) indicator.classList.add('is-ready');
-          });
-        });
-      } else {
-        indicator.classList.add('is-ready');
-      }
+      scheduleRaf(() => scheduleRaf(() => indicator?.classList.add('is-ready')));
     }
   }
 
@@ -176,13 +176,9 @@ export function createTabs(el, opts = {}) {
       indicator?.classList.add('is-ready');
       return;
     }
-    readyRaf1 = requestAnimationFrame(() => {
+    scheduleRaf(() => {
       updateIndicator(getActiveTab(), { animate: false });
-      readyRaf2 = requestAnimationFrame(() => {
-        if (!destroyed && indicator) {
-          indicator.classList.add('is-ready');
-        }
-      });
+      scheduleRaf(() => indicator?.classList.add('is-ready'));
     });
   }
 
@@ -233,7 +229,7 @@ export function createTabs(el, opts = {}) {
 
   let roving = null;
 
-  function activateTab(tab, { emit = true, focus = false, animate = true } = {}) {
+  function activateTab(tab, { emit: shouldEmit = true, focus = false, animate = true } = {}) {
     const tabs = getTabs();
     if (!tab || !tabs.includes(tab) || isDisabledElement(tab)) {
       return null;
@@ -252,7 +248,7 @@ export function createTabs(el, opts = {}) {
       }
     }
 
-    roving?.setActive(tab, { focus });
+    roving?.setActive(tab, { focus, preventScroll: true });
     // Read all layout metrics before writing indicator styles or scrolling (zero forced sync layout)
     const indicatorMetrics = indicator && !destroyed ? computeIndicatorMetrics(tab) : null;
     const scrollTarget = computeScrollTarget(tab);
@@ -260,16 +256,9 @@ export function createTabs(el, opts = {}) {
     scrollToTarget(scrollTarget, { instant: !animate });
 
     const index = tabs.indexOf(tab);
-    if (emit) {
-      if (typeof onChange === 'function') {
-        onChange({ index, tab, panel: activePanel });
-      }
-      el.dispatchEvent(
-        new CustomEvent('m3:tabs-change', {
-          bubbles: true,
-          detail: { index, tab, panel: activePanel },
-        }),
-      );
+    if (shouldEmit) {
+      if (typeof onChange === 'function') onChange({ index, tab, panel: activePanel });
+      emit(el, 'm3:tabs-change', { index, tab, panel: activePanel });
     }
 
     return tab;
@@ -301,21 +290,10 @@ export function createTabs(el, opts = {}) {
 
   if (typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(() => {
-      if (destroyed) return;
-      if (typeof requestAnimationFrame === 'function') {
-        if (roRaf) return;
-        roRaf = requestAnimationFrame(() => {
-          roRaf = 0;
-          if (!destroyed) updateIndicator(getActiveTab(), { animate: false });
-        });
-      } else {
-        updateIndicator(getActiveTab(), { animate: false });
-      }
+      if (!destroyed) scheduleRaf(() => updateIndicator(getActiveTab(), { animate: false }));
     });
     ro.observe(tablist);
-    for (const tab of getTabs()) {
-      ro.observe(tab);
-    }
+    for (const tab of getTabs()) ro.observe(tab);
     scope.add(() => ro.disconnect());
   }
 
@@ -327,18 +305,9 @@ export function createTabs(el, opts = {}) {
 
   scope.add(() => {
     destroyed = true;
-    for (const panel of managedTabindexPanels) {
-      panel.removeAttribute('tabindex');
-    }
+    for (const panel of managedTabindexPanels) panel.removeAttribute('tabindex');
     managedTabindexPanels.clear();
-    if (typeof cancelAnimationFrame === 'function') {
-      cancelAnimationFrame(readyRaf1);
-      cancelAnimationFrame(readyRaf2);
-      cancelAnimationFrame(resizeRaf1);
-      cancelAnimationFrame(resizeRaf2);
-      cancelAnimationFrame(roRaf);
-      roRaf = 0;
-    }
+    cancelRaf();
   });
 
   const initialTab = getActiveTab();
@@ -376,8 +345,7 @@ export function createTabs(el, opts = {}) {
  * @param {ParentNode | null} [root=document]
  */
 export function initTabs(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  return Array.from(root.querySelectorAll('.m3-tabs')).map((el) => createTabs(el));
+  return queryElements(root, '.m3-tabs').map((el) => createTabs(el));
 }
 
 registerComponent(COMPONENT_NAME, initTabs, '.m3-tabs');

@@ -2,9 +2,11 @@ import {
   createScope,
   deleteInstance,
   el,
+  emit,
   getInstance,
   isDisabledElement,
   isRtl,
+  queryElements,
   registerComponent,
   setInstance,
   uid,
@@ -158,9 +160,7 @@ export function createSlider(rootEl, opts = {}) {
     const ro = new ResizeObserver((entries) => {
       const w = entries[0]?.contentRect?.width ?? trackWrap.getBoundingClientRect().width;
       if (w > 0 && w !== cachedTrackWidth) {
-        cachedTrackWidth = w;
-        rootEl.style.setProperty('--_sl-w', `${w}px`);
-        rootEl.setAttribute('data-m3-ready', 'true');
+        measureTrackWidth();
         syncVisuals();
       }
     });
@@ -230,13 +230,8 @@ export function createSlider(rootEl, opts = {}) {
   }
 
   function setDraggingState(active) {
-    if (active) {
-      rootEl.setAttribute('data-m3-dragging', 'true');
-      rootEl.setAttribute('data-dragging', 'true');
-    } else {
-      rootEl.removeAttribute('data-m3-dragging');
-      rootEl.removeAttribute('data-dragging');
-    }
+    if (active) rootEl.setAttribute('data-m3-dragging', 'true');
+    else rootEl.removeAttribute('data-m3-dragging');
   }
 
   function setPressedState(active) {
@@ -259,7 +254,8 @@ export function createSlider(rootEl, opts = {}) {
       const activePx = cachedTrackWidth > 0
         ? (isRange ? (p2 - p1) * cachedTrackWidth - 16 : p1 * cachedTrackWidth - 8)
         : (isRange ? (p2 - p1) * 200 : p1 * 200);
-      insetIcon.dataset.insetHidden = activePx < 38 ? 'true' : 'false';
+      const nextHidden = activePx < 38 ? 'true' : 'false';
+      if (insetIcon.dataset.insetHidden !== nextHidden) insetIcon.dataset.insetHidden = nextHidden;
     }
 
     if (nativeInput && !isRange) {
@@ -296,16 +292,16 @@ export function createSlider(rootEl, opts = {}) {
 
     const nearTol = cachedTrackWidth > 0 ? Math.max(0.02, 10 / cachedTrackWidth) : 0.03;
     for (const item of stopDots) {
-      const active = isRange ? item.frac >= p1 && item.frac <= p2 : item.frac <= p1;
-      const near = isRange
+      const active = (isRange ? item.frac >= p1 && item.frac <= p2 : item.frac <= p1) ? 'true' : 'false';
+      const near = (isRange
         ? Math.abs(item.frac - p1) < nearTol || Math.abs(item.frac - p2) < nearTol
-        : Math.abs(item.frac - p1) < nearTol;
-      item.dot.dataset.active = active ? 'true' : 'false';
-      item.dot.dataset.nearHandle = near ? 'true' : 'false';
+        : Math.abs(item.frac - p1) < nearTol) ? 'true' : 'false';
+      if (item.dot.dataset.active !== active) item.dot.dataset.active = active;
+      if (item.dot.dataset.nearHandle !== near) item.dot.dataset.nearHandle = near;
     }
   }
 
-  function updateValueAt(index, nextRaw, emit = true) {
+  function updateValueAt(index, nextRaw, shouldEmit = true) {
     let nextVal = snapToStep(nextRaw, min, safeMax, step);
     if (isRange) {
       if (index === 0) nextVal = Math.min(nextVal, values[1]);
@@ -316,9 +312,9 @@ export function createSlider(rootEl, opts = {}) {
     values[index] = nextVal;
     syncVisuals();
 
-    if (emit) {
+    if (shouldEmit) {
       const detail = isRange ? { values: [...values] } : { value: values[0] };
-      rootEl.dispatchEvent(new CustomEvent('m3:input', { bubbles: true, detail }));
+      emit(rootEl, 'm3:input', detail);
       rootEl.dispatchEvent(new Event('input', { bubbles: true }));
     }
     return true;
@@ -326,7 +322,7 @@ export function createSlider(rootEl, opts = {}) {
 
   function commitChange() {
     const detail = isRange ? { values: [...values] } : { value: values[0] };
-    rootEl.dispatchEvent(new CustomEvent('m3:change', { bubbles: true, detail }));
+    emit(rootEl, 'm3:change', detail);
     rootEl.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
@@ -658,6 +654,11 @@ export function createSlider(rootEl, opts = {}) {
     setDisabled(flag) {
       const disabled = Boolean(flag);
       rootEl.classList.toggle('m3-slider--disabled', disabled);
+      if (disabled) {
+        setDraggingState(false);
+        setPressedState(false);
+        thumbNodes.forEach((t) => delete t.dataset.active);
+      }
       if (nativeInput) nativeInput.disabled = disabled;
       for (const thumb of thumbNodes) {
         thumb.setAttribute('tabindex', disabled ? '-1' : '0');
@@ -687,17 +688,7 @@ export function createSlider(rootEl, opts = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initSlider(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const instances = [];
-  if (root.nodeType === 1 && root.matches(SELECTOR)) {
-    const inst = createSlider(root);
-    if (inst) instances.push(inst);
-  }
-  for (const node of root.querySelectorAll(SELECTOR)) {
-    const inst = createSlider(node);
-    if (inst) instances.push(inst);
-  }
-  return instances;
+  return queryElements(root, SELECTOR).map((node) => createSlider(node)).filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initSlider, SELECTOR);

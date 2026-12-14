@@ -34,7 +34,7 @@
 - **Exports:** `createList(element, options = {})`, `initList(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'list')`
 - **Controller Methods / Props:** `element`, `getSelectedItems()`, `selectItem()`, `refresh()`, `destroy()`
-- **Custom Events:** `m3-list:change` (`detail: { selectedItems, selectedValues, lastItem }`)
+- **Custom Events:** `m3-list:change` (`detail: detail`)
 
 ## Minimal Working HTML
 

@@ -225,6 +225,7 @@
   }
 
   [data-m3-scheme="berry"][data-m3-theme="dark"],
+  [data-m3-scheme="berry"] [data-m3-theme="dark"],
   [data-m3-theme="dark"] [data-m3-scheme="berry"]:not([data-m3-theme="light"]) {
     color-scheme: dark;
 
@@ -361,6 +362,7 @@
   }
 
   [data-m3-scheme="ocean"][data-m3-theme="dark"],
+  [data-m3-scheme="ocean"] [data-m3-theme="dark"],
   [data-m3-theme="dark"] [data-m3-scheme="ocean"]:not([data-m3-theme="light"]) {
     color-scheme: dark;
 
@@ -497,6 +499,7 @@
   }
 
   [data-m3-scheme="forest"][data-m3-theme="dark"],
+  [data-m3-scheme="forest"] [data-m3-theme="dark"],
   [data-m3-theme="dark"] [data-m3-scheme="forest"]:not([data-m3-theme="light"]) {
     color-scheme: dark;
 

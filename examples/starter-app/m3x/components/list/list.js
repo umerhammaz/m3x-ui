@@ -2,8 +2,10 @@ import {
   createRovingTabindex,
   createScope,
   deleteInstance,
+  emit,
   getInstance,
   isDisabledElement,
+  queryElements,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
@@ -45,9 +47,12 @@ export function createList(element, options = {}) {
   const selectionMode =
     options.selection ||
     element.dataset.m3Selection ||
-    (element.getAttribute('aria-multiselectable') === 'true'
+    (element.getAttribute('aria-multiselectable') === 'true' ||
+    element.querySelector('input[type="checkbox"]:not([role="switch"])')
       ? 'multiple'
-      : 'single');
+      : element.getAttribute('role') === 'listbox' || element.querySelector('input[type="radio"]')
+        ? 'single'
+        : 'none');
   const useRoving =
     Boolean(options.roving) ||
     element.dataset.m3Roving === 'true' ||
@@ -107,9 +112,7 @@ export function createList(element, options = {}) {
     );
     const detail = { selectedItems, selectedValues, lastItem };
     options.onChange?.(detail);
-    element.dispatchEvent(
-      new CustomEvent('m3-list:change', { bubbles: true, detail }),
-    );
+    emit(element, 'm3-list:change', detail);
   }
 
   // Initial sync from HTML attributes/classes (skipped for non-selectable lists; single-select enforces <= 1)
@@ -245,14 +248,7 @@ export function createList(element, options = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initList(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const selector = '.m3-list, [data-m3-list]';
-  const targets = [];
-  if (root.nodeType === 1 && root.matches?.(selector)) {
-    targets.push(root);
-  }
-  targets.push(...root.querySelectorAll(selector));
-  return targets.map((node) => createList(node)).filter(Boolean);
+  return queryElements(root, '.m3-list, [data-m3-list]').map((node) => createList(node)).filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initList, '.m3-list, [data-m3-list]');

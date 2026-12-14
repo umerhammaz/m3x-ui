@@ -34,7 +34,7 @@
 - **Exports:** `createChip(element, options = {})`, `initChip(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'chip')`
 - **Controller Methods / Props:** `element`, `isSelected()`, `setSelected()`, `toggle()`, `remove()`, `destroy()`
-- **Custom Events:** `m3:change` (`detail: { selected, value: element.dataset.value || getChipLabel(element), chip: element, }`); `m3-chip:change` (`detail: { selected, value: element.dataset.value || getChipLabel(element), chip: element, }`); `m3:remove` (`detail: { value: element.dataset.value || label, chip: element, }`); `m3-chip:remove` (`detail: { value: element.dataset.value || label, chip: element, }`)
+- **Custom Events:** `m3:change` (`detail: detail`); `m3-chip:change` (`detail: detail`)
 
 ## Minimal Working HTML
 

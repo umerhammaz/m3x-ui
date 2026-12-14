@@ -7,6 +7,9 @@
 
 @layer m3.components {
   .m3-table-card {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    min-inline-size: 0;
     border-radius: var(--md-sys-shape-corner-large);
     border: 1px solid var(--md-sys-color-outline-variant);
     background-color: var(--md-sys-color-surface-container-lowest);
@@ -94,9 +97,12 @@
     --m3-table-caption-height: 0px;
 
     position: relative;
+    display: block;
     inline-size: 100%;
     max-inline-size: 100%;
+    min-inline-size: 0;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     overscroll-behavior-x: contain;
     scrollbar-width: thin;
     border-radius: var(--md-sys-shape-corner-large);
@@ -211,6 +217,8 @@
   }
 
   .m3-table__sort-btn {
+    position: relative;
+    isolation: isolate;
     display: flex;
     align-items: center;
     gap: var(--md-sys-spacing-2);
@@ -225,14 +233,26 @@
     text-align: inherit;
     cursor: pointer;
     touch-action: manipulation;
-    transition:
-      background-color var(--md-sys-motion-fast-effects),
-      color var(--md-sys-motion-fast-effects);
+    transition: color var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-table__sort-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--md-sys-color-on-surface);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-table__sort-btn:hover {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
     color: var(--md-sys-color-on-surface);
+  }
+
+  .m3-table__sort-btn:hover::after {
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   .m3-table__sort-btn:hover .m3-table__sort-icon {
@@ -319,12 +339,13 @@
   }
 
   .m3-table__cell--checkbox {
-    inline-size: 48px;
+    inline-size: var(--md-sys-touch-target, 48px);
+    padding-block: 0;
     padding-inline: var(--md-sys-spacing-1);
     text-align: center;
   }
 
-  /* 48x48 accessible touch hit area rendering a crisp 18x18 M3 checkbox */
+  /* 48x48 accessible touch hit area rendering a crisp 18x18 M3 checkbox without negative-margin bleed */
   .m3-table__checkbox {
     appearance: none;
     -webkit-appearance: none;
@@ -333,7 +354,7 @@
     place-items: center;
     inline-size: var(--md-sys-touch-target, 48px);
     block-size: var(--md-sys-touch-target, 48px);
-    margin: -12px 0;
+    margin: 0;
     padding: 0;
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
@@ -341,12 +362,6 @@
     cursor: pointer;
     vertical-align: middle;
     touch-action: manipulation;
-  }
-
-  :is(.m3-table--compact, .m3-table-container--compact) .m3-table__checkbox {
-    inline-size: 40px;
-    block-size: 40px;
-    margin: -8px 0;
   }
 
   .m3-table__checkbox::before {
@@ -392,7 +407,7 @@
 
   .m3-table__checkbox:disabled {
     cursor: not-allowed;
-    opacity: var(--md-sys-state-disabled-content-pct);
+    opacity: var(--md-sys-state-disabled-content-opacity);
   }
 
   .m3-table__pill {

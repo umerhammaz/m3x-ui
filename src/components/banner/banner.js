@@ -1,16 +1,20 @@
 /**
  * M3X Banner Component
  * Full-width inline alert surface with CSS Grid 1fr->0fr collapse,
- * accessible region labeling, dynamic message preservation, focus restoration,
- * and declarative [data-m3-banner-show] / [data-m3-banner-open] triggers.
+ * accessible region labeling, focus restoration, and declarative show/open triggers.
  */
 
 import {
   announce,
   createScope,
   deleteInstance,
+  emit,
   getInstance,
+  isDisabledElement,
+  linkCleanup,
+  queryElements,
   registerComponent,
+  runLinkedCleanups,
   setInstance,
   uid,
   waitForAnimations,
@@ -19,63 +23,30 @@ import {
 const COMPONENT_NAME = 'banner';
 const BANNER_SELECTOR = '.m3-banner';
 const SHOW_SELECTOR = '[data-m3-banner-open], [data-m3-banner-show]';
-const SELECTOR = `${BANNER_SELECTOR}, ${SHOW_SELECTOR}`;
 const ANIM_FALLBACK_MS = 400;
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const bannerTriggerCleanups = new WeakMap();
+const isVisible = (node) => Boolean(node && !node.closest('[hidden], [inert]'));
 
-function linkBannerTrigger(bannerEl, fn) {
-  if (!bannerEl) return;
-  let set = bannerTriggerCleanups.get(bannerEl);
-  if (!set) {
-    set = new Set();
-    bannerTriggerCleanups.set(bannerEl, set);
-  }
-  set.add(fn);
-}
-
-function isElementVisible(node) {
-  return Boolean(node && !node.closest('[hidden]') && !node.closest('[inert]'));
-}
-
-function restoreFocusAfterDismiss(el, lastInvoker, doc) {
-  if (lastInvoker && lastInvoker.isConnected && isElementVisible(lastInvoker)) {
-    try {
-      lastInvoker.focus({ preventScroll: true });
-      return;
-    } catch {
-      lastInvoker.focus();
-      return;
-    }
-  }
-
+function restoreFocus(el, lastInvoker, doc) {
+  const focus = (node) => {
+    try { node.focus({ preventScroll: true }); } catch { node.focus(); }
+  };
+  if (lastInvoker?.isConnected && isVisible(lastInvoker)) return focus(lastInvoker);
   if (doc) {
-    const candidates = Array.from(doc.querySelectorAll(FOCUSABLE)).filter(
-      (node) => !el.contains(node) && isElementVisible(node),
-    );
-    if (candidates.length > 0) {
-      const after = candidates.find(
-        (node) => Boolean(el.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING),
-      );
-      const target = after || candidates[candidates.length - 1];
-      try {
-        target.focus({ preventScroll: true });
-        return;
-      } catch {
-        target.focus();
-        return;
-      }
+    const cands = Array.from(doc.querySelectorAll(FOCUSABLE)).filter((n) => !el.contains(n) && isVisible(n));
+    if (cands.length) {
+      const target = cands.find((n) => Boolean(el.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)) || cands[cands.length - 1];
+      return focus(target);
     }
   }
-
   const parent = el.parentElement;
-  if (parent && typeof parent.focus === 'function') {
+  if (typeof parent?.focus === 'function') {
     if (!parent.hasAttribute('tabindex')) {
       parent.setAttribute('tabindex', '-1');
       parent.addEventListener('blur', () => parent.removeAttribute('tabindex'), { once: true });
     }
-    parent.focus({ preventScroll: true });
+    focus(parent);
   }
 }
 
@@ -84,10 +55,7 @@ function restoreFocusAfterDismiss(el, lastInvoker, doc) {
  * @param {HTMLElement} el
  */
 export function createBanner(el) {
-  if (!el || el.nodeType !== 1) {
-    throw new TypeError('[m3x/banner] createBanner requires a DOM Element.');
-  }
-
+  if (!el || el.nodeType !== 1) throw new TypeError('[m3x/banner] createBanner requires a DOM Element.');
   const existing = getInstance(el, COMPONENT_NAME);
   if (existing) return existing;
 
@@ -96,144 +64,101 @@ export function createBanner(el) {
   const messageNode = el.querySelector('.m3-banner__message');
   const titleNode = el.querySelector('.m3-banner__title');
 
-  // Ensure accessible name whenever role="region" is present or assigned
+  const ensureLabelledBy = () => {
+    if (!titleNode.id) titleNode.id = uid('m3-banner-title');
+    el.setAttribute('aria-labelledby', titleNode.id);
+  };
   if (!el.hasAttribute('role')) {
-    if (el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby')) {
-      el.setAttribute('role', 'region');
-    } else if (titleNode) {
-      if (!titleNode.id) titleNode.id = uid('m3-banner-title');
-      el.setAttribute('aria-labelledby', titleNode.id);
-      el.setAttribute('role', 'region');
-    } else {
-      el.setAttribute('role', 'status');
-    }
-  } else if (
-    el.getAttribute('role') === 'region' &&
-    !el.hasAttribute('aria-label') &&
-    !el.hasAttribute('aria-labelledby')
-  ) {
-    if (titleNode) {
-      if (!titleNode.id) titleNode.id = uid('m3-banner-title');
-      el.setAttribute('aria-labelledby', titleNode.id);
-    } else {
-      el.setAttribute('aria-label', 'Banner notification');
-    }
+    if (el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby')) el.setAttribute('role', 'region');
+    else if (titleNode) { ensureLabelledBy(); el.setAttribute('role', 'region'); }
+    else el.setAttribute('role', 'status');
+  } else if (el.getAttribute('role') === 'region' && !el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
+    if (titleNode) ensureLabelledBy();
+    else el.setAttribute('aria-label', 'Banner notification');
   }
 
-  // Wrap flat children in .m3-banner__inner for zero-reflow CSS Grid 1fr->0fr collapse
-  let innerEl = Array.from(el.children).find((child) => child.classList?.contains('m3-banner__inner'));
+  let innerEl = Array.from(el.children).find((c) => c.classList?.contains('m3-banner__inner'));
   const createdInner = !innerEl;
   if (!innerEl && doc) {
     innerEl = doc.createElement('div');
     innerEl.className = 'm3-banner__inner';
-    while (el.firstChild) {
-      innerEl.appendChild(el.firstChild);
-    }
+    while (el.firstChild) innerEl.appendChild(el.firstChild);
     el.appendChild(innerEl);
   }
 
   let animSeq = 0;
-  let isVisibleState = !el.hidden;
+  let visible = !el.hidden;
   let lastInvoker = null;
 
   async function dismiss() {
-    if (!isVisibleState && el.hidden) return;
-    isVisibleState = false;
+    if (!visible && el.hidden) return;
+    visible = false;
     const seq = ++animSeq;
-
     const hadFocus = Boolean(doc && el.contains(doc.activeElement));
-
-    el.dispatchEvent(new CustomEvent('m3x:banner-dismiss', { bubbles: true }));
+    emit(el, 'm3x:banner-dismiss');
     announce('Banner dismissed', 'polite');
-
     el.classList.remove('m3-banner--opening');
     el.classList.add('m3-banner--closing');
-    if (hadFocus) {
-      restoreFocusAfterDismiss(el, lastInvoker, doc);
-    }
-
+    if (hadFocus) restoreFocus(el, lastInvoker, doc);
     await waitForAnimations(el, ANIM_FALLBACK_MS);
-    if (seq !== animSeq || isVisibleState) return;
+    if (seq !== animSeq || visible) return;
     el.hidden = true;
     el.classList.remove('m3-banner--closing');
   }
 
   async function show(nextMessage, invoker = null) {
     if (invoker) lastInvoker = invoker;
-
-    if (typeof nextMessage === 'string' && messageNode) {
-      messageNode.textContent = nextMessage;
-    }
-
-    if (isVisibleState && !el.hidden && !el.classList.contains('m3-banner--closing')) return;
-    isVisibleState = true;
+    if (typeof nextMessage === 'string' && messageNode) messageNode.textContent = nextMessage;
+    if (visible && !el.hidden && !el.classList.contains('m3-banner--closing')) return;
+    visible = true;
     const seq = ++animSeq;
-
     el.classList.remove('m3-banner--closing');
     el.classList.add('m3-banner--opening');
     el.hidden = false;
-    el.dispatchEvent(new CustomEvent('m3x:banner-show', { bubbles: true }));
-
+    emit(el, 'm3x:banner-show');
     const spoken = messageNode?.textContent?.trim();
     if (spoken) announce(spoken, 'polite');
-
     await waitForAnimations(el, ANIM_FALLBACK_MS);
-    if (seq !== animSeq || !isVisibleState) return;
+    if (seq !== animSeq || !visible) return;
     el.classList.remove('m3-banner--opening');
   }
 
   scope.on(el, 'click', (event) => {
     const dismissTrigger = event.target?.closest?.('[data-m3-banner-dismiss]');
     if (dismissTrigger && el.contains(dismissTrigger)) {
-      dismiss();
+      if (!isDisabledElement(dismissTrigger)) dismiss();
       return;
     }
-
     const actionBtn = event.target?.closest?.('.m3-banner__action');
-    if (actionBtn && el.contains(actionBtn)) {
-      const label = actionBtn.textContent?.trim() || '';
-      const feedback = actionBtn.getAttribute('data-m3-banner-feedback');
-      el.dispatchEvent(
-        new CustomEvent('m3x:banner-action', {
-          bubbles: true,
-          detail: { label, button: actionBtn },
-        }),
-      );
-      if (feedback) {
-        if (messageNode) messageNode.textContent = feedback;
-        announce(feedback, 'polite');
-      }
+    if (!actionBtn || !el.contains(actionBtn) || isDisabledElement(actionBtn)) return;
+    emit(el, 'm3x:banner-action', { label: actionBtn.textContent?.trim() || '', button: actionBtn });
+    const feedback = actionBtn.getAttribute('data-m3-banner-feedback');
+    if (feedback) {
+      if (messageNode) messageNode.textContent = feedback;
+      announce(feedback, 'polite');
     }
   });
 
   scope.add(() => {
     animSeq += 1;
     el.classList.remove('m3-banner--closing', 'm3-banner--opening');
-    if (createdInner && innerEl && innerEl.parentNode === el) {
-      while (innerEl.firstChild) {
-        el.insertBefore(innerEl.firstChild, innerEl);
-      }
+    if (createdInner && innerEl?.parentNode === el) {
+      while (innerEl.firstChild) el.insertBefore(innerEl.firstChild, innerEl);
       innerEl.remove();
     }
   });
 
-  const api = {
+  return setInstance(el, COMPONENT_NAME, {
     el,
     dismiss,
     show: (msg, invoker = null) => show(msg, invoker),
-    isVisible: () => isVisibleState && !el.hidden,
+    isVisible: () => visible && !el.hidden,
     destroy: () => {
-      const linked = bannerTriggerCleanups.get(el);
-      if (linked) {
-        for (const fn of [...linked]) fn();
-        linked.clear();
-      }
+      runLinkedCleanups(el);
       scope.cleanup();
       deleteInstance(el, COMPONENT_NAME);
     },
-  };
-
-  return setInstance(el, COMPONENT_NAME, api);
+  });
 }
 
 function bindShowTrigger(trigger, root) {
@@ -244,34 +169,24 @@ function bindShowTrigger(trigger, root) {
     scope.cleanup();
     deleteInstance(trigger, COMPONENT_NAME);
   };
-
   const resolveTargets = () => {
-    const selector =
-      trigger.getAttribute('data-m3-banner-open') ||
-      trigger.getAttribute('data-m3-banner-show');
-    if (!selector) return [];
+    const sel = trigger.getAttribute('data-m3-banner-open') || trigger.getAttribute('data-m3-banner-show');
+    if (!sel) return [];
     try {
-      const scoped = root?.querySelectorAll?.(selector);
-      return scoped && scoped.length > 0
-        ? Array.from(scoped)
-        : Array.from(doc?.querySelectorAll?.(selector) || []);
+      const scoped = root?.querySelectorAll?.(sel);
+      return Array.from(scoped?.length ? scoped : doc?.querySelectorAll?.(sel) || []);
     } catch {
       return [];
     }
   };
-
-  for (const preTarget of resolveTargets()) {
-    linkBannerTrigger(preTarget, teardown);
-  }
-
+  for (const t of resolveTargets()) linkCleanup(t, teardown);
   scope.on(trigger, 'click', () => {
-    for (const target of resolveTargets()) {
-      const inst = getInstance(target, COMPONENT_NAME) || createBanner(target);
-      linkBannerTrigger(target, teardown);
+    for (const t of resolveTargets()) {
+      const inst = getInstance(t, COMPONENT_NAME) || createBanner(t);
+      linkCleanup(t, teardown);
       inst.show(undefined, trigger);
     }
   });
-
   setInstance(trigger, COMPONENT_NAME, { destroy: teardown });
 }
 
@@ -280,22 +195,9 @@ function bindShowTrigger(trigger, root) {
  * @param {ParentNode} [root=document]
  */
 export function initBanner(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-
-  const instances = [];
-  if (root.nodeType === 1) {
-    if (root.matches(BANNER_SELECTOR)) instances.push(createBanner(root));
-    if (root.matches(SHOW_SELECTOR)) bindShowTrigger(root, root.ownerDocument || document);
-  }
-
-  for (const el of root.querySelectorAll(BANNER_SELECTOR)) {
-    instances.push(createBanner(el));
-  }
-  for (const trigger of root.querySelectorAll(SHOW_SELECTOR)) {
-    bindShowTrigger(trigger, root);
-  }
-
+  const instances = queryElements(root, BANNER_SELECTOR).map((el) => createBanner(el));
+  for (const trigger of queryElements(root, SHOW_SELECTOR)) bindShowTrigger(trigger, root);
   return instances;
 }
 
-registerComponent(COMPONENT_NAME, initBanner, SELECTOR);
+registerComponent(COMPONENT_NAME, initBanner, `${BANNER_SELECTOR}, ${SHOW_SELECTOR}`);

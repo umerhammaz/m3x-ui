@@ -115,20 +115,29 @@
     z-index: 0;
   }
 
+  :is(button.m3-shape, .m3-shape--interactive):is(:disabled, [aria-disabled="true"]) {
+    cursor: not-allowed;
+    opacity: var(--md-sys-state-disabled-content-opacity);
+  }
+
   @media (pointer: coarse) {
-    button.m3-shape,
-    .m3-shape--interactive {
-      min-inline-size: var(--md-sys-touch-target, 48px);
-      min-block-size: var(--md-sys-touch-target, 48px);
+    :is(button.m3-shape, .m3-shape--interactive)::before {
+      content: "";
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 50%;
+      inline-size: max(100%, var(--md-sys-touch-target, 48px));
+      block-size: max(100%, var(--md-sys-touch-target, 48px));
+      translate: -50% -50%;
     }
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .m3-shape--interactive:hover {
+    .m3-shape--interactive:not(:disabled, [aria-disabled="true"]):hover {
       transform: scale(1.06) rotate(4deg);
     }
 
-    .m3-shape--interactive:active {
+    .m3-shape--interactive:not(:disabled, [aria-disabled="true"]):active {
       transform: scale(0.95) rotate(-2deg);
     }
 

@@ -4,7 +4,7 @@
  */
 
 import { el, showSnackbar } from './m3x-shell.js';
-import { createIconSvg, copyTextToClipboard } from './icons.js';
+import { bindTablistKeys, copyTextToClipboard, createCopyButton, createIconSvg } from './icons.js';
 import {
   AI_URLS,
   buildCdnSnippet,
@@ -310,11 +310,14 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
     },
     ['SRI SHA-384: Off'],
   );
-  const copyCdnBtn = el(
-    'button',
-    { type: 'button', class: 'docs-action-pill m3-state-layer' },
-    [createIconSvg('copy', { size: 15 }), 'Copy Snippet'],
-  );
+  const copyCdnBtn = createCopyButton({
+    getText: () => currentCdnSnippet,
+    label: 'Copy Snippet',
+    copiedLabel: 'Copied',
+    snackbarMessage: 'Copied CDN HTML tags to clipboard',
+    duration: 1600,
+  });
+  codeBlockCleanups.push(copyCdnBtn._m3xCleanup);
 
   const cdnBar = el('div', { class: 'docs-code-tabs__bar' }, [
     cdnTabList,
@@ -382,9 +385,8 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
   const cdnPanelId = 'cdn-quickstart-panel';
   const cdnCodeHost = el('div', { id: cdnPanelId, role: 'tabpanel', tabindex: '0' });
   let currentCdnSnippet = '';
-  let cdnCopyTimer = 0;
 
-  const cdnTabButtons = cdnTabs.map((tab, idx) => {
+  const cdnTabButtons = cdnTabs.map((tab) => {
     const btn = el(
       'button',
       {
@@ -398,30 +400,10 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
       [tab.label],
     );
     btn.addEventListener('click', () => selectCdnTab(tab.id));
-    btn.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        const next = (idx + 1) % cdnTabs.length;
-        selectCdnTab(cdnTabs[next].id);
-        cdnTabButtons[next].focus();
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        const prev = (idx - 1 + cdnTabs.length) % cdnTabs.length;
-        selectCdnTab(cdnTabs[prev].id);
-        cdnTabButtons[prev].focus();
-      } else if (e.key === 'Home') {
-        e.preventDefault();
-        selectCdnTab(cdnTabs[0].id);
-        cdnTabButtons[0].focus();
-      } else if (e.key === 'End') {
-        e.preventDefault();
-        selectCdnTab(cdnTabs[cdnTabs.length - 1].id);
-        cdnTabButtons[cdnTabs.length - 1].focus();
-      }
-    });
     cdnTabList.appendChild(btn);
     return btn;
   });
+  bindTablistKeys(cdnTabButtons, (nextIdx) => selectCdnTab(cdnTabs[nextIdx].id));
 
   function computeSizeSummary() {
     if (!manifest.loaded) {
@@ -568,23 +550,9 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
     renderCdnOutput();
   });
 
-  copyCdnBtn.addEventListener('click', async () => {
-    if (await copyTextToClipboard(currentCdnSnippet)) {
-      copyCdnBtn.replaceChildren(createIconSvg('check', { size: 15 }), 'Copied');
-      if (cdnCopyTimer) clearTimeout(cdnCopyTimer);
-      cdnCopyTimer = setTimeout(() => {
-        cdnCopyTimer = 0;
-        if (copyCdnBtn.isConnected) {
-          copyCdnBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy Snippet');
-        }
-      }, 1600);
-      showSnackbar({ message: 'Copied CDN HTML tags to clipboard' });
-    }
-  });
-
   const cdnCard = el('div', { class: 'docs-code-tabs' }, [cdnBar, modularControls, cdnCodeHost]);
   cdnSection.append(
-    el('h2', { id: 'cdn-quickstart-heading', class: 'docs-section__title' }, ['1. External CDN Quick Start']),
+    el('h2', { id: 'cdn-quickstart-heading', class: 'docs-section__title' }, ['External CDN Quick Start']),
     el('p', { class: 'docs-section__subtitle' }, [
       'Choose the auto-initializing Classic bundle, native ES Modules, or a minimal per-component selection across all 43 components.',
     ]),
@@ -632,24 +600,15 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
 
   const aiCardsGrid = el('div', { class: 'docs-ai-grid' });
   for (const ep of aiEndpoints) {
-    const copyUrlBtn = el(
-      'button',
-      { type: 'button', class: 'docs-action-pill m3-state-layer', 'aria-label': `Copy ${ep.title} URL` },
-      [createIconSvg('copy', { size: 15 }), 'Copy Link'],
-    );
-    copyUrlBtn.addEventListener('click', async () => {
-      if (await copyTextToClipboard(ep.url)) {
-        copyUrlBtn.replaceChildren(createIconSvg('check', { size: 15 }), 'Copied');
-        const id = setTimeout(() => {
-          timers.delete(id);
-          if (copyUrlBtn.isConnected) {
-            copyUrlBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy Link');
-          }
-        }, 1600);
-        timers.add(id);
-        showSnackbar({ message: `Copied ${ep.url}` });
-      }
+    const copyUrlBtn = createCopyButton({
+      getText: ep.url,
+      label: 'Copy Link',
+      copiedLabel: 'Copied',
+      ariaLabel: `Copy ${ep.title} URL`,
+      snackbarMessage: `Copied ${ep.url}`,
+      duration: 1600,
     });
+    codeBlockCleanups.push(copyUrlBtn._m3xCleanup);
 
     const openLink = el(
       'a',
@@ -726,7 +685,7 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
   ]);
 
   aiSection.append(
-    el('h2', { id: 'cdn-ai-heading', class: 'docs-section__title' }, ['2. Machine-Readable Docs for Agents (llms.txt)']),
+    el('h2', { id: 'cdn-ai-heading', class: 'docs-section__title' }, ['Machine-Readable Docs for Agents (llms.txt)']),
     el('p', { class: 'docs-section__subtitle' }, [
       'A single canonical endpoint exposes every M3X class, ARIA contract, design token, and CDN link in plain text or JSON.',
     ]),
@@ -821,7 +780,7 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
   );
 
   matrixSection.append(
-    el('h2', { id: 'cdn-matrix-heading', class: 'docs-section__title' }, ['3. Component Selector Matrix']),
+    el('h2', { id: 'cdn-matrix-heading', class: 'docs-section__title' }, ['Component Selector Matrix']),
     el('p', { class: 'docs-section__subtitle' }, [
       'Compare closely related Material 3 Expressive patterns side by side. Select any component link to open its workbench.',
     ]),
@@ -831,10 +790,6 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
   root.appendChild(matrixSection);
 
   const cleanup = () => {
-    if (cdnCopyTimer) {
-      clearTimeout(cdnCopyTimer);
-      cdnCopyTimer = 0;
-    }
     for (const id of timers) clearTimeout(id);
     timers.clear();
     for (const fn of codeBlockCleanups) {

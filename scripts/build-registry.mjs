@@ -879,55 +879,9 @@ export function buildExtendedEntrySource(components, { absolute = false } = {}) 
 
 function buildBundledJs(coreFiles, components) {
   const coreByName = new Map(coreFiles.map((c) => [c.file, c]));
-  const m3xExports = coreByName.get('m3x.js')?.exports ?? new Set();
-  const springExports = coreByName.get('spring.js')?.exports ?? new Set();
-  const themeExports = coreByName.get('theme.js')?.exports ?? new Set();
-
-  const desiredM3x = [
-    'registerComponent',
-    'getRegisteredComponents',
-    'initAll',
-    'destroyAll',
-    'getInstance',
-    'setInstance',
-    'deleteInstance',
-    'createScope',
-    'trapFocus',
-    'createRovingTabindex',
-    'positionFloating',
-    'escapeStack',
-    'announce',
-    'uid',
-    'el',
-    'prefersReducedMotion',
-    'isDisabledElement',
-    'isRtl',
-    'waitForAnimations',
-    'acquireScrollLock',
-    'releaseScrollLock',
-    'createTypeahead',
-  ].filter((sym) => m3xExports.has(sym));
-
-  const desiredSpring = [
-    'M3_SPRINGS',
-    'solveSpringDisplacement',
-    'animateSpring',
-  ].filter((sym) => springExports.has(sym));
-
-  const desiredTheme = [
-    'M3_COLOR_ROLES',
-    'normalizeHex',
-    'contrastRatio',
-    'wcagLevel',
-    'generateThemeFromSeed',
-    'updateCustomSeedStyle',
-    'setTheme',
-    'setScheme',
-    'setMotion',
-    'applySeedColor',
-    'clearSeedColor',
-    'initTheme',
-  ].filter((sym) => themeExports.has(sym));
+  const m3xExports = Array.from(coreByName.get('m3x.js')?.exports ?? []);
+  const springExports = Array.from(coreByName.get('spring.js')?.exports ?? []);
+  const themeExports = Array.from(coreByName.get('theme.js')?.exports ?? []);
 
   const lines = [
     '/**',
@@ -938,15 +892,15 @@ function buildBundledJs(coreFiles, components) {
     `import { initAll } from '../../../src/core/m3x.js';`,
     '',
     'export {',
-    ...desiredM3x.map((s) => `  ${s},`),
+    ...m3xExports.map((s) => `  ${s},`),
     `} from '../../../src/core/m3x.js';`,
     '',
     'export {',
-    ...desiredSpring.map((s) => `  ${s},`),
+    ...springExports.map((s) => `  ${s},`),
     `} from '../../../src/core/spring.js';`,
     '',
     'export {',
-    ...desiredTheme.map((s) => `  ${s},`),
+    ...themeExports.map((s) => `  ${s},`),
     `} from '../../../src/core/theme.js';`,
     '',
   ];
@@ -1330,13 +1284,29 @@ export async function buildSplitEsmBundles({
         ...shellInteractive.map((c) => normalizePathKey(resolve(COMPONENTS_DIR, c.name, c.fileNames.js))),
       ]);
 
+      const shellReexports = Array.from(
+        new Set([
+          ...resolvedCore.flatMap((c) => Array.from(c.exports ?? [])),
+          ...shellInteractive.flatMap((c) => Array.from(c.jsExports ?? [])),
+        ]),
+      );
+      const shellShimPath = join(tmpDir, 'm3x-shell-shim.mjs');
+      writeFileSync(
+        shellShimPath,
+        `export { ${shellReexports.join(', ')} } from './m3x-shell.js';\n`,
+        'utf8',
+      );
+
       const externalShellPlugin = {
         name: 'm3x-external-shell',
         setup(build) {
           build.onResolve({ filter: /^\.\.?\// }, (args) => {
+            if (args.path === './m3x-shell.js') {
+              return { path: './m3x-shell.js', external: true };
+            }
             const targetKey = normalizePathKey(resolve(args.resolveDir, args.path));
             if (shellAbsTargets.has(targetKey)) {
-              return { path: './m3x-shell.js', external: true };
+              return { path: shellShimPath };
             }
             return null;
           });

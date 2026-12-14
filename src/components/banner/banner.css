@@ -52,6 +52,7 @@
   .m3-banner__inner {
     min-block-size: 0;
     overflow: hidden;
+    transition: padding-block var(--md-sys-motion-default-effects);
   }
 
   .m3-banner--closing {
@@ -61,10 +62,18 @@
     pointer-events: none;
   }
 
+  .m3-banner--closing > .m3-banner__inner {
+    padding-block: 0;
+  }
+
   @starting-style {
     .m3-banner.m3-banner--opening:not([hidden]):not(.m3-banner--closing) {
       grid-template-rows: 0fr;
       opacity: 0;
+    }
+
+    .m3-banner.m3-banner--opening:not([hidden]):not(.m3-banner--closing) > .m3-banner__inner {
+      padding-block: 0;
     }
   }
 
@@ -110,7 +119,7 @@
   }
 
   .m3-banner__content {
-    flex: 1 1 260px;
+    flex: 1 1 min(220px, 100%);
     min-inline-size: 0;
   }
 
@@ -178,20 +187,27 @@
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    background-color: transparent;
-    transition: background-color var(--md-sys-motion-fast-effects);
+    pointer-events: none;
+    background-color: var(--m3-state-color);
+    opacity: 0;
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
-  .m3-banner__action:not(.m3-button):hover::after {
-    background-color: color-mix(in srgb, var(--m3-state-color) var(--md-sys-state-hover-pct), transparent);
+  .m3-banner__action:not(.m3-button):not(:disabled, [aria-disabled="true"]):hover::after {
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
-  .m3-banner__action:not(.m3-button):focus-visible::after {
-    background-color: color-mix(in srgb, var(--m3-state-color) var(--md-sys-state-focus-pct), transparent);
+  .m3-banner__action:not(.m3-button):not(:disabled, [aria-disabled="true"]):focus-visible::after {
+    opacity: var(--md-sys-state-focus-opacity);
   }
 
-  .m3-banner__action:not(.m3-button):active::after {
-    background-color: color-mix(in srgb, var(--m3-state-color) var(--md-sys-state-pressed-pct), transparent);
+  .m3-banner__action:not(.m3-button):not(:disabled, [aria-disabled="true"]):active::after {
+    opacity: var(--md-sys-state-pressed-opacity);
+  }
+
+  .m3-banner__action:not(.m3-button):is(:disabled, [aria-disabled="true"]) {
+    color: var(--md-sys-color-disabled-content);
+    cursor: not-allowed;
   }
 
   @media (forced-colors: active) {

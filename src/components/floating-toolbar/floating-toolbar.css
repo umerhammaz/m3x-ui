@@ -29,8 +29,15 @@
     z-index: 10;
   }
 
-  .m3-floating-toolbar-layout--contained:dir(rtl) {
+  .m3-floating-toolbar-layout--contained:not(.m3-floating-toolbar-layout--vertical):dir(rtl) {
     transform: translateX(50%);
+  }
+
+  .m3-floating-toolbar-layout--contained.m3-floating-toolbar-layout--vertical {
+    inset-block-end: 50%;
+    inset-inline-start: auto;
+    inset-inline-end: var(--md-sys-spacing-4, 16px);
+    transform: translate3d(0, 50%, 0);
   }
 
   .m3-floating-toolbar-layout .m3-fab {
@@ -61,7 +68,9 @@
     background-color: var(--_ft-bg);
     color: var(--_ft-color);
     box-shadow: var(--_ft-shadow);
-    max-width: 100%;
+    max-inline-size: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
     transition:
       transform var(--md-sys-motion-default-spatial),
       opacity var(--md-sys-motion-default-effects),
@@ -91,6 +100,7 @@
     inset-block-end: 50%;
     inset-inline-start: auto;
     inset-inline-end: var(--md-sys-spacing-3, 12px);
+    inline-size: fit-content;
     transform: translate3d(0, 50%, 0);
   }
 
@@ -230,15 +240,17 @@
     padding-inline: var(--md-sys-spacing-4, 16px);
   }
 
+  /* GPU-composited opacity state layer */
   .m3-floating-toolbar__button::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background-color: transparent;
+    background-color: currentColor;
+    opacity: 0;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-fast-effects);
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-floating-toolbar__button .m3-icon {
@@ -256,11 +268,11 @@
 
   /* Interactive States */
   .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):hover::after {
-    background-color: color-mix(in srgb, currentColor var(--md-sys-state-hover-pct), transparent);
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(in srgb, currentColor var(--md-sys-state-focus-pct), transparent);
+    opacity: var(--md-sys-state-focus-opacity);
   }
 
   .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
@@ -268,7 +280,7 @@
   }
 
   .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])::after {
-    background-color: color-mix(in srgb, currentColor var(--md-sys-state-pressed-pct), transparent);
+    opacity: var(--md-sys-state-pressed-opacity);
   }
 
   .m3-floating-toolbar__button:is(:disabled, [aria-disabled="true"]) {

@@ -10,13 +10,19 @@ import {
   createScope,
   createTypeahead,
   deleteInstance,
+  emit,
   escapeStack,
   getInstance,
   isDisabledElement,
   isRtl,
+  linkCleanup,
   positionFloating,
+  preassignPlacement,
+  queryElements,
   registerComponent,
+  runLinkedCleanups,
   setInstance,
+  supportsPopover,
   supportsTopLayerExit,
   waitForAnimations,
 } from '../../core/m3x.js';
@@ -28,50 +34,9 @@ const CONTEXT_SELECTOR = '[data-m3-context-menu]';
 const STATUS_SELECTOR = '[data-m3-menu-status]';
 const SELECTOR = `${MENU_SELECTOR}, ${TRIGGER_SELECTOR}, ${CONTEXT_SELECTOR}, ${STATUS_SELECTOR}`;
 
-const menuTriggerCleanups = new WeakMap();
-
-function linkMenuTrigger(menuEl, fn) {
-  if (!menuEl) return;
-  let set = menuTriggerCleanups.get(menuEl);
-  if (!set) {
-    set = new Set();
-    menuTriggerCleanups.set(menuEl, set);
-  }
-  set.add(fn);
-}
-
 function getItemLabel(item) {
   const labelNode = item.querySelector('.m3-menu__label');
   return (labelNode ? labelNode.textContent : item.textContent || '').trim();
-}
-
-function preassignPlacement(anchor, floating, placement = 'bottom-start', offset = 6, padding = 12, estW = 220, estH = 200) {
-  if (!anchor || !floating || typeof anchor.getBoundingClientRect !== 'function') return;
-  const doc = floating.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
-  const vw = doc?.documentElement?.clientWidth || win?.innerWidth || 0;
-  const vh = doc?.documentElement?.clientHeight || win?.innerHeight || 0;
-  const rect = anchor.getBoundingClientRect();
-  const [rawSide = 'bottom', rawAlign = 'center'] = String(placement || 'bottom-start').split('-');
-  let side = rawSide === 'top' || rawSide === 'bottom' || rawSide === 'left' || rawSide === 'right' ? rawSide : 'bottom';
-  const align = rawAlign === 'start' || rawAlign === 'end' || rawAlign === 'center' ? rawAlign : 'center';
-  if (vw > 0 && vh > 0 && (rect.width > 0 || rect.height > 0 || rect.top !== 0 || rect.left !== 0)) {
-    const fw = floating.offsetWidth > 0 ? floating.offsetWidth : estW;
-    const fh = floating.offsetHeight > 0 ? floating.offsetHeight : estH;
-    if (side === 'bottom' && rect.bottom + fh + offset > vh - padding && rect.top - padding > vh - padding - rect.bottom) {
-      side = 'top';
-    } else if (side === 'top' && rect.top - fh - offset < padding && vh - padding - rect.bottom > rect.top - padding) {
-      side = 'bottom';
-    } else if (side === 'right' && rect.right + fw + offset > vw - padding && rect.left - padding > vw - padding - rect.right) {
-      side = 'left';
-    } else if (side === 'left' && rect.left - fw - offset < padding && vw - padding - rect.right > rect.left - padding) {
-      side = 'right';
-    }
-  }
-  const next = align === 'center' ? side : `${side}-${align}`;
-  if (floating.dataset && floating.dataset.placement !== next) {
-    floating.dataset.placement = next;
-  }
 }
 
 /**
@@ -90,13 +55,12 @@ export function createMenu(el, options = {}) {
 
   const scope = createScope();
   const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  const supportsPopover =
-    typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
+  const canPopover = supportsPopover(el);
 
   if (!el.hasAttribute('role')) {
     el.setAttribute('role', 'menu');
   }
-  const addedPopover = supportsPopover && !el.hasAttribute('popover');
+  const addedPopover = canPopover && !el.hasAttribute('popover');
   if (addedPopover) {
     el.setAttribute('popover', 'manual');
   }
@@ -105,7 +69,6 @@ export function createMenu(el, options = {}) {
   let parentMenuApi = options.parentMenu || null;
   let activeSubmenu = null;
   let floatingHandle = null;
-  let virtualAnchor = null;
   let removeEscape = null;
   let outsideScope = null;
   let manageExpanded = false;
@@ -207,13 +170,6 @@ export function createMenu(el, options = {}) {
     return false;
   }
 
-  function removeVirtualAnchor() {
-    if (virtualAnchor) {
-      virtualAnchor.remove();
-      virtualAnchor = null;
-    }
-  }
-
   function focusEdgeItem(focusMode) {
     if (focusMode === 'first') {
       const enabled = getEnabledItems();
@@ -227,7 +183,7 @@ export function createMenu(el, options = {}) {
   }
 
   function hideTopLayer() {
-    if (supportsPopover && typeof el.hidePopover === 'function' && el.hasAttribute('popover')) {
+    if (canPopover && typeof el.hidePopover === 'function' && el.hasAttribute('popover')) {
       try {
         if (el.matches(':popover-open')) {
           el.hidePopover();
@@ -245,13 +201,12 @@ export function createMenu(el, options = {}) {
     el.hidden = true;
     floatingHandle?.destroy();
     floatingHandle = null;
-    removeVirtualAnchor();
   }
 
   function open(invoker = triggerEl, openOpts = {}) {
     const {
       focusMode = 'first',
-      placement = el.getAttribute('data-m3-menu-placement') || openOpts.placement || 'bottom-start',
+      placement = openOpts.placement ?? el.getAttribute('data-m3-menu-placement') ?? 'bottom-start',
       offset = openOpts.offset ?? 6,
       anchorEl = null,
     } = openOpts;
@@ -284,11 +239,10 @@ export function createMenu(el, options = {}) {
     }
 
     if (positionTarget) {
-      const estH = Math.min(420, Math.max(64, getOwnItems().length * 48 + 16));
-      preassignPlacement(positionTarget, el, placement, offset, 12, 220, estH);
+      preassignPlacement(positionTarget, el, { placement, offset, padding: 12 });
     }
 
-    if (supportsPopover && typeof el.showPopover === 'function' && el.hasAttribute('popover')) {
+    if (canPopover && typeof el.showPopover === 'function' && el.hasAttribute('popover')) {
       try {
         if (!el.matches(':popover-open')) {
           el.showPopover();
@@ -340,27 +294,19 @@ export function createMenu(el, options = {}) {
       outsideScope.on(doc, 'focusin', handleOutside);
     }
 
-    el.dispatchEvent(new CustomEvent('m3x:menu-open', { bubbles: true }));
+    emit(el, 'm3x:menu-open');
   }
 
   function openAt(x, y, openOpts = {}) {
-    if (!doc || !doc.body) return;
+    if (!doc) return;
     if (isOpen) {
       close({ restoreFocus: false, immediate: true });
     }
-    removeVirtualAnchor();
-    const anchor = doc.createElement('span');
-    anchor.setAttribute('aria-hidden', 'true');
-    Object.assign(anchor.style, {
-      position: 'fixed',
-      left: `${Math.round(x)}px`,
-      top: `${Math.round(y)}px`,
-      width: '0px',
-      height: '0px',
-      pointerEvents: 'none',
-    });
-    doc.body.appendChild(anchor);
-    virtualAnchor = anchor;
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    const anchor = {
+      getBoundingClientRect: () => ({ left: rx, right: rx, top: ry, bottom: ry, width: 0, height: 0, x: rx, y: ry }),
+    };
     open(openOpts.invoker || triggerEl, {
       placement: 'bottom-start',
       offset: 2,
@@ -406,7 +352,7 @@ export function createMenu(el, options = {}) {
       el.setAttribute('data-closing', '');
       el.classList.remove('m3-menu--open');
       const topLayerTransitions =
-        supportsPopover && el.hasAttribute('popover') && supportsTopLayerExit();
+        canPopover && el.hasAttribute('popover') && supportsTopLayerExit();
       if (topLayerTransitions) {
         hideTopLayer();
       }
@@ -610,11 +556,7 @@ export function createMenu(el, options = {}) {
     _containsTarget: containsTarget,
     destroy: () => {
       closeSeq += 1;
-      const linked = menuTriggerCleanups.get(el);
-      if (linked) {
-        for (const fn of [...linked]) fn();
-        linked.clear();
-      }
+      runLinkedCleanups(el);
       isOpen = false;
       closeSubmenu();
       scope.cleanup();
@@ -678,7 +620,7 @@ function bindMenuTrigger(trigger, root) {
     scope.cleanup();
     deleteInstance(trigger, COMPONENT_NAME);
   };
-  linkMenuTrigger(menuEl, teardown);
+  linkCleanup(menuEl, teardown);
   setInstance(trigger, COMPONENT_NAME, { destroy: teardown });
 }
 
@@ -715,7 +657,7 @@ function bindContextSurface(surface, root) {
     scope.cleanup();
     deleteInstance(surface, COMPONENT_NAME);
   };
-  linkMenuTrigger(menuEl, teardown);
+  linkCleanup(menuEl, teardown);
   setInstance(surface, COMPONENT_NAME, { destroy: teardown });
 }
 
@@ -755,28 +697,11 @@ function bindStatusReadout(statusEl, root) {
  */
 export function initMenu(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
-
-  const instances = [];
-  if (root.nodeType === 1) {
-    if (root.matches(MENU_SELECTOR)) instances.push(createMenu(root));
-    if (root.matches(TRIGGER_SELECTOR)) bindMenuTrigger(root, root.ownerDocument || document);
-    if (root.matches(CONTEXT_SELECTOR)) bindContextSurface(root, root.ownerDocument || document);
-    if (root.matches(STATUS_SELECTOR)) bindStatusReadout(root, root.ownerDocument || document);
-  }
-
-  for (const menuEl of root.querySelectorAll(MENU_SELECTOR)) {
-    instances.push(createMenu(menuEl));
-  }
-  for (const trigger of root.querySelectorAll(TRIGGER_SELECTOR)) {
-    bindMenuTrigger(trigger, root);
-  }
-  for (const surface of root.querySelectorAll(CONTEXT_SELECTOR)) {
-    bindContextSurface(surface, root);
-  }
-  for (const statusEl of root.querySelectorAll(STATUS_SELECTOR)) {
-    bindStatusReadout(statusEl, root);
-  }
-
+  const docRoot = root.nodeType === 1 ? root.ownerDocument || document : root;
+  const instances = queryElements(root, MENU_SELECTOR).map((menuEl) => createMenu(menuEl));
+  for (const trigger of queryElements(root, TRIGGER_SELECTOR)) bindMenuTrigger(trigger, root === trigger ? docRoot : root);
+  for (const surface of queryElements(root, CONTEXT_SELECTOR)) bindContextSurface(surface, root === surface ? docRoot : root);
+  for (const statusEl of queryElements(root, STATUS_SELECTOR)) bindStatusReadout(statusEl, root === statusEl ? docRoot : root);
   return instances;
 }
 

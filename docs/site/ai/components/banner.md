@@ -32,7 +32,7 @@
 - **Exports:** `createBanner(el)`, `initBanner(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'banner')`
 - **Controller Methods / Props:** `el`, `dismiss()`, `show()`, `isVisible()`, `destroy()`
-- **Custom Events:** `m3x:banner-dismiss`; `m3x:banner-show`; `m3x:banner-action` (`detail: { label, button: actionBtn }`)
+- **Custom Events:** `m3x:banner-dismiss`; `m3x:banner-show`; `m3x:banner-action` (`detail: { label: actionBtn.textContent?.trim() || '', button: actionBtn }`)
 
 ## Minimal Working HTML
 

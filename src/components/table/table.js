@@ -2,7 +2,9 @@ import {
   announce,
   createScope,
   deleteInstance,
+  emit,
   getInstance,
+  queryElements,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
@@ -242,7 +244,7 @@ export function createTable(element, options = {}) {
     return checkboxes;
   }
 
-  function syncSelectionUI({ emit = false } = {}) {
+  function syncSelectionUI({ emit: shouldEmit = false } = {}) {
     const allBoxes = getRowCheckboxes({ visibleOnly: false });
     const visibleBoxes = getRowCheckboxes({ visibleOnly: true });
     const enabledVisible = visibleBoxes.filter((cb) => !cb.disabled);
@@ -271,12 +273,10 @@ export function createTable(element, options = {}) {
       selectionBadge.textContent = selectedRows.length > 0 ? `${selectedRows.length} selected` : '';
     }
 
-    if (emit) {
+    if (shouldEmit) {
       const detail = { selectedRows, count: selectedRows.length };
       options.onSelectionChange?.(detail);
-      table.dispatchEvent(
-        new CustomEvent('m3-table:selection-change', { bubbles: true, detail }),
-      );
+      emit(table, 'm3-table:selection-change', detail);
     }
 
     return selectedRows;
@@ -346,12 +346,20 @@ export function createTable(element, options = {}) {
 
     const detail = { column: columnName, direction, index: colIndex };
     options.onSort?.(detail);
-    table.dispatchEvent(
-      new CustomEvent('m3-table:sort', { bubbles: true, detail }),
-    );
+    emit(table, 'm3-table:sort', detail);
   }
 
-  function applyFilter(rawQuery, { emit = true, announceFilter = true } = {}) {
+  const rowSearchCache = new WeakMap();
+  function getRowSearchText(row) {
+    const raw = row.dataset.search ?? row.textContent ?? '';
+    const cached = rowSearchCache.get(row);
+    if (cached && cached.raw === raw) return cached.lower;
+    const lower = raw.toLowerCase();
+    rowSearchCache.set(row, { raw, lower });
+    return lower;
+  }
+
+  function applyFilter(rawQuery, { emit: shouldEmit = true, announceFilter = true } = {}) {
     const query = String(rawQuery ?? '').trim().toLowerCase();
     const rows = getAllDataRows();
     if (rows.length === 0 && table.tBodies.length === 0) return 0;
@@ -359,8 +367,7 @@ export function createTable(element, options = {}) {
     let visibleCount = 0;
 
     for (const row of rows) {
-      const text = (row.dataset.search || row.textContent || '').toLowerCase();
-      const matched = query === '' || text.includes(query);
+      const matched = query === '' || getRowSearchText(row).includes(query);
       row.hidden = !matched;
       if (matched) visibleCount += 1;
     }
@@ -375,13 +382,11 @@ export function createTable(element, options = {}) {
       ? `Showing ${visibleCount} of ${rows.length} rows matching "${query}"`
       : `Showing all ${rows.length} rows`;
 
-    if (emit) {
-      if (announceFilter) {
-        announceStatus(statusMsg);
-      }
+    if (shouldEmit) {
+      if (announceFilter) announceStatus(statusMsg);
       const detail = { query, visibleCount, totalCount: rows.length };
       options.onFilter?.(detail);
-      table.dispatchEvent(new CustomEvent('m3-table:filter', { bubbles: true, detail }));
+      emit(table, 'm3-table:filter', detail);
     }
 
     return visibleCount;
@@ -410,7 +415,7 @@ export function createTable(element, options = {}) {
   scope.on(table, 'click', (event) => {
     const btn = event.target?.closest?.('th[data-m3-sort] > button');
     if (!btn || !table.contains(btn)) return;
-    if (supportsInvokerCommands && btn.getAttribute('command') === '--sort') {
+    if (supportsInvokerCommands && btn.getAttribute('command') === '--sort' && btn.commandForElement === table) {
       return;
     }
     const th = btn.closest('th');
@@ -472,7 +477,7 @@ export function createTable(element, options = {}) {
     sort: (colIndexOrHeader, direction) => {
       const th =
         typeof colIndexOrHeader === 'number'
-          ? table.tHead?.rows[0]?.cells[colIndexOrHeader]
+          ? (table.tHead?.rows[0] ? getCellAtLogicalColumn(table.tHead.rows[0], colIndexOrHeader) : null)
           : colIndexOrHeader;
       if (th) sortByHeader(th, direction);
     },
@@ -504,14 +509,9 @@ export function createTable(element, options = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initTable(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const selector = 'table.m3-table, table[data-m3-table], .m3-table, [data-m3-table]';
-  const targets = [];
-  if (root.nodeType === 1 && root.matches?.(selector)) {
-    targets.push(root);
-  }
-  targets.push(...root.querySelectorAll(selector));
-  return targets.map((node) => createTable(node)).filter(Boolean);
+  return queryElements(root, 'table.m3-table, table[data-m3-table], .m3-table, [data-m3-table]')
+    .map((node) => createTable(node))
+    .filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initTable, '.m3-table, [data-m3-table]');

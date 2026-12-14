@@ -3,7 +3,7 @@
  * Strictly consumes copied local source modules under ./m3x/ (zero external imports).
  */
 
-import { el, getInstance, initAll } from './m3x/core/m3x.js';
+import { destroyAll, el, getInstance, initAll } from './m3x/core/m3x.js';
 import { initTheme } from './m3x/core/theme.js';
 
 import './m3x/components/ripple/ripple.js';
@@ -28,95 +28,31 @@ import './m3x/components/navigation-rail/navigation-rail.js';
 import './m3x/components/navigation-bar/navigation-bar.js';
 
 const INITIAL_ENTRIES = [
-  {
-    id: 'fn-01',
-    title: 'Pressed Acer palmatum specimen — Kyoto Ridge',
-    discipline: 'Botany',
-    location: '35.028° N, 135.789° E · 420m',
-    hours: 4,
-    cataloged: true,
-    priority: true,
-  },
-  {
-    id: 'fn-02',
-    title: 'Timber mortise & scarf joinery survey — Pavilion West',
-    discipline: 'Lithics',
-    location: '47.376° N, 8.541° E · Timber Hall',
-    hours: 5,
-    cataloged: true,
-    priority: false,
-  },
-  {
-    id: 'fn-03',
-    title: 'Planoconvex brass doublet calibration plate',
-    discipline: 'Optics',
-    location: 'Darkroom Bench 02 · f/2.8',
-    hours: 3,
-    cataloged: true,
-    priority: false,
-  },
-  {
-    id: 'fn-04',
-    title: 'Columnar basalt fracture profile — North Head',
-    discipline: 'Lithics',
-    location: '33.806° S, 151.298° E · Cliff Shelf',
-    hours: 4,
-    cataloged: false,
-    priority: true,
-  },
-  {
-    id: 'fn-05',
-    title: 'Ginkgo biloba dichotomous venation plate #14',
-    discipline: 'Botany',
-    location: 'Herbarium Drawer B4 · 280m',
-    hours: 2,
-    cataloged: false,
-    priority: false,
-  },
-  {
-    id: 'fn-06',
-    title: 'Achromatic field loupe chromatic shift log',
-    discipline: 'Optics',
-    location: 'Optics Vault · 10× Triplet',
-    hours: 3,
-    cataloged: false,
-    priority: false,
-  },
+  { id: 'fn-01', title: 'Pressed Acer palmatum specimen — Kyoto Ridge', discipline: 'Botany', location: '35.028° N, 135.789° E · 420m', hours: 4, cataloged: true, priority: true },
+  { id: 'fn-02', title: 'Timber mortise & scarf joinery survey — Pavilion West', discipline: 'Lithics', location: '47.376° N, 8.541° E · Timber Hall', hours: 5, cataloged: true, priority: false },
+  { id: 'fn-03', title: 'Planoconvex brass doublet calibration plate', discipline: 'Optics', location: 'Darkroom Bench 02 · f/2.8', hours: 3, cataloged: true, priority: false },
+  { id: 'fn-04', title: 'Columnar basalt fracture profile — North Head', discipline: 'Lithics', location: '33.806° S, 151.298° E · Cliff Shelf', hours: 4, cataloged: false, priority: true },
+  { id: 'fn-05', title: 'Ginkgo biloba dichotomous venation plate #14', discipline: 'Botany', location: 'Herbarium Drawer B4 · 280m', hours: 2, cataloged: false, priority: false },
+  { id: 'fn-06', title: 'Achromatic field loupe chromatic shift log', discipline: 'Optics', location: 'Optics Vault · 10× Triplet', hours: 3, cataloged: false, priority: false },
 ];
 
 const DISPATCHES = [
-  {
-    id: 'd1',
-    title: 'Herbarium Plate #14 awaits venation scan',
-    meta: 'Botany · Drawer B4 verification queued',
-    tag: 'Pending',
-  },
-  {
-    id: 'd2',
-    title: 'North Head basalt coordinates flagged',
-    meta: 'Lithics · Confirm elevation datum (+38m)',
-    tag: 'Review',
-  },
-  {
-    id: 'd3',
-    title: 'Achromatic field loupe sign-off ready',
-    meta: 'Optics · Bench calibration sheet archived',
-    tag: 'New',
-  },
+  { id: 'd1', title: 'Herbarium Plate #14 awaits venation scan', meta: 'Botany · Drawer B4 verification queued', tag: 'Pending' },
+  { id: 'd2', title: 'North Head basalt coordinates flagged', meta: 'Lithics · Confirm elevation datum (+38m)', tag: 'Review' },
+  { id: 'd3', title: 'Achromatic field loupe sign-off ready', meta: 'Optics · Bench calibration sheet archived', tag: 'New' },
 ];
 
 const DISCIPLINES = ['Botany', 'Lithics', 'Optics'];
 const VIEW_TITLES = {
   catalog: 'Fieldnotes — Field Entries',
   insights: 'Fieldnotes — Archive Index',
-  shapes: 'Fieldnotes — 35 Shape Specimens',
+  shapes: 'Fieldnotes — Shape Specimens',
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CHECK_CIRCLE_PATH =
   'M10.6 16.2 17.65 9.15l-1.4-1.4-5.65 5.65-2.85-2.85-1.4 1.4 4.25 4.25ZM12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22Z';
-const OPEN_CHECK_PATH =
-  'M10.2 15.6 16.2 9.6l-1.1-1.1-4.9 4.9-2.3-2.3-1.1 1.1 3.4 3.4Z';
+const OPEN_CHECK_PATH = 'M10.2 15.6 16.2 9.6l-1.1-1.1-4.9 4.9-2.3-2.3-1.1 1.1 3.4 3.4Z';
 
 function buildStatusIcon(cataloged) {
   const svg = document.createElementNS(SVG_NS, 'svg');
@@ -152,7 +88,7 @@ async function copyText(text) {
       await navigator.clipboard.writeText(text);
       return true;
     } catch {
-      // Fallback below for non-HTTPS local preview contexts.
+      // Fallback below
     }
   }
   const textarea = document.createElement('textarea');
@@ -173,8 +109,7 @@ async function copyText(text) {
 }
 
 function downloadJsonFile(filename, payload) {
-  const json = JSON.stringify(payload, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -191,12 +126,13 @@ function main() {
   initAll(document);
 
   let entries = INITIAL_ENTRIES.map((item) => ({ ...item }));
-  let scopeFilter = 'all'; // 'all' | 'open' | 'cataloged'
+  let scopeFilter = 'all';
   let searchQuery = '';
   let activeView = 'catalog';
   let unreadAlerts = DISPATCHES.length;
   let selectedShape = 'clover-4';
   let stageRole = 'primary';
+  let shapesRendered = false;
   const activeDisciplines = new Set(DISCIPLINES);
 
   const entryListEl = document.getElementById('entry-list');
@@ -204,14 +140,35 @@ function main() {
   const linearProgEl = document.getElementById('catalog-progress');
   const circularProgEl = document.getElementById('insights-circular-progress');
   const catalogPctLabel = document.getElementById('catalog-pct-label');
+  const catalogSummaryLine = document.getElementById('catalog-summary-line');
   const insightsPctText = document.getElementById('insights-pct-text');
   const insightsSummaryText = document.getElementById('insights-summary-text');
   const railOpenBadge = document.getElementById('rail-open-badge');
   const mobileOpenBadge = document.getElementById('mobile-open-badge');
-  const statOpenEl = document.getElementById('stat-open-count');
-  const statCatalogedEl = document.getElementById('stat-cataloged-count');
-  const statHoursEl = document.getElementById('stat-total-hours');
   const wavySwitchEl = document.getElementById('wavy-mode-switch');
+
+  const themeControllerEl = document.getElementById('field-theme-controller');
+  const seedControlsEl = document.getElementById('field-seed-controls');
+  const seedInputEl = document.getElementById('field-seed-input');
+  const seedLabelEl = document.getElementById('field-seed-label');
+
+  // Move custom seed control inside theme-controller AFTER default buttons render so it sits at bottom & inherits delegated handlers
+  if (themeControllerEl && seedControlsEl) {
+    themeControllerEl.appendChild(seedControlsEl);
+  }
+  const syncSeedLabel = () => {
+    if (!seedLabelEl) return;
+    const attrSeed = document.documentElement.getAttribute('data-m3-seed-color');
+    seedLabelEl.textContent = (attrSeed || seedInputEl?.value || '#6750A4').toUpperCase();
+  };
+  new MutationObserver(syncSeedLabel).observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-m3-seed-color', 'data-m3-scheme'],
+  });
+  seedInputEl?.addEventListener('input', () => {
+    if (seedLabelEl) seedLabelEl.textContent = seedInputEl.value.toUpperCase();
+  });
+  syncSeedLabel();
 
   const railEl = document.getElementById('field-rail');
   const bottomNavEl = document.getElementById('field-bottom-nav');
@@ -233,7 +190,6 @@ function main() {
   const stageIndexEl = document.getElementById('shape-stage-index');
   const stageLabelEl = document.getElementById('shape-stage-label');
   const stagePairEl = document.getElementById('shape-stage-pair');
-  const stageSnippetEl = document.getElementById('shape-stage-snippet');
   const shapeRoleGroupEl = document.getElementById('shape-role-group');
   const copyStageShapeBtn = document.getElementById('copy-stage-shape-btn');
 
@@ -264,46 +220,84 @@ function main() {
 
   function updateTelemetry() {
     const { total, cataloged, open, totalHours, pct } = getStats();
-
+    const summaryText = `${cataloged} of ${total} cataloged · ${totalHours} field hrs`;
     if (catalogPctLabel) catalogPctLabel.textContent = `${pct}%`;
+    if (catalogSummaryLine) catalogSummaryLine.textContent = summaryText;
     if (insightsPctText) insightsPctText.textContent = `${pct}%`;
-    if (insightsSummaryText) {
-      insightsSummaryText.textContent = `${cataloged} of ${total} field entries cataloged · ${totalHours} field hrs`;
-    }
-    if (statOpenEl) statOpenEl.textContent = String(open);
-    if (statCatalogedEl) statCatalogedEl.textContent = String(cataloged);
-    if (statHoursEl) statHoursEl.textContent = `${totalHours} hrs`;
+    if (insightsSummaryText) insightsSummaryText.textContent = summaryText;
     syncBadges(open);
 
     getInstance(linearProgEl, 'progress-indicator')?.setValue(pct);
     getInstance(circularProgEl, 'progress-indicator')?.setValue(pct);
   }
 
+  function patchEntryRow(li, item) {
+    const btn = li.querySelector('.m3-list-item__action');
+    const trailing = li.querySelector('.field-entry-status');
+    if (btn) btn.setAttribute('aria-pressed', item.cataloged ? 'true' : 'false');
+    if (trailing) {
+      trailing.className = `m3-list-item__trailing field-entry-status${item.cataloged ? ' field-entry-status--cataloged' : ''}`;
+      trailing.replaceChildren(
+        el('span', { class: 'field-status-label' }, [item.cataloged ? 'Cataloged' : 'Open']),
+        buildStatusIcon(item.cataloged),
+      );
+    }
+  }
+
+  function matchesActiveFilters(item) {
+    if (scopeFilter === 'open' && item.cataloged) return false;
+    if (scopeFilter === 'cataloged' && !item.cataloged) return false;
+    if (!activeDisciplines.has(item.discipline)) return false;
+    const q = searchQuery.trim().toLowerCase();
+    if (
+      q &&
+      !item.title.toLowerCase().includes(q) &&
+      !item.discipline.toLowerCase().includes(q) &&
+      !item.location.toLowerCase().includes(q)
+    ) {
+      return false;
+    }
+    return true;
+  }
+
+  function handleToggleEntry(item, li) {
+    item.cataloged = !item.cataloged;
+    // Patch existing <li> in place when still visible (preserves focus & ripple animation)
+    if (scopeFilter === 'all' && li?.isConnected) {
+      patchEntryRow(li, item);
+      updateTelemetry();
+    } else {
+      renderEntries();
+    }
+    if (activeView === 'insights') renderInsights();
+
+    showSnackbar({
+      message: item.cataloged ? `Cataloged "${item.title}"` : `Reopened "${item.title}"`,
+      actionLabel: 'Undo',
+      onAction: () => {
+        item.cataloged = !item.cataloged;
+        const existingLi = entryListEl?.querySelector(`li[data-value="${item.id}"]`);
+        if (scopeFilter === 'all' && existingLi) {
+          patchEntryRow(existingLi, item);
+          updateTelemetry();
+        } else {
+          renderEntries();
+        }
+        if (activeView === 'insights') renderInsights();
+      },
+    });
+  }
+
   function renderEntries() {
     if (!entryListEl) return;
-
-    const q = searchQuery.trim().toLowerCase();
-    const visible = entries.filter((item) => {
-      if (scopeFilter === 'open' && item.cataloged) return false;
-      if (scopeFilter === 'cataloged' && !item.cataloged) return false;
-      if (!activeDisciplines.has(item.discipline)) return false;
-      if (
-        q &&
-        !item.title.toLowerCase().includes(q) &&
-        !item.discipline.toLowerCase().includes(q) &&
-        !item.location.toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-      return true;
-    });
-
+    destroyAll(entryListEl);
     entryListEl.replaceChildren();
 
+    const visible = entries.filter(matchesActiveFilters);
     if (visible.length === 0) {
       entryListEl.appendChild(
         el('li', { class: 'field-entry-empty' }, [
-          'No archive entries match the active filters. Try clearing your search or enabling another discipline.',
+          'No archive entries match the active filters. Clear your search or enable another discipline.',
         ]),
       );
       updateTelemetry();
@@ -316,10 +310,7 @@ function main() {
 
       const li = el(
         'li',
-        {
-          class: `m3-list-item m3-list-item--two-line${item.cataloged ? ' is-selected' : ''}`,
-          'data-value': item.id,
-        },
+        { class: 'm3-list-item m3-list-item--two-line field-entry-item', 'data-value': item.id },
         [
           el(
             'button',
@@ -339,11 +330,9 @@ function main() {
               ]),
               el(
                 'span',
-                {
-                  class: `m3-list-item__trailing field-entry-status${item.cataloged ? ' field-entry-status--cataloged' : ''}`,
-                },
+                { class: `m3-list-item__trailing field-entry-status${item.cataloged ? ' field-entry-status--cataloged' : ''}` },
                 [
-                  el('span', {}, [item.cataloged ? 'Cataloged' : 'Open']),
+                  el('span', { class: 'field-status-label' }, [item.cataloged ? 'Cataloged' : 'Open']),
                   buildStatusIcon(item.cataloged),
                 ],
               ),
@@ -352,21 +341,7 @@ function main() {
         ],
       );
 
-      li.querySelector('button').addEventListener('click', () => {
-        item.cataloged = !item.cataloged;
-        renderEntries();
-        if (activeView === 'insights') renderInsights();
-        showSnackbar({
-          message: item.cataloged ? `Cataloged "${item.title}"` : `Reopened "${item.title}"`,
-          actionLabel: 'Undo',
-          onAction: () => {
-            item.cataloged = !item.cataloged;
-            renderEntries();
-            if (activeView === 'insights') renderInsights();
-          },
-        });
-      });
-
+      li.querySelector('button').addEventListener('click', () => handleToggleEntry(item, li));
       entryListEl.appendChild(li);
     }
 
@@ -381,18 +356,16 @@ function main() {
         const subset = entries.filter((item) => item.discipline === disc);
         const doneCount = subset.filter((item) => item.cataloged).length;
         const hrs = subset.reduce((sum, item) => sum + (Number(item.hours) || 0), 0);
-        const pct = subset.length > 0 ? Math.round((doneCount / subset.length) * 100) : 0;
+        const ratio = subset.length > 0 ? doneCount / subset.length : 0;
 
         const fill = el('span', { class: 'field-breakdown-fill' });
-        fill.style.inlineSize = `${pct}%`;
+        fill.style.setProperty('--pct', ratio.toFixed(4));
 
         breakdownListEl.appendChild(
           el('li', { class: 'field-breakdown-item' }, [
             el('div', { class: 'field-breakdown-head' }, [
               el('span', { class: 'm3-label-large' }, [disc]),
-              el('span', { class: 'm3-body-small field-muted field-tabular' }, [
-                `${doneCount}/${subset.length} verified · ${hrs} hrs`,
-              ]),
+              el('span', { class: 'm3-body-small field-muted field-tabular' }, [`${doneCount}/${subset.length} verified · ${hrs} hrs`]),
             ]),
             el('div', { class: 'field-breakdown-track', 'aria-hidden': 'true' }, [fill]),
           ]),
@@ -413,13 +386,9 @@ function main() {
               el('span', { class: 'm3-list-item__supporting' }, [`${item.location} · ${item.hours} hrs`]),
             ]),
             el('span', { class: 'm3-list-item__trailing' }, [
-              el(
-                'span',
-                {
-                  class: `m3-badge m3-badge--text ${item.cataloged ? 'm3-badge--primary' : 'm3-badge--secondary'}`,
-                },
-                [item.cataloged ? 'Cataloged' : 'Open'],
-              ),
+              el('span', { class: `m3-badge m3-badge--text ${item.cataloged ? 'm3-badge--primary' : 'm3-badge--secondary'}` }, [
+                item.cataloged ? 'Cataloged' : 'Open',
+              ]),
             ]),
           ]),
         );
@@ -427,12 +396,6 @@ function main() {
     }
 
     updateTelemetry();
-  }
-
-  function updateStageSnippet() {
-    if (!stageSnippetEl) return;
-    const roleClass = stageRole === 'primary' ? 'm3-shape--primary' : `m3-shape--${stageRole}`;
-    stageSnippetEl.textContent = `<div class="m3-shape ${roleClass}" data-m3-shape="${selectedShape}"></div>`;
   }
 
   function selectShapeSpecimen(shapeName) {
@@ -456,56 +419,38 @@ function main() {
       if (stagePairEl) stagePairEl.textContent = targetHover;
     }
 
-    if (stageIndexEl && idx !== -1) {
-      stageIndexEl.textContent = `Specimen ${idx + 1} / ${M3_SHAPE_NAMES.length}`;
-    }
-    if (stageLabelEl) {
-      stageLabelEl.textContent = def.label;
-    }
-
+    if (stageIndexEl && idx !== -1) stageIndexEl.textContent = `Specimen ${idx + 1} / ${M3_SHAPE_NAMES.length}`;
+    if (stageLabelEl) stageLabelEl.textContent = def.label;
     if (shapeGalleryEl) {
       for (const btn of shapeGalleryEl.querySelectorAll('.field-shape-btn')) {
-        const active = btn.dataset.shapeId === shapeName;
-        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.setAttribute('aria-pressed', btn.dataset.shapeId === shapeName ? 'true' : 'false');
       }
     }
-
-    updateStageSnippet();
   }
 
-  function renderShapeGallery() {
-    if (!shapeGalleryEl) return;
+  function ensureShapeGalleryRendered() {
+    if (shapesRendered || !shapeGalleryEl) return;
+    shapesRendered = true;
     shapeGalleryEl.replaceChildren();
 
     M3_SHAPE_NAMES.forEach((shapeName, idx) => {
       const nextShape = M3_SHAPE_NAMES[(idx + 1) % M3_SHAPE_NAMES.length];
       const def = M3_SHAPES[shapeName];
-      const isSelected = shapeName === selectedShape;
-
       const btn = el(
         'button',
         {
           type: 'button',
           class: 'field-shape-btn m3-state-layer',
           'data-shape-id': shapeName,
-          'aria-pressed': isSelected ? 'true' : 'false',
+          'aria-pressed': shapeName === selectedShape ? 'true' : 'false',
           'aria-label': `Inspect ${def.label} shape (${shapeName})`,
         },
         [
-          el('span', {
-            class: 'm3-shape m3-shape--interactive',
-            'data-m3-shape': shapeName,
-            'data-m3-shape-hover': nextShape,
-            'aria-hidden': 'true',
-          }),
+          el('span', { class: 'm3-shape m3-shape--interactive', 'data-m3-shape': shapeName, 'data-m3-shape-hover': nextShape, 'aria-hidden': 'true' }),
           el('span', { class: 'field-shape-btn__label' }, [shapeName]),
         ],
       );
-
-      btn.addEventListener('click', () => {
-        selectShapeSpecimen(shapeName);
-      });
-
+      btn.addEventListener('click', () => selectShapeSpecimen(shapeName));
       shapeGalleryEl.appendChild(btn);
     });
 
@@ -538,9 +483,7 @@ function main() {
       alertsBadge.textContent = '';
       alertsBadge.hidden = true;
     }
-    if (alertsBtn) {
-      alertsBtn.setAttribute('aria-label', 'Archive dispatches, all read');
-    }
+    alertsBtn?.setAttribute('aria-label', 'Archive dispatches, all read');
   }
 
   function selectView(viewId, { syncHash = true } = {}) {
@@ -555,75 +498,59 @@ function main() {
     getInstance(bottomNavEl, 'navigation-bar')?.setActive(nextView, { emit: false });
     document.title = VIEW_TITLES[nextView] || 'Fieldnotes';
 
-    if (nextView === 'insights') {
-      renderInsights();
-    }
+    if (nextView === 'insights') renderInsights();
+    else if (nextView === 'shapes') ensureShapeGalleryRendered();
 
     if (syncHash && window.location.hash !== `#${nextView}`) {
       history.replaceState(null, '', `#${nextView}`);
     }
   }
 
-  // Navigation Rail & Mobile Bottom Navigation Synchronization
-  railEl?.addEventListener('m3:navigation-rail-change', (event) => {
-    if (event.detail?.value) selectView(event.detail.value);
+  railEl?.addEventListener('m3:navigation-rail-change', (e) => {
+    if (e.detail?.value) selectView(e.detail.value);
   });
-
-  bottomNavEl?.addEventListener('m3:navigation-bar-change', (event) => {
-    if (event.detail?.value) selectView(event.detail.value);
+  bottomNavEl?.addEventListener('m3:navigation-bar-change', (e) => {
+    if (e.detail?.value) selectView(e.detail.value);
   });
-
   window.addEventListener('hashchange', () => {
     const hashView = window.location.hash.replace(/^#/, '');
     if (views[hashView]) selectView(hashView, { syncHash: false });
   });
 
-  // Scope Filter, Discipline Chips, Search & Wavy Progress Switch
-  scopeGroupEl?.addEventListener('m3:change', (event) => {
-    const val = event.detail?.value;
-    if (val) {
-      scopeFilter = val;
+  scopeGroupEl?.addEventListener('m3:change', (e) => {
+    if (e.detail?.value) {
+      scopeFilter = e.detail.value;
       renderEntries();
     }
   });
-
-  disciplineChipsEl?.addEventListener('m3-chip:change', (event) => {
-    const chip = event.target?.closest?.('[data-discipline]');
-    if (!chip) return;
-    const disc = chip.getAttribute('data-discipline');
-    if (event.detail?.selected) activeDisciplines.add(disc);
+  disciplineChipsEl?.addEventListener('m3-chip:change', (e) => {
+    const disc = e.target?.closest?.('[data-discipline]')?.getAttribute('data-discipline');
+    if (!disc) return;
+    if (e.detail?.selected) activeDisciplines.add(disc);
     else activeDisciplines.delete(disc);
     renderEntries();
   });
-
   searchInputEl?.addEventListener('input', () => {
     searchQuery = searchInputEl.value;
     renderEntries();
   });
-
   wavySwitchEl?.addEventListener('change', () => {
     const isWavy = Boolean(wavySwitchEl.checked);
     getInstance(linearProgEl, 'progress-indicator')?.setWavy(isWavy);
     getInstance(circularProgEl, 'progress-indicator')?.setWavy(isWavy);
-    showSnackbar({
-      message: isWavy ? 'Wavy expressive progress track active' : 'Linear straight progress track active',
-      duration: 2200,
-    });
+    showSnackbar({ message: isWavy ? 'Wavy progress track active' : 'Straight progress track active', duration: 2200 });
   });
 
-  // Alerts / Dispatches Dialog
   alertsDialog?.addEventListener('m3x:dialog-open', () => {
     renderDispatches();
     clearUnreadAlerts();
   });
 
-  // Split Button: Real JSON Download, Clipboard Summary, & Sample Reset
   function handleExportJson() {
-    const stats = getStats();
     downloadJsonFile('fieldnotes-archive.json', {
-      archive: 'Fieldnotes — Folio IV',
+      archive: 'Fieldnotes',
       exportedAt: new Date().toISOString(),
-      summary: stats,
+      summary: getStats(),
       entries,
     });
     showSnackbar({ message: `Downloaded fieldnotes-archive.json (${entries.length} entries)` });
@@ -632,26 +559,18 @@ function main() {
   async function handleCopySummary() {
     const { total, cataloged, open, totalHours, pct } = getStats();
     const lines = [
-      `Fieldnotes — Folio IV (${cataloged}/${total} cataloged · ${pct}% · ${open} open · ${totalHours} hrs)`,
-      ...entries.map(
-        (item) => `- [${item.cataloged ? 'x' : ' '}] ${item.title} (${item.discipline} · ${item.location})`,
-      ),
+      `Fieldnotes (${cataloged}/${total} cataloged · ${pct}% · ${open} open · ${totalHours} hrs)`,
+      ...entries.map((i) => `- [${i.cataloged ? 'x' : ' '}] ${i.title} (${i.discipline} · ${i.location})`),
     ];
-    const copied = await copyText(lines.join('\n'));
-    showSnackbar({
-      message: copied ? 'Archive summary copied to clipboard' : 'Clipboard unavailable in this context',
-    });
+    showSnackbar({ message: (await copyText(lines.join('\n'))) ? 'Archive summary copied' : 'Clipboard unavailable' });
   }
 
   splitBtnEl?.addEventListener('m3:action', handleExportJson);
-
-  splitBtnEl?.addEventListener('m3:select', (event) => {
-    const val = event.detail?.value;
-    if (val === 'export-json') {
-      handleExportJson();
-    } else if (val === 'copy-summary') {
-      handleCopySummary();
-    } else if (val === 'restore-samples') {
+  splitBtnEl?.addEventListener('m3:select', (e) => {
+    const val = e.detail?.value;
+    if (val === 'export-json') handleExportJson();
+    else if (val === 'copy-summary') void handleCopySummary();
+    else if (val === 'restore-samples') {
       entries = INITIAL_ENTRIES.map((item) => ({ ...item }));
       searchQuery = '';
       if (searchInputEl) searchInputEl.value = '';
@@ -662,28 +581,21 @@ function main() {
     }
   });
 
-  // Create Field Entry Form Submission
-  newEntryForm?.addEventListener('submit', (event) => {
-    event.preventDefault();
+  newEntryForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
     const formData = new FormData(newEntryForm);
     const title = String(formData.get('title') || '').trim();
     if (!title) return;
-
-    const rawLoc = String(formData.get('location') || '').trim();
     const discipline = String(formData.get('discipline') || 'Botany');
-    const hours = Number(formData.get('hours')) || 3;
-    const priority = formData.get('priority') === 'on';
-
     entries.unshift({
       id: `fn-${Date.now()}`,
       title,
       discipline,
-      location: rawLoc || 'Field Annex · Locality Pending',
-      hours,
+      location: String(formData.get('location') || '').trim() || 'Locality Pending',
+      hours: Number(formData.get('hours')) || 3,
       cataloged: false,
-      priority,
+      priority: formData.get('priority') === 'on',
     });
-
     newEntryForm.reset();
     getInstance(newEntryDialog, 'dialog')?.close('created');
     selectView('catalog');
@@ -691,35 +603,21 @@ function main() {
     showSnackbar({ message: `Logged "${title}" (${discipline})` });
   });
 
-  // Shape Inspector Role Toggle & Copy Button
-  shapeRoleGroupEl?.addEventListener('m3:change', (event) => {
-    const role = event.detail?.value;
+  shapeRoleGroupEl?.addEventListener('m3:change', (e) => {
+    const role = e.detail?.value;
     if (!role || !stageSpecimenEl) return;
     stageRole = role;
-    stageSpecimenEl.classList.remove(
-      'm3-shape--primary',
-      'm3-shape--secondary',
-      'm3-shape--tertiary',
-      'm3-shape--outlined',
-    );
+    stageSpecimenEl.classList.remove('m3-shape--primary', 'm3-shape--secondary', 'm3-shape--tertiary', 'm3-shape--outlined');
     stageSpecimenEl.classList.add(`m3-shape--${role}`);
-    updateStageSnippet();
   });
 
   copyStageShapeBtn?.addEventListener('click', async () => {
-    const snippet = stageSnippetEl?.textContent || `<div class="m3-shape" data-m3-shape="${selectedShape}"></div>`;
-    const copied = await copyText(snippet);
-    showSnackbar({
-      message: copied ? `Copied ${selectedShape} specimen markup` : 'Clipboard unavailable in this context',
-    });
+    const snippet = `<div class="m3-shape m3-shape--${stageRole}" data-m3-shape="${selectedShape}"></div>`;
+    showSnackbar({ message: (await copyText(snippet)) ? `Copied ${selectedShape} markup` : 'Clipboard unavailable' });
   });
 
-  // Initialize Views & Content
   renderDispatches();
-  renderShapeGallery();
   renderEntries();
-  renderInsights();
-
   const initialHash = window.location.hash.replace(/^#/, '');
   selectView(views[initialHash] ? initialHash : 'catalog', { syncHash: false });
 }

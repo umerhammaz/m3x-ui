@@ -8,11 +8,16 @@ import {
   acquireScrollLock,
   createScope,
   deleteInstance,
+  emit,
   escapeStack,
   getInstance,
   isRtl,
+  linkCleanup,
+  queryElements,
   registerComponent,
+  runLinkedCleanups,
   setInstance,
+  supportsPopover,
   trapFocus,
 } from '../../core/m3x.js';
 import { animateSpring } from '../../core/spring.js';
@@ -24,23 +29,8 @@ const CLOSE_SELECTOR = '[data-m3-sheet-close]';
 const SELECTOR = `${SHEET_SELECTOR}, ${OPEN_SELECTOR}, ${CLOSE_SELECTOR}`;
 
 const INTERACTIVE_EXCLUDE = 'button, a, input, select, textarea, [contenteditable]';
-const SHEET_SPRING_OPEN = Object.freeze({ stiffness: 560, damping: 0.92 });
 const SHEET_SPRING_CLOSE_DRAG = Object.freeze({ stiffness: 640, damping: 0.94 });
-const SHEET_OPEN_SETTLE_MAX_MS = 420;
-const SHEET_CLOSE_SETTLE_MAX_MS = 300;
 const DRAG_THRESHOLD_PX = 6;
-
-const sheetTriggerCleanups = new WeakMap();
-
-function linkTriggerCleanup(sheetEl, fn) {
-  if (!sheetEl) return;
-  let set = sheetTriggerCleanups.get(sheetEl);
-  if (!set) {
-    set = new Set();
-    sheetTriggerCleanups.set(sheetEl, set);
-  }
-  set.add(fn);
-}
 
 /**
  * Enhances a `.m3-sheet` element with modal/standard behavior, focus trapping,
@@ -77,18 +67,13 @@ export function createSheet(el) {
     el.removeAttribute('aria-modal');
   }
 
-  const addedPopover =
-    isModal &&
-    typeof HTMLElement !== 'undefined' &&
-    Object.hasOwn(HTMLElement.prototype, 'popover') &&
-    !el.hasAttribute('popover');
+  const addedPopover = isModal && supportsPopover(el) && !el.hasAttribute('popover');
   if (addedPopover) {
     el.setAttribute('popover', 'manual');
   }
 
   let state = 'closed'; // 'closed' | 'opening' | 'open' | 'closing'
   let activeSpring = null;
-  let settleTimer = 0;
   let releaseLock = null;
   let currentProgress = 1;
   let focusTrap = null;
@@ -172,13 +157,6 @@ export function createSheet(el) {
     }
   }
 
-  function clearSettleTimer() {
-    if (settleTimer) {
-      clearTimeout(settleTimer);
-      settleTimer = 0;
-    }
-  }
-
   function getSpringPrecision() {
     return Math.max(0.002, 0.75 / cachedExtentPx);
   }
@@ -190,9 +168,7 @@ export function createSheet(el) {
   }
 
   function getOpenSpringCfg() {
-    return isStandardMotion()
-      ? { preset: 'standardDefaultSpatial' }
-      : { stiffness: SHEET_SPRING_OPEN.stiffness, damping: SHEET_SPRING_OPEN.damping };
+    return { preset: isStandardMotion() ? 'standardDefaultSpatial' : 'expressiveDefaultSpatial' };
   }
 
   function setAnimating(flag) {
@@ -211,7 +187,6 @@ export function createSheet(el) {
   }
 
   function settleOpenState() {
-    clearSettleTimer();
     activeSpring = null;
     state = 'open';
     currentProgress = 0;
@@ -236,7 +211,6 @@ export function createSheet(el) {
   }
 
   function cancelSpring() {
-    clearSettleTimer();
     if (activeSpring) {
       activeSpring.cancel();
       activeSpring = null;
@@ -257,7 +231,6 @@ export function createSheet(el) {
   }
 
   function resetClosedVisuals() {
-    clearSettleTimer();
     state = 'closed';
     currentProgress = 1;
     setAnimating(false);
@@ -290,7 +263,7 @@ export function createSheet(el) {
       }
     }
 
-    el.dispatchEvent(new CustomEvent('m3x:sheet-close', { bubbles: true }));
+    emit(el, 'm3x:sheet-close');
   }
 
   function open(invoker = null) {
@@ -349,16 +322,9 @@ export function createSheet(el) {
       onUpdate: applyProgress,
       onComplete: settleOpenState,
     });
-    if (state === 'opening') {
-      settleTimer = setTimeout(() => {
-        if (state !== 'opening') return;
-        cancelSpring();
-        settleOpenState();
-      }, SHEET_OPEN_SETTLE_MAX_MS);
-    }
 
     if (!resumingFromClose) {
-      el.dispatchEvent(new CustomEvent('m3x:sheet-open', { bubbles: true }));
+      emit(el, 'm3x:sheet-open');
     }
   }
 
@@ -391,18 +357,10 @@ export function createSheet(el) {
       precision: getSpringPrecision(),
       onUpdate: applyProgress,
       onComplete: () => {
-        clearSettleTimer();
         activeSpring = null;
         finishClose();
       },
     });
-    if (state === 'closing') {
-      settleTimer = setTimeout(() => {
-        if (state !== 'closing') return;
-        cancelSpring();
-        finishClose();
-      }, SHEET_CLOSE_SETTLE_MAX_MS);
-    }
   }
 
   if (scrim) {
@@ -433,7 +391,9 @@ export function createSheet(el) {
   let pendingMoveCoord = null;
   let moveRafId = 0;
   let dragScope = null;
-  let samples = [];
+  let lastDragCoord = 0;
+  let lastDragTime = 0;
+  let velEma = 0;
 
   function getCoord(event) {
     return cachedPlacement === 'bottom' ? event.clientY : event.clientX;
@@ -476,7 +436,9 @@ export function createSheet(el) {
     pendingDrag = false;
     dragging = true;
     startCoord = getCoord(event);
-    samples = [{ coord: startCoord, t: performance.now() }];
+    lastDragCoord = startCoord;
+    lastDragTime = performance.now();
+    velEma = 0;
     setDragging(true);
     try {
       panel.setPointerCapture(event.pointerId);
@@ -491,42 +453,31 @@ export function createSheet(el) {
     if (pendingDrag && !dragging) {
       const dx = event.clientX - startX;
       const dy = event.clientY - startY;
-
-      if (cachedPlacement === 'bottom') {
-        if (Math.abs(dy) < DRAG_THRESHOLD_PX && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
-        const canPullDown = dy > 0 && Math.abs(dy) > Math.abs(dx) && (!body || body.scrollTop <= 0);
-        if (canPullDown) {
-          startActiveDrag(event);
-        } else {
-          pendingDrag = false;
-          activePointerId = null;
-          dragScope?.cleanup();
-          dragScope = null;
-          return;
-        }
+      if (Math.abs(dx) < DRAG_THRESHOLD_PX && Math.abs(dy) < DRAG_THRESHOLD_PX) return;
+      const canDrag =
+        cachedPlacement === 'bottom'
+          ? dy > 0 && Math.abs(dy) > Math.abs(dx) && (!body || body.scrollTop <= 0)
+          : dx * cachedAxisSign > 0 && Math.abs(dx) > Math.abs(dy) * 1.15;
+      if (canDrag) {
+        startActiveDrag(event);
       } else {
-        if (Math.abs(dx) < DRAG_THRESHOLD_PX && Math.abs(dy) < DRAG_THRESHOLD_PX) return;
-        const dismissDelta = dx * cachedAxisSign;
-        if (dismissDelta > 0 && Math.abs(dx) > Math.abs(dy) * 1.15) {
-          startActiveDrag(event);
-        } else {
-          pendingDrag = false;
-          activePointerId = null;
-          dragScope?.cleanup();
-          dragScope = null;
-          return;
-        }
+        pendingDrag = false;
+        activePointerId = null;
+        dragScope?.cleanup();
+        dragScope = null;
+        return;
       }
     }
 
     if (!dragging) return;
     const coord = getCoord(event);
     const now = performance.now();
-
-    samples.push({ coord, t: now });
-    const cutoff = now - 100;
-    while (samples.length > 2 && samples[0].t < cutoff) {
-      samples.shift();
+    const dt = (now - lastDragTime) / 1000;
+    if (dt > 0.004) {
+      const instVel = ((coord - lastDragCoord) * cachedAxisSign) / dt;
+      velEma = velEma === 0 ? instVel : velEma * 0.4 + instVel * 0.6;
+      lastDragCoord = coord;
+      lastDragTime = now;
     }
 
     pendingMoveCoord = coord;
@@ -570,16 +521,8 @@ export function createSheet(el) {
       // Ignore
     }
 
-    let velocityPxPerSec = 0;
-    if (samples.length >= 2) {
-      const first = samples[0];
-      const last = samples[samples.length - 1];
-      const dtSec = (last.t - first.t) / 1000;
-      if (dtSec > 0.005) {
-        velocityPxPerSec = ((last.coord - first.coord) * cachedAxisSign) / dtSec;
-      }
-    }
-    samples = [];
+    const velocityPxPerSec = performance.now() - lastDragTime > 120 ? 0 : velEma;
+    velEma = 0;
 
     const velocityNorm = velocityPxPerSec / cachedExtentPx;
     const projected = currentProgress + velocityNorm * 0.16;
@@ -600,13 +543,6 @@ export function createSheet(el) {
         onUpdate: applyProgress,
         onComplete: settleOpenState,
       });
-      if (state === 'opening') {
-        settleTimer = setTimeout(() => {
-          if (state !== 'opening') return;
-          cancelSpring();
-          settleOpenState();
-        }, SHEET_OPEN_SETTLE_MAX_MS);
-      }
     }
   }
 
@@ -618,6 +554,8 @@ export function createSheet(el) {
     const onHeader = Boolean(header && header.contains(event.target));
     const onBody = Boolean(panel.contains(event.target));
     if (!onHandle && !onHeader && !onBody) return;
+    // Allow mouse text selection inside scrollable sheet body instead of hijacking into drag
+    if (!onHandle && !onHeader && event.pointerType === 'mouse' && body?.contains(event.target)) return;
 
     refreshCachedMetrics();
     activePointerId = event.pointerId;
@@ -659,11 +597,7 @@ export function createSheet(el) {
     close: () => close(0),
     isOpen: () => state === 'open' || state === 'opening',
     destroy: () => {
-      const linked = sheetTriggerCleanups.get(el);
-      if (linked) {
-        for (const fn of [...linked]) fn();
-        linked.clear();
-      }
+      runLinkedCleanups(el);
       scope.cleanup();
       deleteInstance(el, COMPONENT_NAME);
     },
@@ -674,56 +608,34 @@ export function createSheet(el) {
 
 function resolveSheet(selector, root) {
   if (!selector) return null;
+  const doc = root?.ownerDocument || (typeof document !== 'undefined' ? document : null);
   try {
-    return root?.querySelector?.(selector) || document.querySelector(selector);
+    return root?.querySelector?.(selector) || doc?.querySelector?.(selector) || null;
   } catch {
     return null;
   }
 }
 
-function bindOpenTrigger(trigger, root) {
-  if (getInstance(trigger, COMPONENT_NAME)) return;
+function bindSheetTrigger(trigger, root, attr, action) {
+  if ((action === 'close' && trigger.closest('.m3-sheet')) || getInstance(trigger, COMPONENT_NAME)) return;
   const scope = createScope();
   const teardown = () => {
     scope.cleanup();
     deleteInstance(trigger, COMPONENT_NAME);
   };
-  const preTarget = resolveSheet(trigger.getAttribute('data-m3-sheet-open'), root);
-  if (preTarget) linkTriggerCleanup(preTarget, teardown);
+  const preTarget = resolveSheet(trigger.getAttribute(attr), root);
+  if (preTarget) linkCleanup(preTarget, teardown);
 
   scope.on(trigger, 'click', () => {
-    const selector = trigger.getAttribute('data-m3-sheet-open');
-    const sheetEl = resolveSheet(selector, root);
+    const sheetEl = resolveSheet(trigger.getAttribute(attr), root);
     if (!sheetEl) return;
     const inst = getInstance(sheetEl, COMPONENT_NAME) || createSheet(sheetEl);
-    linkTriggerCleanup(sheetEl, teardown);
-    inst.open(trigger);
+    linkCleanup(sheetEl, teardown);
+    if (action === 'open') inst.open(trigger);
+    else inst.close();
   });
 
   setInstance(trigger, COMPONENT_NAME, { destroy: teardown });
-}
-
-function bindCloseTrigger(closeTrigger, root) {
-  if (closeTrigger.closest('.m3-sheet')) return;
-  if (getInstance(closeTrigger, COMPONENT_NAME)) return;
-  const scope = createScope();
-  const teardown = () => {
-    scope.cleanup();
-    deleteInstance(closeTrigger, COMPONENT_NAME);
-  };
-  const preTarget = resolveSheet(closeTrigger.getAttribute('data-m3-sheet-close'), root);
-  if (preTarget) linkTriggerCleanup(preTarget, teardown);
-
-  scope.on(closeTrigger, 'click', () => {
-    const selector = closeTrigger.getAttribute('data-m3-sheet-close');
-    const sheetEl = resolveSheet(selector, root);
-    if (!sheetEl) return;
-    const inst = getInstance(sheetEl, COMPONENT_NAME) || createSheet(sheetEl);
-    linkTriggerCleanup(sheetEl, teardown);
-    inst.close();
-  });
-
-  setInstance(closeTrigger, COMPONENT_NAME, { destroy: teardown });
 }
 
 /**
@@ -732,24 +644,10 @@ function bindCloseTrigger(closeTrigger, root) {
  */
 export function initSheet(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
-
-  const instances = [];
-  if (root.nodeType === 1) {
-    if (root.matches(SHEET_SELECTOR)) instances.push(createSheet(root));
-    if (root.matches(OPEN_SELECTOR)) bindOpenTrigger(root, root.ownerDocument || document);
-    if (root.matches(CLOSE_SELECTOR)) bindCloseTrigger(root, root.ownerDocument || document);
-  }
-
-  for (const sheetEl of root.querySelectorAll(SHEET_SELECTOR)) {
-    instances.push(createSheet(sheetEl));
-  }
-  for (const trigger of root.querySelectorAll(OPEN_SELECTOR)) {
-    bindOpenTrigger(trigger, root);
-  }
-  for (const closeTrigger of root.querySelectorAll(CLOSE_SELECTOR)) {
-    bindCloseTrigger(closeTrigger, root);
-  }
-
+  const docRoot = root.nodeType === 1 ? root.ownerDocument || document : root;
+  const instances = queryElements(root, SHEET_SELECTOR).map((sheetEl) => createSheet(sheetEl));
+  for (const trigger of queryElements(root, OPEN_SELECTOR)) bindSheetTrigger(trigger, root === trigger ? docRoot : root, 'data-m3-sheet-open', 'open');
+  for (const closeTrigger of queryElements(root, CLOSE_SELECTOR)) bindSheetTrigger(closeTrigger, root === closeTrigger ? docRoot : root, 'data-m3-sheet-close', 'close');
   return instances;
 }
 

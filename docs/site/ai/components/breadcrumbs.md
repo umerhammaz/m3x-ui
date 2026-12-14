@@ -33,7 +33,7 @@
 - **Exports:** `createBreadcrumbs(el, opts = {})`, `initBreadcrumbs(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'breadcrumbs')`
 - **Controller Methods / Props:** `el`, `closeAll()`, `destroy()`
-- **Custom Events:** `m3:breadcrumbs-navigate` (`detail: { label, href, item: link }`)
+- **Custom Events:** `m3:breadcrumbs-navigate` (`detail: detail`)
 
 ## Minimal Working HTML
 

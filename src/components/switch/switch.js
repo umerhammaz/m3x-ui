@@ -1,7 +1,9 @@
 import {
   createScope,
   deleteInstance,
+  emit,
   getInstance,
+  queryElements,
   registerComponent,
   setInstance,
   uid,
@@ -11,11 +13,6 @@ import {
 
 const COMPONENT_NAME = 'switch';
 const SELECTOR = '.m3-switch, [data-m3-switch]';
-
-const now = () =>
-  typeof performance !== 'undefined' && typeof performance.now === 'function'
-    ? performance.now()
-    : Date.now();
 
 /**
  * Enhances an M3 Expressive Switch backed by `<input type="checkbox" role="switch">`
@@ -78,12 +75,7 @@ export function createSwitch(rootEl, opts = {}) {
   }
 
   function emitChange(checked) {
-    rootEl.dispatchEvent(
-      new CustomEvent('m3:change', {
-        bubbles: true,
-        detail: { checked, target: rootEl, input },
-      }),
-    );
+    emit(rootEl, 'm3:change', { checked, target: rootEl, input });
   }
 
   function setChecked(next, emit = false) {
@@ -127,12 +119,14 @@ export function createSwitch(rootEl, opts = {}) {
     });
   }
 
-  // Horizontal swipe-to-toggle + leak-proof pressed state feedback (pointer, Space, and <label>).
+  // Horizontal swipe-to-toggle + leak-proof pressed state (commits ONCE on release, no wiggle spam).
   let startX = null;
   let activePointerId = null;
   let swiped = false;
+  let swipeTarget = null;
   let dragIsRtl = false;
-  let suppressUntil = 0;
+  let suppressClick = false;
+  let suppressTimer = 0;
   let pressScope = null;
 
   function clearPressed(event) {
@@ -146,15 +140,26 @@ export function createSwitch(rootEl, opts = {}) {
     } catch {
       // Ignore release errors.
     }
-    if (swiped) {
-      suppressUntil = now() + 250;
-    }
+    const commitTarget = swiped ? swipeTarget : null;
+    const didSwipe = swiped;
     startX = null;
     activePointerId = null;
     swiped = false;
+    swipeTarget = null;
     delete rootEl.dataset.pressed;
     pressScope?.cleanup();
     pressScope = null;
+
+    if (didSwipe) {
+      if (commitTarget !== null && getChecked() !== commitTarget) {
+        setChecked(commitTarget, true);
+      } else {
+        syncState();
+      }
+      suppressClick = true;
+      clearTimeout(suppressTimer);
+      suppressTimer = setTimeout(() => { suppressClick = false; suppressTimer = 0; }, 50);
+    }
   }
 
   scope.on(input, 'pointerdown', (event) => {
@@ -162,6 +167,7 @@ export function createSwitch(rootEl, opts = {}) {
     startX = event.clientX;
     activePointerId = event.pointerId;
     swiped = false;
+    swipeTarget = null;
     dragIsRtl = isRtl(rootEl);
     rootEl.dataset.pressed = 'true';
 
@@ -184,10 +190,8 @@ export function createSwitch(rootEl, opts = {}) {
         const dx = moveEvent.clientX - startX;
         if (Math.abs(dx) >= 10) {
           swiped = true;
-          const targetChecked = dragIsRtl ? dx < 0 : dx > 0;
-          if (getChecked() !== targetChecked) {
-            setChecked(targetChecked, true);
-          }
+          swipeTarget = dragIsRtl ? dx < 0 : dx > 0;
+          rootEl.dataset.checked = swipeTarget ? 'true' : 'false';
         }
       },
       { passive: true },
@@ -233,10 +237,12 @@ export function createSwitch(rootEl, opts = {}) {
     input,
     'click',
     (event) => {
-      if (suppressUntil > now()) {
+      if (suppressClick) {
         event.preventDefault();
         event.stopPropagation();
-        suppressUntil = 0;
+        suppressClick = false;
+        clearTimeout(suppressTimer);
+        suppressTimer = 0;
         return;
       }
       if (isDisabled()) {
@@ -248,6 +254,8 @@ export function createSwitch(rootEl, opts = {}) {
   );
 
   scope.add(() => {
+    clearTimeout(suppressTimer);
+    suppressTimer = 0;
     pressScope?.cleanup();
     pressScope = null;
   });
@@ -294,17 +302,7 @@ export function createSwitch(rootEl, opts = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initSwitch(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const instances = [];
-  if (root.nodeType === 1 && root.matches(SELECTOR)) {
-    const inst = createSwitch(root);
-    if (inst) instances.push(inst);
-  }
-  for (const node of root.querySelectorAll(SELECTOR)) {
-    const inst = createSwitch(node);
-    if (inst) instances.push(inst);
-  }
-  return instances;
+  return queryElements(root, SELECTOR).map((node) => createSwitch(node)).filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initSwitch, SELECTOR);

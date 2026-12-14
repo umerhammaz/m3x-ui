@@ -24,7 +24,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-progress-delta`, `data-m3-progress-output`, `data-m3-progress-target`, `data-m3-progress-toggle`, `data-m3-progress-value`, `data-m3-wave-prepared`
+- **`data-m3-*`:** `data-m3-progress-delta`, `data-m3-progress-output`, `data-m3-progress-target`, `data-m3-progress-toggle`, `data-m3-progress-value`
 
 ## JavaScript API & Events
 

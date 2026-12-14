@@ -2,10 +2,14 @@ import {
   announce,
   createScope,
   deleteInstance,
+  emit,
   escapeStack,
   getInstance,
+  positionFloating,
+  queryElements,
   registerComponent,
   setInstance,
+  supportsPopover,
   uid,
   waitForAnimations,
 } from '../../core/m3x.js';
@@ -27,6 +31,7 @@ export function createSearchBar(rootEl, opts = {}) {
   const existing = getInstance(rootEl, COMPONENT_NAME);
   if (existing) return existing;
 
+  const barEl = rootEl.querySelector('.m3-search-bar__bar') || rootEl;
   const input = rootEl.querySelector('.m3-search-bar__input, input[type="search"], input[type="text"]');
   const leadingBtn = rootEl.querySelector('.m3-search-bar__leading');
   const clearBtn = rootEl.querySelector('.m3-search-bar__clear, [data-m3-clear]');
@@ -38,7 +43,12 @@ export function createSearchBar(rootEl, opts = {}) {
   const scope = createScope();
   const doc = rootEl.ownerDocument || document;
   const openOnFocus = opts.openOnFocus ?? rootEl.dataset.openOnFocus !== 'false';
+  const canPopover = Boolean(view && supportsPopover(view));
+  let addedPopover = false;
+  let floatingHandle = null;
+  let barRo = null;
   let isOpen = false;
+  let pointerInWidget = false;
   let suppressFocusOpen = false;
   let suppressNextInput = false;
   let removeEscape = null;
@@ -77,7 +87,7 @@ export function createSearchBar(rootEl, opts = {}) {
     clearBtn.hidden = input.value.length === 0 || input.disabled;
   }
 
-  function filterItems({ announceMatches = false, emit = true } = {}) {
+  function filterItems({ announceMatches = false, emitEvents = true } = {}) {
     const query = input.value.trim().toLowerCase();
     const items = getItems();
     let visibleCount = 0;
@@ -108,13 +118,44 @@ export function createSearchBar(rootEl, opts = {}) {
       }, 250);
     }
 
-    if (emit) {
-      rootEl.dispatchEvent(
-        new CustomEvent('m3:search', {
-          bubbles: true,
-          detail: { query: input.value, count: visibleCount },
-        }),
-      );
+    if (emitEvents) {
+      emit(rootEl, 'm3:search', { query: input.value, count: visibleCount });
+    }
+  }
+
+  function syncPopoverGeometry() {
+    if (!view || !canPopover) return;
+    const w = Math.round(barEl.getBoundingClientRect().width);
+    if (w > 0) view.style.inlineSize = `${w}px`;
+    floatingHandle?.update?.();
+  }
+
+  function mountPopoverView() {
+    if (!view || !canPopover) return;
+    if (!view.hasAttribute('popover')) {
+      view.setAttribute('popover', 'manual');
+      addedPopover = true;
+    }
+    try {
+      if (!view.matches(':popover-open')) view.showPopover();
+    } catch { /* fallback to regular positioning */ }
+    syncPopoverGeometry();
+    floatingHandle?.destroy();
+    floatingHandle = positionFloating(barEl, view, { placement: 'bottom-start', offset: 0, padding: 8, autoUpdate: true });
+    if (typeof ResizeObserver === 'function' && !barRo) {
+      barRo = new ResizeObserver(syncPopoverGeometry);
+      barRo.observe(barEl);
+    }
+  }
+
+  function unmountPopoverView() {
+    floatingHandle?.destroy();
+    floatingHandle = null;
+    barRo?.disconnect();
+    barRo = null;
+    if (view && canPopover && view.hasAttribute('popover')) {
+      try { if (view.matches(':popover-open')) view.hidePopover(); } catch { /* ignore */ }
+      view.style.inlineSize = '';
     }
   }
 
@@ -128,29 +169,28 @@ export function createSearchBar(rootEl, opts = {}) {
   }
 
   function open() {
-    if (!view || isOpen) return;
+    if (!view || isOpen || input.disabled) return;
     closeToken++;
     isOpen = true;
     delete view.dataset.closing;
+    delete rootEl.dataset.closing;
     rootEl.dataset.open = 'true';
     view.hidden = false;
+    mountPopoverView();
     input.setAttribute('aria-expanded', 'true');
-    if (leadingBtn) {
-      leadingBtn.setAttribute('aria-label', 'Close search');
-    }
-    filterItems({ announceMatches: false, emit: false });
+    if (leadingBtn) leadingBtn.setAttribute('aria-label', 'Close search');
+    filterItems({ announceMatches: false, emitEvents: false });
     pushEscapeHandler();
   }
 
   async function close({ restoreFocus = false, immediate = false } = {}) {
+    clearTimeout(announceTimer);
     if (!isOpen && !immediate) return;
     const token = ++closeToken;
     isOpen = false;
     rootEl.dataset.open = 'false';
     input.setAttribute('aria-expanded', 'false');
-    if (leadingBtn) {
-      leadingBtn.setAttribute('aria-label', 'Search');
-    }
+    if (leadingBtn) leadingBtn.setAttribute('aria-label', 'Search');
     removeEscape?.();
     removeEscape = null;
 
@@ -160,18 +200,22 @@ export function createSearchBar(rootEl, opts = {}) {
     }
 
     if (!view) return;
-
     if (immediate) {
+      unmountPopoverView();
       view.hidden = true;
       delete view.dataset.closing;
+      delete rootEl.dataset.closing;
       return;
     }
 
+    rootEl.dataset.closing = 'true';
     view.dataset.closing = 'true';
     await waitForAnimations(view, 220);
     if (token !== closeToken || isOpen) return;
+    unmountPopoverView();
     view.hidden = true;
     delete view.dataset.closing;
+    delete rootEl.dataset.closing;
   }
 
   function selectItem(item) {
@@ -179,19 +223,14 @@ export function createSearchBar(rootEl, opts = {}) {
     const value = getItemSelectValue(item);
     input.value = value;
     syncClearButton();
-    filterItems({ announceMatches: false, emit: true });
-    rootEl.dispatchEvent(
-      new CustomEvent('m3:select', {
-        bubbles: true,
-        detail: { value, item },
-      }),
-    );
+    filterItems({ announceMatches: false, emitEvents: true });
+    emit(rootEl, 'm3:select', { value, item });
     close({ restoreFocus: true });
   }
 
   function forwardInputUpdate({ dispatchInputEvent = true, announceMatches = true } = {}) {
     syncClearButton();
-    filterItems({ announceMatches, emit: true });
+    filterItems({ announceMatches, emitEvents: true });
     if (dispatchInputEvent) {
       suppressNextInput = true;
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -200,6 +239,7 @@ export function createSearchBar(rootEl, opts = {}) {
   }
 
   function clearQuery() {
+    if (input.disabled) return;
     input.value = '';
     suppressFocusOpen = false;
     forwardInputUpdate({ dispatchInputEvent: true, announceMatches: true });
@@ -207,14 +247,13 @@ export function createSearchBar(rootEl, opts = {}) {
   }
 
   syncClearButton();
-  filterItems({ announceMatches: false, emit: false });
+  filterItems({ announceMatches: false, emitEvents: false });
   isOpen = Boolean(view && !view.hidden);
   rootEl.dataset.open = isOpen ? 'true' : 'false';
   if (view) input.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-  if (leadingBtn) {
-    leadingBtn.setAttribute('aria-label', isOpen ? 'Close search' : 'Search');
-  }
+  if (leadingBtn) leadingBtn.setAttribute('aria-label', isOpen ? 'Close search' : 'Search');
   if (isOpen) {
+    mountPopoverView();
     pushEscapeHandler();
   }
 
@@ -239,7 +278,7 @@ export function createSearchBar(rootEl, opts = {}) {
     if (suppressNextInput) return;
     syncClearButton();
     if (view && !isOpen) open();
-    filterItems({ announceMatches: true, emit: true });
+    filterItems({ announceMatches: true, emitEvents: true });
   });
 
   scope.on(input, 'keydown', (event) => {
@@ -255,18 +294,14 @@ export function createSearchBar(rootEl, opts = {}) {
       visible[visible.length - 1]?.focus();
     } else if (event.key === 'Enter' && input.form == null) {
       event.preventDefault();
-      rootEl.dispatchEvent(
-        new CustomEvent('m3:search', {
-          bubbles: true,
-          detail: { query: input.value, count: getVisibleItems().length, submitted: true },
-        }),
-      );
+      emit(rootEl, 'm3:search', { query: input.value, count: getVisibleItems().length, submitted: true });
       if (isOpen) close({ restoreFocus: true });
     }
   });
 
   if (leadingBtn) {
     scope.on(leadingBtn, 'click', () => {
+      if (input.disabled) return;
       if (isOpen) {
         close({ restoreFocus: false });
       } else {
@@ -328,10 +363,14 @@ export function createSearchBar(rootEl, opts = {}) {
     });
   }
 
+  scope.on(rootEl, 'pointerdown', () => { pointerInWidget = true; }, true);
+  scope.on(doc, 'pointerup', () => { pointerInWidget = false; }, true);
+  scope.on(doc, 'pointercancel', () => { pointerInWidget = false; }, true);
+
   scope.on(rootEl, 'focusout', (event) => {
     if (!isOpen) return;
     const next = event.relatedTarget;
-    if (next && !rootEl.contains(next)) {
+    if (next === null ? !pointerInWidget : !rootEl.contains(next)) {
       close({ restoreFocus: false });
     }
   });
@@ -347,7 +386,7 @@ export function createSearchBar(rootEl, opts = {}) {
     scope.on(form, 'reset', () => {
       queueMicrotask(() => {
         syncClearButton();
-        filterItems({ announceMatches: false, emit: false });
+        filterItems({ announceMatches: false, emitEvents: false });
       });
     });
   }
@@ -355,10 +394,13 @@ export function createSearchBar(rootEl, opts = {}) {
   scope.add(() => {
     clearTimeout(announceTimer);
     removeEscape?.();
+    unmountPopoverView();
     if (view) {
+      if (addedPopover) view.removeAttribute('popover');
       delete view.dataset.closing;
       view.hidden = true;
     }
+    delete rootEl.dataset.closing;
   });
 
   const instance = {
@@ -370,12 +412,12 @@ export function createSearchBar(rootEl, opts = {}) {
     set query(next) {
       input.value = next == null ? '' : String(next);
       syncClearButton();
-      filterItems({ announceMatches: false, emit: false });
+      filterItems({ announceMatches: false, emitEvents: false });
     },
     open,
     close,
     clear: clearQuery,
-    filter: () => filterItems({ announceMatches: false, emit: true }),
+    filter: () => filterItems({ announceMatches: false, emitEvents: true }),
     destroy() {
       close({ restoreFocus: false, immediate: true });
       scope.cleanup();
@@ -392,17 +434,7 @@ export function createSearchBar(rootEl, opts = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initSearchBar(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const instances = [];
-  if (root.nodeType === 1 && root.matches(SELECTOR)) {
-    const inst = createSearchBar(root);
-    if (inst) instances.push(inst);
-  }
-  for (const node of root.querySelectorAll(SELECTOR)) {
-    const inst = createSearchBar(node);
-    if (inst) instances.push(inst);
-  }
-  return instances;
+  return queryElements(root, SELECTOR).map((node) => createSearchBar(node)).filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initSearchBar, SELECTOR);

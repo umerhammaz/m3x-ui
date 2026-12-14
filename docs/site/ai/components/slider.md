@@ -24,7 +24,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-animated`, `data-m3-slider`
+- **`data-m3-*`:** `data-m3-slider`
 - **Other `data-*`:** `data-discrete`, `data-inset-hidden`, `data-max`, `data-min`, `data-prefix`, `data-step`, `data-thumb`, `data-unit`, `data-value`, `data-value-end`, `data-value-start`
 
 ## JavaScript API & Events

@@ -1,5 +1,5 @@
 /**
- * M3X UI Docs — Unified 24x24 Material Symbols Rounded SVG Icons & Clipboard Helpers
+ * M3X UI Docs — Unified 24x24 Material Symbols Rounded SVG Icons & UI Helpers
  * Zero-dependency pure DOM construction (document.createElementNS + textContent).
  */
 
@@ -103,46 +103,160 @@ export async function copyTextToClipboard(text) {
 }
 
 /**
+ * Builds a copy button with automatic transient check feedback and cleanup.
+ * @param {{
+ *   getText: string | (() => string),
+ *   label?: string | (() => string),
+ *   copiedLabel?: string | (() => string),
+ *   icon?: keyof ICON_PATHS,
+ *   iconSize?: number,
+ *   className?: string,
+ *   ariaLabel?: string,
+ *   title?: string,
+ *   snackbarMessage?: string | (() => string) | null,
+ *   onCopy?: (() => void) | null,
+ *   duration?: number,
+ * }} opts
+ */
+export function createCopyButton({
+  getText,
+  label = 'Copy',
+  copiedLabel = 'Copied',
+  icon = 'copy',
+  iconSize = 15,
+  className = 'docs-action-pill m3-state-layer',
+  ariaLabel = '',
+  title = '',
+  snackbarMessage = null,
+  onCopy = null,
+  duration = 1500,
+}) {
+  const read = (v) => (typeof v === 'function' ? v() : v);
+  const btn = el(
+    'button',
+    {
+      type: 'button',
+      class: className,
+      ...(ariaLabel ? { 'aria-label': ariaLabel } : {}),
+      ...(title ? { title } : {}),
+    },
+    [createIconSvg(icon, { size: iconSize }), read(label)],
+  );
+
+  let timer = 0;
+  const reset = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = 0;
+    }
+    if (btn.isConnected) {
+      btn.replaceChildren(createIconSvg(icon, { size: iconSize }), read(label));
+    }
+  };
+
+  btn.addEventListener('click', async () => {
+    const text = String(read(getText) ?? '');
+    if (!(await copyTextToClipboard(text))) return;
+    btn.replaceChildren(createIconSvg('check', { size: iconSize }), read(copiedLabel));
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(reset, duration);
+    if (typeof onCopy === 'function') {
+      onCopy();
+    } else if (snackbarMessage !== null) {
+      const msg = typeof snackbarMessage === 'function' ? snackbarMessage() : snackbarMessage;
+      if (msg) showSnackbar({ message: msg });
+    }
+  });
+
+  btn.resetLabel = reset;
+  btn._m3xCleanup = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = 0;
+    }
+  };
+  return btn;
+}
+
+/**
+ * Attaches roving ArrowLeft / ArrowRight / Home / End keyboard navigation to a tablist.
+ * @param {HTMLButtonElement[]} buttons
+ * @param {(index: number) => void} onSelect
+ */
+export function bindTablistKeys(buttons, onSelect) {
+  buttons.forEach((btn, idx) => {
+    btn.addEventListener('keydown', (e) => {
+      let next = -1;
+      if (e.key === 'ArrowRight') next = (idx + 1) % buttons.length;
+      else if (e.key === 'ArrowLeft') next = (idx - 1 + buttons.length) % buttons.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = buttons.length - 1;
+      if (next !== -1) {
+        e.preventDefault();
+        onSelect(next);
+        buttons[next].focus();
+      }
+    });
+  });
+}
+
+/**
+ * Builds a compact segmented button group using aria-pressed.
+ * @param {string} label
+ * @param {Array<{ id: string, label: string, icon?: keyof ICON_PATHS }>} options
+ * @param {string} initialId
+ * @param {(id: string) => void} onChange
+ * @param {{ className?: string }} [opts]
+ */
+export function createSegGroup(label, options, initialId, onChange, { className = 'docs-seg-group' } = {}) {
+  const root = el('div', { class: className, role: 'group', 'aria-label': label });
+  const items = options.map((opt) => {
+    const content = opt.icon ? [createIconSvg(opt.icon, { size: 14 }), opt.label] : [opt.label];
+    const btn = el(
+      'button',
+      {
+        type: 'button',
+        class: 'docs-seg-btn',
+        'aria-pressed': opt.id === initialId ? 'true' : 'false',
+      },
+      content,
+    );
+    btn.addEventListener('click', () => {
+      setValue(opt.id);
+      onChange?.(opt.id);
+    });
+    root.appendChild(btn);
+    return { id: opt.id, btn };
+  });
+
+  function setValue(activeId) {
+    for (const item of items) {
+      item.btn.setAttribute('aria-pressed', item.id === activeId ? 'true' : 'false');
+    }
+  }
+
+  return { root, setValue, buttons: items.map((i) => i.btn) };
+}
+
+/**
  * Renders an inline CLI copy bar with transient check feedback.
  * @param {string} commandText
  * @returns {HTMLElement}
  */
 export function createCliCopyBar(commandText) {
-  const copyLabel = document.createTextNode('Copy');
-  const copyBtn = el(
-    'button',
-    {
-      type: 'button',
-      class: 'docs-action-pill m3-state-layer',
-      'aria-label': `Copy command: ${commandText}`,
-    },
-    [createIconSvg('copy', { size: 15 }), copyLabel],
-  );
-
-  let timer = 0;
-  copyBtn.addEventListener('click', async () => {
-    if (await copyTextToClipboard(commandText)) {
-      copyBtn.replaceChildren(createIconSvg('check', { size: 15 }), 'Copied');
-      if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        timer = 0;
-        if (copyBtn.isConnected) {
-          copyBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy');
-        }
-      }, 1500);
-      showSnackbar({ message: `Copied: ${commandText}` });
-    }
+  const copyBtn = createCopyButton({
+    getText: commandText,
+    label: 'Copy',
+    copiedLabel: 'Copied',
+    iconSize: 15,
+    ariaLabel: `Copy command: ${commandText}`,
+    snackbarMessage: `Copied: ${commandText}`,
   });
 
   const bar = el('div', { class: 'docs-cli-bar' }, [
     el('code', {}, [commandText]),
     copyBtn,
   ]);
-  bar._m3xCleanup = () => {
-    if (timer) {
-      clearTimeout(timer);
-      timer = 0;
-    }
-  };
+  bar._m3xCleanup = copyBtn._m3xCleanup;
   return bar;
 }

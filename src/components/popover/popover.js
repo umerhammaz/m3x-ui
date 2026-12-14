@@ -9,11 +9,17 @@
 import {
   createScope,
   deleteInstance,
+  emit,
   escapeStack,
   getInstance,
+  linkCleanup,
   positionFloating,
+  preassignPlacement,
+  queryElements,
   registerComponent,
+  runLinkedCleanups,
   setInstance,
+  supportsPopover,
   supportsTopLayerExit,
   waitForAnimations,
 } from '../../core/m3x.js';
@@ -23,55 +29,6 @@ const POPOVER_SELECTOR = '.m3-popover';
 const TARGET_SELECTOR = '[data-m3-popover-target]';
 const NATIVE_TARGET_SELECTOR = '[popovertarget]';
 const SELECTOR = `${POPOVER_SELECTOR}, ${TARGET_SELECTOR}, ${NATIVE_TARGET_SELECTOR}`;
-
-const popoverTriggerCleanups = new WeakMap();
-
-function linkPopoverTrigger(popEl, fn) {
-  if (!popEl) return;
-  let set = popoverTriggerCleanups.get(popEl);
-  if (!set) {
-    set = new Set();
-    popoverTriggerCleanups.set(popEl, set);
-  }
-  set.add(fn);
-}
-
-function hasNativePopover(el) {
-  return (
-    Object.hasOwn(HTMLElement.prototype, 'popover') &&
-    typeof el.showPopover === 'function' &&
-    typeof el.hidePopover === 'function'
-  );
-}
-
-function preassignPlacement(anchor, floating, placement = 'bottom-start', offset = 8, padding = 12, estW = 280, estH = 220) {
-  if (!anchor || !floating || typeof anchor.getBoundingClientRect !== 'function') return;
-  const doc = floating.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
-  const vw = doc?.documentElement?.clientWidth || win?.innerWidth || 0;
-  const vh = doc?.documentElement?.clientHeight || win?.innerHeight || 0;
-  const rect = anchor.getBoundingClientRect();
-  const [rawSide = 'bottom', rawAlign = 'center'] = String(placement || 'bottom-start').split('-');
-  let side = rawSide === 'top' || rawSide === 'bottom' || rawSide === 'left' || rawSide === 'right' ? rawSide : 'bottom';
-  const align = rawAlign === 'start' || rawAlign === 'end' || rawAlign === 'center' ? rawAlign : 'center';
-  if (vw > 0 && vh > 0 && (rect.width > 0 || rect.height > 0)) {
-    const fw = floating.offsetWidth > 0 ? floating.offsetWidth : estW;
-    const fh = floating.offsetHeight > 0 ? floating.offsetHeight : estH;
-    if (side === 'bottom' && rect.bottom + fh + offset > vh - padding && rect.top - padding > vh - padding - rect.bottom) {
-      side = 'top';
-    } else if (side === 'top' && rect.top - fh - offset < padding && vh - padding - rect.bottom > rect.top - padding) {
-      side = 'bottom';
-    } else if (side === 'right' && rect.right + fw + offset > vw - padding && rect.left - padding > vw - padding - rect.right) {
-      side = 'left';
-    } else if (side === 'left' && rect.left - fw - offset < padding && vw - padding - rect.right > rect.left - padding) {
-      side = 'right';
-    }
-  }
-  const next = align === 'center' ? side : `${side}-${align}`;
-  if (floating.dataset && floating.dataset.placement !== next) {
-    floating.dataset.placement = next;
-  }
-}
 
 /**
  * Enhances a `.m3-popover` element with floating positioning, native popover sync,
@@ -89,7 +46,7 @@ export function createPopover(el, options = {}) {
 
   const scope = createScope();
   const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  const nativeSupported = hasNativePopover(el);
+  const nativeSupported = supportsPopover(el);
 
   const addedPopover = nativeSupported && !el.hasAttribute('popover');
   if (addedPopover) {
@@ -205,7 +162,7 @@ export function createPopover(el, options = {}) {
     }
 
     if (wasOpen && !silent) {
-      el.dispatchEvent(new CustomEvent('m3x:popover-close', { bubbles: true }));
+      emit(el, 'm3x:popover-close');
     }
   }
 
@@ -224,7 +181,8 @@ export function createPopover(el, options = {}) {
     programmaticClosing = false;
     isOpenState = true;
     el.hidden = false;
-    el.classList.add('m3-popover--open');
+    const useNative = nativeSupported && el.hasAttribute('popover');
+    if (!useNative) el.classList.add('m3-popover--open');
 
     if (triggerEl) {
       const placement =
@@ -233,16 +191,16 @@ export function createPopover(el, options = {}) {
         options.placement ||
         'bottom-start';
       const rawOffset = Number(el.getAttribute('data-m3-popover-offset') ?? options.offset ?? 8);
-      preassignPlacement(triggerEl, el, placement, Number.isFinite(rawOffset) ? rawOffset : 8, 12);
+      preassignPlacement(triggerEl, el, { placement, offset: Number.isFinite(rawOffset) ? rawOffset : 8, padding: 12 });
     }
 
-    if (nativeSupported && el.hasAttribute('popover')) {
+    if (useNative) {
       try {
         if (!el.matches(':popover-open')) {
           el.showPopover(triggerEl ? { source: triggerEl } : undefined);
         }
       } catch {
-        // Fallback already handled below
+        el.classList.add('m3-popover--open');
       }
     }
 
@@ -250,7 +208,7 @@ export function createPopover(el, options = {}) {
     syncExpanded(true);
     attachDismissHandlers();
 
-    el.dispatchEvent(new CustomEvent('m3x:popover-open', { bubbles: true }));
+    emit(el, 'm3x:popover-open');
   }
 
   function hideNativePopover() {
@@ -302,13 +260,11 @@ export function createPopover(el, options = {}) {
       dismissedFromTrigger = false;
       el.removeAttribute('data-closing');
       el.hidden = false;
-      el.classList.add('m3-popover--open');
-      if (event.source && event.source.nodeType === 1) {
-        triggerEl = event.source;
-      }
+      if (event.source && event.source.nodeType === 1) triggerEl = event.source;
       positionToTrigger(triggerEl);
-    } else if (event.newState === 'closed' && !programmaticClosing) {
-      if (typeof performance !== 'undefined' && performance.now() - lastTriggerPointerDownAt < 80) {
+    } else if (event.newState === 'closed') {
+      el.classList.remove('m3-popover--open');
+      if (!programmaticClosing && typeof performance !== 'undefined' && performance.now() - lastTriggerPointerDownAt < 80) {
         dismissedFromTrigger = true;
       }
     }
@@ -322,18 +278,11 @@ export function createPopover(el, options = {}) {
       isClosing = false;
       el.removeAttribute('data-closing');
       el.hidden = false;
-      el.classList.add('m3-popover--open');
-      if (event.source && event.source.nodeType === 1) {
-        triggerEl = event.source;
-      }
-      if (!floatingHandle) {
-        positionToTrigger(triggerEl);
-      }
+      if (event.source && event.source.nodeType === 1) triggerEl = event.source;
+      if (!floatingHandle) positionToTrigger(triggerEl);
       syncExpanded(true);
       attachDismissHandlers();
-      if (!wasOpen) {
-        el.dispatchEvent(new CustomEvent('m3x:popover-open', { bubbles: true }));
-      }
+      if (!wasOpen) emit(el, 'm3x:popover-open');
     } else if (event.newState === 'closed') {
       cleanupOpenState({ restoreFocus: false });
     }
@@ -385,11 +334,7 @@ export function createPopover(el, options = {}) {
       dismissedFromTrigger = false;
     },
     destroy: () => {
-      const linked = popoverTriggerCleanups.get(el);
-      if (linked) {
-        for (const fn of [...linked]) fn();
-        linked.clear();
-      }
+      runLinkedCleanups(el);
       scope.cleanup();
       deleteInstance(el, COMPONENT_NAME);
     },
@@ -402,10 +347,10 @@ function resolvePopover(selector, root) {
   const doc = root?.ownerDocument || (typeof document !== 'undefined' ? document : null);
   if (!selector) return null;
   try {
-    return root?.querySelector?.(selector) || doc?.querySelector?.(selector) || null;
-  } catch {
-    return null;
-  }
+    const found = root?.querySelector?.(selector) || doc?.querySelector?.(selector);
+    if (found) return found;
+  } catch { /* fall back to bare ID lookup */ }
+  return doc?.getElementById?.(selector) || null;
 }
 
 function bindTargetTrigger(trigger, root) {
@@ -452,7 +397,7 @@ function bindTargetTrigger(trigger, root) {
     scope.cleanup();
     deleteInstance(trigger, COMPONENT_NAME);
   };
-  linkPopoverTrigger(popEl, teardown);
+  linkCleanup(popEl, teardown);
   setInstance(trigger, COMPONENT_NAME, { destroy: teardown });
 }
 
@@ -479,7 +424,7 @@ function bindNativeTrigger(nativeTrigger, root) {
     scope.cleanup();
     deleteInstance(nativeTrigger, COMPONENT_NAME);
   };
-  linkPopoverTrigger(popEl, teardown);
+  linkCleanup(popEl, teardown);
   setInstance(nativeTrigger, COMPONENT_NAME, { destroy: teardown });
 }
 
@@ -489,24 +434,10 @@ function bindNativeTrigger(nativeTrigger, root) {
  */
 export function initPopover(root = typeof document !== 'undefined' ? document : null) {
   if (!root || typeof root.querySelectorAll !== 'function') return [];
-
-  const instances = [];
-  if (root.nodeType === 1) {
-    if (root.matches(POPOVER_SELECTOR)) instances.push(createPopover(root));
-    if (root.matches(TARGET_SELECTOR)) bindTargetTrigger(root, root.ownerDocument || document);
-    if (root.matches(NATIVE_TARGET_SELECTOR)) bindNativeTrigger(root, root.ownerDocument || document);
-  }
-
-  for (const popEl of root.querySelectorAll(POPOVER_SELECTOR)) {
-    instances.push(createPopover(popEl));
-  }
-  for (const trigger of root.querySelectorAll(TARGET_SELECTOR)) {
-    bindTargetTrigger(trigger, root);
-  }
-  for (const nativeTrigger of root.querySelectorAll(NATIVE_TARGET_SELECTOR)) {
-    bindNativeTrigger(nativeTrigger, root);
-  }
-
+  const docRoot = root.nodeType === 1 ? root.ownerDocument || document : root;
+  const instances = queryElements(root, POPOVER_SELECTOR).map((popEl) => createPopover(popEl));
+  for (const trigger of queryElements(root, TARGET_SELECTOR)) bindTargetTrigger(trigger, root === trigger ? docRoot : root);
+  for (const nativeTrigger of queryElements(root, NATIVE_TARGET_SELECTOR)) bindNativeTrigger(nativeTrigger, docRoot);
   return instances;
 }
 

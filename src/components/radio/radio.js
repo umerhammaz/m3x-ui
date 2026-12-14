@@ -74,9 +74,9 @@ export function createRadio(rootEl, opts = {}) {
     }
   }
 
-  function syncState() {
+  function syncState(setup = false) {
     const inputs = getInputs();
-    syncInputsSetup(inputs);
+    if (setup) syncInputsSetup(inputs);
 
     const nativeInvalid = inputs.some((input) =>
       supportsUserInvalid()
@@ -106,7 +106,7 @@ export function createRadio(rootEl, opts = {}) {
     }
   }
 
-  syncState();
+  syncState(true);
 
   scope.on(rootEl, 'click', (event) => {
     const input = event.target?.closest?.('input[type="radio"]');
@@ -120,7 +120,7 @@ export function createRadio(rootEl, opts = {}) {
   scope.on(rootEl, 'change', (event) => {
     if (!event.target?.matches?.('input[type="radio"]')) return;
     hasInteracted = true;
-    syncState();
+    syncState(true);
   });
 
   scope.on(
@@ -129,7 +129,7 @@ export function createRadio(rootEl, opts = {}) {
     (event) => {
       if (!event.target?.matches?.('input[type="radio"]')) return;
       hasInteracted = true;
-      syncState();
+      syncState(true);
     },
     true,
   );
@@ -152,14 +152,14 @@ export function createRadio(rootEl, opts = {}) {
       for (const input of inputs) {
         input.checked = input === match;
       }
-      syncState();
+      syncState(true);
     },
     setError(flag) {
       explicitError = Boolean(flag);
       initialMarkupError = false;
-      syncState();
+      syncState(true);
     },
-    refresh: syncState,
+    refresh: () => syncState(true),
     destroy() {
       scope.cleanup();
       deleteInstance(rootEl, COMPONENT_NAME);

@@ -152,6 +152,7 @@
     max-inline-size: none;
     flex: none;
     block-size: var(--m3-progress-wave-height);
+    color: var(--m3-progress-color);
     fill: none;
     stroke: var(--m3-progress-color);
     stroke-width: 4;
@@ -199,14 +200,6 @@
     inline-size: 100%;
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--m3-progress-track-color);
-  }
-
-  .m3-progress--indeterminate:not(.m3-progress--circular):not(.m3-progress--wavy) .m3-progress__track {
-    background-color: transparent;
-  }
-
-  .m3-progress--indeterminate:not(.m3-progress--circular):not(.m3-progress--wavy) .m3-progress__track::before {
-    clip-path: inset(0 calc(var(--_m3-track-lead-end, 0%)) 0 0 round var(--md-sys-shape-corner-full));
   }
 
   .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__active,
@@ -472,8 +465,8 @@
     25% {
       transform: translateX(calc(var(--_m3-dir) * (-85% - 4px)));
     }
-    55% {
-      transform: translateX(calc(var(--_m3-dir) * (-30% - 4px)));
+    42% {
+      transform: translateX(calc(var(--_m3-dir) * -100%));
     }
     65% {
       transform: translateX(calc(var(--_m3-dir) * (-80% - 4px)));
@@ -485,7 +478,7 @@
 
   @keyframes m3-progress-flat-gap-trail {
     0% {
-      transform: translateX(calc(var(--_m3-dir) * (-2% + 4px)));
+      transform: translateX(0%);
     }
     25% {
       transform: translateX(calc(var(--_m3-dir) * (70% + 4px)));
@@ -493,10 +486,7 @@
     55% {
       transform: translateX(calc(var(--_m3-dir) * (105% + 4px)));
     }
-    65% {
-      transform: translateX(calc(var(--_m3-dir) * (75% + 4px)));
-    }
-    95%, 100% {
+    75%, 100% {
       transform: translateX(calc(var(--_m3-dir) * 102%));
     }
   }

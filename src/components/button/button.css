@@ -76,16 +76,17 @@
     z-index: -2;
   }
 
-  /* M3 State Layer */
+  /* M3 State Layer (GPU-composited opacity) */
   .m3-button::after {
     content: "";
     position: absolute;
     inset: calc(var(--_btn-border-width) * -1);
     border-radius: inherit;
     pointer-events: none;
-    background-color: transparent;
+    background-color: var(--_btn-color);
+    opacity: 0;
     z-index: -1;
-    transition: background-color var(--md-sys-motion-fast-effects);
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-button .m3-icon {
@@ -135,6 +136,7 @@
     --_btn-line-height: var(--md-sys-typescale-headline-small-line-height, 32px);
     --_btn-weight: var(--md-sys-typescale-headline-small-weight, 400);
     --_btn-tracking: var(--md-sys-typescale-headline-small-tracking, 0px);
+    max-inline-size: 100%;
   }
 
   .m3-button--xl {
@@ -149,6 +151,14 @@
     --_btn-line-height: var(--md-sys-typescale-headline-large-line-height, 40px);
     --_btn-weight: var(--md-sys-typescale-headline-large-weight, 400);
     --_btn-tracking: var(--md-sys-typescale-headline-large-tracking, 0px);
+    max-inline-size: 100%;
+  }
+
+  :is(.m3-button--lg, .m3-button--xl) .m3-button__label {
+    display: block;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* ------------------------------------------------------------------------
@@ -177,7 +187,7 @@
     --_btn-shadow-hover: var(--md-sys-elevation-level1);
   }
 
-  .m3-button--filled[aria-pressed="false"] {
+  .m3-button:not(.m3-button--outlined, .m3-button--text)[aria-pressed="false"] {
     --_btn-bg: var(--md-sys-color-surface-container);
     --_btn-color: var(--md-sys-color-on-surface-variant);
   }
@@ -251,11 +261,11 @@
   }
 
   .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"]):hover::after {
-    background-color: color-mix(in srgb, var(--_btn-color) var(--md-sys-state-hover-pct), transparent);
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"]):focus-visible::after {
-    background-color: color-mix(in srgb, var(--_btn-color) var(--md-sys-state-focus-pct), transparent);
+    opacity: var(--md-sys-state-focus-opacity);
   }
 
   .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"]):is(:active, [data-pressed-feedback="true"]) {
@@ -264,7 +274,7 @@
   }
 
   .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"]):is(:active, [data-pressed-feedback="true"])::after {
-    background-color: color-mix(in srgb, var(--_btn-color) var(--md-sys-state-pressed-pct), transparent);
+    opacity: var(--md-sys-state-pressed-opacity);
   }
 
   /* ------------------------------------------------------------------------

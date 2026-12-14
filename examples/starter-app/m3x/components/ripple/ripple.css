@@ -1,6 +1,6 @@
 /* ==========================================================================
  * Material 3 Expressive Radial Ripple Utility
- * Zero-reflow pointer/keyboard soft-edge ink wave with reduced-motion bypass
+ * Dedicated clipped surface preserves host badges, focus rings, and popovers
  * ========================================================================== */
 
 @layer m3.components {
@@ -11,32 +11,30 @@
 
   [data-m3-ripple],
   .m3-ripple-surface {
-    overflow: hidden;
     isolation: isolate;
     -webkit-tap-highlight-color: transparent;
   }
 
+  .m3-ripple__surface {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
   .m3-ripple__wave {
     position: absolute;
-    z-index: 0;
     border-radius: var(--md-sys-shape-corner-full);
     pointer-events: none;
-    background: radial-gradient(
-      circle,
-      color-mix(in srgb, var(--m3-ripple-color, currentColor) var(--md-sys-state-pressed-pct), transparent) 0%,
-      color-mix(in srgb, var(--m3-ripple-color, currentColor) var(--md-sys-state-pressed-pct), transparent) 64%,
-      transparent 100%
-    );
+    background-color: var(--m3-ripple-color, currentColor);
+    opacity: 0;
     transform: translate(-50%, -50%) scale(0);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .m3-ripple__wave {
-      display: none;
-    }
-  }
-
-  @media (forced-colors: active) {
+  @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .m3-ripple__surface,
     .m3-ripple__wave {
       display: none;
     }
@@ -45,7 +43,7 @@
 
 @layer m3.utilities {
   @media (prefers-reduced-motion: no-preference) {
-    :is([data-m3-ripple], .m3-ripple-surface):not([data-m3-ripple="false"], :disabled, [aria-disabled="true"]).m3-state-layer:active::after {
+    [data-m3-ripple-ready]:not([data-m3-ripple="false"], :disabled, [aria-disabled="true"]).m3-state-layer:active::after {
       opacity: 0;
       background-color: transparent;
     }

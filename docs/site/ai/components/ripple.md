@@ -20,7 +20,7 @@
 
 - **Root / Containers:** `.m3-ripple-surface`, `.m3-state-layer`
 - **Modifiers:** None
-- **Elements:** `.m3-ripple__wave`
+- **Elements:** `.m3-ripple__surface`, `.m3-ripple__wave`
 
 ## Attributes (`data-m3-*` & `data-*`)
 

@@ -12,8 +12,11 @@ import {
   deleteInstance,
   createScope,
   createRovingTabindex,
+  emit,
   positionFloating,
+  queryElements,
   escapeStack,
+  supportsPopover,
   uid,
   announce,
   isDisabledElement,
@@ -59,17 +62,17 @@ export function createSplitButton(el, opts = {}) {
 
   const scope = createScope();
 
-  // Guard against menu.js auto-binding [aria-haspopup="menu"] on our trigger/menu.
-  const foreignTrigger = getInstance(triggerBtn, 'menu-trigger');
+  // Guard against menu.js auto-binding our trigger/menu.
+  const foreignTrigger = getInstance(triggerBtn, 'menu');
   if (foreignTrigger && foreignTrigger.managedBy !== COMPONENT_NAME) {
     foreignTrigger.destroy?.();
-    deleteInstance(triggerBtn, 'menu-trigger');
+    deleteInstance(triggerBtn, 'menu');
   }
   const foreignMenu = getInstance(menu, 'menu');
   if (foreignMenu) {
     foreignMenu.destroy?.();
   }
-  setInstance(triggerBtn, 'menu-trigger', { managedBy: COMPONENT_NAME, destroy() {} });
+  setInstance(triggerBtn, 'menu', { managedBy: COMPONENT_NAME, destroy() {} });
 
   const placement = opts.placement ?? el.dataset.placement ?? 'bottom-end';
   const offset = opts.offset ?? 6;
@@ -87,9 +90,8 @@ export function createSplitButton(el, opts = {}) {
   }
 
   // Promote to top-layer via manual popover when supported so menus never clip inside cards.
-  const supportsPopover =
-    typeof HTMLElement !== 'undefined' && Object.hasOwn(HTMLElement.prototype, 'popover');
-  if (supportsPopover && !menu.hasAttribute('popover')) {
+  const canPopover = supportsPopover(menu);
+  if (canPopover && !menu.hasAttribute('popover')) {
     menu.setAttribute('popover', 'manual');
   }
 
@@ -127,7 +129,7 @@ export function createSplitButton(el, opts = {}) {
     delete menu.dataset.closing;
     menu.removeAttribute('inert');
     menu.removeAttribute('aria-hidden');
-    if (supportsPopover && typeof menu.hidePopover === 'function' && menu.hasAttribute('popover')) {
+    if (canPopover && typeof menu.hidePopover === 'function' && menu.hasAttribute('popover')) {
       try {
         if (menu.matches(':popover-open')) {
           menu.hidePopover();
@@ -183,7 +185,7 @@ export function createSplitButton(el, opts = {}) {
       });
     }
 
-    el.dispatchEvent(new CustomEvent('m3:close', { bubbles: true, detail: { target: el } }));
+    emit(el, 'm3:close', { target: el });
   }
 
   function open({ focusTarget = null } = {}) {
@@ -207,7 +209,7 @@ export function createSplitButton(el, opts = {}) {
     menu.hidden = false;
     triggerBtn.setAttribute('aria-expanded', 'true');
 
-    if (supportsPopover && typeof menu.showPopover === 'function' && menu.hasAttribute('popover')) {
+    if (canPopover && typeof menu.showPopover === 'function' && menu.hasAttribute('popover')) {
       try {
         if (!menu.matches(':popover-open')) {
           menu.showPopover();
@@ -302,7 +304,7 @@ export function createSplitButton(el, opts = {}) {
       rovingCtrl.setActive(enabledItems[enabledItems.length - 1], { focus: true });
     }
 
-    el.dispatchEvent(new CustomEvent('m3:open', { bubbles: true, detail: { target: el } }));
+    emit(el, 'm3:open', { target: el });
   }
 
   function updateActionLabel(label) {
@@ -335,7 +337,7 @@ export function createSplitButton(el, opts = {}) {
     if (typeof opts.onSelect === 'function') {
       opts.onSelect(detail);
     }
-    el.dispatchEvent(new CustomEvent('m3:select', { bubbles: true, detail }));
+    emit(el, 'm3:select', detail);
     announce(`${label} selected`);
     close({ restoreFocus: true });
   }
@@ -358,12 +360,7 @@ export function createSplitButton(el, opts = {}) {
       if (typeof opts.onAction === 'function') {
         opts.onAction(actionBtn);
       }
-      el.dispatchEvent(
-        new CustomEvent('m3:action', {
-          bubbles: true,
-          detail: { target: el, action: actionBtn },
-        }),
-      );
+    emit(el, 'm3:action', { target: el, action: actionBtn });
     });
   }
 
@@ -405,8 +402,8 @@ export function createSplitButton(el, opts = {}) {
 
   scope.add(() => {
     close({ restoreFocus: false, immediate: true });
-    if (getInstance(triggerBtn, 'menu-trigger')?.managedBy === COMPONENT_NAME) {
-      deleteInstance(triggerBtn, 'menu-trigger');
+    if (getInstance(triggerBtn, 'menu')?.managedBy === COMPONENT_NAME) {
+      deleteInstance(triggerBtn, 'menu');
     }
     deleteInstance(el, COMPONENT_NAME);
   });
@@ -428,17 +425,7 @@ export function createSplitButton(el, opts = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initSplitButton(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const instances = [];
-  if (root.nodeType === 1 && root.matches?.(SELECTOR)) {
-    const inst = createSplitButton(root);
-    if (inst) instances.push(inst);
-  }
-  for (const el of root.querySelectorAll(SELECTOR)) {
-    const inst = createSplitButton(el);
-    if (inst) instances.push(inst);
-  }
-  return instances;
+  return queryElements(root, SELECTOR).map((node) => createSplitButton(node)).filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initSplitButton, SELECTOR);

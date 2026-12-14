@@ -6,8 +6,6 @@
 @layer m3.components {
   .m3-focus-ring--within {
     position: relative;
-    display: inline-flex;
-    inline-size: fit-content;
     border-radius: var(--md-sys-shape-corner-large);
   }
 }
@@ -56,13 +54,10 @@
   }
 
   @media (forced-colors: active) {
-    .m3-focus-ring:focus-visible,
-    [data-m3-focus-ring]:focus-visible,
-    .m3-focus-ring--within:has(:focus-visible:not(.m3-focus-ring, [data-m3-focus-ring])):not(:has(:is(.m3-focus-ring, [data-m3-focus-ring]):focus-visible)) {
-      outline-color: Highlight;
-      outline-style: solid;
-      outline-width: var(--md-sys-focus-ring-width, 3px);
-      outline-offset: var(--m3-focus-ring-offset);
+    .m3-focus-ring,
+    [data-m3-focus-ring],
+    .m3-focus-ring--within {
+      --m3-focus-ring-color: Highlight;
     }
   }
 }

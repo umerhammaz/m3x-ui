@@ -32,7 +32,7 @@
 - **Exports:** `createButtonGroup(el, opts = {})`, `initButtonGroup(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'button-group')`
 - **Controller Methods / Props:** `el`, `selectionMode`, `getItems()`, `getSelectedItems()`, `getValues()`, `selectItem()`, `refresh()`, `destroy()`
-- **Custom Events:** `m3:change` (`detail: { value: values[0] ?? null, values, selectedItems, }`)
+- **Custom Events:** `m3:change` (`detail: detail`)
 
 ## Minimal Working HTML
 

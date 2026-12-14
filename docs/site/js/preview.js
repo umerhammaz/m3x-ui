@@ -6,7 +6,7 @@
  */
 
 import { destroyAll, el, getInstance, initAllComponents, showSnackbar } from './m3x-shell.js';
-import { copyTextToClipboard, createIconSvg } from './icons.js';
+import { createCopyButton, createIconSvg, createSegGroup } from './icons.js';
 import { createCodeBlock } from './code-viewer.js';
 
 const FORBIDDEN_TAGS = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META']);
@@ -27,9 +27,8 @@ export function destroyPreviewInstances(root) {
     if (tipId) {
       const tipEl = document.getElementById(tipId);
       if (tipEl && tipEl.classList.contains('m3-tooltip') && tipEl.parentNode === document.body) {
-        const tipInst = getInstance(tipEl, 'tooltip');
         try {
-          tipInst?.destroy?.();
+          getInstance(tipEl, 'tooltip')?.destroy?.();
         } catch {
           // ignore
         }
@@ -95,67 +94,42 @@ export function mountTrustedDemoHtml(stageEl, demoHtml, { init = true } = {}) {
  */
 export function createPreviewWorkbench(component) {
   const demos = Array.isArray(component.demos) ? component.demos : [];
-  let previewTheme = 'match'; // 'match' | 'light' | 'dark'
-  let previewViewport = 'full'; // 'full' | 'tablet' | 'mobile'
+  let previewTheme = 'match';
+  let previewViewport = 'full';
 
   const stageEntries = [];
   const blockCleanups = [];
   const root = el('div', { class: 'docs-workbench' });
 
-  // Workbench toolbar (Theme · Viewport · Reset)
-  const themeGroup = el('div', { class: 'docs-seg-group', role: 'group', 'aria-label': 'Preview theme' });
-  const themeModes = [
-    { id: 'match', label: 'Match Site' },
-    { id: 'light', label: 'Light' },
-    { id: 'dark', label: 'Dark' },
-  ];
-
-  const themeBtns = themeModes.map((mode) => {
-    const btn = el(
-      'button',
-      {
-        type: 'button',
-        class: 'docs-seg-btn',
-        'aria-pressed': mode.id === previewTheme ? 'true' : 'false',
-      },
-      [mode.label],
-    );
-    btn.addEventListener('click', () => {
-      previewTheme = mode.id;
-      syncToolbar();
+  const themeSeg = createSegGroup(
+    'Preview theme',
+    [
+      { id: 'match', label: 'Match Site' },
+      { id: 'light', label: 'Light' },
+      { id: 'dark', label: 'Dark' },
+    ],
+    previewTheme,
+    (mode) => {
+      previewTheme = mode;
       syncAllStagesTheme();
-    });
-    themeGroup.appendChild(btn);
-    return { id: mode.id, btn };
-  });
+    },
+  );
 
-  const viewportGroup = el('div', { class: 'docs-seg-group', role: 'group', 'aria-label': 'Preview viewport width' });
-  const viewportModes = [
-    { id: 'full', label: 'Full' },
-    { id: 'tablet', label: '768px' },
-    { id: 'mobile', label: '375px' },
-  ];
-
-  const viewportBtns = viewportModes.map((vp) => {
-    const btn = el(
-      'button',
-      {
-        type: 'button',
-        class: 'docs-seg-btn',
-        'aria-pressed': vp.id === previewViewport ? 'true' : 'false',
-      },
-      [vp.label],
-    );
-    btn.addEventListener('click', () => {
-      previewViewport = vp.id;
-      syncToolbar();
+  const viewportSeg = createSegGroup(
+    'Preview viewport width',
+    [
+      { id: 'full', label: 'Full' },
+      { id: 'tablet', label: '768px' },
+      { id: 'mobile', label: '375px' },
+    ],
+    previewViewport,
+    (vp) => {
+      previewViewport = vp;
       for (const entry of stageEntries) {
         entry.stage.setAttribute('data-viewport', previewViewport);
       }
-    });
-    viewportGroup.appendChild(btn);
-    return { id: vp.id, btn };
-  });
+    },
+  );
 
   const resetBtn = el(
     'button',
@@ -176,7 +150,7 @@ export function createPreviewWorkbench(component) {
   });
 
   const toolbar = el('div', { class: 'docs-workbench__toolbar' }, [
-    el('div', { class: 'docs-workbench__controls' }, [themeGroup, viewportGroup]),
+    el('div', { class: 'docs-workbench__controls' }, [themeSeg.root, viewportSeg.root]),
     resetBtn,
   ]);
 
@@ -189,120 +163,65 @@ export function createPreviewWorkbench(component) {
       'data-component': component.name || '',
       'data-demo-id': demo.id || '',
     });
-    // Defer component init so caller initializes the entire page in a single pass
     mountTrustedDemoHtml(stage, demo.html, { init: false });
     stageEntries.push({ demo, stage });
 
     const codeWrap = el('div', { class: 'docs-demo-code-host', hidden: '' });
     let codeMounted = false;
-    let activeMode = 'preview';
 
-    const previewTabBtn = el(
-      'button',
-      {
-        type: 'button',
-        class: 'docs-seg-btn',
-        'aria-pressed': 'true',
-      },
-      ['Preview'],
-    );
-    const htmlTabBtn = el(
-      'button',
-      {
-        type: 'button',
-        class: 'docs-seg-btn',
-        'aria-pressed': 'false',
-      },
-      [createIconSvg('code', { size: 14 }), 'HTML'],
-    );
-
-    function setDemoMode(mode) {
-      activeMode = mode;
-      const showCode = activeMode === 'html';
-      previewTabBtn.setAttribute('aria-pressed', showCode ? 'false' : 'true');
-      htmlTabBtn.setAttribute('aria-pressed', showCode ? 'true' : 'false');
-      stage.hidden = showCode;
-      codeWrap.hidden = !showCode;
-
-      if (showCode && !codeMounted) {
-        codeMounted = true;
-        const block = createCodeBlock({
-          code: demo.html || '',
-          lang: 'html',
-          title: 'HTML',
-          showHeader: false,
-          collapsible: true,
-          maxCollapsedLines: 20,
-        });
-        if (typeof block._m3xCleanup === 'function') {
-          blockCleanups.push(block._m3xCleanup);
-        }
-        codeWrap.replaceChildren(block);
-      }
-    }
-
-    previewTabBtn.addEventListener('click', () => setDemoMode('preview'));
-    htmlTabBtn.addEventListener('click', () => setDemoMode('html'));
-
-    let copyTimer = 0;
-    const copyDemoBtn = el(
-      'button',
-      {
-        type: 'button',
-        class: 'docs-action-pill docs-demo-card__copy m3-state-layer',
-        'aria-label': `Copy HTML for ${demo.title || 'demo'}`,
-      },
-      [createIconSvg('copy', { size: 14 }), 'Copy'],
-    );
-    copyDemoBtn.addEventListener('click', async () => {
-      const htmlText = String(demo.html || '').trimEnd();
-      if (await copyTextToClipboard(htmlText)) {
-        copyDemoBtn.replaceChildren(createIconSvg('check', { size: 14 }), 'Copied');
-        if (copyTimer) clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => {
-          copyTimer = 0;
-          if (copyDemoBtn.isConnected) {
-            copyDemoBtn.replaceChildren(createIconSvg('copy', { size: 14 }), 'Copy');
+    const modeSeg = createSegGroup(
+      `${demo.title || 'Demo'} view mode`,
+      [
+        { id: 'preview', label: 'Preview' },
+        { id: 'html', label: 'HTML', icon: 'code' },
+      ],
+      'preview',
+      (mode) => {
+        const showCode = mode === 'html';
+        stage.hidden = showCode;
+        codeWrap.hidden = !showCode;
+        if (showCode && !codeMounted) {
+          codeMounted = true;
+          const block = createCodeBlock({
+            code: demo.html || '',
+            lang: 'html',
+            title: 'HTML',
+            showHeader: false,
+            collapsible: true,
+            maxCollapsedLines: 20,
+          });
+          if (typeof block._m3xCleanup === 'function') {
+            blockCleanups.push(block._m3xCleanup);
           }
-        }, 1500);
-        showSnackbar({ message: `Copied ${demo.title || 'demo'} HTML` });
-      }
-    });
-    blockCleanups.push(() => {
-      if (copyTimer) {
-        clearTimeout(copyTimer);
-        copyTimer = 0;
-      }
-    });
-
-    const modeSwitch = el(
-      'div',
-      { class: 'docs-seg-group docs-demo-card__mode', role: 'group', 'aria-label': `${demo.title || 'Demo'} view mode` },
-      [previewTabBtn, htmlTabBtn],
+          codeWrap.replaceChildren(block);
+        }
+      },
+      { className: 'docs-seg-group docs-demo-card__mode' },
     );
 
-    const cardActions = el('div', { class: 'docs-demo-card__actions' }, [copyDemoBtn, modeSwitch]);
-
-    const titleBlock = el('div', { class: 'docs-demo-card__meta' }, [
-      el('h3', { class: 'docs-demo-card__title' }, [demo.title || 'Live Demo']),
-      ...(demo.description ? [el('p', { class: 'docs-demo-card__desc' }, [demo.description])] : []),
-    ]);
+    const copyDemoBtn = createCopyButton({
+      getText: () => String(demo.html || '').trimEnd(),
+      label: 'Copy',
+      copiedLabel: 'Copied',
+      iconSize: 14,
+      className: 'docs-action-pill docs-demo-card__copy m3-state-layer',
+      ariaLabel: `Copy HTML for ${demo.title || 'demo'}`,
+      snackbarMessage: `Copied ${demo.title || 'demo'} HTML`,
+    });
+    blockCleanups.push(copyDemoBtn._m3xCleanup);
 
     const card = el('section', { class: 'docs-demo-card', 'aria-label': demo.title || component.title }, [
-      el('div', { class: 'docs-demo-card__head' }, [titleBlock, cardActions]),
+      el('div', { class: 'docs-demo-card__head' }, [
+        el('div', { class: 'docs-demo-card__meta' }, [
+          el('h3', { class: 'docs-demo-card__title' }, [demo.title || 'Live Demo']),
+          ...(demo.description ? [el('p', { class: 'docs-demo-card__desc' }, [demo.description])] : []),
+        ]),
+        el('div', { class: 'docs-demo-card__actions' }, [copyDemoBtn, modeSeg.root]),
+      ]),
       el('div', { class: 'docs-demo-card__surface' }, [stage, codeWrap]),
     ]);
 
     demosStack.appendChild(card);
-  }
-
-  function syncToolbar() {
-    for (const item of themeBtns) {
-      item.btn.setAttribute('aria-pressed', item.id === previewTheme ? 'true' : 'false');
-    }
-    for (const item of viewportBtns) {
-      item.btn.setAttribute('aria-pressed', item.id === previewViewport ? 'true' : 'false');
-    }
   }
 
   function syncAllStagesTheme() {

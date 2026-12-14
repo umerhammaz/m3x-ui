@@ -1,9 +1,11 @@
 import {
   createScope,
   deleteInstance,
+  emit,
   getInstance,
   isDisabledElement,
   isRtl,
+  queryElements,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
@@ -43,7 +45,8 @@ export function createNavigationBar(el, opts = {}) {
     );
   }
 
-  function setActive(target, { emit = true } = {}) {
+  function setActive(target, { emit: shouldEmit = true } = {}) {
+    if (isDisabledElement(el)) return null;
     const items = getItems();
     if (items.length === 0) return null;
 
@@ -79,16 +82,11 @@ export function createNavigationBar(el, opts = {}) {
       }
     }
 
-    if (emit) {
+    if (shouldEmit) {
       if (typeof onChange === 'function') {
         onChange({ index, item: activeItem, value });
       }
-      el.dispatchEvent(
-        new CustomEvent('m3:navigation-bar-change', {
-          bubbles: true,
-          detail: { index, item: activeItem, value },
-        }),
-      );
+      emit(el, 'm3:navigation-bar-change', { index, item: activeItem, value });
     }
 
     return activeItem;
@@ -189,8 +187,7 @@ export function createNavigationBar(el, opts = {}) {
  * @param {ParentNode | null} [root=document]
  */
 export function initNavigationBar(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  return Array.from(root.querySelectorAll('.m3-navigation-bar')).map((el) => createNavigationBar(el));
+  return queryElements(root, '.m3-navigation-bar').map((el) => createNavigationBar(el));
 }
 
 registerComponent(COMPONENT_NAME, initNavigationBar, '.m3-navigation-bar');

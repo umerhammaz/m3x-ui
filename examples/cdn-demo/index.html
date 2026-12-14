@@ -1,861 +1,179 @@
 <!doctype html>
 <html lang="en" data-m3-theme-mode="system" data-m3-scheme="baseline" data-m3-motion="expressive">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="color-scheme" content="light dark">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>M3X UI — Zero-Build External CDN Demo</title>
-
-  <!--
-    Production Drop-In (https://m3x.umer.ai/cdn/):
-    Major channel (auto-updates within v1):
-      <link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-      <script src="https://m3x.umer.ai/cdn/v1/m3x.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-
-    Immutable version-pinned with Subresource Integrity (check cdn/manifest.json for hashes):
-      <link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1.0.0/m3x.min.css" integrity="sha384-..." crossorigin="anonymous" referrerpolicy="no-referrer">
-      <script src="https://m3x.umer.ai/cdn/v1.0.0/m3x.min.js" integrity="sha384-..." crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  -->
-  <link rel="stylesheet" href="../../cdn/v1/m3x.min.css">
-  <style>
-    @layer m3.tokens {
-      :root {
-        --md-ref-typeface-brand: 'Roboto Flex', 'Plus Jakarta Sans', 'Segoe UI Variable', 'Segoe UI Variable Display', 'SF Pro Display', -apple-system, BlinkMacSystemFont, ui-sans-serif, 'Segoe UI', Roboto, sans-serif;
-        --md-ref-typeface-plain: 'Segoe UI Variable', 'Segoe UI Variable Text', 'SF Pro Text', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
-        --md-ref-typeface-mono: 'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
-      }
-    }
-
-    :root {
-      color-scheme: light dark;
-      scrollbar-width: thin;
-      scrollbar-color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 34%, transparent) transparent;
-    }
-
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      border-radius: var(--md-sys-shape-corner-full, 9999px);
-      background-color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 30%, transparent);
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background-color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 48%, transparent);
-    }
-
-    body {
-      margin: 0;
-      min-block-size: 100dvh;
-      background: var(--md-sys-color-surface);
-      color: var(--md-sys-color-on-surface);
-      font-family: var(--md-sys-typescale-body-large-font);
-      font-optical-sizing: auto;
-    }
-
-    .cdn-shell {
-      max-inline-size: 1040px;
-      margin-inline: auto;
-      padding: 20px 20px 72px;
-      box-sizing: border-box;
-      display: grid;
-      gap: 20px;
-    }
-
-    .cdn-topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .cdn-back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px 6px 8px;
-      border-radius: var(--md-sys-shape-corner-full, 9999px);
-      color: var(--md-sys-color-on-surface-variant);
-      font-family: var(--md-sys-typescale-label-large-font);
-      font-size: var(--md-sys-typescale-label-large-size, 0.875rem);
-      font-weight: 500;
-      text-decoration: none;
-      transition:
-        background-color var(--md-sys-motion-fast-effects),
-        color var(--md-sys-motion-fast-effects);
-    }
-
-    .cdn-back-link:hover {
-      background: var(--md-sys-color-surface-container-high);
-      color: var(--md-sys-color-on-surface);
-    }
-
-    .cdn-back-link:focus-visible {
-      outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
-      outline-offset: 2px;
-    }
-
-    .cdn-back-link .m3-icon {
-      inline-size: 18px;
-      block-size: 18px;
-      fill: currentColor;
-      flex-shrink: 0;
-    }
-
-    .cdn-hero {
-      padding: 28px;
-      border-radius: var(--md-sys-shape-corner-extra-large, 28px);
-      background: var(--md-sys-color-surface-container-low);
-      box-shadow: var(--md-sys-elevation-level1);
-      display: grid;
-      gap: 18px;
-      min-inline-size: 0;
-    }
-
-    .cdn-hero__top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px 12px;
-      min-inline-size: 0;
-    }
-
-    .cdn-hero__title {
-      margin: 0;
-      font-family: var(--md-ref-typeface-brand);
-      font-size: var(--md-sys-typescale-headline-large-size);
-      line-height: var(--md-sys-typescale-headline-large-line-height);
-      font-weight: 700;
-      letter-spacing: -0.03em;
-      text-wrap: balance;
-    }
-
-    .cdn-hero__sub {
-      margin: 0;
-      color: var(--md-sys-color-on-surface-variant);
-      max-inline-size: 68ch;
-      text-wrap: pretty;
-    }
-
-    .cdn-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 12px;
-    }
-
-    .cdn-controls-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      gap: 16px 24px;
-      padding-block-start: 4px;
-    }
-
-    .cdn-control-cluster {
-      display: grid;
-      gap: 8px;
-      min-inline-size: 0;
-    }
-
-    .cdn-control-label {
-      font-family: var(--md-sys-typescale-label-small-font);
-      font-size: var(--md-sys-typescale-label-small-size, 0.6875rem);
-      line-height: 1.2;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--md-sys-color-on-surface-variant);
-      padding-inline-start: 2px;
-    }
-
-    .cdn-controls-row .m3-button-group--filled {
-      --_bg-item-bg: var(--md-sys-color-surface-container-high);
-      --_bg-item-color: var(--md-sys-color-on-surface-variant);
-      --_bg-selected-bg: var(--md-sys-color-primary);
-      --_bg-selected-color: var(--md-sys-color-on-primary);
-    }
-
-    .cdn-controls-row .m3-button-group__item[aria-pressed="true"] {
-      font-weight: 600;
-    }
-
-    .cdn-features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-      align-items: stretch;
-      gap: 20px;
-    }
-
-    .cdn-features-grid > .m3-card {
-      inline-size: 100%;
-      max-inline-size: 100%;
-      min-inline-size: 0;
-    }
-
-    .cdn-actions-card__body {
-      flex: 1 1 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .cdn-action-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .cdn-action-grid > .m3-button {
-      inline-size: 100%;
-    }
-
-    .cdn-action-grid__primary {
-      grid-column: 1 / -1;
-    }
-
-    .cdn-call-log-card {
-      margin-block-start: auto;
-      display: grid;
-      gap: 8px;
-      padding: 12px 14px;
-      border-radius: var(--md-sys-shape-corner-large, 16px);
-      background: var(--md-sys-color-surface-container);
-    }
-
-    .cdn-call-log-card__head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .cdn-call-log-card__title {
-      font-family: var(--md-sys-typescale-label-medium-font);
-      font-size: var(--md-sys-typescale-label-medium-size, 0.75rem);
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--md-sys-color-on-surface-variant);
-    }
-
-    .cdn-call-log {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-      display: grid;
-      gap: 4px;
-      font-family: var(--md-ref-typeface-mono);
-      font-size: 0.75rem;
-      line-height: 1.45;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .cdn-call-log__entry {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 4px 8px;
-      border-radius: var(--md-sys-shape-corner-small, 8px);
-      background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 55%, transparent);
-      color: var(--md-sys-color-on-surface);
-      min-inline-size: 0;
-    }
-
-    .cdn-call-log__expr {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      min-inline-size: 0;
-    }
-
-    .cdn-call-log__time {
-      flex-shrink: 0;
-      color: var(--md-sys-color-on-surface-variant);
-    }
-
-    .cdn-call-log__empty {
-      margin: 0;
-      padding: 6px 8px;
-      color: var(--md-sys-color-on-surface-variant);
-    }
-
-    .cdn-tabs-card .m3-tabs {
-      display: flex;
-      flex-direction: column;
-      flex: 1 1 auto;
-      min-inline-size: 0;
-    }
-
-    .cdn-tabs-card .m3-tabs__panels {
-      flex: 1 1 auto;
-      padding: 20px;
-    }
-
-    .cdn-tabs-card .m3-tabs__panel {
-      min-inline-size: 0;
-    }
-
-    .cdn-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
-      gap: 16px;
-      min-inline-size: 0;
-    }
-
-    .cdn-card-stack {
-      display: grid;
-      gap: 16px;
-      min-inline-size: 0;
-      align-content: start;
-    }
-
-    .cdn-field-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 12px 16px;
-      border-radius: var(--md-sys-shape-corner-medium, 12px);
-      background: var(--md-sys-color-surface-container);
-    }
-
-    .cdn-scale-stage {
-      display: grid;
-      gap: 12px;
-      padding: 14px 16px;
-      border-radius: var(--cdn-preview-radius, 18px);
-      background: color-mix(
-        in srgb,
-        var(--md-sys-color-primary-container) var(--cdn-preview-tint, 28%),
-        var(--md-sys-color-surface-container)
-      );
-      transition:
-        border-radius var(--md-sys-motion-fast-spatial),
-        background-color var(--md-sys-motion-fast-effects);
-    }
-
-    .cdn-scale-stage__head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .cdn-scale-stage__value {
-      font-family: var(--md-ref-typeface-mono);
-      font-size: 0.75rem;
-      font-variant-numeric: tabular-nums;
-      color: var(--md-sys-color-on-surface-variant);
-    }
-
-    .cdn-panel-note {
-      margin: 0;
-      color: var(--md-sys-color-on-surface-variant);
-      text-wrap: pretty;
-    }
-
-    .cdn-dialog-copy {
-      margin: 0;
-    }
-
-    .cdn-sheet-copy {
-      margin-block: 0 16px;
-    }
-
-    .cdn-seed-picker {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      block-size: 32px;
-      box-sizing: border-box;
-      padding: 0 12px 0 4px;
-      border-radius: var(--md-sys-shape-corner-full, 9999px);
-      background: var(--md-sys-color-surface-container-high);
-      color: var(--md-sys-color-on-surface);
-      font-family: var(--md-ref-typeface-mono);
-      font-size: 0.75rem;
-      font-variant-numeric: tabular-nums;
-      cursor: pointer;
-      transition:
-        background-color var(--md-sys-motion-fast-effects),
-        box-shadow var(--md-sys-motion-fast-effects);
-    }
-
-    .cdn-seed-picker:hover {
-      background: var(--md-sys-color-surface-container-highest);
-    }
-
-    .cdn-seed-picker[data-active="true"] {
-      box-shadow: inset 0 0 0 2px var(--md-sys-color-primary);
-    }
-
-    .cdn-seed-picker input[type="color"] {
-      appearance: none;
-      -webkit-appearance: none;
-      inline-size: 24px;
-      block-size: 24px;
-      padding: 0;
-      border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
-      border-radius: 50%;
-      background: transparent;
-      overflow: hidden;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .cdn-seed-picker input[type="color"]::-webkit-color-swatch-wrapper {
-      padding: 0;
-    }
-
-    .cdn-seed-picker input[type="color"]::-webkit-color-swatch {
-      border: 0;
-      border-radius: inherit;
-    }
-
-    .cdn-seed-picker input[type="color"]::-moz-color-swatch {
-      border: 0;
-      border-radius: inherit;
-    }
-
-    .cdn-seed-picker__hex {
-      font-weight: 500;
-      letter-spacing: 0.02em;
-    }
-
-    .cdn-snippet-block {
-      display: grid;
-      gap: 8px;
-      padding: 12px;
-      border-radius: var(--md-sys-shape-corner-large, 16px);
-      background: var(--md-sys-color-surface-container);
-    }
-
-    .cdn-snippet-block__head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-inline: 4px;
-    }
-
-    .cdn-snippet-block__title {
-      font-family: var(--md-sys-typescale-label-large-font);
-      font-size: var(--md-sys-typescale-label-large-size);
-      font-weight: 600;
-      color: var(--md-sys-color-on-surface);
-    }
-
-    .cdn-code {
-      margin: 0;
-      padding: 14px 16px;
-      max-inline-size: 100%;
-      border-radius: var(--md-sys-shape-corner-medium, 12px);
-      background: var(--md-sys-color-surface-container-highest);
-      color: var(--md-sys-color-on-surface);
-      font-family: var(--md-ref-typeface-mono);
-      font-size: 0.8125rem;
-      line-height: 1.55;
-      white-space: pre;
-      overflow-x: auto;
-      scrollbar-width: thin;
-      scrollbar-color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 34%, transparent) transparent;
-    }
-
-    .cdn-status-pill {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      inline-size: fit-content;
-      max-inline-size: 100%;
-      padding: 6px 14px;
-      border-radius: 20px;
-      background: var(--md-sys-color-secondary-container);
-      color: var(--md-sys-color-on-secondary-container);
-      font-family: var(--md-sys-typescale-label-medium-font);
-      font-size: var(--md-sys-typescale-label-medium-size, 0.75rem);
-      line-height: 1.35;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      white-space: normal;
-      text-align: center;
-      overflow-wrap: anywhere;
-    }
-
-    .cdn-status-pill--meta {
-      background: var(--md-sys-color-surface-container-high);
-      color: var(--md-sys-color-on-surface-variant);
-    }
-
-    @media (max-width: 840px) {
-      .cdn-features-grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
-    }
-
-    @media (max-width: 600px) {
-      .cdn-shell {
-        padding: 16px 16px 56px;
-        gap: 16px;
-      }
-
-      .cdn-hero {
-        padding: 20px;
-      }
-
-      .cdn-tabs-card .m3-tabs__panels {
-        padding: 16px;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .cdn-action-grid {
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      .cdn-status-pill {
-        inline-size: fit-content;
-      }
-
-      .cdn-scheme-group > .m3-button-group__item {
-        padding-inline: 10px;
-        font-size: 0.8125rem;
-      }
-    }
-
-    @media (forced-colors: active) {
-      .cdn-hero,
-      .cdn-seed-picker,
-      .cdn-status-pill,
-      .cdn-call-log-card,
-      .cdn-scale-stage,
-      .cdn-snippet-block,
-      .cdn-code {
-        border: 1px solid CanvasText;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>M3X UI — Zero-Build External CDN Demo</title>
+<link rel="stylesheet" href="../../cdn/v1/m3x.min.css">
+<style>
+@layer m3.tokens {
+  :root {
+    --md-ref-typeface-brand: 'Roboto Flex','Plus Jakarta Sans','Segoe UI Variable','Segoe UI Variable Display','SF Pro Display',-apple-system,BlinkMacSystemFont,ui-sans-serif,'Segoe UI',Roboto,sans-serif;
+    --md-ref-typeface-plain: 'Segoe UI Variable','Segoe UI Variable Text','SF Pro Text','Inter',-apple-system,BlinkMacSystemFont,system-ui,'Segoe UI',Roboto,sans-serif;
+    --md-ref-typeface-mono: 'JetBrains Mono','Cascadia Code','SFMono-Regular',ui-monospace,Menlo,Consolas,monospace;
+  }
+}
+body { margin:0; min-block-size:100dvh; background:var(--md-sys-color-surface); color:var(--md-sys-color-on-surface); font-family:var(--md-sys-typescale-body-large-font); }
+.shell { max-inline-size:1000px; margin-inline:auto; padding:20px 20px 64px; box-sizing:border-box; display:grid; gap:20px; }
+.back { display:inline-flex; align-items:center; gap:6px; inline-size:fit-content; padding:6px 12px 6px 8px; border-radius:999px; color:var(--md-sys-color-on-surface-variant); font-size:.875rem; font-weight:500; text-decoration:none; }
+.back:hover { background:var(--md-sys-color-surface-container-high); color:var(--md-sys-color-on-surface); }
+.back .m3-icon { inline-size:18px; block-size:18px; fill:currentColor; }
+.hero { padding:26px; border-radius:28px; background:var(--md-sys-color-surface-container-low); display:grid; gap:16px; min-inline-size:0; }
+.hero h1 { margin:0; font-family:var(--md-ref-typeface-brand); font-size:var(--md-sys-typescale-headline-large-size); line-height:var(--md-sys-typescale-headline-large-line-height); font-weight:700; letter-spacing:-.03em; }
+.sub { margin:0; color:var(--md-sys-color-on-surface-variant); max-inline-size:64ch; }
+.pill { display:inline-flex; align-items:center; inline-size:fit-content; padding:5px 12px; border-radius:999px; background:var(--md-sys-color-secondary-container); color:var(--md-sys-color-on-secondary-container); font-size:.75rem; font-weight:600; font-variant-numeric:tabular-nums; }
+.ctrl-row { display:flex; flex-wrap:wrap; align-items:flex-end; gap:16px 24px; }
+.ctrl { display:grid; gap:6px; min-inline-size:0; }
+.ctrl-lbl { font-size:.6875rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--md-sys-color-on-surface-variant); }
+.grp > .m3-button-group__item { font-weight:600; }
+.seed { display:inline-flex; align-items:center; gap:8px; block-size:32px; padding:0 12px 0 4px; border-radius:999px; background:var(--md-sys-color-surface-container-high); font-family:var(--md-ref-typeface-mono); font-size:.75rem; cursor:pointer; }
+.seed[data-active="true"] { box-shadow:inset 0 0 0 2px var(--md-sys-color-primary); }
+.seed input { inline-size:24px; block-size:24px; padding:0; border:0; border-radius:50%; background:transparent; cursor:pointer; }
+.seed input::-webkit-color-swatch-wrapper { padding:0; }
+.seed input::-webkit-color-swatch,.seed input::-moz-color-swatch { border:0; border-radius:50%; }
+.grid { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); align-items:start; gap:20px; }
+.grid > .m3-card { inline-size:100%; max-inline-size:100%; min-inline-size:0; }
+.actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.actions > .m3-button { inline-size:100%; }
+.actions__lead { grid-column:1/-1; }
+.tabs-card .m3-tabs__panels { padding:20px; }
+.stack { display:grid; gap:14px; min-inline-size:0; }
+.field-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:12px 14px; border-radius:12px; background:var(--md-sys-color-surface-container); }
+.stage { display:grid; gap:10px; padding:14px 16px; border-radius:var(--r,18px); background:color-mix(in srgb,var(--md-sys-color-primary-container) var(--t,28%),var(--md-sys-color-surface-container)); transition:border-radius var(--md-sys-motion-fast-spatial); }
+.stage.is-scrubbing { transition:none; }
+.stage-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.mono { font-family:var(--md-ref-typeface-mono); font-size:.75rem; font-variant-numeric:tabular-nums; color:var(--md-sys-color-on-surface-variant); }
+.row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.snip { display:grid; gap:8px; padding:12px; border-radius:16px; background:var(--md-sys-color-surface-container); }
+.snip-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-inline:4px; font-weight:600; font-size:.875rem; }
+.code { margin:0; padding:12px 14px; border-radius:12px; background:var(--md-sys-color-surface-container-highest); font-family:var(--md-ref-typeface-mono); font-size:.8rem; line-height:1.5; overflow-x:auto; }
+@media (max-width:840px) { .grid { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:600px) { .shell { padding:16px 16px 56px; gap:16px; } .hero { padding:20px; } .tabs-card .m3-tabs__panels { padding:16px; } }
+@media (max-width:480px) { .actions { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:420px) {
+  .scheme-grp { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); inline-size:100%; gap:6px; }
+  .scheme-grp > .m3-button-group__item { inline-size:100%; min-inline-size:0; border-radius:8px; }
+  .scheme-grp > .m3-button-group__item[aria-pressed="true"] { border-radius:999px; }
+}
+@media (forced-colors:active) { .hero,.seed,.pill,.stage,.snip,.code { border:1px solid CanvasText; } }
+</style>
 </head>
 <body>
-  <main class="cdn-shell">
-    <nav class="cdn-topbar" aria-label="Documentation return navigation">
-      <a href="../../" class="cdn-back-link">
-        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m7.825 13 5.6 5.6L12 20l-8-8 8-8 1.425 1.4-5.6 5.6H20v2H7.825Z" />
-        </svg>
-        <span>Back to M3X Docs</span>
-      </a>
-    </nav>
+<main class="shell">
+  <nav aria-label="Return"><a href="../../" class="back"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7.825 13 5.6 5.6L12 20l-8-8 8-8 1.425 1.4-5.6 5.6H20v2H7.825Z"/></svg><span>Back to M3X Docs</span></a></nav>
 
-    <!-- Hero Banner -->
-    <header class="cdn-hero">
-      <div class="cdn-hero__top">
-        <span class="cdn-status-pill" id="cdn-runtime-badge">M3X CDN · Loading…</span>
-        <span class="cdn-status-pill cdn-status-pill--meta">Zero Build · 1 Link + 1 Script</span>
-      </div>
-      <h1 class="cdn-hero__title">M3X UI External CDN Demo</h1>
-      <p class="cdn-hero__sub">
-        This plain standalone HTML document loads Material 3 Expressive from a single CSS
-        <code>&lt;link&gt;</code> and a single <code>&lt;script&gt;</code> tag — zero bundlers,
-        zero frameworks, zero ES module imports. All interactive components auto-initialize
-        on load and expose <code>window.M3X</code>.
-      </p>
-
-      <!-- Live M3X.setTheme(...) Controls -->
-      <div class="cdn-controls-row" role="region" aria-label="Live theme controls">
-        <div class="cdn-control-cluster">
-          <span class="cdn-control-label" id="cdn-theme-group-label">Theme</span>
-          <div class="m3-button-group m3-button-group--connected m3-button-group--filled m3-button-group--xs cdn-mode-group" role="group" aria-labelledby="cdn-theme-group-label" data-selection="single">
-            <button type="button" class="m3-button-group__item" data-demo-mode="system" aria-pressed="true">System</button>
-            <button type="button" class="m3-button-group__item" data-demo-mode="light" aria-pressed="false">Light</button>
-            <button type="button" class="m3-button-group__item" data-demo-mode="dark" aria-pressed="false">Dark</button>
-          </div>
-        </div>
-
-        <div class="cdn-control-cluster">
-          <span class="cdn-control-label" id="cdn-scheme-group-label">Scheme</span>
-          <div class="m3-button-group m3-button-group--connected m3-button-group--filled m3-button-group--xs cdn-scheme-group" role="group" aria-labelledby="cdn-scheme-group-label" data-selection="single">
-            <button type="button" class="m3-button-group__item" data-demo-scheme="baseline" aria-pressed="true">Baseline</button>
-            <button type="button" class="m3-button-group__item" data-demo-scheme="berry" aria-pressed="false">Berry</button>
-            <button type="button" class="m3-button-group__item" data-demo-scheme="ocean" aria-pressed="false">Ocean</button>
-            <button type="button" class="m3-button-group__item" data-demo-scheme="forest" aria-pressed="false">Forest</button>
-          </div>
-        </div>
-
-        <div class="cdn-control-cluster">
-          <span class="cdn-control-label">OKLCH Seed</span>
-          <label class="cdn-seed-picker" id="cdn-seed-picker" for="cdn-seed-input">
-            <input id="cdn-seed-input" type="color" value="#6750A4" aria-label="Custom OKLCH seed hex color">
-            <span class="cdn-seed-picker__hex" id="cdn-seed-hex">#6750A4</span>
-          </label>
+  <header class="hero">
+    <span class="pill" id="cdn-badge">M3X CDN · Loading…</span>
+    <h1>M3X UI External CDN Demo</h1>
+    <p class="sub">Standalone HTML loading Material 3 Expressive via one CSS <code>&lt;link&gt;</code> and one <code>&lt;script&gt;</code> — zero build step, auto-initialized via <code>window.M3X</code>.</p>
+    <div class="ctrl-row" role="region" aria-label="Live theme controls">
+      <div class="ctrl">
+        <span class="ctrl-lbl" id="lbl-theme">Theme</span>
+        <div class="m3-button-group m3-button-group--connected m3-button-group--filled m3-button-group--xs grp" role="group" aria-labelledby="lbl-theme" data-selection="single">
+          <button type="button" class="m3-button-group__item" data-demo-mode="system" aria-pressed="true">System</button>
+          <button type="button" class="m3-button-group__item" data-demo-mode="light" aria-pressed="false">Light</button>
+          <button type="button" class="m3-button-group__item" data-demo-mode="dark" aria-pressed="false">Dark</button>
         </div>
       </div>
-    </header>
-
-    <div class="cdn-features-grid">
-      <!-- Expressive Buttons + Programmatic Triggers -->
-      <section class="m3-card m3-card--elevated m3-card--large" aria-labelledby="buttons-heading">
-        <header class="m3-card__header">
-          <h2 id="buttons-heading" class="m3-card__title">Expressive Buttons &amp; Global APIs</h2>
-          <p class="m3-card__subtitle">
-            Try declarative attributes or programmatic <code>M3X.toast()</code>,
-            <code>M3X.openDialog()</code>, and <code>M3X.openSheet()</code>.
-          </p>
-        </header>
-        <div class="m3-card__body cdn-actions-card__body">
-          <div class="cdn-action-grid">
-            <button type="button" class="m3-button m3-button--filled cdn-action-grid__primary" id="btn-toast">
-              <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 19q-.425 0-.712-.288T4 18t.288-.712T5 17h1v-7q0-2.075 1.25-3.687T10.5 4.2v-.7q0-.625.438-1.062T12 2t1.063.438T13.5 3.5v.7q2 .5 3.25 2.113T18 10v7h1q.425 0 .713.288T20 18t-.288.713T19 19H5Zm7 3q-.825 0-1.412-.587T10 20h4q0 .825-.587 1.413T12 22Zm-4-5h8v-7q0-1.65-1.175-2.825T12 6T9.175 7.175T8 10v7Z" />
-              </svg>
-              <span class="m3-button__label">M3X.toast()</span>
-            </button>
-
-            <button type="button" class="m3-button m3-button--tonal" id="btn-open-dialog">
-              <span class="m3-button__label">Open Dialog</span>
-            </button>
-
-            <button type="button" class="m3-button m3-button--elevated" id="btn-open-sheet">
-              <span class="m3-button__label">Open Bottom Sheet</span>
-            </button>
-
-            <button type="button" class="m3-button m3-button--outlined" id="btn-toggle-demo" aria-pressed="false" data-m3-toggle>
-              <span class="m3-button__label">Toggle Button</span>
-            </button>
-
-            <button
-              type="button"
-              class="m3-button m3-button--outlined"
-              id="btn-declarative-snackbar"
-              data-m3-snackbar-trigger
-              data-m3-snackbar-message="Triggered declaratively via data-m3-snackbar-trigger."
-              data-m3-snackbar-dismissible="true"
-            >
-              <span class="m3-button__label">Declarative Snackbar</span>
-            </button>
-          </div>
-
-          <section class="cdn-call-log-card" aria-labelledby="cdn-call-log-heading">
-            <div class="cdn-call-log-card__head">
-              <span id="cdn-call-log-heading" class="cdn-call-log-card__title">Recent Calls</span>
-              <button type="button" class="m3-button m3-button--text m3-button--xs" id="btn-clear-log">
-                <span class="m3-button__label">Clear</span>
-              </button>
-            </div>
-            <ul class="cdn-call-log" id="cdn-call-log" role="log" aria-live="polite" aria-label="Recent M3X API calls"></ul>
-          </section>
+      <div class="ctrl">
+        <span class="ctrl-lbl" id="lbl-scheme">Scheme</span>
+        <div class="m3-button-group m3-button-group--connected m3-button-group--filled m3-button-group--xs grp scheme-grp" role="group" aria-labelledby="lbl-scheme" data-selection="single">
+          <button type="button" class="m3-button-group__item" data-demo-scheme="baseline" aria-pressed="true">Baseline</button>
+          <button type="button" class="m3-button-group__item" data-demo-scheme="berry" aria-pressed="false">Berry</button>
+          <button type="button" class="m3-button-group__item" data-demo-scheme="ocean" aria-pressed="false">Ocean</button>
+          <button type="button" class="m3-button-group__item" data-demo-scheme="forest" aria-pressed="false">Forest</button>
         </div>
-      </section>
+      </div>
+      <div class="ctrl">
+        <span class="ctrl-lbl">OKLCH Seed</span>
+        <label class="seed" id="seed-wrap" for="seed-in"><input id="seed-in" type="color" value="#6750A4" aria-label="Custom OKLCH seed"><span id="seed-hex">#6750A4</span></label>
+      </div>
+    </div>
+  </header>
 
-      <!-- Interactive Tabs Showcasing Forms & Drop-In Usage -->
-      <section class="m3-card m3-card--elevated m3-card--large cdn-tabs-card" aria-label="Interactive component showcase">
-      <div class="m3-tabs" id="cdn-demo-tabs">
-        <div class="m3-tabs__tablist" role="tablist" aria-label="CDN demo panels">
-          <button
-            type="button"
-            id="cdn-tab-forms"
-            class="m3-tabs__tab m3-state-layer is-active"
-            role="tab"
-            aria-selected="true"
-            aria-controls="cdn-panel-forms"
-            tabindex="0"
-          >
-            <span class="m3-tabs__content"><span>Form Controls</span></span>
-          </button>
-          <button
-            type="button"
-            id="cdn-tab-snippets"
-            class="m3-tabs__tab m3-state-layer"
-            role="tab"
-            aria-selected="false"
-            aria-controls="cdn-panel-snippets"
-            tabindex="-1"
-          >
-            <span class="m3-tabs__content"><span>CDN Usage</span></span>
-          </button>
+  <div class="grid">
+    <section class="m3-card m3-card--elevated m3-card--large" aria-labelledby="h-api">
+      <header class="m3-card__header">
+        <h2 id="h-api" class="m3-card__title">Global &amp; Declarative APIs</h2>
+        <p class="m3-card__subtitle">Test <code>M3X.toast()</code>, <code>M3X.openDialog()</code>, <code>M3X.openSheet()</code>, and declarative triggers.</p>
+      </header>
+      <div class="m3-card__body">
+        <div class="actions">
+          <button type="button" class="m3-button m3-button--filled actions__lead" id="btn-toast"><span class="m3-button__label">M3X.toast()</span></button>
+          <button type="button" class="m3-button m3-button--tonal" id="btn-dlg"><span class="m3-button__label">Open Dialog</span></button>
+          <button type="button" class="m3-button m3-button--elevated" id="btn-sheet"><span class="m3-button__label">Open Sheet</span></button>
+          <button type="button" class="m3-button m3-button--outlined" aria-pressed="false" data-m3-toggle><span class="m3-button__label">Toggle</span></button>
+          <button type="button" class="m3-button m3-button--outlined" data-m3-snackbar-trigger data-m3-snackbar-message="Triggered via data-m3-snackbar-trigger." data-m3-snackbar-dismissible="true"><span class="m3-button__label">Declarative Toast</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="m3-card m3-card--elevated m3-card--large tabs-card" aria-label="Interactive controls">
+      <div class="m3-tabs" id="demo-tabs">
+        <div class="m3-tabs__tablist" role="tablist" aria-label="CDN panels">
+          <button type="button" id="tab-ctrl" class="m3-tabs__tab m3-state-layer is-active" role="tab" aria-selected="true" aria-controls="panel-ctrl" tabindex="0"><span class="m3-tabs__content"><span>Controls</span></span></button>
+          <button type="button" id="tab-snip" class="m3-tabs__tab m3-state-layer" role="tab" aria-selected="false" aria-controls="panel-snip" tabindex="-1"><span class="m3-tabs__content"><span>Snippets</span></span></button>
           <span class="m3-tabs__indicator" aria-hidden="true"></span>
         </div>
-
         <div class="m3-tabs__panels">
-          <!-- Panel 1: Switch, Slider + Live Preview Stage, Select -->
-          <div id="cdn-panel-forms" class="m3-tabs__panel" role="tabpanel" aria-labelledby="cdn-tab-forms">
-            <div class="cdn-grid">
-              <div class="cdn-card-stack">
-                <div class="cdn-field-row">
-                  <label class="m3-body-medium" for="demo-motion-switch">Expressive spring motion</label>
-                  <div class="m3-switch" data-m3-switch>
-                    <span class="m3-switch__control">
-                      <input
-                        class="m3-switch__input"
-                        type="checkbox"
-                        role="switch"
-                        id="demo-motion-switch"
-                        checked
-                        aria-checked="true"
-                        aria-label="Expressive spring motion"
-                      >
-                      <span class="m3-switch__track" aria-hidden="true">
-                        <span class="m3-switch__thumb-anchor">
-                          <span class="m3-switch__halo"></span>
-                          <span class="m3-switch__thumb"></span>
-                        </span>
-                      </span>
+          <div id="panel-ctrl" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-ctrl">
+            <div class="stack">
+              <div class="m3-select m3-select--outlined" data-m3-select data-populated="true" id="motion-sel">
+                <input type="hidden" name="motion" value="expressive">
+                <div class="m3-select__control">
+                  <button class="m3-select__trigger" type="button" id="ms-btn" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="ms-list" aria-labelledby="ms-lbl ms-val">
+                    <span class="m3-select__field">
+                      <span id="ms-val" class="m3-select__value">Expressive (Spring overshoot)</span>
+                      <label id="ms-lbl" class="m3-select__label" for="ms-btn">Motion Physics</label>
                     </span>
-                  </div>
+                    <span class="m3-select__arrow" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M12 14.7q-.2 0-.375-.075t-.325-.225l-4.6-4.6q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l3.9 3.9 3.9-3.9q.275-.275.7-.275t.7.275t.275.7t-.275.7l-4.6 4.6q-.15.15-.325.225T12 14.7Z"/></svg></span>
+                  </button>
                 </div>
+                <ul id="ms-list" class="m3-select__listbox" role="listbox" aria-labelledby="ms-lbl" hidden>
+                  <li class="m3-select__option" role="option" data-value="expressive" aria-selected="true"><span class="m3-select__option-text">Expressive (Spring overshoot)</span></li>
+                  <li class="m3-select__option" role="option" data-value="standard" aria-selected="false"><span class="m3-select__option-text">Standard (Critically damped)</span></li>
+                </ul>
+              </div>
 
-                <div class="m3-slider" data-m3-slider data-discrete data-unit="%">
-                  <div class="m3-slider__header">
-                    <label class="m3-slider__label" for="demo-elevation-slider">Surface Scale</label>
-                    <span class="m3-slider__output" aria-hidden="true">60%</span>
-                  </div>
-                  <div class="m3-slider__control">
-                    <input
-                      class="m3-slider__native"
-                      id="demo-elevation-slider"
-                      type="range"
-                      min="0"
-                      max="100"
-                      step="10"
-                      value="60"
-                    >
-                    <div class="m3-slider__track-wrap" aria-hidden="true">
-                      <div class="m3-slider__track m3-slider__active"></div>
-                      <div class="m3-slider__track m3-slider__inactive--end"></div>
-                      <div class="m3-slider__thumb">
-                        <span class="m3-slider__handle"></span>
-                        <span class="m3-slider__value-label">60%</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              <div class="field-row">
+                <label class="m3-body-medium" for="wavy-sw">Wavy progress indicator</label>
+                <div class="m3-switch" data-m3-switch><span class="m3-switch__control"><input class="m3-switch__input" type="checkbox" role="switch" id="wavy-sw" checked aria-checked="true"><span class="m3-switch__track" aria-hidden="true"><span class="m3-switch__thumb-anchor"><span class="m3-switch__halo"></span><span class="m3-switch__thumb"></span></span></span></span></div>
+              </div>
 
-                <div class="cdn-scale-stage" id="cdn-scale-stage">
-                  <div class="cdn-scale-stage__head">
-                    <span class="m3-label-large">Live Surface &amp; Progress</span>
-                    <span class="cdn-scale-stage__value" id="cdn-scale-readout">60% · 18px radius</span>
-                  </div>
-                  <div
-                    id="cdn-scale-progress"
-                    class="m3-progress m3-progress--wavy"
-                    role="progressbar"
-                    aria-label="Live surface scale telemetry"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                    aria-valuenow="60"
-                  >
-                    <div class="m3-progress__linear" aria-hidden="true">
-                      <div class="m3-progress__active">
-                        <svg class="m3-progress__wave-svg" viewBox="0 0 1680 12" width="1680" height="12">
-                          <path class="m3-progress__wave-path" />
-                        </svg>
-                      </div>
-                      <div class="m3-progress__active-secondary"></div>
-                      <div class="m3-progress__track">
-                        <span class="m3-progress__stop"></span>
-                      </div>
-                    </div>
-                  </div>
+              <div class="m3-slider" data-m3-slider data-discrete data-unit="%">
+                <div class="m3-slider__header"><label class="m3-slider__label" for="scale-sl">Surface Scale</label><span class="m3-slider__output" aria-hidden="true">60%</span></div>
+                <div class="m3-slider__control">
+                  <input class="m3-slider__native" id="scale-sl" type="range" min="0" max="100" step="10" value="60">
+                  <div class="m3-slider__track-wrap" aria-hidden="true"><div class="m3-slider__track m3-slider__active"></div><div class="m3-slider__track m3-slider__inactive--end"></div><div class="m3-slider__thumb"><span class="m3-slider__handle"></span><span class="m3-slider__value-label">60%</span></div></div>
                 </div>
               </div>
 
-              <div class="cdn-card-stack">
-                <div class="m3-select m3-select--outlined" data-m3-select data-populated="true" id="demo-scheme-select">
-                  <input type="hidden" name="scheme" value="baseline">
-                  <div class="m3-select__control">
-                    <button
-                      class="m3-select__trigger"
-                      type="button"
-                      id="cdn-scheme-trigger"
-                      role="combobox"
-                      aria-haspopup="listbox"
-                      aria-expanded="false"
-                      aria-controls="cdn-scheme-listbox"
-                      aria-labelledby="cdn-scheme-label cdn-scheme-value"
-                    >
-                      <span class="m3-select__field">
-                        <span id="cdn-scheme-value" class="m3-select__value">Baseline (Violet)</span>
-                        <label id="cdn-scheme-label" class="m3-select__label" for="cdn-scheme-trigger">Color Scheme</label>
-                      </span>
-                      <span class="m3-select__arrow" aria-hidden="true">
-                        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M12 14.7q-.2 0-.375-.075t-.325-.225l-4.6-4.6q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l3.9 3.9 3.9-3.9q.275-.275.7-.275t.7.275t.275.7t-.275.7l-4.6 4.6q-.15.15-.325.225T12 14.7Z" />
-                        </svg>
-                      </span>
-                    </button>
+              <div class="stage" id="scale-stage">
+                <div class="stage-head"><span class="m3-label-large">Corner &amp; Progress Preview</span><span class="mono" id="scale-val">60% · 18px radius</span></div>
+                <div id="scale-prog" class="m3-progress m3-progress--wavy" style="--_m3-progress-pct:60;--_m3-progress-ratio:0.6" role="progressbar" aria-label="Surface scale" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60">
+                  <div class="m3-progress__linear" aria-hidden="true">
+                    <div class="m3-progress__active"><svg class="m3-progress__wave-svg" viewBox="0 0 1680 12" width="1680" height="12"><path class="m3-progress__wave-path"/></svg></div>
+                    <div class="m3-progress__active-secondary"></div>
+                    <div class="m3-progress__track"><span class="m3-progress__stop"></span></div>
                   </div>
-                  <ul id="cdn-scheme-listbox" class="m3-select__listbox" role="listbox" aria-labelledby="cdn-scheme-label" hidden>
-                    <li class="m3-select__option" role="option" data-value="baseline" aria-selected="true">
-                      <span class="m3-select__option-text">Baseline (Violet)</span>
-                    </li>
-                    <li class="m3-select__option" role="option" data-value="berry" aria-selected="false">
-                      <span class="m3-select__option-text">Berry (Rose-Plum)</span>
-                    </li>
-                    <li class="m3-select__option" role="option" data-value="ocean" aria-selected="false">
-                      <span class="m3-select__option-text">Ocean (Cerulean)</span>
-                    </li>
-                    <li class="m3-select__option" role="option" data-value="forest" aria-selected="false">
-                      <span class="m3-select__option-text">Forest (Emerald)</span>
-                    </li>
-                  </ul>
                 </div>
-
-                <p class="m3-body-medium cdn-panel-note">
-                  Selecting a scheme invokes <code>M3X.setTheme({ scheme })</code>, updates all 49 Material 3 color tokens, and keeps the hero scheme buttons synchronized.
-                </p>
               </div>
             </div>
           </div>
 
-          <!-- Panel 2: Copy-Paste CDN Snippets -->
-          <div id="cdn-panel-snippets" class="m3-tabs__panel" role="tabpanel" aria-labelledby="cdn-tab-snippets" hidden>
-            <div class="cdn-card-stack">
-              <div class="cdn-snippet-block">
-                <div class="cdn-snippet-block__head">
-                  <span class="cdn-snippet-block__title">Full Bundle Drop-In (HTML)</span>
-                  <button type="button" class="m3-button m3-button--tonal m3-button--xs" data-copy-target="#cdn-snippet-bundle">
-                    <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M9 18q-.825 0-1.412-.587T7 16V4q0-.825.588-1.412T9 2h9q.825 0 1.413.588T20 4v12q0 .825-.587 1.413T18 18H9Zm0-2h9V4H9v12Zm-4 6q-.825 0-1.412-.587T3 20V7q0-.425.288-.712T4 6t.713.288T5 7v13h10q.425 0 .713.288T16 21t-.288.713T15 22H5Z" />
-                    </svg>
-                    <span class="m3-button__label">Copy</span>
-                  </button>
-                </div>
-                <pre class="cdn-code" id="cdn-snippet-bundle"><code>&lt;link
-  rel="stylesheet"
-  href="https://m3x.umer.ai/cdn/v1/m3x.min.css"
-  crossorigin="anonymous"
-  referrerpolicy="no-referrer"
-&gt;
-&lt;script
-  src="https://m3x.umer.ai/cdn/v1/m3x.min.js"
-  crossorigin="anonymous"
-  referrerpolicy="no-referrer"
-&gt;&lt;/script&gt;</code></pre>
+          <div id="panel-snip" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-snip" hidden>
+            <div class="stack">
+              <div class="snip">
+                <div class="snip-head"><span>Full Bundle Drop-In (HTML)</span><button type="button" class="m3-button m3-button--tonal m3-button--xs" data-copy="#sn-full"><span class="m3-button__label">Copy</span></button></div>
+                <pre class="code" id="sn-full"><code>&lt;link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css" crossorigin="anonymous" referrerpolicy="no-referrer"&gt;
+&lt;script src="https://m3x.umer.ai/cdn/v1/m3x.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"&gt;&lt;/script&gt;</code></pre>
               </div>
-
-              <div class="cdn-snippet-block">
-                <div class="cdn-snippet-block__head">
-                  <span class="cdn-snippet-block__title">Single Component (ES Module)</span>
-                  <button type="button" class="m3-button m3-button--tonal m3-button--xs" data-copy-target="#cdn-snippet-esm">
-                    <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M9 18q-.825 0-1.412-.587T7 16V4q0-.825.588-1.412T9 2h9q.825 0 1.413.588T20 4v12q0 .825-.587 1.413T18 18H9Zm0-2h9V4H9v12Zm-4 6q-.825 0-1.412-.587T3 20V7q0-.425.288-.712T4 6t.713.288T5 7v13h10q.425 0 .713.288T16 21t-.288.713T15 22H5Z" />
-                    </svg>
-                    <span class="m3-button__label">Copy</span>
-                  </button>
-                </div>
-                <pre class="cdn-code" id="cdn-snippet-esm"><code>&lt;script type="module"&gt;
-  import { initDialog } from
-    'https://m3x.umer.ai/cdn/v1/components/dialog.min.js';
+              <div class="snip">
+                <div class="snip-head"><span>Single Component (ES Module)</span><button type="button" class="m3-button m3-button--tonal m3-button--xs" data-copy="#sn-esm"><span class="m3-button__label">Copy</span></button></div>
+                <pre class="code" id="sn-esm"><code>&lt;script type="module"&gt;
+  import { initDialog } from 'https://m3x.umer.ai/cdn/v1/components/dialog.min.js';
   initDialog();
 &lt;/script&gt;</code></pre>
               </div>
@@ -863,397 +181,133 @@
           </div>
         </div>
       </div>
-      </section>
-    </div>
-  </main>
+    </section>
+  </div>
+</main>
 
-  <!-- Native Modal Dialog with Light-Dismiss -->
-  <dialog id="cdn-demo-dialog" class="m3-dialog" closedby="any" aria-labelledby="cdn-dialog-title">
-    <div class="m3-dialog__header">
-      <h2 id="cdn-dialog-title" class="m3-dialog__title">Zero-Build CDN Dialog</h2>
-    </div>
-    <div class="m3-dialog__content">
-      <p class="cdn-dialog-copy">
-        Opened via <code>M3X.openDialog('#cdn-demo-dialog')</code>. Press <strong>Escape</strong>,
-        click the backdrop, or use the action buttons below to dismiss.
-      </p>
-    </div>
-    <div class="m3-dialog__actions">
-      <button type="button" class="m3-dialog__action" data-m3-dialog-close data-m3-dialog-value="cancel">Cancel</button>
-      <button type="button" class="m3-dialog__action m3-dialog__action--filled" id="btn-confirm-dialog">Confirm</button>
-    </div>
-  </dialog>
+<dialog id="cdn-dialog" class="m3-dialog" closedby="any" aria-labelledby="dlg-t">
+  <div class="m3-dialog__header"><h2 id="dlg-t" class="m3-dialog__title">Zero-Build CDN Dialog</h2></div>
+  <div class="m3-dialog__content"><p style="margin:0;">Opened via <code>M3X.openDialog('#cdn-dialog')</code>. Press Escape, tap the backdrop, or pick an action.</p></div>
+  <div class="m3-dialog__actions">
+    <button type="button" class="m3-dialog__action" data-m3-dialog-close data-m3-dialog-value="cancel">Cancel</button>
+    <button type="button" class="m3-dialog__action m3-dialog__action--filled" id="btn-dlg-ok">Confirm</button>
+  </div>
+</dialog>
 
-  <!-- Expressive Spring Modal Bottom Sheet -->
-  <div id="cdn-demo-sheet" class="m3-sheet" role="dialog" aria-modal="true" aria-labelledby="cdn-sheet-title" hidden>
-    <div class="m3-sheet__scrim" aria-hidden="true"></div>
-    <div class="m3-sheet__panel">
-      <div class="m3-sheet__drag-area" aria-hidden="true">
-        <span class="m3-sheet__handle"></span>
-      </div>
-      <div class="m3-sheet__header">
-        <h2 id="cdn-sheet-title" class="m3-sheet__title">Expressive Bottom Sheet</h2>
-        <button type="button" class="m3-sheet__close" aria-label="Close bottom sheet" data-m3-sheet-close>
-          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 13.4 7.1 18.3q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9 4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275L12 13.4Z" />
-          </svg>
-        </button>
-      </div>
-      <div class="m3-sheet__body">
-        <p class="cdn-sheet-copy">
-          Drag down on the handle or header to dismiss with velocity-preserving spring physics,
-          tap the scrim, or press Escape.
-        </p>
-        <div class="cdn-row">
-          <button type="button" class="m3-button m3-button--filled" id="btn-sheet-toast">
-            <span class="m3-button__label">Show Toast &amp; Close</span>
-          </button>
-          <button type="button" class="m3-button m3-button--outlined" data-m3-sheet-close>
-            <span class="m3-button__label">Close</span>
-          </button>
-        </div>
+<div id="cdn-sheet" class="m3-sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" hidden>
+  <div class="m3-sheet__scrim" aria-hidden="true"></div>
+  <div class="m3-sheet__panel">
+    <div class="m3-sheet__drag-area" aria-hidden="true"><span class="m3-sheet__handle"></span></div>
+    <div class="m3-sheet__header">
+      <h2 id="sh-t" class="m3-sheet__title">Expressive Bottom Sheet</h2>
+      <button type="button" class="m3-sheet__close" aria-label="Close sheet" data-m3-sheet-close><svg class="m3-icon" viewBox="0 0 24 24"><path d="M12 13.4 7.1 18.3q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9 4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275L12 13.4Z"/></svg></button>
+    </div>
+    <div class="m3-sheet__body">
+      <p style="margin-block:0 16px;">Drag down to dismiss with spring physics, tap the scrim, or press Escape.</p>
+      <div class="row">
+        <button type="button" class="m3-button m3-button--filled" id="btn-sh-ok"><span class="m3-button__label">Show Toast &amp; Close</span></button>
+        <button type="button" class="m3-button m3-button--outlined" data-m3-sheet-close><span class="m3-button__label">Close</span></button>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- Single Drop-In CDN Script (auto-initializes all components on DOMContentLoaded) -->
-  <script src="../../cdn/v1/m3x.min.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function () {
-      var M3X = window.M3X;
-      if (!M3X) return;
+<script src="../../cdn/v1/m3x.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var M3X = window.M3X;
+  if (!M3X) return;
+  var doc = document.documentElement;
+  var badge = document.getElementById('cdn-badge');
+  var seedWrap = document.getElementById('seed-wrap');
+  var seedIn = document.getElementById('seed-in');
+  var seedHex = document.getElementById('seed-hex');
+  var motionSel = document.getElementById('motion-sel');
+  var wavySw = document.getElementById('wavy-sw');
+  var scaleSl = document.getElementById('scale-sl');
+  var stage = document.getElementById('scale-stage');
+  var scaleVal = document.getElementById('scale-val');
+  var scaleProg = document.getElementById('scale-prog');
+  var presets = new Set(['baseline', 'berry', 'ocean', 'forest']);
 
-      var docEl = document.documentElement;
-      var badge = document.getElementById('cdn-runtime-badge');
-      var seedPicker = document.getElementById('cdn-seed-picker');
-      var seedInput = document.getElementById('cdn-seed-input');
-      var seedHex = document.getElementById('cdn-seed-hex');
-      var motionSwitch = document.getElementById('demo-motion-switch');
-      var schemeSelect = document.getElementById('demo-scheme-select');
-      var elevationSlider = document.getElementById('demo-elevation-slider');
-      var scaleStage = document.getElementById('cdn-scale-stage');
-      var scaleReadout = document.getElementById('cdn-scale-readout');
-      var scaleProgress = document.getElementById('cdn-scale-progress');
-      var callLogEl = document.getElementById('cdn-call-log');
-      var clearLogBtn = document.getElementById('btn-clear-log');
-      var presetSchemes = new Set(['baseline', 'berry', 'ocean', 'forest']);
-      var MAX_LOG_ITEMS = 4;
-      var callEntries = [];
+  if (badge) badge.textContent = 'M3X v' + M3X.version + ' · ' + M3X.getRegisteredComponents().length + ' interactive components';
 
-      function formatLabel(value) {
-        if (!value) return '';
-        return value.charAt(0).toUpperCase() + value.slice(1);
-      }
+  function sync() {
+    var mode = doc.getAttribute('data-m3-theme-mode') || 'system';
+    var scheme = doc.getAttribute('data-m3-scheme') || 'baseline';
+    var motion = doc.getAttribute('data-m3-motion') || 'expressive';
+    var seed = doc.getAttribute('data-m3-seed-color');
+    document.querySelectorAll('[data-demo-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-demo-mode') === mode)); });
+    document.querySelectorAll('[data-demo-scheme]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-demo-scheme') === scheme)); });
+    var sel = motionSel && M3X.getInstance(motionSel, 'select');
+    if (sel && sel.value !== motion) sel.value = motion;
+    if (seedIn && seed && seedIn.value.toUpperCase() !== seed.toUpperCase()) seedIn.value = seed;
+    if (seedHex) seedHex.textContent = (seed || (seedIn ? seedIn.value : '#6750A4')).toUpperCase();
+    if (seedWrap) seedWrap.dataset.active = String(!presets.has(scheme) && Boolean(seed));
+  }
+  new MutationObserver(sync).observe(doc, { attributes: true, attributeFilter: ['data-m3-theme-mode', 'data-m3-scheme', 'data-m3-motion', 'data-m3-seed-color'] });
 
-      function formatClockTime() {
-        var now = new Date();
-        return now.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      }
+  document.querySelectorAll('[data-demo-mode]').forEach(function (b) { b.addEventListener('click', function () { M3X.setTheme({ theme: b.getAttribute('data-demo-mode') }); }); });
+  document.querySelectorAll('[data-demo-scheme]').forEach(function (b) { b.addEventListener('click', function () { M3X.setTheme({ scheme: b.getAttribute('data-demo-scheme') }); }); });
 
-      function renderCallLog() {
-        if (!callLogEl) return;
-        callLogEl.replaceChildren();
-        if (callEntries.length === 0) {
-          var emptyLi = document.createElement('li');
-          emptyLi.className = 'cdn-call-log__empty';
-          emptyLi.textContent = 'No recent calls — click any control above.';
-          callLogEl.appendChild(emptyLi);
-          return;
-        }
-        callEntries.forEach(function (entry) {
-          var li = document.createElement('li');
-          li.className = 'cdn-call-log__entry';
-          var exprSpan = document.createElement('span');
-          exprSpan.className = 'cdn-call-log__expr';
-          exprSpan.textContent = entry.expr;
-          var timeSpan = document.createElement('span');
-          timeSpan.className = 'cdn-call-log__time';
-          timeSpan.textContent = entry.time;
-          li.appendChild(exprSpan);
-          li.appendChild(timeSpan);
-          callLogEl.appendChild(li);
-        });
-      }
-
-      function logApiCall(expr) {
-        callEntries.unshift({ expr: expr, time: formatClockTime() });
-        if (callEntries.length > MAX_LOG_ITEMS) {
-          callEntries.length = MAX_LOG_ITEMS;
-        }
-        renderCallLog();
-      }
-
-      if (clearLogBtn) {
-        clearLogBtn.addEventListener('click', function () {
-          callEntries.length = 0;
-          renderCallLog();
-        });
-      }
-
-      var registeredCount = M3X.getRegisteredComponents().length;
-      if (badge) {
-        badge.textContent = 'M3X v' + M3X.version + ' · ' + registeredCount + ' interactive components ready';
-      }
-      logApiCall('M3X.ready (v' + M3X.version + ', ' + registeredCount + ' components)');
-
-      function syncThemeControls() {
-        var mode = docEl.getAttribute('data-m3-theme-mode') || 'system';
-        var scheme = docEl.getAttribute('data-m3-scheme') || 'baseline';
-        var motion = docEl.getAttribute('data-m3-motion') || 'expressive';
-        var seed = docEl.getAttribute('data-m3-seed-color');
-        var isCustomSeed = !presetSchemes.has(scheme) && Boolean(seed);
-
-        document.querySelectorAll('[data-demo-mode]').forEach(function (btn) {
-          var isActive = btn.getAttribute('data-demo-mode') === mode;
-          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-        });
-
-        document.querySelectorAll('[data-demo-scheme]').forEach(function (btn) {
-          var isActive = btn.getAttribute('data-demo-scheme') === scheme;
-          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-        });
-
-        if (schemeSelect) {
-          var selectInst = M3X.getInstance(schemeSelect, 'select');
-          var targetVal = presetSchemes.has(scheme) ? scheme : '';
-          if (selectInst && selectInst.value !== targetVal) {
-            selectInst.value = targetVal;
-          }
-        }
-
-        if (motionSwitch) {
-          var isExpressive = motion !== 'standard';
-          motionSwitch.checked = isExpressive;
-          motionSwitch.setAttribute('aria-checked', isExpressive ? 'true' : 'false');
-          M3X.getInstance(motionSwitch.closest('[data-m3-switch]'), 'switch')?.refresh?.();
-        }
-
-        if (seedInput && seed && seedInput.value.toUpperCase() !== seed.toUpperCase()) {
-          seedInput.value = seed;
-        }
-        if (seedHex) {
-          seedHex.textContent = (seed || (seedInput ? seedInput.value : '#6750A4')).toUpperCase();
-        }
-        if (seedPicker) {
-          seedPicker.dataset.active = isCustomSeed ? 'true' : 'false';
-        }
-      }
-
-      var observer = new MutationObserver(syncThemeControls);
-      observer.observe(docEl, {
-        attributes: true,
-        attributeFilter: ['data-m3-theme-mode', 'data-m3-scheme', 'data-m3-motion', 'data-m3-seed-color'],
-      });
-
-      // Theme mode buttons
-      document.querySelectorAll('[data-demo-mode]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var mode = btn.getAttribute('data-demo-mode');
-          var state = M3X.setTheme({ theme: mode });
-          syncThemeControls();
-          logApiCall("M3X.setTheme({ theme: '" + mode + "' })");
-          if (!state) return;
-          var message = state.mode === 'system'
-            ? 'Theme set to System (' + formatLabel(state.theme) + ')'
-            : 'Theme set to ' + formatLabel(state.mode);
-          M3X.toast({ message: message, duration: 2400 });
-        });
-      });
-
-      // Curated scheme buttons
-      document.querySelectorAll('[data-demo-scheme]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var scheme = btn.getAttribute('data-demo-scheme');
-          M3X.setTheme({ scheme: scheme });
-          syncThemeControls();
-          logApiCall("M3X.setTheme({ scheme: '" + scheme + "' })");
-          M3X.toast({ message: 'Applied ' + formatLabel(scheme) + ' color scheme', duration: 2400 });
-        });
-      });
-
-      // Custom OKLCH seed color picker
-      if (seedInput) {
-        seedInput.addEventListener('input', function () {
-          var hex = seedInput.value.toUpperCase();
-          M3X.setTheme({ seed: hex });
-          if (seedHex) seedHex.textContent = hex;
-          syncThemeControls();
-        });
-        seedInput.addEventListener('change', function () {
-          logApiCall("M3X.setTheme({ seed: '" + seedInput.value.toUpperCase() + "' })");
-        });
-      }
-
-      // Motion switch
-      if (motionSwitch) {
-        motionSwitch.addEventListener('change', function () {
-          var motion = motionSwitch.checked ? 'expressive' : 'standard';
-          M3X.setTheme({ motion: motion });
-          syncThemeControls();
-          logApiCall("M3X.setTheme({ motion: '" + motion + "' })");
-          M3X.toast({ message: 'Motion flavor: ' + formatLabel(motion), duration: 2200 });
-        });
-      }
-
-      // Select component -> live scheme change + bidirectional button sync
-      if (schemeSelect) {
-        schemeSelect.addEventListener('m3:change', function (ev) {
-          var val = ev.detail && ev.detail.value;
-          if (val) {
-            M3X.setTheme({ scheme: val });
-            syncThemeControls();
-            logApiCall("M3X.setTheme({ scheme: '" + val + "' })");
-            M3X.toast({ message: 'Applied ' + formatLabel(val) + ' color scheme', duration: 2400 });
-          }
-        });
-      }
-
-      // Surface Scale slider -> observable corner radius + tonal mix + live wavy progress bar
-      function applyScaleTelemetry(rawVal) {
-        var pct = Math.max(0, Math.min(100, Number(rawVal) || 0));
-        var radiusPx = Math.round(4 + (pct / 100) * 24);
-        var tintPct = Math.round(8 + (pct / 100) * 34);
-        if (scaleStage) {
-          scaleStage.style.setProperty('--cdn-preview-radius', radiusPx + 'px');
-          scaleStage.style.setProperty('--cdn-preview-tint', tintPct + '%');
-        }
-        if (scaleReadout) {
-          scaleReadout.textContent = pct + '% · ' + radiusPx + 'px radius';
-        }
-        if (scaleProgress) {
-          var progInst = M3X.getInstance(scaleProgress, 'progress-indicator');
-          progInst?.setValue(pct);
-        }
-      }
-
-      if (elevationSlider) {
-        elevationSlider.addEventListener('input', function () {
-          applyScaleTelemetry(elevationSlider.value);
-        });
-        elevationSlider.addEventListener('change', function () {
-          applyScaleTelemetry(elevationSlider.value);
-        });
-        applyScaleTelemetry(elevationSlider.value);
-      }
-
-      // Snippet Copy buttons
-      function copySnippetText(text) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return false; });
-        }
-        var ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.insetBlockStart = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        var copied = false;
-        try {
-          copied = document.execCommand('copy');
-        } catch (err) {
-          copied = false;
-        }
-        ta.remove();
-        return Promise.resolve(copied);
-      }
-
-      document.querySelectorAll('[data-copy-target]').forEach(function (copyBtn) {
-        var labelEl = copyBtn.querySelector('.m3-button__label');
-        var resetTimer = 0;
-        copyBtn.addEventListener('click', function () {
-          var targetSel = copyBtn.getAttribute('data-copy-target');
-          var targetEl = targetSel ? document.querySelector(targetSel) : null;
-          if (!targetEl) return;
-          copySnippetText(targetEl.textContent || '').then(function (ok) {
-            if (labelEl) {
-              clearTimeout(resetTimer);
-              labelEl.textContent = ok ? 'Copied' : 'Unavailable';
-              resetTimer = setTimeout(function () {
-                labelEl.textContent = 'Copy';
-              }, 1800);
-            }
-            M3X.toast({
-              message: ok ? 'CDN snippet copied to clipboard' : 'Clipboard unavailable in this context',
-              duration: 2200,
-            });
-            logApiCall("copy('" + targetSel + "') → " + (ok ? 'ok' : 'unavailable'));
-          });
-        });
-      });
-
-      // Programmatic M3X.toast()
-      var toastBtn = document.getElementById('btn-toast');
-      if (toastBtn) {
-        toastBtn.addEventListener('click', function () {
-          logApiCall('M3X.toast({ actionLabel: "Undo" })');
-          M3X.toast({
-            message: 'Hello from window.M3X.toast()!',
-            actionLabel: 'Undo',
-            dismissible: true,
-            onAction: function () {
-              logApiCall('M3X.toast({ message: "Undo…" })');
-              M3X.toast({ message: 'Undo action acknowledged.', duration: 2200 });
-            },
-          });
-        });
-      }
-
-      // Declarative toggle & snackbar logging
-      var toggleDemoBtn = document.getElementById('btn-toggle-demo');
-      if (toggleDemoBtn) {
-        toggleDemoBtn.addEventListener('click', function () {
-          setTimeout(function () {
-            logApiCall('toggle → aria-pressed="' + toggleDemoBtn.getAttribute('aria-pressed') + '"');
-          }, 0);
-        });
-      }
-
-      var declarativeSnackBtn = document.getElementById('btn-declarative-snackbar');
-      if (declarativeSnackBtn) {
-        declarativeSnackBtn.addEventListener('click', function () {
-          logApiCall('data-m3-snackbar-trigger');
-        });
-      }
-
-      // Programmatic M3X.openDialog() & M3X.closeDialog()
-      var openDialogBtn = document.getElementById('btn-open-dialog');
-      if (openDialogBtn) {
-        openDialogBtn.addEventListener('click', function () {
-          logApiCall("M3X.openDialog('#cdn-demo-dialog')");
-          M3X.openDialog('#cdn-demo-dialog', openDialogBtn);
-        });
-      }
-
-      var confirmDialogBtn = document.getElementById('btn-confirm-dialog');
-      if (confirmDialogBtn) {
-        confirmDialogBtn.addEventListener('click', function () {
-          logApiCall("M3X.closeDialog('#cdn-demo-dialog', 'confirmed')");
-          M3X.closeDialog('#cdn-demo-dialog', 'confirmed');
-          M3X.toast({ message: 'Dialog confirmed via M3X.closeDialog()', duration: 2400 });
-        });
-      }
-
-      // Programmatic M3X.openSheet() & M3X.closeSheet()
-      var openSheetBtn = document.getElementById('btn-open-sheet');
-      if (openSheetBtn) {
-        openSheetBtn.addEventListener('click', function () {
-          logApiCall("M3X.openSheet('#cdn-demo-sheet')");
-          M3X.openSheet('#cdn-demo-sheet', openSheetBtn);
-        });
-      }
-
-      var sheetToastBtn = document.getElementById('btn-sheet-toast');
-      if (sheetToastBtn) {
-        sheetToastBtn.addEventListener('click', function () {
-          logApiCall("M3X.closeSheet('#cdn-demo-sheet')");
-          M3X.closeSheet('#cdn-demo-sheet');
-          M3X.toast({ message: 'Bottom sheet closed via M3X.closeSheet()', duration: 2400 });
-        });
-      }
-
-      syncThemeControls();
+  if (seedIn) {
+    var raf = 0, pending = '';
+    seedIn.addEventListener('input', function () {
+      pending = seedIn.value.toUpperCase();
+      if (raf) return;
+      raf = requestAnimationFrame(function () { raf = 0; if (pending) M3X.setTheme({ seed: pending }); });
     });
-  </script>
+  }
+  motionSel?.addEventListener('m3:change', function (e) { if (e.detail?.value) M3X.setTheme({ motion: e.detail.value }); });
+  wavySw?.addEventListener('change', function () { M3X.getInstance(scaleProg, 'progress-indicator')?.setWavy(Boolean(wavySw.checked)); });
+
+  function applyScale(raw) {
+    var p = Math.max(0, Math.min(100, Number(raw) || 0));
+    var r = Math.round(4 + (p / 100) * 24);
+    stage?.style.setProperty('--r', r + 'px');
+    stage?.style.setProperty('--t', Math.round(8 + (p / 100) * 34) + '%');
+    if (scaleVal) scaleVal.textContent = p + '% · ' + r + 'px radius';
+    M3X.getInstance(scaleProg, 'progress-indicator')?.setValue(p);
+  }
+  if (scaleSl) {
+    scaleSl.addEventListener('pointerdown', function () { stage?.classList.add('is-scrubbing'); });
+    window.addEventListener('pointerup', function () { stage?.classList.remove('is-scrubbing'); });
+    scaleSl.addEventListener('input', function () { applyScale(scaleSl.value); });
+    scaleSl.addEventListener('change', function () { applyScale(scaleSl.value); });
+    applyScale(scaleSl.value);
+  }
+
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    var lbl = b.querySelector('.m3-button__label'), t = 0;
+    b.addEventListener('click', function () {
+      var el = document.querySelector(b.getAttribute('data-copy') || '');
+      if (!el) return;
+      var txt = el.textContent || '';
+      var done = function (ok) {
+        if (lbl) { clearTimeout(t); lbl.textContent = ok ? 'Copied' : 'Unavailable'; t = setTimeout(function () { lbl.textContent = 'Copy'; }, 1600); }
+        M3X.toast({ message: ok ? 'Snippet copied' : 'Clipboard unavailable', duration: 2000 });
+      };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(txt).then(function () { done(true); }).catch(function () { done(false); });
+      else {
+        var ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;inset-block-start:-9999px'; document.body.appendChild(ta); ta.select();
+        var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); done(ok);
+      }
+    });
+  });
+
+  document.getElementById('btn-toast')?.addEventListener('click', function () {
+    M3X.toast({ message: 'Hello from window.M3X.toast()!', actionLabel: 'Undo', dismissible: true, onAction: function () { M3X.toast({ message: 'Undo acknowledged.', duration: 2000 }); } });
+  });
+  var dlgBtn = document.getElementById('btn-dlg');
+  dlgBtn?.addEventListener('click', function () { M3X.openDialog('#cdn-dialog', dlgBtn); });
+  document.getElementById('btn-dlg-ok')?.addEventListener('click', function () { M3X.closeDialog('#cdn-dialog', 'confirmed'); M3X.toast({ message: 'Dialog confirmed.', duration: 2000 }); });
+  var shBtn = document.getElementById('btn-sheet');
+  shBtn?.addEventListener('click', function () { M3X.openSheet('#cdn-sheet', shBtn); });
+  document.getElementById('btn-sh-ok')?.addEventListener('click', function () { M3X.closeSheet('#cdn-sheet'); M3X.toast({ message: 'Bottom sheet closed.', duration: 2000 }); });
+
+  sync();
+});
+</script>
 </body>
 </html>

@@ -7,6 +7,7 @@
  *   3. CSS & Docs Static Regression Invariants
  *   4. CLI Hardening & Remote Registry SHA-256 Integrity (cli/m3x.mjs)
  *   5. CDN Externalized Core, Payload Minification, Node Fallback & AI Docs Purity Gates
+ *   6. Architecture, Performance & Conciseness Budgets
  */
 
 import { describe, expect, test } from 'bun:test';
@@ -19,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   acquireScrollLock,
+  createRovingTabindex,
   createScope,
   createTypeahead,
   deleteInstance,
@@ -2166,5 +2168,205 @@ describe('4. CDN Externalized Core, Payload Gates, Node Fallback & AI Docs Purit
         }
       }
     }
+  });
+});
+
+// ===========================================================================
+// 5. Architecture, Performance & Conciseness Budgets
+// ===========================================================================
+describe('5. Architecture, Performance & Conciseness Budgets', () => {
+  test('enforces tightened source, dist & example byte budgets and single extended core import', () => {
+    const byteSize = (relPath) => Buffer.byteLength(readFileSync(resolve(REPO_ROOT, relPath)));
+
+    expect(byteSize('src/core/m3x.js')).toBeLessThan(50_000);
+    expect(byteSize('src/core/theme.js')).toBeLessThan(29_000);
+    expect(byteSize('src/core/spring.js')).toBeLessThan(7_200);
+
+    expect(byteSize('dist/css/docs.css')).toBeLessThan(24_000);
+    expect(byteSize('dist/css/m3x-core.css')).toBeLessThan(165_000);
+    expect(byteSize('dist/css/m3x-all.css')).toBeLessThan(365_000);
+
+    const shellBytes = byteSize('dist/js/m3x-shell.js');
+    const appBytes = byteSize('dist/js/app.js');
+    expect(shellBytes).toBeLessThan(121_000);
+    expect(shellBytes + appBytes).toBeLessThan(154_000);
+
+    expect(byteSize('examples/cdn-demo/index.html')).toBeLessThan(28_000);
+
+    const transpiler = new Bun.Transpiler({ loader: 'js' });
+    const extScan = transpiler.scan(readFileSync(resolve(DIST_DIR, 'js', 'm3x-extended.js'), 'utf8'));
+    const shellImports = extScan.imports.filter(
+      (imp) => imp.kind === 'import-statement' && /^\.\/m3x-shell\.js(?:\?v=[0-9a-f]{8})?$/.test(imp.path),
+    );
+    expect(shellImports.length).toBeLessThanOrEqual(1);
+    expect(extScan.imports.length).toBe(shellImports.length);
+  });
+
+  test('enforces zero unapproved layout-property CSS transitions across src/components/*/*.css', () => {
+    const LAYOUT_PROPS = new Set([
+      'all',
+      'width', 'height', 'inline-size', 'block-size',
+      'min-width', 'min-height', 'max-width', 'max-height',
+      'min-inline-size', 'min-block-size', 'max-inline-size', 'max-block-size',
+      'top', 'left', 'right', 'bottom', 'inset',
+      'inset-inline', 'inset-inline-start', 'inset-inline-end',
+      'inset-block', 'inset-block-start', 'inset-block-end',
+      'margin', 'margin-top', 'margin-bottom', 'margin-left', 'margin-right',
+      'margin-inline', 'margin-inline-start', 'margin-inline-end',
+      'margin-block', 'margin-block-start', 'margin-block-end',
+      'padding', 'padding-top', 'padding-bottom', 'padding-left', 'padding-right',
+      'padding-inline', 'padding-inline-start', 'padding-inline-end',
+      'padding-block', 'padding-block-start', 'padding-block-end',
+      'grid-template-columns', 'grid-template-rows',
+      'gap', 'column-gap', 'row-gap', 'flex-basis', 'font-size', 'border-width',
+    ]);
+
+    const ALLOWLIST = new Map([
+      ['accordion.css', new Set(['block-size'])],
+      ['banner.css', new Set(['grid-template-rows', 'padding-block'])],
+      ['chip.css', new Set(['inline-size', 'margin-inline-end'])],
+      ['fab.css', new Set(['grid-template-columns'])],
+      [
+        'navigation-rail.css',
+        new Set([
+          'inline-size',
+          'padding-inline',
+          'min-block-size',
+          'grid-template-columns',
+          'column-gap',
+          'padding-inline-end',
+          'block-size',
+        ]),
+      ],
+      ['slider.css', new Set(['inset-inline-start'])],
+    ]);
+
+    const violations = [];
+    const componentsDir = resolve(SRC_DIR, 'components');
+    for (const compEntry of readdirSync(componentsDir, { withFileTypes: true })) {
+      if (!compEntry.isDirectory()) continue;
+      const compDir = join(componentsDir, compEntry.name);
+      for (const fileName of readdirSync(compDir)) {
+        if (!fileName.endsWith('.css')) continue;
+        const stripped = readFileSync(join(compDir, fileName), 'utf8').replace(/\/\*[\s\S]*?\*\//g, (m) =>
+          m.replace(/[^\n]/g, ' '),
+        );
+        const declRe = /\b(?:transition|transition-property)\s*:\s*([^;{}]+);/gi;
+        let match;
+        while ((match = declRe.exec(stripped)) !== null) {
+          const line = stripped.slice(0, match.index).split('\n').length;
+          const allowed = ALLOWLIST.get(fileName);
+          for (const part of splitTopLevelCommas(match[1])) {
+            const prop = part.trim().split(/\s+/)[0]?.toLowerCase();
+            if (prop && LAYOUT_PROPS.has(prop) && !allowed?.has(prop)) {
+              violations.push(`${fileName}:${line} (${prop})`);
+            }
+          }
+        }
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  test('enforces anti-duplication helpers and docs/site/js/m3x-all.js core export parity', () => {
+    const preassignHits = [];
+    const popoverCheckHits = [];
+    const componentsDir = resolve(SRC_DIR, 'components');
+
+    const scanJs = (dir) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          scanJs(full);
+        } else if (entry.name.endsWith('.js')) {
+          const text = readFileSync(full, 'utf8');
+          if (text.includes('function preassignPlacement')) preassignHits.push(full);
+          if (/Object\.hasOwn\(\s*HTMLElement\.prototype\s*,\s*['"]popover['"]\s*\)/.test(text)) {
+            popoverCheckHits.push(full);
+          }
+        }
+      }
+    };
+    scanJs(componentsDir);
+
+    expect(preassignHits).toEqual([]);
+    expect(popoverCheckHits).toEqual([]);
+
+    const transpiler = new Bun.Transpiler({ loader: 'js' });
+    const docsAllExports = new Set(
+      transpiler.scan(readFileSync(resolve(DOCS_SITE_DIR, 'js', 'm3x-all.js'), 'utf8')).exports,
+    );
+    const missing = [];
+    for (const file of ['m3x.js', 'spring.js', 'theme.js']) {
+      const { exports } = transpiler.scan(readFileSync(resolve(SRC_DIR, 'core', file), 'utf8'));
+      for (const sym of exports) {
+        if (!docsAllExports.has(sym)) missing.push(`${file}:${sym}`);
+      }
+    }
+    expect(missing).toEqual([]);
+  });
+
+  test('enforces zero-reflow canTransitionDisplay probe and single querySelectorAll per roving keypress', () => {
+    const m3xSource = readFileSync(resolve(SRC_DIR, 'core', 'm3x.js'), 'utf8');
+    const probeMatch = /export function canTransitionDisplay\(\)\s*\{[\s\S]*?\n\}/.exec(m3xSource);
+    expect(probeMatch).not.toBeNull();
+    expect(probeMatch[0]).toContain('position:fixed');
+    expect(probeMatch[0]).toContain('contain:strict');
+
+    withFakeDom(({ doc }) => {
+      const container = doc.createElement('div');
+      const items = [0, 1, 2].map((i) => {
+        const btn = doc.createElement('button');
+        btn.className = 'roving-item';
+        btn.textContent = `Item ${i}`;
+        container.appendChild(btn);
+        return btn;
+      });
+      doc.body.appendChild(container);
+
+      let queryCalls = 0;
+      const origQsa = container.querySelectorAll.bind(container);
+      container.querySelectorAll = (sel) => {
+        queryCalls += 1;
+        return origQsa(sel);
+      };
+
+      const roving = createRovingTabindex(container, '.roving-item', { orientation: 'horizontal' });
+      items[0].focus();
+      queryCalls = 0;
+
+      items[0].dispatchEvent(new FakeEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+      expect(queryCalls).toBeLessThanOrEqual(1);
+      expect(items[1].getAttribute('tabindex')).toBe('0');
+      expect(doc.activeElement).toBe(items[1]);
+
+      queryCalls = 0;
+      items[1].dispatchEvent(new FakeEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+      expect(queryCalls).toBeLessThanOrEqual(1);
+      expect(items[0].getAttribute('tabindex')).toBe('0');
+      expect(doc.activeElement).toBe(items[0]);
+
+      roving.destroy();
+    });
+  });
+
+  test('enforces [hidden] base rule, wrapping-pill shape, anti-slop tag removal, and docs-views.css stamping', () => {
+    const tokensIndexCss = readFileSync(resolve(SRC_DIR, 'tokens', 'index.css'), 'utf8');
+    expect(tokensIndexCss).toContain('[hidden]:not([hidden="until-found"])');
+
+    const themeCtrlCss = readFileSync(resolve(SRC_DIR, 'components', 'theme-controller', 'theme-controller.css'), 'utf8');
+    const groupBlocks = themeCtrlCss.match(/\.m3-theme-controller__group\s*\{[^}]*\}/g) || [];
+    expect(groupBlocks.length).toBeGreaterThan(0);
+    for (const block of groupBlocks) {
+      expect(block).not.toContain('border-radius: var(--md-sys-shape-corner-full)');
+    }
+
+    const codeViewerJs = readFileSync(resolve(DOCS_SITE_DIR, 'js', 'code-viewer.js'), 'utf8');
+    expect(codeViewerJs).not.toMatch(/tag:\s*['"]CDN['"]/);
+
+    expect(existsSync(resolve(DIST_DIR, 'css', 'docs-views.css'))).toBe(true);
+    const distAppJs = readFileSync(resolve(DIST_DIR, 'js', 'app.js'), 'utf8');
+    expect(distAppJs).toContain('./css/docs-views.css?v=');
   });
 });

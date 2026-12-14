@@ -31,7 +31,7 @@
 - **Exports:** `createAccordion(el, opts = {})`, `initAccordion(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'accordion')`
 - **Controller Methods / Props:** `el`, `isSingleMode()`, `setSingleMode()`, `open()`, `close()`, `toggle()`, `openAll()`, `closeAll()`, `destroy()`
-- **Custom Events:** `m3:accordion-change` (`detail: { item: target, index, open: isOpen }`)
+- **Custom Events:** `m3:accordion-change` (`detail: detail`)
 
 ## Minimal Working HTML
 

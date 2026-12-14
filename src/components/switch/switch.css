@@ -83,9 +83,10 @@
     inline-size: 40px;
     block-size: 40px;
     border-radius: var(--md-sys-shape-corner-full);
-    background-color: transparent;
+    background-color: var(--_sw-state-color);
+    opacity: 0;
     pointer-events: none;
-    transition: background-color var(--md-sys-motion-fast-effects);
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   /* Fixed 28x28 container so layout geometry NEVER changes; ::before disc scales cleanly on GPU */
@@ -162,30 +163,35 @@
       transform var(--md-sys-motion-fast-spatial);
   }
 
-  /* Hover / Focus / Pressed State Layers & Handle Morph (unselected stays inside 28px inner track) */
-  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):hover,
-  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-pressed="true"], :has(.m3-switch__input:active)) {
+  /* Hover / Focus / Pressed State Layers & Handle Morph (O(1) sibling selectors) */
+  .m3-switch:not(.m3-switch--disabled):hover .m3-switch__track,
+  .m3-switch:not(.m3-switch--disabled) .m3-switch__input:not(:disabled, [aria-disabled="true"]):active ~ .m3-switch__track,
+  .m3-switch[data-pressed="true"]:not(.m3-switch--disabled) .m3-switch__track {
     --_sw-thumb-bg: var(--_sw-thumb-hover);
   }
 
-  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):hover .m3-switch__halo {
-    background-color: color-mix(in srgb, var(--_sw-state-color) var(--md-sys-state-hover-pct), transparent);
+  .m3-switch:not(.m3-switch--disabled):hover .m3-switch__halo,
+  .m3-switch__input:not(:disabled, [aria-disabled="true"]):hover ~ .m3-switch__track .m3-switch__halo {
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
-  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):has(.m3-switch__input:focus-visible) .m3-switch__halo {
-    background-color: color-mix(in srgb, var(--_sw-state-color) var(--md-sys-state-focus-pct), transparent);
+  .m3-switch__input:not(:disabled, [aria-disabled="true"]):focus-visible ~ .m3-switch__track .m3-switch__halo {
+    opacity: var(--md-sys-state-focus-opacity);
   }
 
-  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-pressed="true"], :has(.m3-switch__input:active)) {
+  .m3-switch:not(.m3-switch--disabled)[data-pressed="true"] .m3-switch__track,
+  .m3-switch__input:not(:disabled, [aria-disabled="true"]):active ~ .m3-switch__track {
     --_sw-thumb-scale: 0.9286;
   }
 
-  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))):is([data-pressed="true"], :has(.m3-switch__input:active)) {
+  .m3-switch[data-checked="true"]:not(.m3-switch--disabled)[data-pressed="true"] .m3-switch__track,
+  .m3-switch__input:is(:checked, [aria-checked="true"]):not(:disabled, [aria-disabled="true"]):active ~ .m3-switch__track {
     --_sw-thumb-scale: 1;
   }
 
-  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-pressed="true"], :has(.m3-switch__input:active)) .m3-switch__halo {
-    background-color: color-mix(in srgb, var(--_sw-state-color) var(--md-sys-state-pressed-pct), transparent);
+  .m3-switch:not(.m3-switch--disabled)[data-pressed="true"] .m3-switch__halo,
+  .m3-switch__input:not(:disabled, [aria-disabled="true"]):active ~ .m3-switch__track .m3-switch__halo {
+    opacity: var(--md-sys-state-pressed-opacity);
   }
 
   /* Focus Ring */
@@ -204,7 +210,7 @@
   .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))) {
     color: var(--md-sys-color-disabled-content);
     cursor: not-allowed;
-    --_sw-track-bg: color-mix(in srgb, var(--md-sys-color-surface-container-highest) var(--md-sys-state-disabled-container-pct), transparent);
+    --_sw-track-bg: var(--md-sys-color-disabled-container);
     --_sw-track-border: var(--md-sys-color-disabled-container);
     --_sw-thumb-bg: var(--md-sys-color-disabled-content);
     --_sw-icon-color: var(--md-sys-color-surface-container-highest);

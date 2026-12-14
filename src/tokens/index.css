@@ -13,24 +13,12 @@
 @import './spacing.css';
 
 @layer m3.base {
-  /* O(1) tag-indexed box-sizing & focus rules (avoids universal [class*=" m3-"] scans) */
-  :where(
-    div, section, article, aside, nav, header, footer, main, dialog, details, summary,
-    form, figure, figcaption, h1, h2, h3, h4, h5, h6, dl, dt, dd, blockquote, pre, code,
-    button, a, input, select, textarea, label, fieldset, legend, output, progress, meter,
-    menu, search, ul, ol, li, table, thead, tbody, tfoot, tr, th, td, span, p, hr
-  ),
-  :where(
-    div, section, article, aside, nav, header, footer, main, dialog, details, summary,
-    form, figure, figcaption, button, a, input, select, textarea, label, fieldset,
-    menu, ul, ol, li, span, p
-  )::before,
-  :where(
-    div, section, article, aside, nav, header, footer, main, dialog, details, summary,
-    form, figure, figcaption, button, a, input, select, textarea, label, fieldset,
-    menu, ul, ol, li, span, p
-  )::after {
+  :where(*, *::before, *::after) {
     box-sizing: border-box;
+  }
+
+  [hidden]:not([hidden="until-found"]) {
+    display: none !important;
   }
 
   :where(body) {

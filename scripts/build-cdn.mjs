@@ -155,7 +155,7 @@ const KEYFRAMES_PRELUDE_RE = /^@(?:-webkit-)?keyframes\b/i;
 const LAYER_PRELUDE_RE = /^@layer\s+([A-Za-z0-9_.-]+)$/;
 const MEDIA_PRELUDE_RE = /^@media(?:\s|\()/i;
 const ZERO_PX_SAFE_PROP_RE =
-  /^(?:(?:scroll-)?(?:margin|padding)(?:-(?:top|right|bottom|left|inline|inline-start|inline-end|block|block-start|block-end))?|(?:row-|column-)?gap|inset(?:-(?:inline|inline-start|inline-end|block|block-start|block-end))?|top|right|bottom|left|border(?:-(?:top|right|bottom|left|inline|inline-start|inline-end|block|block-start|block-end))?(?:-width)?|border-(?:top-left|top-right|bottom-right|bottom-left|start-start|start-end|end-start|end-end)-radius|border-radius|border-spacing)$/;
+  /^(?:(?:scroll-)?(?:margin|padding)(?:-(?:top|right|bottom|left|inline|inline-start|inline-end|block|block-start|block-end))?|(?:row-|column-)?gap|inset(?:-(?:inline|inline-start|inline-end|block|block-start|block-end))?|top|right|bottom|left|border(?:-(?:top|right|bottom|left|inline|inline-start|inline-end|block|block-start|block-end))?(?:-width)?|border-(?:top-left|top-right|bottom-right|bottom-left|start-start|start-end|end-start|end-end)-radius|border-radius|border-spacing|letter-spacing|outline-offset|stroke-dashoffset|background-position)$/;
 const ZERO_PX_TOKEN_RE = /^0px(?![A-Za-z0-9_%-])/i;
 const ATTR_IDENT_RE = /^\[\s*([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(["'])([A-Za-z_][A-Za-z0-9_-]*)\2(\s+[iIsS])?\s*\]/;
 const HEX6_SHORTEN_RE = /^#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3(?![0-9a-fA-F])/;
@@ -476,18 +476,25 @@ function applyCssMicroPasses(css) {
   return out.join('');
 }
 
-function mergeAdjacentLayerBlocks(css) {
-  const out = [];
-  let pendingLayer = null;
+const SAFE_COALESCE_MEDIA_KEYS = new Set([
+  '@media(forced-colors:active)',
+  '@media(prefers-reduced-motion:reduce)',
+]);
+const LAYER_ORDER_STMT_RE = /^@layer\s+([A-Za-z0-9_.,\s-]+);$/;
+const COMPACT_AT_PAREN_RE = /(?:^|[^A-Za-z0-9_\\-])@(?:media|supports|container)$/i;
+
+function endsWithCompactableAtRule(out) {
+  let start = Math.max(0, out.length - 11);
+  let tail = '';
+  for (let i = start; i < out.length; i++) tail += out[i];
+  return COMPACT_AT_PAREN_RE.test(tail);
+}
+
+function parseTopLevelCssNodes(css) {
+  const nodes = [];
   let stmtStart = 0;
   let i = 0;
   const len = css.length;
-
-  function flushPending() {
-    if (!pendingLayer) return;
-    out.push(`@layer ${pendingLayer.name}{${pendingLayer.parts.join('')}}`);
-    pendingLayer = null;
-  }
 
   while (i < len) {
     const ch = css[i];
@@ -498,45 +505,31 @@ function mergeAdjacentLayerBlocks(css) {
     if (ch === '/' && css[i + 1] === '*') {
       const end = skipComment(css, i);
       if (stmtStart === i) {
-        flushPending();
-        out.push(css.slice(i, end));
+        nodes.push({ kind: 'comment', raw: css.slice(i, end) });
         stmtStart = end;
       }
       i = end;
       continue;
     }
     if (ch === ';') {
-      flushPending();
-      out.push(css.slice(stmtStart, i + 1));
+      nodes.push({ kind: 'stmt', raw: css.slice(stmtStart, i + 1) });
       i += 1;
       stmtStart = i;
       continue;
     }
     if (ch === '{') {
-      const prelude = css.slice(stmtStart, i).trim();
       const closeAfter = skipBalancedGroup(css, i, '{', '}');
-      const inner = css.slice(i + 1, closeAfter - 1);
-      const layerMatch = /^@layer\s+([A-Za-z0-9_.-]+)$/.exec(prelude);
-      if (layerMatch) {
-        const layerName = layerMatch[1];
-        const trimmedInner = inner.trim();
-        const canAppend =
-          pendingLayer &&
-          pendingLayer.name === layerName &&
-          (pendingLayer.parts.length === 0 ||
-            /[};]$/.test(pendingLayer.parts[pendingLayer.parts.length - 1]));
-        if (canAppend) {
-          if (trimmedInner) pendingLayer.parts.push(trimmedInner);
-        } else {
-          flushPending();
-          pendingLayer = {
-            name: layerName,
-            parts: trimmedInner ? [trimmedInner] : [],
-          };
-        }
+      if (css[closeAfter - 1] !== '}') {
+        nodes.push({ kind: 'raw', raw: css.slice(stmtStart, closeAfter) });
       } else {
-        flushPending();
-        out.push(`${css.slice(stmtStart, i)}{${inner}}`);
+        const preludeRaw = css.slice(stmtStart, i);
+        nodes.push({
+          kind: 'block',
+          raw: css.slice(stmtStart, closeAfter),
+          preludeRaw,
+          prelude: preludeRaw.trim(),
+          body: css.slice(i + 1, closeAfter - 1),
+        });
       }
       i = closeAfter;
       stmtStart = i;
@@ -546,21 +539,238 @@ function mergeAdjacentLayerBlocks(css) {
   }
 
   if (stmtStart < len) {
-    flushPending();
-    out.push(css.slice(stmtStart));
-  } else {
-    flushPending();
+    nodes.push({ kind: 'raw', raw: css.slice(stmtStart) });
+  }
+  return nodes;
+}
+
+function coalesceNamedLayers(css) {
+  const nodes = parseTopLevelCssNodes(css);
+  const declaredLayers = new Set();
+
+  for (const node of nodes) {
+    if (node.kind !== 'stmt') continue;
+    const orderMatch = LAYER_ORDER_STMT_RE.exec(node.raw.trim());
+    if (!orderMatch) continue;
+    for (const part of orderMatch[1].split(',')) {
+      const name = part.trim();
+      if (/^[A-Za-z0-9_.-]+$/.test(name)) declaredLayers.add(name);
+    }
+  }
+
+  const out = [];
+  const firstByLayer = new Map();
+
+  for (const node of nodes) {
+    if (node.kind === 'block') {
+      const layerMatch = LAYER_PRELUDE_RE.exec(node.prelude);
+      if (layerMatch) {
+        const layerName = layerMatch[1];
+        const trimmedInner = node.body.trim();
+        const canJoin = (group) =>
+          group.parts.length === 0 || /[};]$/.test(group.parts[group.parts.length - 1]);
+
+        if (declaredLayers.has(layerName)) {
+          const existing = firstByLayer.get(layerName);
+          if (existing && canJoin(existing)) {
+            if (trimmedInner) existing.parts.push(trimmedInner);
+            continue;
+          }
+          const group = {
+            kind: 'layer-group',
+            name: layerName,
+            parts: trimmedInner ? [trimmedInner] : [],
+          };
+          if (!existing) firstByLayer.set(layerName, group);
+          out.push(group);
+          continue;
+        }
+
+        const prev = out[out.length - 1];
+        if (prev && prev.kind === 'layer-group' && prev.name === layerName && canJoin(prev)) {
+          if (trimmedInner) prev.parts.push(trimmedInner);
+          continue;
+        }
+        out.push({
+          kind: 'layer-group',
+          name: layerName,
+          parts: trimmedInner ? [trimmedInner] : [],
+        });
+        continue;
+      }
+    }
+    out.push(node);
+  }
+
+  return out
+    .map((entry) =>
+      entry.kind === 'layer-group' ? `@layer ${entry.name}{${entry.parts.join('')}}` : entry.raw,
+    )
+    .join('');
+}
+
+function extractBemRoots(selector) {
+  const matches = selector.match(/\.m3-[a-z0-9-]+/g);
+  if (!matches) return [];
+  const roots = new Set();
+  for (const m of matches) {
+    roots.add(m.split('__')[0].split('--')[0]);
+  }
+  return Array.from(roots);
+}
+
+function extractDeclPropGroups(declBody) {
+  const props = new Set();
+  let start = 0;
+  let parenDepth = 0;
+  let i = 0;
+  const len = declBody.length;
+
+  const record = (seg) => {
+    const colon = seg.indexOf(':');
+    if (colon <= 0) return;
+    const raw = seg.slice(0, colon).trim().toLowerCase();
+    if (!raw) return;
+    if (raw.startsWith('--')) props.add(raw);
+    else if (raw === 'all') props.add('*');
+    else props.add(raw.split('-')[0]);
+  };
+
+  while (i < len) {
+    const ch = declBody[i];
+    if (ch === '"' || ch === "'") {
+      i = skipQuoted(declBody, i);
+      continue;
+    }
+    if (ch === '/' && declBody[i + 1] === '*') {
+      i = skipComment(declBody, i);
+      continue;
+    }
+    if (ch === '(') parenDepth += 1;
+    else if (ch === ')' && parenDepth > 0) parenDepth -= 1;
+    else if (ch === ';' && parenDepth === 0) {
+      record(declBody.slice(start, i));
+      start = i + 1;
+    }
+    i += 1;
+  }
+  if (start < len) record(declBody.slice(start));
+  return props;
+}
+
+function getSafeMediaRuleInfo(mediaBody) {
+  const children = parseTopLevelCssNodes(mediaBody);
+  const roots = new Set();
+  const props = new Set();
+
+  for (const child of children) {
+    if (child.kind !== 'block' || child.prelude.startsWith('@')) return null;
+    const childRoots = extractBemRoots(child.prelude);
+    if (childRoots.length === 0) return null;
+    for (const r of childRoots) roots.add(r);
+    for (const p of extractDeclPropGroups(child.body)) {
+      if (p === '*') return null;
+      props.add(p);
+    }
+  }
+  return roots.size > 0 ? { roots, props } : null;
+}
+
+function collectEffectiveStyleRules(node, acc) {
+  if (node.kind !== 'block') return;
+  if (KEYFRAMES_PRELUDE_RE.test(node.prelude)) return;
+  if (node.prelude.startsWith('@')) {
+    for (const child of parseTopLevelCssNodes(node.body)) {
+      collectEffectiveStyleRules(child, acc);
+    }
+    return;
+  }
+  acc.push(node);
+}
+
+function coalesceComponentMediaBlocks(innerCss) {
+  const nodes = parseTopLevelCssNodes(innerCss);
+  const effectiveAfter = new Array(nodes.length);
+  for (let i = 0; i < nodes.length; i++) {
+    const acc = [];
+    collectEffectiveStyleRules(nodes[i], acc);
+    effectiveAfter[i] = acc.map((r) => ({
+      roots: extractBemRoots(r.prelude),
+      props: extractDeclPropGroups(r.body),
+    }));
+  }
+
+  const out = [];
+  const hoisted = new Map();
+
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    if (node.kind === 'block' && MEDIA_PRELUDE_RE.test(node.prelude)) {
+      const key = node.prelude.replace(/\s+/g, '').toLowerCase();
+      if (SAFE_COALESCE_MEDIA_KEYS.has(key)) {
+        const info = getSafeMediaRuleInfo(node.body);
+        if (info) {
+          let safe = true;
+          for (let k = i + 1; k < nodes.length && safe; k++) {
+            const later = nodes[k];
+            if (later.kind !== 'block') continue;
+            if (
+              MEDIA_PRELUDE_RE.test(later.prelude) &&
+              later.prelude.replace(/\s+/g, '').toLowerCase() === key
+            ) {
+              continue;
+            }
+            for (const lr of effectiveAfter[k]) {
+              const rootOverlap = lr.roots.length === 0 || lr.roots.some((r) => info.roots.has(r));
+              if (!rootOverlap) continue;
+              if (lr.props.has('*')) {
+                safe = false;
+                break;
+              }
+              for (const p of info.props) {
+                if (lr.props.has(p)) {
+                  safe = false;
+                  break;
+                }
+              }
+              if (!safe) break;
+            }
+          }
+          if (safe) {
+            const trimmed = node.body.trim();
+            let bucket = hoisted.get(key);
+            if (!bucket) {
+              bucket = { prelude: node.prelude, parts: [] };
+              hoisted.set(key, bucket);
+            }
+            if (
+              trimmed &&
+              (bucket.parts.length === 0 || /[};]$/.test(bucket.parts[bucket.parts.length - 1]))
+            ) {
+              bucket.parts.push(trimmed);
+              continue;
+            }
+            if (!trimmed) continue;
+          }
+        }
+      }
+    }
+    out.push(node.raw);
+  }
+
+  for (const bucket of hoisted.values()) {
+    if (bucket.parts.length > 0) {
+      out.push(`${bucket.prelude}{${bucket.parts.join('')}}`);
+    }
   }
 
   return out.join('');
 }
 
 function mergeAdjacentMediaBlocks(css) {
+  const nodes = parseTopLevelCssNodes(css);
   const out = [];
   let pendingMedia = null;
-  let stmtStart = 0;
-  let i = 0;
-  const len = css.length;
 
   function flushPending() {
     if (!pendingMedia) return;
@@ -568,46 +778,13 @@ function mergeAdjacentMediaBlocks(css) {
     pendingMedia = null;
   }
 
-  while (i < len) {
-    const ch = css[i];
-    if (ch === '"' || ch === "'") {
-      i = skipQuoted(css, i);
-      continue;
-    }
-    if (ch === '/' && css[i + 1] === '*') {
-      const end = skipComment(css, i);
-      if (stmtStart === i) {
-        flushPending();
-        out.push(css.slice(i, end));
-        stmtStart = end;
-      }
-      i = end;
-      continue;
-    }
-    if (ch === ';') {
-      flushPending();
-      out.push(css.slice(stmtStart, i + 1));
-      i += 1;
-      stmtStart = i;
-      continue;
-    }
-    if (ch === '{') {
-      const preludeRaw = css.slice(stmtStart, i);
-      const prelude = preludeRaw.trim();
-      const closeAfter = skipBalancedGroup(css, i, '{', '}');
-      if (css[closeAfter - 1] !== '}') {
-        flushPending();
-        out.push(css.slice(stmtStart, closeAfter));
-        i = closeAfter;
-        stmtStart = i;
-        continue;
-      }
-      const inner = css.slice(i + 1, closeAfter - 1);
-      if (MEDIA_PRELUDE_RE.test(prelude)) {
-        const trimmedInner = inner.trim();
+  for (const node of nodes) {
+    if (node.kind === 'block') {
+      if (MEDIA_PRELUDE_RE.test(node.prelude)) {
+        const trimmedInner = node.body.trim();
         const canAppend =
           pendingMedia &&
-          pendingMedia.prelude === prelude &&
+          pendingMedia.prelude === node.prelude &&
           (pendingMedia.parts.length === 0 ||
             /[};]$/.test(pendingMedia.parts[pendingMedia.parts.length - 1]));
         if (canAppend) {
@@ -615,31 +792,32 @@ function mergeAdjacentMediaBlocks(css) {
         } else {
           flushPending();
           pendingMedia = {
-            prelude,
+            prelude: node.prelude,
             parts: trimmedInner ? [trimmedInner] : [],
           };
         }
-      } else if (LAYER_PRELUDE_RE.test(prelude)) {
-        flushPending();
-        out.push(`${preludeRaw}{${mergeAdjacentMediaBlocks(inner)}}`);
       } else {
-        flushPending();
-        out.push(`${preludeRaw}{${inner}}`);
+        const layerMatch = LAYER_PRELUDE_RE.exec(node.prelude);
+        if (layerMatch) {
+          flushPending();
+          const mergedInner = mergeAdjacentMediaBlocks(node.body);
+          const finalInner =
+            layerMatch[1] === 'm3.components'
+              ? coalesceComponentMediaBlocks(mergedInner)
+              : mergedInner;
+          out.push(`${node.preludeRaw}{${finalInner}}`);
+        } else {
+          flushPending();
+          out.push(node.raw);
+        }
       }
-      i = closeAfter;
-      stmtStart = i;
       continue;
     }
-    i += 1;
+    flushPending();
+    out.push(node.raw);
   }
 
-  if (stmtStart < len) {
-    flushPending();
-    out.push(css.slice(stmtStart));
-  } else {
-    flushPending();
-  }
-
+  flushPending();
   return out.join('');
 }
 
@@ -804,6 +982,11 @@ export function minifyCss(cssText, opts = {}) {
         continue;
       }
 
+      // Strip space between @media/@supports/@container and "(" (keeps spaces after not/and/or)
+      if (next === '(' && endsWithCompactableAtRule(out)) {
+        continue;
+      }
+
       out.push(' ');
       continue;
     }
@@ -824,10 +1007,10 @@ export function minifyCss(cssText, opts = {}) {
     out.push(ch);
   }
 
-  // Pass 3, Pass 4 & Pass 5: Token-aware micro-passes, adjacent @layer merging,
-  // and adjacent identical @media merging inside the same @layer (and top level).
+  // Pass 3, Pass 4 & Pass 5: Token-aware micro-passes, declared @layer coalescing,
+  // and safe @media coalescing inside @layer m3.components (plus adjacent merging everywhere).
   const compacted = mergeAdjacentMediaBlocks(
-    mergeAdjacentLayerBlocks(applyCssMicroPasses(out.join('').trim())),
+    coalesceNamedLayers(applyCssMicroPasses(out.join('').trim())),
   );
   validateCssInvariants(compacted, label);
   return compacted;

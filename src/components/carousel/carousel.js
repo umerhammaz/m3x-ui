@@ -2,9 +2,11 @@ import {
   announce,
   createScope,
   deleteInstance,
+  emit,
   getInstance,
   isRtl,
   prefersReducedMotion,
+  queryElements,
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
@@ -66,45 +68,42 @@ export function createCarousel(el, opts = {}) {
   let settledIndex = 0;
   let pendingTargetIndex = null;
   let rafId = 0;
+  let roRafId = 0;
   let scrollDebounceTimer = 0;
   let pendingFallbackTimer = 0;
 
   let cachedRtl = isRtl(track);
   let cachedMaxScroll = 0;
   let cachedTrackWidth = 0;
+  let cachedSlides = Array.from(track.querySelectorAll('.m3-carousel__slide'));
+  let cachedMarkers = markersNav ? Array.from(markersNav.querySelectorAll('button')) : [];
   let cachedSlideIdealScrolls = [];
 
-  function getSlides() {
-    return Array.from(track.querySelectorAll('.m3-carousel__slide'));
-  }
+  const getSlides = () => cachedSlides;
+  const getMarkers = () => cachedMarkers;
 
   function refreshMetrics() {
+    cachedSlides = Array.from(track.querySelectorAll('.m3-carousel__slide'));
+    cachedMarkers = markersNav ? Array.from(markersNav.querySelectorAll('button')) : [];
     cachedRtl = isRtl(track);
-    cachedMaxScroll = Math.max(0, (track.scrollWidth || 0) - (track.clientWidth || 0));
-    const slides = getSlides();
-    const trackRect = track.getBoundingClientRect();
-    cachedTrackWidth = trackRect.width;
+    const tw = track.clientWidth || 0;
+    const sw = track.scrollWidth || 0;
+    cachedMaxScroll = Math.max(0, sw - tw);
+    cachedTrackWidth = tw;
 
-    if (cachedTrackWidth <= 0) {
-      cachedSlideIdealScrolls = slides.map((_, idx) => idx * (track.clientWidth || 1) * (cachedRtl ? -1 : 1));
+    if (tw <= 0 || sw <= 0) {
+      cachedSlideIdealScrolls = cachedSlides.map((_, idx) => idx * (tw || 1) * (cachedRtl ? -1 : 1));
       return;
     }
 
-    const currentScroll = track.scrollLeft || 0;
-    const anchorScreenX = isCenterAligned
-      ? trackRect.left + trackRect.width / 2
-      : cachedRtl
-        ? trackRect.right
-        : trackRect.left;
-
-    cachedSlideIdealScrolls = slides.map((slide) => {
-      const rect = slide.getBoundingClientRect();
-      const slideScreenX = isCenterAligned
-        ? rect.left + rect.width / 2
-        : cachedRtl
-          ? rect.right
-          : rect.left;
-      return currentScroll + (slideScreenX - anchorScreenX);
+    // Use untransformed offsetLeft/offsetWidth so view-timeline scale(0.94) never skews snap math
+    cachedSlideIdealScrolls = cachedSlides.map((slide) => {
+      const left = slide.offsetLeft || 0;
+      const width = slide.offsetWidth || 0;
+      if (isCenterAligned) {
+        return cachedRtl ? left + width / 2 + tw / 2 - sw : left + width / 2 - tw / 2;
+      }
+      return cachedRtl ? left + width - sw : left;
     });
   }
 
@@ -128,13 +127,8 @@ export function createCarousel(el, opts = {}) {
     });
   }
 
-  function getMarkers() {
-    return markersNav ? Array.from(markersNav.querySelectorAll('button')) : [];
-  }
-
   function buildMarkersIfEmpty() {
-    if (!markersNav || !doc) return;
-    if (markersNav.children.length > 0) return;
+    if (!markersNav || !doc || markersNav.children.length > 0) return;
 
     const slides = getSlides();
     slides.forEach((slide, idx) => {
@@ -148,6 +142,7 @@ export function createCarousel(el, opts = {}) {
       if (idx === 0) btn.setAttribute('aria-current', 'true');
       markersNav.appendChild(btn);
     });
+    cachedMarkers = Array.from(markersNav.querySelectorAll('button'));
   }
 
   function syncMarkers(activeIdx) {
@@ -304,12 +299,7 @@ export function createCarousel(el, opts = {}) {
       if (typeof onChange === 'function') {
         onChange({ index: nextIdx, total: slides.length, slide });
       }
-      el.dispatchEvent(
-        new CustomEvent('m3:carousel-change', {
-          bubbles: true,
-          detail: { index: nextIdx, total: slides.length, slide },
-        }),
-      );
+      emit(el, 'm3:carousel-change', { index: nextIdx, total: slides.length, slide });
     }
   }
 
@@ -433,9 +423,15 @@ export function createCarousel(el, opts = {}) {
 
   if (typeof ResizeObserver === 'function') {
     const ro = new ResizeObserver(() => {
-      refreshMetrics();
-      if (pendingTargetIndex === null) {
-        syncControlButtons(currentIndex);
+      const run = () => {
+        roRafId = 0;
+        refreshMetrics();
+        if (pendingTargetIndex === null) syncControlButtons(currentIndex);
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        if (!roRafId) roRafId = requestAnimationFrame(run);
+      } else {
+        run();
       }
     });
     ro.observe(track);
@@ -446,6 +442,10 @@ export function createCarousel(el, opts = {}) {
     if (rafId && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(rafId);
       rafId = 0;
+    }
+    if (roRafId && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(roRafId);
+      roRafId = 0;
     }
     clearTimeout(scrollDebounceTimer);
     clearTimeout(pendingFallbackTimer);
@@ -480,8 +480,7 @@ export function createCarousel(el, opts = {}) {
  * @param {ParentNode | null} [root=document]
  */
 export function initCarousel(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  return Array.from(root.querySelectorAll('.m3-carousel')).map((el) => createCarousel(el));
+  return queryElements(root, '.m3-carousel').map((el) => createCarousel(el));
 }
 
 registerComponent(COMPONENT_NAME, initCarousel, '.m3-carousel');

@@ -4,6 +4,7 @@ import {
   el,
   getInstance,
   isDisabledElement,
+  queryElements,
   registerComponent,
   setInstance,
   supportsUserInvalid,
@@ -241,9 +242,6 @@ export function createTextField(rootEl, opts = {}) {
   const mo = new MutationObserver(() => {
     syncPopulatedAndClear();
     syncCounter();
-    if (outlineDom?.spacer && label) {
-      outlineDom.spacer.textContent = label.textContent.trim();
-    }
   });
   mo.observe(input, { attributes: true, attributeFilter: ['disabled', 'readonly', 'maxlength', 'type'] });
   scope.add(() => mo.disconnect());
@@ -311,17 +309,7 @@ export function createTextField(rootEl, opts = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initTextField(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const instances = [];
-  if (root.nodeType === 1 && root.matches(SELECTOR)) {
-    const inst = createTextField(root);
-    if (inst) instances.push(inst);
-  }
-  for (const node of root.querySelectorAll(SELECTOR)) {
-    const inst = createTextField(node);
-    if (inst) instances.push(inst);
-  }
-  return instances;
+  return queryElements(root, SELECTOR).map((node) => createTextField(node)).filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initTextField, SELECTOR);

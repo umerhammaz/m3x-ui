@@ -33,7 +33,7 @@
 - **Exports:** `createFloatingToolbar(el, opts = {})`, `initFloatingToolbar(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'floating-toolbar')`
 - **Controller Methods / Props:** `el`, `show()`, `hide()`, `getActiveButtons()`, `refresh()`, `destroy()`
-- **Custom Events:** `m3:show` (`detail: { target: el }`); `m3:hide` (`detail: { target: el }`); `m3:change` (`detail: { button: btn, pressed, activeButtons: getActiveButtons(), }`); `m3:action` (`detail: { button: btn, value: btn.dataset.value ?? null }`)
+- **Custom Events:** `m3:show` (`detail: { target: el }`); `m3:hide` (`detail: { target: el }`); `m3:change` (`detail: detail`); `m3:action` (`detail: { button: btn, value: btn.dataset.value ?? null }`)
 
 ## Minimal Working HTML
 

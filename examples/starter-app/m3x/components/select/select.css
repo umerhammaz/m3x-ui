@@ -71,12 +71,13 @@
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background-color: transparent;
-    transition: background-color var(--md-sys-motion-fast-effects);
+    background-color: var(--md-sys-color-on-surface);
+    opacity: 0;
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-select:not(.m3-select--outlined):not(.m3-select--disabled) .m3-select__trigger:hover::before {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   .m3-select:not(.m3-select--outlined):not(.m3-select--disabled) .m3-select__trigger:hover {
@@ -161,8 +162,7 @@
     border-block-end: var(--_outline-width) solid var(--_sel-outline-color);
     transition:
       border-block-start-color var(--md-sys-motion-fast-effects) 120ms,
-      border-block-end-color var(--md-sys-motion-fast-effects),
-      border-inline-color var(--md-sys-motion-fast-effects);
+      border-block-end-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-select__outline-notch:empty {
@@ -354,7 +354,7 @@
   }
 
   @starting-style {
-    .m3-select__listbox:is([data-open="true"], :popover-open) {
+    .m3-select__listbox:is([data-open="true"], :popover-open):where(:not([data-closing="true"])) {
       opacity: 0;
       transform: scaleY(0.92) translateY(var(--_sel-drop-y)) translateZ(0);
     }
@@ -385,12 +385,13 @@
     z-index: -1;
     border-radius: inherit;
     pointer-events: none;
-    background-color: transparent;
-    transition: background-color var(--md-sys-motion-fast-effects);
+    background-color: var(--md-sys-color-on-surface);
+    opacity: 0;
+    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-select__option:not([aria-disabled="true"]):hover::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
+    opacity: var(--md-sys-state-hover-opacity);
   }
 
   .m3-select__option:not([aria-disabled="true"]):focus-visible {
@@ -399,11 +400,11 @@
   }
 
   .m3-select__option:not([aria-disabled="true"]):focus-visible::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-focus-pct), transparent);
+    opacity: var(--md-sys-state-focus-opacity);
   }
 
   .m3-select__option:not([aria-disabled="true"]):active::after {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-pressed-pct), transparent);
+    opacity: var(--md-sys-state-pressed-opacity);
   }
 
   .m3-select__option[aria-selected="true"] {
@@ -474,7 +475,11 @@
     --_sel-icon-color: var(--md-sys-color-disabled-content);
     --_sel-indicator-color: var(--md-sys-color-disabled-content);
     --_sel-outline-color: var(--md-sys-color-disabled-container);
-    pointer-events: none;
+    cursor: not-allowed;
+  }
+
+  .m3-select:is(.m3-select--disabled, :has(.m3-select__trigger:disabled)) .m3-select__trigger {
+    cursor: not-allowed;
   }
 
   .m3-select:not(.m3-select--outlined):is(.m3-select--disabled, :has(.m3-select__trigger:disabled)) .m3-select__trigger {

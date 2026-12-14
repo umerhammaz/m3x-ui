@@ -334,7 +334,7 @@
     z-index: 5;
   }
 
-  .m3-slider:is([data-m3-dragging="true"], [data-dragging="true"]) .m3-slider__thumb {
+  .m3-slider[data-m3-dragging="true"] .m3-slider__thumb {
     cursor: grabbing;
   }
 
@@ -343,24 +343,25 @@
     block-size: var(--_sl-handle-h);
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--_sl-handle-bg);
+    transform-origin: center center;
     transition:
-      inline-size var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-effects),
       background-color var(--md-sys-motion-fast-effects);
   }
 
-  .m3-slider:is([data-m3-pressed="true"], [data-m3-dragging="true"], [data-dragging="true"]) {
+  .m3-slider:is([data-m3-pressed="true"], [data-m3-dragging="true"]) {
     --_sl-cut: 7px;
   }
 
-  .m3-slider:is([data-m3-dragging="true"], [data-dragging="true"]) :is(.m3-slider__track, .m3-slider__thumb, .m3-slider__inset-icon) {
+  .m3-slider[data-m3-dragging="true"] :is(.m3-slider__track, .m3-slider__thumb, .m3-slider__inset-icon) {
     transition-duration: 0ms;
   }
 
-  .m3-slider:is([data-m3-pressed="true"], [data-m3-dragging="true"], [data-dragging="true"])
+  .m3-slider:is([data-m3-pressed="true"], [data-m3-dragging="true"])
     .m3-slider__thumb[data-active="true"] .m3-slider__handle,
-  .m3-slider:not(.m3-slider--range):is([data-m3-pressed="true"], [data-m3-dragging="true"], [data-dragging="true"])
+  .m3-slider:not(.m3-slider--range):is([data-m3-pressed="true"], [data-m3-dragging="true"])
     .m3-slider__handle {
-    inline-size: 2px;
+    transform: scaleX(0.5);
   }
 
   .m3-slider__native:focus-visible ~ .m3-slider__track-wrap .m3-slider__handle,
@@ -408,10 +409,10 @@
 
   .m3-slider:not(.m3-slider--range) .m3-slider__control:hover .m3-slider__value-label,
   .m3-slider__native:focus-visible ~ .m3-slider__track-wrap .m3-slider__value-label,
-  .m3-slider:not(.m3-slider--range):is([data-m3-pressed="true"], [data-m3-dragging="true"], [data-dragging="true"])
+  .m3-slider:not(.m3-slider--range):is([data-m3-pressed="true"], [data-m3-dragging="true"])
     .m3-slider__value-label,
   .m3-slider:not(.m3-slider--range).m3-slider--labeled .m3-slider__value-label,
-  .m3-slider--range:not([data-m3-pressed="true"]):not([data-m3-dragging="true"]):not([data-dragging="true"])
+  .m3-slider--range:not([data-m3-pressed="true"]):not([data-m3-dragging="true"])
     .m3-slider__thumb:hover .m3-slider__value-label,
   .m3-slider--range .m3-slider__thumb:focus-visible .m3-slider__value-label,
   .m3-slider--range .m3-slider__thumb[data-active="true"] .m3-slider__value-label {
