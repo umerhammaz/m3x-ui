@@ -272,9 +272,9 @@
     transform: translateY(0);
     transition:
       opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial),
-      display var(--md-sys-motion-fast-spatial),
-      overlay var(--md-sys-motion-fast-spatial);
+      transform var(--md-sys-motion-duration-standard-fast-spatial) var(--md-sys-motion-easing-standard-fast-spatial),
+      display var(--md-sys-motion-duration-standard-fast-spatial) var(--md-sys-motion-easing-standard-fast-spatial),
+      overlay var(--md-sys-motion-duration-standard-fast-spatial) var(--md-sys-motion-easing-standard-fast-spatial);
     transition-behavior: allow-discrete;
   }
 

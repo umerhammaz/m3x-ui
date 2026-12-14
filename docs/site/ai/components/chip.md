@@ -26,7 +26,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-chip`, `data-m3-chip-remove`, `data-m3-ripple`
+- **`data-m3-*`:** `data-m3-chip`, `data-m3-chip-remove`, `data-m3-ripple`, `data-m3-stroke`
 - **Other `data-*`:** `data-value`
 
 ## JavaScript API & Events
@@ -53,14 +53,14 @@
   <!-- Filter Chip (Unselected & Selected morphing pill) -->
   <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="false">
     <span class="m3-chip__check" aria-hidden="true">
-      <svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7" /></svg>
+      <svg class="m3-icon" viewBox="0 0 24 24" data-m3-stroke="true"><path d="M5 12.5 9.5 17 19 7" /></svg>
     </span>
     <span class="m3-chip__label">Expressive Motion</span>
   </button>
 
   <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="true">
     <span class="m3-chip__check" aria-hidden="true">
-      <svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7" /></svg>
+      <svg class="m3-icon" viewBox="0 0 24 24" data-m3-stroke="true"><path d="M5 12.5 9.5 17 19 7" /></svg>
     </span>
     <span class="m3-chip__label">In Stock</span>
   </button>

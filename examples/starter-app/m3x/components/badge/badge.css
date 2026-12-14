@@ -56,10 +56,6 @@
     padding: 0 var(--md-sys-spacing-1);
   }
 
-  .m3-badge-anchor > .m3-badge--large {
-    max-inline-size: 44px;
-  }
-
   /* Standalone Inline Text Pill Badge */
   .m3-badge--text {
     display: inline-block;
@@ -123,6 +119,7 @@
   .m3-badge-anchor > .m3-badge--large {
     inset-block-start: 0;
     inset-inline-end: 0;
+    max-inline-size: 44px;
     translate: 35% -25%;
   }
 

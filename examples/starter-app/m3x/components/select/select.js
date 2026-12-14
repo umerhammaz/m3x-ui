@@ -44,6 +44,29 @@ function buildOutlineDom(labelText) {
   return { outline, spacer };
 }
 
+function preassignPlacement(anchor, floating, placement = 'bottom-start', offset = 4, padding = 8, estH = 220) {
+  if (!anchor || !floating || typeof anchor.getBoundingClientRect !== 'function') return;
+  const doc = floating.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+  const vw = doc?.documentElement?.clientWidth || win?.innerWidth || 0;
+  const vh = doc?.documentElement?.clientHeight || win?.innerHeight || 0;
+  const rect = anchor.getBoundingClientRect();
+  const [rawSide = 'bottom', rawAlign = 'start'] = String(placement || 'bottom-start').split('-');
+  let side = rawSide === 'top' || rawSide === 'bottom' ? rawSide : 'bottom';
+  if (vw > 0 && vh > 0 && (rect.width > 0 || rect.height > 0)) {
+    const fh = floating.offsetHeight > 0 ? floating.offsetHeight : estH;
+    if (side === 'bottom' && rect.bottom + fh + offset > vh - padding && rect.top - padding > vh - padding - rect.bottom) {
+      side = 'top';
+    } else if (side === 'top' && rect.top - fh - offset < padding && vh - padding - rect.bottom > rect.top - padding) {
+      side = 'bottom';
+    }
+  }
+  const next = rawAlign === 'center' ? side : `${side}-${rawAlign}`;
+  if (floating.dataset && floating.dataset.placement !== next) {
+    floating.dataset.placement = next;
+  }
+}
+
 /**
  * Creates an M3 Expressive Select combobox/listbox component with top-layer
  * popover promotion, viewport-aware floating positioning, roving tabindex
@@ -352,6 +375,9 @@ export function createSelect(rootEl, opts = {}) {
     syncListboxWidth();
     listbox.hidden = false;
     delete listbox.dataset.open;
+
+    const estH = Math.min(280, Math.max(56, getOptions().length * 48 + 16));
+    preassignPlacement(trigger, listbox, 'bottom-start', 4, 8, estH);
 
     if (supportsPopover && typeof listbox.showPopover === 'function' && listbox.hasAttribute('popover')) {
       try {

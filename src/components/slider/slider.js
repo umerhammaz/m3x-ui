@@ -134,9 +134,20 @@ export function createSlider(rootEl, opts = {}) {
   function measureTrackWidth() {
     const w = trackWrap.getBoundingClientRect().width;
     if (w > 0 && w !== cachedTrackWidth) {
+      const firstReady = !rootEl.hasAttribute('data-m3-ready');
       cachedTrackWidth = w;
       rootEl.style.setProperty('--_sl-w', `${w}px`);
       rootEl.setAttribute('data-m3-ready', 'true');
+      if (firstReady && typeof requestAnimationFrame === 'function') {
+        const rafId = requestAnimationFrame(() => {
+          if (rootEl.isConnected && rootEl.hasAttribute('data-m3-ready')) {
+            rootEl.setAttribute('data-m3-animated', 'true');
+          }
+        });
+        scope.add(() => {
+          if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+        });
+      }
     }
     return cachedTrackWidth;
   }
@@ -177,7 +188,7 @@ export function createSlider(rootEl, opts = {}) {
         const frac = clamp((val - min) / (safeMax - min), 0, 1);
         const dot = el('span', {
           class: 'm3-slider__stop',
-          style: { insetInlineStart: `calc(4px + ${frac} * (100% - 8px))` },
+          style: { insetInlineStart: `calc(2px + ${frac} * (100% - 4px))` },
         });
         stopsContainer.appendChild(dot);
         stopDots.push({ dot, frac });
@@ -188,7 +199,7 @@ export function createSlider(rootEl, opts = {}) {
     for (const frac of endFracs) {
       const dot = el('span', {
         class: 'm3-slider__stop m3-slider__stop--end',
-        style: { insetInlineStart: `calc(4px + ${frac} * (100% - 8px))` },
+        style: { insetInlineStart: `calc(2px + ${frac} * (100% - 4px))` },
       });
       stopsContainer.appendChild(dot);
       stopDots.push({ dot, frac });
@@ -377,10 +388,22 @@ export function createSlider(rootEl, opts = {}) {
 
     scope.on(nativeInput, 'pointerdown', (event) => {
       if (isDisabled() || event.button > 0) return;
-      measureTrackWidth();
+      const bounds = trackWrap.getBoundingClientRect();
+      if (bounds.width > 0 && bounds.width !== cachedTrackWidth) {
+        cachedTrackWidth = bounds.width;
+        rootEl.style.setProperty('--_sl-w', `${bounds.width}px`);
+        rootEl.setAttribute('data-m3-ready', 'true');
+      }
       activePointerId = event.pointerId;
       pointerStartX = event.clientX;
       setPressedState(true);
+      const clickVal = clientXToValue(event.clientX, bounds, isRtl(rootEl));
+      const span = safeMax - min;
+      const thumbFrac = (values[0] - min) / span;
+      const clickFrac = (clickVal - min) / span;
+      if (bounds.width > 0 && Math.abs(clickFrac - thumbFrac) * bounds.width <= 28) {
+        setDraggingState(true);
+      }
 
       dragScope?.cleanup();
       dragScope = createScope();
@@ -514,6 +537,12 @@ export function createSlider(rootEl, opts = {}) {
       if (activeThumbIdx < 0) activeThumbIdx = 0;
       activePointerId = event.pointerId;
       setPressedState(true);
+      const span = safeMax - min;
+      const thumbFrac = (values[activeThumbIdx] - min) / span;
+      const clickFrac = (rawVal - min) / span;
+      if (targetThumb || (dragRect.width > 0 && Math.abs(clickFrac - thumbFrac) * dragRect.width <= 28)) {
+        setDraggingState(true);
+      }
       thumbNodes.forEach((t, idx) => {
         t.dataset.active = idx === activeThumbIdx ? 'true' : 'false';
       });
@@ -644,6 +673,7 @@ export function createSlider(rootEl, opts = {}) {
       setDraggingState(false);
       setPressedState(false);
       rootEl.removeAttribute('data-m3-ready');
+      rootEl.removeAttribute('data-m3-animated');
       deleteInstance(rootEl, COMPONENT_NAME);
     },
   };

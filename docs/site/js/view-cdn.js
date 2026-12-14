@@ -3,7 +3,7 @@
  * Loaded dynamically only when navigating to #cdn.
  */
 
-import { el, showSnackbar } from './m3x-bundle.js';
+import { el, showSnackbar } from './m3x-shell.js';
 import { createIconSvg, copyTextToClipboard } from './icons.js';
 import {
   AI_URLS,
@@ -273,11 +273,11 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
     el('header', { class: 'docs-page-header' }, [
       el('div', { class: 'docs-page-header__top' }, [
         el('div', { class: 'docs-cdn-header-main' }, [
+          statusMeta,
           el('h1', { id: 'docs-main-heading', class: 'docs-page-title', tabindex: '-1' }, ['CDN & AI Docs']),
           el('p', { class: 'docs-page-lead' }, [
             'Drop M3X UI directly into HTML5 without a build tool, compose modular ES imports, or point coding agents to llms.txt.',
           ]),
-          statusMeta,
         ]),
       ]),
     ]),
@@ -304,7 +304,7 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
     'button',
     {
       type: 'button',
-      class: 'docs-seg-btn',
+      class: 'docs-action-pill docs-filter-pill m3-state-layer',
       'aria-pressed': 'false',
       title: 'Include SHA-384 Subresource Integrity attributes when available from manifest.json',
     },
@@ -350,12 +350,15 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
     });
     presetWrap.appendChild(pBtn);
   }
-  const clearModBtn = el('button', { type: 'button', class: 'docs-action-pill m3-state-layer' }, ['Clear']);
+  const clearModBtn = el('button', { type: 'button', class: 'docs-action-pill docs-action-pill--subtle m3-state-layer' }, ['Clear']);
   clearModBtn.addEventListener('click', () => {
     selectedModular = [];
     renderCdnOutput();
   });
-  presetWrap.appendChild(clearModBtn);
+  presetWrap.append(
+    el('span', { class: 'docs-pill-divider', 'aria-hidden': 'true' }),
+    clearModBtn,
+  );
 
   const selectedChipsHost = el('div', { class: 'docs-modular-chips', 'aria-label': 'Selected modular components' });
   modularControls.append(
@@ -685,7 +688,7 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
   const promptPreview = el('pre', { class: 'docs-ai-prompt__text', tabindex: '0' });
   const copyPromptBtn = el(
     'button',
-    { type: 'button', class: 'm3-button m3-button--filled m3-button--sm' },
+    { type: 'button', class: 'm3-button m3-button--filled m3-button--xs' },
     [el('span', { class: 'm3-button__label' }, ['Copy AI Prompt'])],
   );
 
@@ -779,7 +782,7 @@ export function renderCdnView({ catalog, componentByName, registerCleanup }) {
             el('a', { href: `#component/${row.component}`, class: 'docs-comp-chip' }, [
               comp?.title || row.component,
             ]),
-            el('div', { class: 'docs-table__sub' }, [row.groupLabel]),
+            el('div', { class: 'docs-table__sub docs-table__sub--sans' }, [row.groupLabel]),
           ]),
           el('td', { 'data-col-label': 'Best Used For' }, [row.whenToUse]),
           el('td', { 'data-col-label': 'Pattern / Modality' }, [

@@ -43,6 +43,35 @@ function getTriggerAccessibleText(trigger) {
   return normalizeText(trigger.getAttribute('aria-label') || trigger.textContent);
 }
 
+function preassignPlacement(anchor, floating, placement = 'top', offset = 8, padding = 8, estW = 200, estH = 56) {
+  if (!anchor || !floating || typeof anchor.getBoundingClientRect !== 'function') return;
+  const doc = floating.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+  const vw = doc?.documentElement?.clientWidth || win?.innerWidth || 0;
+  const vh = doc?.documentElement?.clientHeight || win?.innerHeight || 0;
+  const rect = anchor.getBoundingClientRect();
+  const [rawSide = 'top', rawAlign = 'center'] = String(placement || 'top').split('-');
+  let side = rawSide === 'top' || rawSide === 'bottom' || rawSide === 'left' || rawSide === 'right' ? rawSide : 'top';
+  const align = rawAlign === 'start' || rawAlign === 'end' || rawAlign === 'center' ? rawAlign : 'center';
+  if (vw > 0 && vh > 0 && (rect.width > 0 || rect.height > 0)) {
+    const fw = floating.offsetWidth > 0 ? floating.offsetWidth : estW;
+    const fh = floating.offsetHeight > 0 ? floating.offsetHeight : estH;
+    if (side === 'bottom' && rect.bottom + fh + offset > vh - padding && rect.top - padding > vh - padding - rect.bottom) {
+      side = 'top';
+    } else if (side === 'top' && rect.top - fh - offset < padding && vh - padding - rect.bottom > rect.top - padding) {
+      side = 'bottom';
+    } else if (side === 'right' && rect.right + fw + offset > vw - padding && rect.left - padding > vw - padding - rect.right) {
+      side = 'left';
+    } else if (side === 'left' && rect.left - fw - offset < padding && vw - padding - rect.right > rect.left - padding) {
+      side = 'right';
+    }
+  }
+  const next = align === 'center' ? side : `${side}-${align}`;
+  if (floating.dataset && floating.dataset.placement !== next) {
+    floating.dataset.placement = next;
+  }
+}
+
 /**
  * Enhances a `.m3-tooltip` element tethered to a trigger element.
  * @param {HTMLElement} tooltipEl
@@ -180,6 +209,14 @@ export function createTooltip(tooltipEl, options = {}) {
     activeTooltipApi = api;
     tooltipEl.hidden = false;
 
+    const placement =
+      trigger.getAttribute('data-m3-tooltip-placement') ||
+      tooltipEl.getAttribute('data-m3-tooltip-placement') ||
+      options.placement ||
+      (isRich ? 'bottom-start' : 'top');
+
+    preassignPlacement(trigger, tooltipEl, placement, 8, 8, isRich ? 280 : 180, isRich ? 120 : 40);
+
     if (supportsPopover && typeof tooltipEl.showPopover === 'function' && tooltipEl.hasAttribute('popover')) {
       try {
         if (!tooltipEl.matches(':popover-open')) {
@@ -189,12 +226,6 @@ export function createTooltip(tooltipEl, options = {}) {
         // Fallback to fixed CSS layering
       }
     }
-
-    const placement =
-      trigger.getAttribute('data-m3-tooltip-placement') ||
-      tooltipEl.getAttribute('data-m3-tooltip-placement') ||
-      options.placement ||
-      (isRich ? 'bottom-start' : 'top');
 
     floatingHandle?.destroy();
     floatingHandle = positionFloating(trigger, tooltipEl, {
@@ -450,16 +481,21 @@ export function createTooltip(tooltipEl, options = {}) {
       }
     });
 
-    triggerScope.on(trigger, 'pointermove', (event) => {
-      if (event.pointerType === 'touch' && touchTimer) {
-        if (
-          Math.abs(event.clientX - touchStartX) > 10 ||
-          Math.abs(event.clientY - touchStartY) > 10
-        ) {
-          clearTouchTimer();
+    triggerScope.on(
+      trigger,
+      'pointermove',
+      (event) => {
+        if (event.pointerType === 'touch' && touchTimer) {
+          if (
+            Math.abs(event.clientX - touchStartX) > 10 ||
+            Math.abs(event.clientY - touchStartY) > 10
+          ) {
+            clearTouchTimer();
+          }
         }
-      }
-    });
+      },
+      { passive: true },
+    );
 
     triggerScope.on(trigger, 'pointerup', (event) => {
       if (event.pointerType === 'touch') {

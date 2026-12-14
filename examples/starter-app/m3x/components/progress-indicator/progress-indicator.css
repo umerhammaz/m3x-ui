@@ -159,6 +159,10 @@
     stroke-linejoin: round;
   }
 
+  .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg[data-m3-wave-prepared="true"] {
+    inline-size: calc(100% + 40px);
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg {
       animation: m3-progress-wave-flow 1.15s linear infinite;
@@ -414,6 +418,7 @@
     .m3-progress__circle-active,
     .m3-progress__circle-wavy {
       stroke: Highlight;
+      color: Highlight;
     }
 
     .m3-progress__circle-track {
@@ -463,23 +468,18 @@
   @keyframes m3-progress-flat-gap-lead {
     0% {
       transform: translateX(calc(var(--_m3-dir) * -100%));
-      clip-path: none;
     }
     25% {
       transform: translateX(calc(var(--_m3-dir) * (-85% - 4px)));
-      clip-path: none;
     }
-    42% {
-      transform: translateX(calc(var(--_m3-dir) * -100%));
-      clip-path: none;
+    55% {
+      transform: translateX(calc(var(--_m3-dir) * (-30% - 4px)));
     }
     65% {
       transform: translateX(calc(var(--_m3-dir) * (-80% - 4px)));
-      clip-path: none;
     }
     95%, 100% {
       transform: translateX(0%);
-      clip-path: none;
     }
   }
 

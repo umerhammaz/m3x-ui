@@ -37,10 +37,9 @@
     transform: translate3d(var(--_menu-shift-x), var(--_menu-shift-y), 0) scale(0.94);
     transition:
       opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial),
-      display var(--md-sys-motion-fast-effects),
-      overlay var(--md-sys-motion-fast-effects);
-    transition-behavior: allow-discrete;
+      transform var(--md-sys-motion-fast-effects),
+      display var(--md-sys-motion-fast-effects) allow-discrete,
+      overlay var(--md-sys-motion-fast-effects) allow-discrete;
   }
 
   .m3-menu[hidden],
@@ -89,6 +88,11 @@
     opacity: 1;
     pointer-events: auto;
     transform: translate3d(0, 0, 0) scale(1);
+    transition:
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial),
+      display var(--md-sys-motion-fast-spatial) allow-discrete,
+      overlay var(--md-sys-motion-fast-spatial) allow-discrete;
   }
 
   @starting-style {

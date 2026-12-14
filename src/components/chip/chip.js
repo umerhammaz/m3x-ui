@@ -23,7 +23,7 @@ function ensureFilterCheckmark(element) {
   svg.setAttribute('class', 'm3-icon');
   svg.setAttribute('viewBox', '0 0 24 24');
   const path = doc.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', 'M5 12.5 9.5 17 19 7');
+  path.setAttribute('d', 'M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41Z');
   svg.appendChild(path);
   check.appendChild(svg);
   element.prepend(check);

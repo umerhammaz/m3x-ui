@@ -62,7 +62,7 @@
   }
 
   @starting-style {
-    .m3-banner:not([hidden]):not(.m3-banner--closing) {
+    .m3-banner.m3-banner--opening:not([hidden]):not(.m3-banner--closing) {
       grid-template-rows: 0fr;
       opacity: 0;
     }

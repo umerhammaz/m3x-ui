@@ -7,14 +7,52 @@ import {
   setInstance,
   uid,
 } from '../../core/m3x.js';
+import { M3_SPRINGS, solveSpringDisplacement } from '../../core/spring.js';
 
 const COMPONENT_NAME = 'expressive-shapes';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const VB = '0 0 100 100';
 const K = 0.55228475;
 const MORPH_POINTS = 72;
-const MORPH_DURATION_MS = 280;
 const UNSAFE_URI_RE = /^(?:javascript:|vbscript:|data:(?:text\/html|application\/xhtml\+xml)\b)/i;
+
+let sharedSpinIo = null;
+let spinObservedCount = 0;
+
+function getSharedSpinIo() {
+  if (sharedSpinIo) return sharedSpinIo;
+  if (typeof IntersectionObserver !== 'function') return null;
+  sharedSpinIo = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.removeAttribute('data-m3-offscreen');
+        } else {
+          entry.target.setAttribute('data-m3-offscreen', 'true');
+        }
+      }
+    },
+    { rootMargin: '60px' },
+  );
+  return sharedSpinIo;
+}
+
+function observeSpinElement(element, scope) {
+  const io = getSharedSpinIo();
+  if (!io) return;
+  element.setAttribute('data-m3-offscreen', 'true');
+  io.observe(element);
+  spinObservedCount += 1;
+  scope.add(() => {
+    io.unobserve(element);
+    element.removeAttribute('data-m3-offscreen');
+    spinObservedCount = Math.max(0, spinObservedCount - 1);
+    if (spinObservedCount === 0 && sharedSpinIo) {
+      sharedSpinIo.disconnect();
+      sharedSpinIo = null;
+    }
+  });
+}
 
 const f = (n) => Number(n.toFixed(1));
 const { cos, sin, hypot, min, max, PI } = Math;
@@ -85,51 +123,71 @@ function pixelRects(rows, step) {
 
 const mk = (def, path) => Object.freeze({ ...def, viewBox: VB, path });
 
+const SHAPE_DEFS = [
+  ['circle', 'Circle', () => ovalPath(50, 50, 46, 46)],
+  ['square', 'Square', () => roundedPoly([[6, 6], [94, 6], [94, 94], [6, 94]], 22)],
+  ['slanted', 'Slanted', () => roundedPoly([[19, 10], [94, 10], [81, 90], [6, 90]], 16)],
+  ['arch', 'Arch', () => 'M10 50C10 27.9 27.9 10 50 10C72.1 10 90 27.9 90 50L90 78Q90 92 76 92L24 92Q10 92 10 78Z'],
+  ['semicircle', 'Semicircle', () => 'M6 64C6 39.7 25.7 20 50 20C74.3 20 94 39.7 94 64Q94 78 80 78L20 78Q6 78 6 64Z'],
+  ['oval', 'Oval', () => ovalPath(50, 50, 46, 36)],
+  ['pill', 'Pill', () => 'M28 26L72 26C85.3 26 96 36.8 96 50C96 63.3 85.3 74 72 74L28 74C14.8 74 4 63.3 4 50C4 36.8 14.8 26 28 26Z'],
+  ['triangle', 'Triangle', () => roundedPoly([[50, 12], [91, 84], [9, 84]], 14)],
+  ['arrow', 'Arrow', () => roundedPoly([[50, 8], [92, 76], [50, 62], [8, 76]], [12, 12, 6, 12])],
+  ['fan', 'Fan', () => 'M10 22Q10 10 22 10L42 10C68.5 10 90 31.5 90 58L90 78Q90 90 78 90L22 90Q10 90 10 78Z'],
+  ['diamond', 'Diamond', () => roundedPoly([[50, 4], [96, 50], [50, 96], [4, 50]], 14)],
+  ['clam-shell', 'Clam Shell', () => 'M50 14C78 14 96 32 94 52C92 66 78 72 70 81Q64 88 50 88Q36 88 30 81C22 72 8 66 6 52C4 32 22 14 50 14Z'],
+  ['pentagon', 'Pentagon', () => roundedPoly(ringPts(5, () => 45), 14)],
+  ['gem', 'Gem', () => roundedPoly([[29, 10], [71, 10], [92, 39], [50, 92], [8, 39]], 14)],
+  ['sunny', 'Sunny', () => scallop(8, 47, 36, -90, 0.9)],
+  ['very-sunny', 'Very Sunny', () => scallop(13, 47, 37, -90, 0.85)],
+  ['cookie-4', 'Cookie 4', () => scallop(4, 48, 33, -45, 1.15)],
+  ['cookie-6', 'Cookie 6', () => scallop(6, 47, 37, -90, 1.05)],
+  ['cookie-7', 'Cookie 7', () => scallop(7, 47, 37, -90, 1.02)],
+  ['cookie-9', 'Cookie 9', () => scallop(9, 47, 38, -90, 1)],
+  ['cookie-12', 'Cookie 12', () => scallop(12, 47, 39, -90, 0.95)],
+  ['clover-4', 'Clover 4', () => clover(4, 46, 22, -45)],
+  ['clover-8', 'Clover 8', () => clover(8, 47, 25, -90)],
+  ['burst', 'Burst', () => starPoly(12, 48, 34, 3)],
+  ['soft-burst', 'Soft Burst', () => scallop(10, 47, 33, -90, 0.92)],
+  ['boom', 'Boom', () => starPoly(14, [49, 41, 47, 39, 48, 42, 49, 40, 48, 42, 46, 40, 49, 43], [26, 22, 28, 24], 3, -98)],
+  ['soft-boom', 'Soft Boom', () => scallop(14, [48, 39, 46, 38, 47, 40, 48, 38, 47, 41, 45, 39, 48, 41], [31, 27, 33, 28], -98, 0.95)],
+  ['flower', 'Flower', () => clover(8, 47, 34, -90)],
+  ['puffy', 'Puffy', () => scallop(10, 47, 41, -90, 1.05, 0.84)],
+  ['puffy-diamond', 'Puffy Diamond', () => 'M50 6C65 6 94 35 94 50C94 65 65 94 50 94C35 94 6 65 6 50C6 35 35 6 50 6Z'],
+  ['ghostish', 'Ghostish', () => 'M50 6C62 6 76 10 82 17C89 24 91 36 92 47C93 58 91 75 88 82C85 89 78 92 72 92C65 92 57 84 50 84C43 84 35 92 28 92C22 92 15 89 12 82C9 75 7 58 8 47C9 36 11 24 18 17C24 10 38 6 50 6Z'],
+  ['pixel-circle', 'Pixel Circle', () => pixelRects([4, 8, 10, 10, 12, 12, 12, 12, 10, 10, 8, 4], 7.5)],
+  ['pixel-triangle', 'Pixel Triangle', () => pixelRects([2, 2, 4, 4, 6, 6, 8, 8, 10, 10], 8.2)],
+  ['bun', 'Bun', () => 'M29 14L71 14C83 14 91 22 91 32C91 41 85 48 79 50C85 52 91 59 91 68C91 78 83 86 71 86L29 86C17 86 9 78 9 68C9 59 15 52 21 50C15 48 9 41 9 32C9 22 17 14 29 14Z'],
+  ['heart', 'Heart', () => 'M50 86C46 86 8 59 8 32C8 17 20 8 33 8C42 8 47 13 50 19C53 13 58 8 67 8C80 8 92 17 92 32C92 59 54 86 50 86Z'],
+  ['hexagon', 'Hexagon', () => roundedPoly(ringPts(6, () => 46), 12)],
+];
+
+const SHAPE_CACHE = new Map();
+const shapesObj = {};
+for (const [name, label, buildPath] of SHAPE_DEFS) {
+  Object.defineProperty(shapesObj, name, {
+    enumerable: true,
+    configurable: false,
+    get() {
+      let cached = SHAPE_CACHE.get(name);
+      if (!cached) {
+        cached = mk({ name, label }, buildPath());
+        SHAPE_CACHE.set(name, cached);
+      }
+      return cached;
+    },
+  });
+}
+
 /**
  * Dictionary of all 35 official Material 3 Expressive SVG shapes
  * (+ `hexagon` compatibility alias) normalized to `0 0 100 100`.
+ * Shape path strings are lazily generated on first lookup.
  */
-export const M3_SHAPES = Object.freeze({
-  circle: mk({ name: 'circle', label: 'Circle' }, ovalPath(50, 50, 46, 46)),
-  square: mk({ name: 'square', label: 'Square' }, roundedPoly([[6, 6], [94, 6], [94, 94], [6, 94]], 22)),
-  slanted: mk({ name: 'slanted', label: 'Slanted' }, roundedPoly([[19, 10], [94, 10], [81, 90], [6, 90]], 16)),
-  arch: mk({ name: 'arch', label: 'Arch' }, 'M10 50C10 27.9 27.9 10 50 10C72.1 10 90 27.9 90 50L90 78Q90 92 76 92L24 92Q10 92 10 78Z'),
-  semicircle: mk({ name: 'semicircle', label: 'Semicircle' }, 'M6 64C6 39.7 25.7 20 50 20C74.3 20 94 39.7 94 64Q94 78 80 78L20 78Q6 78 6 64Z'),
-  oval: mk({ name: 'oval', label: 'Oval' }, ovalPath(50, 50, 46, 36)),
-  pill: mk({ name: 'pill', label: 'Pill' }, 'M28 26L72 26C85.3 26 96 36.8 96 50C96 63.3 85.3 74 72 74L28 74C14.8 74 4 63.3 4 50C4 36.8 14.8 26 28 26Z'),
-  triangle: mk({ name: 'triangle', label: 'Triangle' }, roundedPoly([[50, 12], [91, 84], [9, 84]], 14)),
-  arrow: mk({ name: 'arrow', label: 'Arrow' }, roundedPoly([[50, 8], [92, 76], [50, 62], [8, 76]], [12, 12, 6, 12])),
-  fan: mk({ name: 'fan', label: 'Fan' }, 'M10 22Q10 10 22 10L42 10C68.5 10 90 31.5 90 58L90 78Q90 90 78 90L22 90Q10 90 10 78Z'),
-  diamond: mk({ name: 'diamond', label: 'Diamond' }, roundedPoly([[50, 4], [96, 50], [50, 96], [4, 50]], 14)),
-  'clam-shell': mk({ name: 'clam-shell', label: 'Clam Shell' }, 'M50 14C78 14 96 32 94 52C92 66 78 72 70 81Q64 88 50 88Q36 88 30 81C22 72 8 66 6 52C4 32 22 14 50 14Z'),
-  pentagon: mk({ name: 'pentagon', label: 'Pentagon' }, roundedPoly(ringPts(5, () => 45), 14)),
-  gem: mk({ name: 'gem', label: 'Gem' }, roundedPoly([[29, 10], [71, 10], [92, 39], [50, 92], [8, 39]], 14)),
-  sunny: mk({ name: 'sunny', label: 'Sunny' }, scallop(8, 47, 36, -90, 0.9)),
-  'very-sunny': mk({ name: 'very-sunny', label: 'Very Sunny' }, scallop(13, 47, 37, -90, 0.85)),
-  'cookie-4': mk({ name: 'cookie-4', label: 'Cookie 4' }, scallop(4, 48, 33, -45, 1.15)),
-  'cookie-6': mk({ name: 'cookie-6', label: 'Cookie 6' }, scallop(6, 47, 37, -90, 1.05)),
-  'cookie-7': mk({ name: 'cookie-7', label: 'Cookie 7' }, scallop(7, 47, 37, -90, 1.02)),
-  'cookie-9': mk({ name: 'cookie-9', label: 'Cookie 9' }, scallop(9, 47, 38, -90, 1)),
-  'cookie-12': mk({ name: 'cookie-12', label: 'Cookie 12' }, scallop(12, 47, 39, -90, 0.95)),
-  'clover-4': mk({ name: 'clover-4', label: 'Clover 4' }, clover(4, 46, 22, -45)),
-  'clover-8': mk({ name: 'clover-8', label: 'Clover 8' }, clover(8, 47, 25, -90)),
-  burst: mk({ name: 'burst', label: 'Burst' }, starPoly(12, 48, 34, 3)),
-  'soft-burst': mk({ name: 'soft-burst', label: 'Soft Burst' }, scallop(10, 47, 33, -90, 0.92)),
-  boom: mk({ name: 'boom', label: 'Boom' }, starPoly(14, [49, 41, 47, 39, 48, 42, 49, 40, 48, 42, 46, 40, 49, 43], [26, 22, 28, 24], 3, -98)),
-  'soft-boom': mk({ name: 'soft-boom', label: 'Soft Boom' }, scallop(14, [48, 39, 46, 38, 47, 40, 48, 38, 47, 41, 45, 39, 48, 41], [31, 27, 33, 28], -98, 0.95)),
-  flower: mk({ name: 'flower', label: 'Flower' }, clover(8, 47, 34, -90)),
-  puffy: mk({ name: 'puffy', label: 'Puffy' }, scallop(10, 47, 41, -90, 1.05, 0.84)),
-  'puffy-diamond': mk({ name: 'puffy-diamond', label: 'Puffy Diamond' }, 'M50 6C65 6 94 35 94 50C94 65 65 94 50 94C35 94 6 65 6 50C6 35 35 6 50 6Z'),
-  ghostish: mk({ name: 'ghostish', label: 'Ghostish' }, 'M50 6C62 6 76 10 82 17C89 24 91 36 92 47C93 58 91 75 88 82C85 89 78 92 72 92C65 92 57 84 50 84C43 84 35 92 28 92C22 92 15 89 12 82C9 75 7 58 8 47C9 36 11 24 18 17C24 10 38 6 50 6Z'),
-  'pixel-circle': mk({ name: 'pixel-circle', label: 'Pixel Circle' }, pixelRects([4, 8, 10, 10, 12, 12, 12, 12, 10, 10, 8, 4], 7.5)),
-  'pixel-triangle': mk({ name: 'pixel-triangle', label: 'Pixel Triangle' }, pixelRects([2, 2, 4, 4, 6, 6, 8, 8, 10, 10], 8.2)),
-  bun: mk({ name: 'bun', label: 'Bun' }, 'M29 14L71 14C83 14 91 22 91 32C91 41 85 48 79 50C85 52 91 59 91 68C91 78 83 86 71 86L29 86C17 86 9 78 9 68C9 59 15 52 21 50C15 48 9 41 9 32C9 22 17 14 29 14Z'),
-  heart: mk({ name: 'heart', label: 'Heart' }, 'M50 86C46 86 8 59 8 32C8 17 20 8 33 8C42 8 47 13 50 19C53 13 58 8 67 8C80 8 92 17 92 32C92 59 54 86 50 86Z'),
-  hexagon: mk({ name: 'hexagon', label: 'Hexagon' }, roundedPoly(ringPts(6, () => 46), 12)),
-});
+export const M3_SHAPES = Object.freeze(shapesObj);
 
 export const M3_SHAPE_NAMES = Object.freeze(
-  Object.keys(M3_SHAPES).filter((name) => name !== 'hexagon'),
+  SHAPE_DEFS.map(([name]) => name).filter((name) => name !== 'hexagon'),
 );
 
 /* ==========================================================================
@@ -341,7 +399,6 @@ export function createExpressiveShapes(element, options = {}) {
   let imgClipPathNode = null;
   let activeContour = null;
   let morphRaf = 0;
-  let swapAnim = null;
   let toggled = false;
 
   function cancelMorph() {
@@ -366,7 +423,7 @@ export function createExpressiveShapes(element, options = {}) {
     }
   }
 
-  function morphToPath(pathNode, fromShapeName, targetDef, targetVisualNode) {
+  function morphToPath(pathNode, fromShapeName, targetDef) {
     cancelMorph();
     if (prefersReducedMotion() || typeof requestAnimationFrame !== 'function') {
       activeContour = null;
@@ -377,29 +434,21 @@ export function createExpressiveShapes(element, options = {}) {
     const fromContour = activeContour ? Float32Array.from(activeContour) : getContour(fromShapeName);
     const toContour = getContour(targetDef.name);
     const work = new Float32Array(fromContour.length);
+    const isStandard = element.closest?.('[data-m3-motion]')?.getAttribute('data-m3-motion') === 'standard';
+    const springCfg = isStandard ? M3_SPRINGS.standardFastSpatial : M3_SPRINGS.expressiveFastSpatial;
+    const maxSec = isStandard ? 0.25 : 0.48;
+    const minSettleSec = isStandard ? 0.14 : 0.3;
     const startTs = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
-    if (targetVisualNode && typeof targetVisualNode.animate === 'function') {
-      try {
-        swapAnim?.cancel?.();
-        swapAnim = targetVisualNode.animate(
-          [{ transform: 'scale(0.94)' }, { transform: 'scale(1.02)' }, { transform: 'scale(1)' }],
-          { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
-        );
-      } catch {
-        // Ignore WAAPI environments without SVG transform support
-      }
-    }
-
     const step = (nowTs) => {
-      const rawT = min(1, max(0, ((typeof nowTs === 'number' ? nowTs : Date.now()) - startTs) / MORPH_DURATION_MS));
-      if (rawT >= 1) {
+      const elapsedSec = max(0, ((typeof nowTs === 'number' ? nowTs : Date.now()) - startTs) / 1000);
+      const k = solveSpringDisplacement(elapsedSec, springCfg);
+      if (elapsedSec >= maxSec || (elapsedSec >= minSettleSec && Math.abs(k - 1) < 0.003)) {
         morphRaf = 0;
         activeContour = null;
         pathNode.setAttribute('d', targetDef.path);
         return;
       }
-      const k = 1 - (1 - rawT) ** 3;
       for (let i = 0; i < work.length; i++) work[i] = fromContour[i] + (toContour[i] - fromContour[i]) * k;
       activeContour = work;
       pathNode.setAttribute('d', contourToPath(work));
@@ -446,7 +495,7 @@ export function createExpressiveShapes(element, options = {}) {
           scope.add(() => ro.disconnect());
         }
       } else if (imgClipPathNode) {
-        if (animateSwap && changed) morphToPath(imgClipPathNode, prevShape, def, clippedImg);
+        if (animateSwap && changed) morphToPath(imgClipPathNode, prevShape, def);
         else { cancelMorph(); activeContour = null; imgClipPathNode.setAttribute('d', def.path); }
       }
       return;
@@ -459,7 +508,7 @@ export function createExpressiveShapes(element, options = {}) {
       : null;
 
     if (renderedSvg && existingPath) {
-      if (animateSwap && changed) morphToPath(existingPath, prevShape, def, renderedSvg);
+      if (animateSwap && changed) morphToPath(existingPath, prevShape, def);
       else { cancelMorph(); activeContour = null; existingPath.setAttribute('d', def.path); }
       return;
     }
@@ -477,8 +526,12 @@ export function createExpressiveShapes(element, options = {}) {
   renderShape(currentShape);
   baseShape = currentShape;
 
+  if (element.classList.contains('m3-shape--spin')) {
+    observeSpinElement(element, scope);
+  }
+
   const hoverShape = element.dataset.m3ShapeHover;
-  if (hoverShape && M3_SHAPES[hoverShape]) {
+  if (hoverShape && Object.hasOwn(M3_SHAPES, hoverShape)) {
     const enterHover = () => renderShape(hoverShape, { animateSwap: true });
     scope.on(element, 'pointerenter', enterHover);
     scope.on(element, 'pointerleave', () => {
@@ -503,8 +556,6 @@ export function createExpressiveShapes(element, options = {}) {
   scope.add(() => {
     cancelMorph();
     activeContour = null;
-    try { swapAnim?.cancel?.(); } catch {}
-    swapAnim = null;
     renderedSvg?.remove();
     clipSvg?.remove();
     if (clippedImg) clippedImg.style.removeProperty('clip-path');

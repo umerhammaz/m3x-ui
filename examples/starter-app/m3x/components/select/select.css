@@ -159,7 +159,10 @@
     padding-inline: 4px;
     border-block-start: var(--_outline-width) solid var(--_sel-notch-top, var(--_sel-outline-color));
     border-block-end: var(--_outline-width) solid var(--_sel-outline-color);
-    transition: border-color var(--md-sys-motion-fast-effects);
+    transition:
+      border-block-start-color var(--md-sys-motion-fast-effects) 120ms,
+      border-block-end-color var(--md-sys-motion-fast-effects),
+      border-inline-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-select__outline-notch:empty {
@@ -235,7 +238,7 @@
       translate(calc(var(--_sel-floated) * var(--_sel-shift-x)), calc(-50% + var(--_sel-floated) * var(--_sel-shift-y)))
       scale(calc(1 - var(--_sel-floated) * 0.25));
     transition:
-      transform var(--md-sys-motion-fast-spatial),
+      transform var(--md-sys-motion-fast-effects),
       color var(--md-sys-motion-fast-effects);
   }
 
@@ -257,6 +260,16 @@
     --_sel-floated: 1;
     --_sel-notch-top: transparent;
     --_sel-non-notched-label-bg: var(--m3-select-bg, var(--md-sys-color-surface));
+  }
+
+  .m3-select:is([data-populated="true"], [data-open="true"]) .m3-select__outline-notch {
+    transition: border-color var(--md-sys-motion-fast-effects) 0ms;
+  }
+
+  .m3-select:is([data-populated="true"], [data-open="true"]) .m3-select__label {
+    transition:
+      transform var(--md-sys-motion-fast-spatial),
+      color var(--md-sys-motion-fast-effects);
   }
 
   .m3-select:is([data-open="true"], :focus-within) {
@@ -316,10 +329,9 @@
     transform: scaleY(0.92) translateY(var(--_sel-drop-y)) translateZ(0);
     transition:
       opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial),
-      overlay var(--md-sys-motion-fast-effects),
-      display var(--md-sys-motion-fast-effects);
-    transition-behavior: allow-discrete;
+      transform var(--md-sys-motion-fast-effects),
+      display var(--md-sys-motion-fast-effects) allow-discrete,
+      overlay var(--md-sys-motion-fast-effects) allow-discrete;
   }
 
   .m3-select__listbox[data-placement^="top"] {
@@ -334,6 +346,11 @@
   .m3-select__listbox:is([data-open="true"], :popover-open):where(:not([data-closing="true"])) {
     opacity: 1;
     transform: scaleY(1) translateY(0) translateZ(0);
+    transition:
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial),
+      display var(--md-sys-motion-fast-spatial) allow-discrete,
+      overlay var(--md-sys-motion-fast-spatial) allow-discrete;
   }
 
   @starting-style {
@@ -462,6 +479,16 @@
 
   .m3-select:not(.m3-select--outlined):is(.m3-select--disabled, :has(.m3-select__trigger:disabled)) .m3-select__trigger {
     background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-select__outline-notch {
+      transition-delay: 0ms;
+    }
+
+    .m3-select__listbox {
+      transform: none;
+    }
   }
 
   @media (forced-colors: active) {

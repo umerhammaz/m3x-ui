@@ -7,9 +7,12 @@
   <title>M3X UI — Material 3 Expressive Vanilla Components &amp; Token Studio</title>
   <meta name="description" content="Zero-dependency Material 3 Expressive vanilla HTML5, CSS3, and ES6+ copy-and-paste UI component ecosystem with live playground and OKLCH Token Studio.">
   <link rel="modulepreload" href="./js/app.js">
+  <link rel="modulepreload" href="./js/m3x-shell.js">
+  <link rel="modulepreload" href="./js/icons.js">
   <link rel="preload" href="./data/catalog-index.json" as="fetch" crossorigin>
-  <link rel="stylesheet" href="./css/m3x-all.css">
+  <link rel="stylesheet" href="./css/m3x-core.css">
   <link rel="stylesheet" href="./css/docs.css">
+  <link id="m3x-rest-css-preload" rel="preload" as="style" href="./css/m3x-rest.css">
 </head>
 <body class="docs-body">
   <a href="#docs-main-heading" class="docs-skip-link">Skip to main content</a>
@@ -27,7 +30,7 @@
           aria-expanded="false"
           aria-label="Open navigation menu"
         >
-          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <svg class="m3-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 18q-.425 0-.712-.288T3 17t.288-.712T4 16h16q.425 0 .713.288T21 17t-.288.713T20 18zm0-5q-.425 0-.712-.288T3 12t.288-.712T4 11h16q.425 0 .713.288T21 12t-.288.713T20 13zm0-5q-.425 0-.712-.288T3 7t.288-.712T4 6h16q.425 0 .713.288T21 7t-.288.713T20 8z" />
           </svg>
         </button>
@@ -44,6 +47,7 @@
           <a href="#overview" class="docs-topnav__link" data-nav-route="overview">Overview</a>
           <a href="#installation" class="docs-topnav__link" data-nav-route="installation">Install</a>
           <a href="#cdn" class="docs-topnav__link" data-nav-route="cdn">CDN &amp; AI</a>
+          <a href="#architecture" class="docs-topnav__link" data-nav-route="architecture">Architecture</a>
           <a href="#tokens" class="docs-topnav__link" data-nav-route="tokens">Tokens</a>
         </nav>
       </div>
@@ -57,7 +61,7 @@
           aria-haspopup="dialog"
           aria-controls="cmd-dialog"
         >
-          <svg class="m3-icon docs-search-trigger__icon" viewBox="0 0 24 24" aria-hidden="true">
+          <svg class="m3-icon docs-search-trigger__icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l5.6 5.6q.275.275.275.7t-.275.7t-.7.275t-.7-.275l-5.6-5.6q-.75.6-1.725.95T9.5 16m0-2q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14" />
           </svg>
           <span class="docs-search-trigger__label">Search…</span>
@@ -73,7 +77,7 @@
           aria-label="Appearance settings"
         >
           <span class="docs-scheme-dot" id="scheme-dot" aria-hidden="true"></span>
-          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <svg class="m3-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 22q-2.05 0-3.875-.788t-3.187-2.15t-2.15-3.187T2 12q0-2.075.813-3.9t2.237-3.175T8.275 2.8T12.2 2q1.95 0 3.7.688t3.1 1.912t2.175 2.913T22 11.15q0 2.575-1.637 4.213T16.25 17h-1.85q-.425 0-.687.288t-.238.712q0 .225.15.55t.15.725q0 1.15-.775 1.938T12 22m-5.5-9q.65 0 1.075-.425T8 11.5t-.425-1.075T6.5 10t-1.075.425T5 11.5t.425 1.075T6.5 13m3-4q.65 0 1.075-.425T11 7.5t-.425-1.075T9.5 6T8.425 6.425T8 7.5t.425 1.075T9.5 9m5 0q.65 0 1.075-.425T16 7.5t-.425-1.075T14.5 6t-1.075.425T13 7.5t.425 1.075T14.5 9m3 4q.65 0 1.075-.425T19 11.5t-.425-1.075T17.5 10t-1.075.425T16 11.5t.425 1.075T17.5 13" />
           </svg>
           <span class="docs-appearance-btn__label">Appearance</span>
@@ -87,7 +91,7 @@
           aria-label="Switch to dark theme"
           title="Toggle light/dark theme"
         >
-          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <svg class="m3-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12.05 21q-3.75 0-6.375-2.625T3.05 12q0-3.325 2.088-5.85T10.55 3q.45-.075.738.225t.187.75q-.3.85-.462 1.713T10.85 7.5q0 3.125 2.188 5.313T18.35 15q.975 0 1.85-.162t1.675-.488q.45-.15.775.15t.2.75q-.625 2.7-2.85 4.225T12.05 21m0-2q2.2 0 3.95-1.213t2.55-3.162q-.5.125-1 .2t-1 .075q-3.075 0-5.238-2.163T9.15 7.5q0-.5.075-1t.2-1q-1.95.8-3.162 2.55T5.05 12q0 2.9 2.05 4.95T12.05 19" />
           </svg>
         </button>
@@ -111,7 +115,7 @@
         data-m3-popover-close
         aria-label="Close appearance settings"
       >
-        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <svg class="m3-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z" />
         </svg>
       </button>
@@ -156,7 +160,7 @@
         class="docs-motion-btn m3-state-layer"
         aria-pressed="true"
       >
-        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <svg class="m3-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M10.5 19q-.275 0-.475-.175t-.25-.45l-.9-3.6l-.8 1.6q-.15.3-.425.463T7 17H3q-.425 0-.712-.288T2 16t.288-.712T3 15h3.375l1.75-3.5q.15-.3.438-.425t.587-.075t.525.213t.275.487l.75 3l1.725-6.9q.075-.325.338-.512t.587-.188t.588.188t.337.512l1.25 5l1.025-2.05q.15-.3.438-.475T18 10h3q.425 0 .713.288T22 11t-.288.713T21 12h-2.375l-1.75 3.5q-.15.3-.437.425t-.588.075t-.525-.213t-.275-.487L13.5 9.15l-1.925 7.725q-.075.325-.338.525t-.587.2t-.15 0" />
         </svg>
         <span id="motion-toggle-label">Expressive</span>
@@ -167,7 +171,20 @@
   <!-- Shell Layout: Left Sidebar + Main Content -->
   <div class="docs-shell">
     <aside class="docs-sidebar" id="docs-sidebar" aria-label="Component catalog sidebar">
-      <nav id="sidebar-nav" class="docs-sidebar__nav" aria-label="Documentation and components"></nav>
+      <div class="docs-sidebar__filter">
+        <svg class="m3-icon docs-sidebar__filter-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l5.6 5.6q.275.275.275.7t-.275.7t-.7.275t-.7-.275l-5.6-5.6q-.75.6-1.725.95T9.5 16m0-2q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14" />
+        </svg>
+        <input
+          type="search"
+          id="sidebar-filter-input"
+          class="docs-sidebar__filter-input"
+          placeholder="Filter 43 components…"
+          aria-label="Filter components"
+          autocomplete="off"
+        >
+      </div>
+      <nav id="sidebar-nav" class="docs-sidebar__nav" aria-label="Component catalog"></nav>
     </aside>
 
     <div class="docs-content-column">
@@ -216,32 +233,13 @@
                     <div class="docs-hero__showcase-brand">
                       <span class="docs-hero__morph-badge">
                         <svg id="hero-morph-svg" class="docs-hero__morph-svg" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
-                          <path id="hero-morph-path" fill="currentColor" d="M 42.5 24.0 C 42.5 25.3 36.7 26.1 36.1 27.9 C 35.5 29.7 39.7 33.8 39.0 34.9 C 38.2 35.9 33.0 33.2 31.5 34.3 C 29.9 35.4 31.0 41.2 29.7 41.6 C 28.5 42.0 25.9 36.7 24.0 36.7 C 22.1 36.7 19.5 42.0 18.3 41.6 C 17.0 41.2 18.1 35.4 16.5 34.3 C 15.0 33.2 9.8 35.9 9.0 34.9 C 8.3 33.8 12.5 29.7 11.9 27.9 C 11.3 26.1 5.5 25.3 5.5 24.0 C 5.5 22.7 11.3 21.9 11.9 20.1 C 12.5 18.3 8.3 14.2 9.0 13.1 C 9.8 12.1 15.0 14.8 16.5 13.7 C 18.1 12.6 17.0 6.8 18.3 6.4 C 19.5 6.0 22.1 11.3 24.0 11.3 C 25.9 11.3 28.5 6.0 29.7 6.4 C 31.0 6.8 29.9 12.6 31.5 13.7 C 33.0 14.8 38.2 12.1 39.0 13.1 C 39.7 14.2 35.5 18.3 36.1 20.1 C 36.7 21.9 42.5 22.7 42.5 24.0 Z" />
+                          <path id="hero-morph-path" fill="currentColor" d="M 29.3 3.5 C 31.7 2.9 37.7 5.8 40.0 8.1 C 42.3 10.3 45.1 16.3 44.5 18.7 C 44.0 21.1 36.0 22.4 36.0 24.0 C 36.0 25.6 44.0 26.9 44.5 29.3 C 45.1 31.7 42.3 37.7 40.0 40.0 C 37.7 42.3 31.7 45.1 29.3 44.5 C 26.9 44.0 25.6 36.0 24.0 36.0 C 22.4 36.0 21.1 44.0 18.7 44.5 C 16.3 45.1 10.3 42.3 8.1 40.0 C 5.8 37.7 2.9 31.7 3.5 29.3 C 4.0 26.9 12.0 25.6 12.0 24.0 C 12.0 22.4 4.0 21.1 3.5 18.7 C 2.9 16.3 5.8 10.3 8.1 8.1 C 10.3 5.8 16.3 2.9 18.7 3.5 C 21.1 4.0 22.4 12.0 24.0 12.0 C 25.6 12.0 26.9 4.0 29.3 3.5 Z" />
                         </svg>
                       </span>
                       <div>
                         <div class="docs-hero__showcase-title">Live OKLCH &amp; Spring Surface</div>
-                        <div class="docs-hero__showcase-sub">Controls theme the documentation live</div>
+                        <div class="docs-hero__showcase-sub">Changes apply live across the docs</div>
                       </div>
-                    </div>
-                    <div class="m3-switch" id="hero-live-motion-switch" data-m3-switch>
-                      <span class="m3-switch__control">
-                        <input
-                          class="m3-switch__input"
-                          type="checkbox"
-                          role="switch"
-                          id="hero-demo-switch"
-                          checked
-                          aria-checked="true"
-                          aria-label="Toggle Expressive motion springs"
-                        >
-                        <span class="m3-switch__track" aria-hidden="true">
-                          <span class="m3-switch__thumb-anchor">
-                            <span class="m3-switch__halo"></span>
-                            <span class="m3-switch__thumb"></span>
-                          </span>
-                        </span>
-                      </span>
                     </div>
                   </div>
 
@@ -256,16 +254,39 @@
                     </div>
                   </div>
 
-                  <div class="m3-button-group docs-hero__density-group" role="radiogroup" aria-label="Showcase density" data-selection="single">
-                    <button type="button" class="m3-button-group__item" role="radio" aria-checked="true" data-value="expressive" data-hero-density="expressive">Expressive</button>
+                  <div class="docs-hero__control-row docs-hero__motion-row">
+                    <label for="hero-demo-switch" class="docs-hero__control-label">Expressive Motion</label>
+                    <div class="m3-switch" id="hero-live-motion-switch" data-m3-switch>
+                      <span class="m3-switch__control">
+                        <input
+                          class="m3-switch__input"
+                          type="checkbox"
+                          role="switch"
+                          id="hero-demo-switch"
+                          checked
+                          aria-checked="true"
+                          aria-label="Expressive Motion"
+                        >
+                        <span class="m3-switch__track" aria-hidden="true">
+                          <span class="m3-switch__thumb-anchor">
+                            <span class="m3-switch__halo"></span>
+                            <span class="m3-switch__thumb"></span>
+                          </span>
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="m3-button-group m3-button-group--connected m3-button-group--xs docs-hero__density-group" role="radiogroup" aria-label="Showcase density" data-selection="single">
+                    <button type="button" class="m3-button-group__item" role="radio" aria-checked="true" data-value="expressive" data-hero-density="expressive">Comfortable</button>
                     <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="balanced" data-hero-density="balanced">Balanced</button>
-                    <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="dense" data-hero-density="dense">Dense</button>
+                    <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="dense" data-hero-density="dense">Compact</button>
                   </div>
 
                   <div class="docs-hero__scrub">
                     <div class="docs-hero__scrub-head">
                       <label for="hero-progress-slider" class="docs-hero__control-label">Shape &amp; Progress</label>
-                      <span id="hero-progress-value" class="docs-hero__scrub-val">72%</span>
+                      <span id="hero-progress-value" class="docs-hero__scrub-val">72% · Clover 4</span>
                     </div>
                     <div
                       id="hero-wavy-progress"
@@ -286,15 +307,27 @@
                         <div class="m3-progress__track"><span class="m3-progress__stop"></span></div>
                       </div>
                     </div>
-                    <input
-                      type="range"
-                      id="hero-progress-slider"
-                      class="docs-hero__range"
-                      min="10"
-                      max="100"
-                      value="72"
-                      aria-label="Scrub progress and morph shape"
-                    >
+                    <div class="m3-slider docs-hero__slider" data-m3-slider data-unit="%">
+                      <div class="m3-slider__control">
+                        <input
+                          type="range"
+                          id="hero-progress-slider"
+                          class="m3-slider__native"
+                          min="10"
+                          max="100"
+                          value="72"
+                          aria-label="Scrub progress and morph shape"
+                        >
+                        <div class="m3-slider__track-wrap" aria-hidden="true">
+                          <div class="m3-slider__track m3-slider__active"></div>
+                          <div class="m3-slider__track m3-slider__inactive--end"></div>
+                          <div class="m3-slider__thumb">
+                            <span class="m3-slider__handle"></span>
+                            <span class="m3-slider__value-label">72%</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -306,17 +339,26 @@
 
       <footer class="docs-footer">
         <div class="docs-footer__inner">
+          <div class="docs-footer__top">
+            <a href="#overview" class="docs-footer__brand" aria-label="M3X UI Home">
+              <svg class="docs-brand__mark" viewBox="0 0 100 100" width="20" height="20" aria-hidden="true">
+                <path class="docs-brand__shape" d="M 60.99 7.21 C 65.97 5.97, 78.46 12, 83.23 16.77 C 88 21.54, 94.03 34.03, 92.79 39.01 C 91.56 44, 75 46.7, 75 50 C 75 53.3, 91.56 56, 92.79 60.99 C 94.03 65.97, 88 78.46, 83.23 83.23 C 78.46 88, 65.97 94.03, 60.99 92.79 C 56 91.56, 53.3 75, 50 75 C 46.7 75, 44 91.56, 39.01 92.79 C 34.03 94.03, 21.54 88, 16.77 83.23 C 12 78.46, 5.97 65.97, 7.21 60.99 C 8.44 56, 25 53.3, 25 50 C 25 46.7, 8.44 44, 7.21 39.01 C 5.97 34.03, 12 21.54, 16.77 16.77 C 21.54 12, 34.03 5.97, 39.01 7.21 C 44 8.44, 46.7 25, 50 25 C 53.3 25, 56 8.44, 60.99 7.21 Z" />
+              </svg>
+              <span class="docs-footer__brand-name">M3X UI</span>
+              <span class="docs-footer__brand-ver">v1.0 · Zero deps</span>
+            </a>
+            <nav class="docs-footer__links" aria-label="Footer navigation">
+              <a href="#overview">Overview</a>
+              <a href="#installation">Install</a>
+              <a href="#cdn">CDN &amp; AI</a>
+              <a href="#architecture">Architecture</a>
+              <a href="#tokens">Token Studio</a>
+              <a href="../../examples/starter-app/index.html">Starter App</a>
+            </nav>
+          </div>
           <p class="docs-footer__disclaimer">
             <strong>Disclaimer:</strong> M3X UI is an independent open-source community library faithful to Google's Material 3 Expressive specifications. It is not an official Google library.
           </p>
-          <div class="docs-footer__links">
-            <a href="#overview">Overview</a>
-            <a href="#installation">Install</a>
-            <a href="#cdn">CDN &amp; AI</a>
-            <a href="#architecture">Architecture</a>
-            <a href="#tokens">Token Studio</a>
-            <a href="../../examples/starter-app/index.html">Starter App</a>
-          </div>
         </div>
       </footer>
     </div>
@@ -329,7 +371,7 @@
     closedby="any"
     aria-labelledby="mobile-drawer-title"
   >
-    <div class="m3-navigation-drawer__header">
+    <div class="m3-navigation-drawer__header docs-mobile-drawer__header">
       <h2 id="mobile-drawer-title" class="m3-navigation-drawer__title">M3X UI</h2>
       <button
         type="button"
@@ -338,7 +380,7 @@
         aria-label="Close navigation menu"
         autofocus
       >
-        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <svg class="m3-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m12 13.4l-4.9 4.9q-.275.275-.7.275t-.7-.275t-.275-.7t.275-.7l4.9-4.9l-4.9-4.9q-.275-.275-.275-.7t.275-.7t.7-.275t.7.275l4.9 4.9l4.9-4.9q.275-.275.7-.275t.7.275t.275.7t-.275.7L13.4 12l4.9 4.9q.275.275.275.7t-.275.7t-.7.275t-.7-.275z" />
         </svg>
       </button>
@@ -355,7 +397,7 @@
   >
     <h2 id="cmd-dialog-title" class="docs-sr-only">Quick Search Components and Documentation</h2>
     <div class="docs-cmd__header">
-      <svg class="m3-icon docs-cmd__search-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <svg class="m3-icon docs-cmd__search-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M9.5 16q-2.725 0-4.612-1.888T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l5.6 5.6q.275.275.275.7t-.275.7t-.7.275t-.7-.275l-5.6-5.6q-.75.6-1.725.95T9.5 16m0-2q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14" />
       </svg>
       <input

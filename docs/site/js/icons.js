@@ -3,7 +3,7 @@
  * Zero-dependency pure DOM construction (document.createElementNS + textContent).
  */
 
-import { el, showSnackbar } from './m3x-bundle.js';
+import { el, showSnackbar } from './m3x-shell.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -49,7 +49,7 @@ export const ICON_PATHS = Object.freeze({
 /**
  * Safely creates a 24x24 Material Symbols Rounded inline SVG element.
  * @param {keyof ICON_PATHS} name
- * @param {{ className?: string, doc?: Document }} [options]
+ * @param {{ size?: number | null, className?: string, doc?: Document }} [options]
  * @returns {SVGSVGElement}
  */
 export function createIconSvg(name, options = {}) {
@@ -57,6 +57,13 @@ export function createIconSvg(name, options = {}) {
   const svg = doc.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('class', options.className ? `m3-icon ${options.className}` : 'm3-icon');
   svg.setAttribute('viewBox', '0 0 24 24');
+  if (options.size !== null) {
+    const resolvedSize = Number.isFinite(Number(options.size)) && Number(options.size) > 0
+      ? String(Number(options.size))
+      : '20';
+    svg.setAttribute('width', resolvedSize);
+    svg.setAttribute('height', resolvedSize);
+  }
   svg.setAttribute('aria-hidden', 'true');
   const path = doc.createElementNS(SVG_NS, 'path');
   path.setAttribute('d', ICON_PATHS[name] || ICON_PATHS.code);
@@ -109,18 +116,18 @@ export function createCliCopyBar(commandText) {
       class: 'docs-action-pill m3-state-layer',
       'aria-label': `Copy command: ${commandText}`,
     },
-    [createIconSvg('copy'), copyLabel],
+    [createIconSvg('copy', { size: 15 }), copyLabel],
   );
 
   let timer = 0;
   copyBtn.addEventListener('click', async () => {
     if (await copyTextToClipboard(commandText)) {
-      copyBtn.replaceChildren(createIconSvg('check'), 'Copied');
+      copyBtn.replaceChildren(createIconSvg('check', { size: 15 }), 'Copied');
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         timer = 0;
         if (copyBtn.isConnected) {
-          copyBtn.replaceChildren(createIconSvg('copy'), 'Copy');
+          copyBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy');
         }
       }, 1500);
       showSnackbar({ message: `Copied: ${commandText}` });

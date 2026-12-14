@@ -12,7 +12,8 @@ import {
   initTheme,
   normalizeHex,
   showSnackbar,
-} from './m3x-bundle.js';
+  STATIC_SOFT_BURST_PATH,
+} from './m3x-shell.js';
 import { copyTextToClipboard, createCliCopyBar, createIconSvg } from './icons.js';
 
 const GETTING_STARTED_ITEMS = [
@@ -28,12 +29,70 @@ const GETTING_STARTED_ITEMS = [
   { id: 'tokens', route: 'tokens', label: 'Design Tokens & Theme Studio', keywords: 'color oklch contrast typography shape spring elevation' },
 ];
 
-const HERO_SHAPE_PATHS = [
-  'M 42.5 24.0 C 42.5 25.3 36.7 26.1 36.1 27.9 C 35.5 29.7 39.7 33.8 39.0 34.9 C 38.2 35.9 33.0 33.2 31.5 34.3 C 29.9 35.4 31.0 41.2 29.7 41.6 C 28.5 42.0 25.9 36.7 24.0 36.7 C 22.1 36.7 19.5 42.0 18.3 41.6 C 17.0 41.2 18.1 35.4 16.5 34.3 C 15.0 33.2 9.8 35.9 9.0 34.9 C 8.3 33.8 12.5 29.7 11.9 27.9 C 11.3 26.1 5.5 25.3 5.5 24.0 C 5.5 22.7 11.3 21.9 11.9 20.1 C 12.5 18.3 8.3 14.2 9.0 13.1 C 9.8 12.1 15.0 14.8 16.5 13.7 C 18.1 12.6 17.0 6.8 18.3 6.4 C 19.5 6.0 22.1 11.3 24.0 11.3 C 25.9 11.3 28.5 6.0 29.7 6.4 C 31.0 6.8 29.9 12.6 31.5 13.7 C 33.0 14.8 38.2 12.1 39.0 13.1 C 39.7 14.2 35.5 18.3 36.1 20.1 C 36.7 21.9 42.5 22.7 42.5 24.0 Z',
-  'M 29.3 3.5 C 31.7 2.9 37.7 5.8 40.0 8.1 C 42.3 10.3 45.1 16.3 44.5 18.7 C 44.0 21.1 36.0 22.4 36.0 24.0 C 36.0 25.6 44.0 26.9 44.5 29.3 C 45.1 31.7 42.3 37.7 40.0 40.0 C 37.7 42.3 31.7 45.1 29.3 44.5 C 26.9 44.0 25.6 36.0 24.0 36.0 C 22.4 36.0 21.1 44.0 18.7 44.5 C 16.3 45.1 10.3 42.3 8.1 40.0 C 5.8 37.7 2.9 31.7 3.5 29.3 C 4.0 26.9 12.0 25.6 12.0 24.0 C 12.0 22.4 4.0 21.1 3.5 18.7 C 2.9 16.3 5.8 10.3 8.1 8.1 C 10.3 5.8 16.3 2.9 18.7 3.5 C 21.1 4.0 22.4 12.0 24.0 12.0 C 25.6 12.0 26.9 4.0 29.3 3.5 Z',
-  'M 24 4 C 31.2 4 34.4 8.6 38.8 11.2 C 43.2 13.8 44 19.2 44 24 C 44 28.8 43.2 34.2 38.8 36.8 C 34.4 39.4 31.2 44 24 44 C 16.8 44 13.6 39.4 9.2 36.8 C 4.8 34.2 4 28.8 4 24 C 4 19.2 4.8 13.8 9.2 11.2 C 13.6 8.6 16.8 4 24 4 Z',
-  'M 24 3 C 27.6 3 30.8 7.4 34.8 9.2 C 38.8 11.0 43.6 11.6 44.6 15.6 C 45.6 19.6 42.2 22.6 42.2 24 C 42.2 25.4 45.6 28.4 44.6 32.4 C 43.6 36.4 38.8 37.0 34.8 38.8 C 30.8 40.6 27.6 45 24 45 C 20.4 45 17.2 40.6 13.2 38.8 C 9.2 37.0 4.4 36.4 3.4 32.4 C 2.4 28.4 5.8 25.4 5.8 24 C 5.8 22.6 2.4 19.6 3.4 15.6 C 4.4 11.6 9.2 11.0 13.2 9.2 C 17.2 7.4 20.4 3 24 3 Z',
+const HERO_SHAPES = [
+  {
+    label: 'Soft Burst',
+    path: STATIC_SOFT_BURST_PATH,
+  },
+  {
+    label: 'Sunny',
+    path: 'M 24 3 C 27.6 3 30.8 7.4 34.8 9.2 C 38.8 11.0 43.6 11.6 44.6 15.6 C 45.6 19.6 42.2 22.6 42.2 24 C 42.2 25.4 45.6 28.4 44.6 32.4 C 43.6 36.4 38.8 37.0 34.8 38.8 C 30.8 40.6 27.6 45 24 45 C 20.4 45 17.2 40.6 13.2 38.8 C 9.2 37.0 4.4 36.4 3.4 32.4 C 2.4 28.4 5.8 25.4 5.8 24 C 5.8 22.6 2.4 19.6 3.4 15.6 C 4.4 11.6 9.2 11.0 13.2 9.2 C 17.2 7.4 20.4 3 24 3 Z',
+  },
+  {
+    label: 'Clover 4',
+    path: 'M 29.3 3.5 C 31.7 2.9 37.7 5.8 40.0 8.1 C 42.3 10.3 45.1 16.3 44.5 18.7 C 44.0 21.1 36.0 22.4 36.0 24.0 C 36.0 25.6 44.0 26.9 44.5 29.3 C 45.1 31.7 42.3 37.7 40.0 40.0 C 37.7 42.3 31.7 45.1 29.3 44.5 C 26.9 44.0 25.6 36.0 24.0 36.0 C 22.4 36.0 21.1 44.0 18.7 44.5 C 16.3 45.1 10.3 42.3 8.1 40.0 C 5.8 37.7 2.9 31.7 3.5 29.3 C 4.0 26.9 12.0 25.6 12.0 24.0 C 12.0 22.4 4.0 21.1 3.5 18.7 C 2.9 16.3 5.8 10.3 8.1 8.1 C 10.3 5.8 16.3 2.9 18.7 3.5 C 21.1 4.0 22.4 12.0 24.0 12.0 C 25.6 12.0 26.9 4.0 29.3 3.5 Z',
+  },
+  {
+    label: 'Squircle',
+    path: 'M 24 4 C 31.2 4 34.4 8.6 38.8 11.2 C 43.2 13.8 44 19.2 44 24 C 44 28.8 43.2 34.2 38.8 36.8 C 34.4 39.4 31.2 44 24 44 C 16.8 44 13.6 39.4 9.2 36.8 C 4.8 34.2 4 28.8 4 24 C 4 19.2 4.8 13.8 9.2 11.2 C 13.6 8.6 16.8 4 24 4 Z',
+  },
 ];
+
+let restCssPromise = null;
+let extendedRuntimePromise = null;
+let restCssWarmScheduled = false;
+
+function promoteRestStylesheet() {
+  if (restCssPromise) return restCssPromise;
+  const link = document.getElementById('m3x-rest-css-preload');
+  if (!link || (link.rel === 'stylesheet' && link.sheet)) {
+    restCssPromise = Promise.resolve();
+    return restCssPromise;
+  }
+  restCssPromise = new Promise((resolve) => {
+    const done = () => resolve();
+    link.addEventListener('load', done, { once: true });
+    link.addEventListener('error', done, { once: true });
+    if (link.rel !== 'stylesheet') {
+      link.rel = 'stylesheet';
+    }
+    if (link.sheet) done();
+  });
+  return restCssPromise;
+}
+
+function ensureExtendedRuntime() {
+  if (!extendedRuntimePromise) {
+    extendedRuntimePromise = Promise.all([
+      promoteRestStylesheet(),
+      import('./m3x-extended.js'),
+    ]).then(([, extMod]) => extMod);
+  }
+  return extendedRuntimePromise;
+}
+
+function scheduleRestCssWarmup() {
+  if (restCssWarmScheduled) return;
+  restCssWarmScheduled = true;
+  const warm = () => {
+    void promoteRestStylesheet();
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(warm, { timeout: 2000 });
+  } else {
+    window.setTimeout(warm, 1200);
+  }
+}
 
 const SEED_SWATCHES = [
   { hex: '#6750A4', label: 'Baseline Violet' },
@@ -72,21 +131,51 @@ function parseHashRoute() {
   return { view: 'overview' };
 }
 
-function createMorphSvg(pathD) {
+function createMorphSvg(
+  pathD,
+  { id = '', pathId = '', className = 'docs-hero__morph-svg', pathClassName = '', size = 40 } = {},
+) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('id', 'hero-morph-svg');
-  svg.setAttribute('class', 'docs-hero__morph-svg');
+  if (id) svg.setAttribute('id', id);
+  if (className) svg.setAttribute('class', className);
   svg.setAttribute('viewBox', '0 0 48 48');
-  svg.setAttribute('width', '40');
-  svg.setAttribute('height', '40');
+  if (size != null) {
+    svg.setAttribute('width', String(size));
+    svg.setAttribute('height', String(size));
+  }
   svg.setAttribute('aria-hidden', 'true');
   const path = document.createElementNS(ns, 'path');
-  path.setAttribute('id', 'hero-morph-path');
+  if (pathId) path.setAttribute('id', pathId);
+  if (pathClassName) path.setAttribute('class', pathClassName);
   path.setAttribute('fill', 'currentColor');
   path.setAttribute('d', pathD);
   svg.appendChild(path);
   return svg;
+}
+
+function createHeroSliderMarkup(initialValue = 72) {
+  return el('div', { class: 'm3-slider docs-hero__slider', 'data-m3-slider': '', 'data-unit': '%' }, [
+    el('div', { class: 'm3-slider__control' }, [
+      el('input', {
+        type: 'range',
+        id: 'hero-progress-slider',
+        class: 'm3-slider__native',
+        min: '10',
+        max: '100',
+        value: String(initialValue),
+        'aria-label': 'Scrub progress and morph shape',
+      }),
+      el('div', { class: 'm3-slider__track-wrap', 'aria-hidden': 'true' }, [
+        el('div', { class: 'm3-slider__track m3-slider__active' }),
+        el('div', { class: 'm3-slider__track m3-slider__inactive--end' }),
+        el('div', { class: 'm3-slider__thumb' }, [
+          el('span', { class: 'm3-slider__handle' }),
+          el('span', { class: 'm3-slider__value-label' }, [`${initialValue}%`]),
+        ]),
+      ]),
+    ]),
+  ]);
 }
 
 function createWavyProgressMarkup(initialValue = 72) {
@@ -129,6 +218,7 @@ async function main() {
 
   const viewHost = document.getElementById('docs-view');
   const sidebarNav = document.getElementById('sidebar-nav');
+  const sidebarFilterInput = document.getElementById('sidebar-filter-input');
   const mobileDrawerEl = document.getElementById('mobile-nav-drawer');
   const mobileDrawerNav = document.getElementById('mobile-drawer-nav');
 
@@ -325,32 +415,48 @@ async function main() {
   function renderNavTree(targetEl, { isMobileDrawer = false } = {}) {
     if (!targetEl || !catalog) return;
     const activeKey = currentRouteKey();
+    const isGettingStartedActive = GETTING_STARTED_ITEMS.some((item) => item.route === activeKey);
     targetEl.replaceChildren();
 
-    const gsList = el('ul', { class: isMobileDrawer ? 'm3-navigation-drawer__list' : 'docs-nav-list' });
-    for (const item of GETTING_STARTED_ITEMS) {
-      const isActive = activeKey === item.route;
-      const link = el(
-        'a',
+    // Desktop sidebar is a dedicated Component Explorer (topbar owns primary pages).
+    // Mobile drawer includes Getting Started inside a collapsible group.
+    if (isMobileDrawer) {
+      const gsList = el('ul', { class: 'm3-navigation-drawer__list' });
+      for (const item of GETTING_STARTED_ITEMS) {
+        const isActive = activeKey === item.route;
+        const link = el(
+          'a',
+          {
+            href: `#${item.route}`,
+            'data-value': item.route,
+            class: `m3-navigation-drawer__item m3-state-layer${isActive ? ' is-active' : ''}`,
+            ...(isActive ? { 'aria-current': 'page' } : {}),
+          },
+          [item.label],
+        );
+        gsList.appendChild(el('li', {}, [link]));
+      }
+
+      const gsDetails = el(
+        'details',
         {
-          href: `#${item.route}`,
-          'data-value': item.route,
-          class: `${isMobileDrawer ? 'm3-navigation-drawer__item m3-state-layer' : 'docs-nav-link'}${isActive ? ' is-active' : ''}`,
-          ...(isActive ? { 'aria-current': 'page' } : {}),
+          class: 'docs-drawer-group',
+          'data-drawer-group': 'getting-started',
+          ...(isGettingStartedActive ? { open: '' } : {}),
         },
-        [item.label],
+        [
+          el('summary', { class: 'docs-drawer-group__summary' }, [
+            el('span', { class: 'docs-drawer-group__label' }, ['Getting Started']),
+            createIconSvg('chevronDown', { size: 16, className: 'docs-nav-group__chevron' }),
+          ]),
+          gsList,
+        ],
       );
-      gsList.appendChild(el('li', {}, [link]));
+      targetEl.appendChild(gsDetails);
     }
 
-    targetEl.appendChild(
-      el('div', { class: isMobileDrawer ? 'm3-navigation-drawer__section' : 'docs-nav-section' }, [
-        el('p', { class: isMobileDrawer ? 'm3-navigation-drawer__section-header' : 'docs-nav-heading' }, ['Getting Started']),
-        gsList,
-      ]),
-    );
-
     for (const cat of catalog.categorySummary) {
+      const hasActiveChild = cat.components.some((compName) => activeKey === `component/${compName}`);
       const list = el('ul', { class: isMobileDrawer ? 'm3-navigation-drawer__list' : 'docs-nav-list' });
       for (const compName of cat.components) {
         const comp = componentByName.get(compName);
@@ -358,6 +464,7 @@ async function main() {
         const isActive = activeKey === routeVal;
         const fullTitle = comp?.title || compName;
         const displayTitle = compName === 'fab' ? 'Floating Action Button' : fullTitle;
+        const searchHay = `${compName} ${fullTitle} ${cat.name}`.toLowerCase();
         const link = el(
           'a',
           {
@@ -369,16 +476,27 @@ async function main() {
           },
           [el('span', { class: 'docs-nav-link__label' }, [displayTitle])],
         );
-        list.appendChild(el('li', {}, [link]));
+        list.appendChild(el('li', { 'data-filter-text': searchHay }, [link]));
       }
 
       if (isMobileDrawer) {
-        targetEl.appendChild(
-          el('div', { class: 'm3-navigation-drawer__section' }, [
-            el('h2', { class: 'm3-navigation-drawer__section-header' }, [cat.name]),
+        const details = el(
+          'details',
+          {
+            class: 'docs-drawer-group',
+            'data-drawer-group': cat.name,
+            ...(hasActiveChild ? { open: '' } : {}),
+          },
+          [
+            el('summary', { class: 'docs-drawer-group__summary' }, [
+              el('span', { class: 'docs-drawer-group__label' }, [cat.name]),
+              el('span', { class: 'docs-drawer-group__count' }, [String(cat.count)]),
+              createIconSvg('chevronDown', { size: 16, className: 'docs-nav-group__chevron' }),
+            ]),
             list,
-          ]),
+          ],
         );
+        targetEl.appendChild(details);
       } else {
         const details = el('details', { class: 'docs-nav-group', open: '' }, [
           el('summary', { class: 'docs-nav-group__summary' }, [
@@ -390,7 +508,48 @@ async function main() {
         targetEl.appendChild(details);
       }
     }
+
+    if (!isMobileDrawer) {
+      targetEl.appendChild(
+        el('p', { id: 'sidebar-filter-empty', class: 'docs-sidebar__empty', hidden: '' }, [
+          'No matching components.',
+        ]),
+      );
+      if (sidebarFilterInput?.value) {
+        applySidebarFilter(sidebarFilterInput.value);
+      }
+    }
   }
+
+  function applySidebarFilter(rawQuery) {
+    if (!sidebarNav) return;
+    const q = String(rawQuery || '').trim().toLowerCase();
+    const groups = Array.from(sidebarNav.querySelectorAll('.docs-nav-group'));
+    let visibleTotal = 0;
+
+    for (const group of groups) {
+      let groupMatches = 0;
+      for (const li of group.querySelectorAll('li[data-filter-text]')) {
+        const match = !q || (li.getAttribute('data-filter-text') || '').includes(q);
+        li.hidden = !match;
+        if (match) groupMatches += 1;
+      }
+      group.hidden = groupMatches === 0;
+      if (q && groupMatches > 0) {
+        group.open = true;
+      }
+      visibleTotal += groupMatches;
+    }
+
+    const emptyEl = sidebarNav.querySelector('#sidebar-filter-empty');
+    if (emptyEl) {
+      emptyEl.hidden = visibleTotal > 0;
+    }
+  }
+
+  sidebarFilterInput?.addEventListener('input', () => {
+    applySidebarFilter(sidebarFilterInput.value);
+  });
 
   function syncNavHighlights() {
     const route = parseHashRoute();
@@ -414,6 +573,18 @@ async function main() {
           link.setAttribute('aria-current', 'page');
         } else {
           link.removeAttribute('aria-current');
+        }
+      }
+    }
+
+    // Keep only the active collapsible section open inside the mobile drawer
+    if (mobileDrawerNav) {
+      const isGs = GETTING_STARTED_ITEMS.some((item) => item.route === activeKey);
+      for (const group of mobileDrawerNav.querySelectorAll('details.docs-drawer-group')) {
+        if (group.getAttribute('data-drawer-group') === 'getting-started') {
+          group.open = isGs;
+        } else {
+          group.open = Boolean(group.querySelector('[aria-current="page"]'));
         }
       }
     }
@@ -651,13 +822,13 @@ async function main() {
 
     // 3. Button Variants (Filled / Tonal / Outlined)
     const btnRow = el('div', { class: 'docs-showcase-row' }, [
-      el('button', { type: 'button', class: 'm3-button m3-button--filled m3-button--sm' }, [
+      el('button', { type: 'button', class: 'm3-button m3-button--filled m3-button--xs' }, [
         el('span', { class: 'm3-button__label' }, ['Filled']),
       ]),
-      el('button', { type: 'button', class: 'm3-button m3-button--tonal m3-button--sm' }, [
+      el('button', { type: 'button', class: 'm3-button m3-button--tonal m3-button--xs' }, [
         el('span', { class: 'm3-button__label' }, ['Tonal']),
       ]),
-      el('button', { type: 'button', class: 'm3-button m3-button--outlined m3-button--sm' }, [
+      el('button', { type: 'button', class: 'm3-button m3-button--outlined m3-button--xs' }, [
         el('span', { class: 'm3-button__label' }, ['Outlined']),
       ]),
     ]);
@@ -671,7 +842,13 @@ async function main() {
         role: 'progressbar',
         'aria-label': 'Expressive shape loader',
       },
-      [createMorphSvg(HERO_SHAPE_PATHS[0])],
+      [
+        createMorphSvg(STATIC_SOFT_BURST_PATH, {
+          className: 'm3-loading__svg',
+          pathClassName: 'm3-loading__shape',
+          size: null,
+        }),
+      ],
     );
     cards.push(buildShowcaseCard('Loading Indicator', 'Organic shape morphing', '#component/loading-indicator', [loader]));
 
@@ -711,7 +888,7 @@ async function main() {
     cards.push(buildShowcaseCard('Switch & Badge', 'Binary toggle + counts', '#component/switch', [switchBadgeRow]));
 
     // 6. Live Snackbar Toast
-    const snackBtn = el('button', { type: 'button', class: 'm3-button m3-button--tonal m3-button--sm' }, [
+    const snackBtn = el('button', { type: 'button', class: 'm3-button m3-button--tonal m3-button--xs' }, [
       el('span', { class: 'm3-button__label' }, ['Trigger Snackbar']),
     ]);
     snackBtn.addEventListener('click', () => {
@@ -747,34 +924,93 @@ async function main() {
   }
 
   function buildCatalogDirectorySection() {
+    const totalCount = orderedComponents.length;
+    const interactiveCount = orderedComponents.filter((c) => c.interactive !== false).length;
+    const pureCssCount = totalCount - interactiveCount;
+    let activeDirFilter = 'all';
+
     const dirGrid = el('div', { class: 'docs-directory-grid' });
+    const colEntries = [];
+
     for (const cat of catalog.categorySummary) {
       const list = el('ul', { class: 'docs-directory-list' });
+      const items = [];
       for (const compName of cat.components) {
         const comp = componentByName.get(compName);
-        list.appendChild(
-          el('li', {}, [
-            el('a', { href: `#component/${compName}`, class: 'docs-directory-link' }, [
-              comp?.title || compName,
-            ]),
+        const isInteractive = comp?.interactive !== false;
+        const li = el('li', {}, [
+          el('a', { href: `#component/${compName}`, class: 'docs-directory-link' }, [
+            comp?.title || compName,
           ]),
-        );
+        ]);
+        items.push({ li, isInteractive });
+        list.appendChild(li);
       }
-      dirGrid.appendChild(
-        el('article', { class: 'docs-directory-col' }, [
-          el('div', { class: 'docs-directory-col__head' }, [
-            el('h3', { class: 'docs-directory-col__title' }, [cat.name]),
-            el('span', { class: 'docs-directory-col__count' }, [String(cat.count)]),
-          ]),
-          list,
+      const countEl = el('span', { class: 'docs-directory-col__count' }, [String(cat.count)]);
+      const colEl = el('article', { class: 'docs-directory-col' }, [
+        el('div', { class: 'docs-directory-col__head' }, [
+          el('h3', { class: 'docs-directory-col__title' }, [cat.name]),
+          countEl,
         ]),
-      );
+        list,
+      ]);
+      colEntries.push({ colEl, countEl, items });
+      dirGrid.appendChild(colEl);
     }
 
+    const filterOptions = [
+      { id: 'all', label: `All (${totalCount})` },
+      { id: 'interactive', label: `Interactive (${interactiveCount})` },
+      { id: 'css', label: `Pure CSS (${pureCssCount})` },
+    ];
+    const filterRow = el('div', {
+      class: 'docs-pill-row docs-directory-filters',
+      role: 'group',
+      'aria-label': 'Filter component directory',
+    });
+
+    const filterBtns = filterOptions.map((opt) => {
+      const btn = el(
+        'button',
+        {
+          type: 'button',
+          class: 'docs-action-pill docs-filter-pill m3-state-layer',
+          'aria-pressed': opt.id === activeDirFilter ? 'true' : 'false',
+        },
+        [opt.label],
+      );
+      btn.addEventListener('click', () => {
+        activeDirFilter = opt.id;
+        filterBtns.forEach((b, i) => {
+          b.setAttribute('aria-pressed', filterOptions[i].id === activeDirFilter ? 'true' : 'false');
+        });
+        for (const col of colEntries) {
+          let visible = 0;
+          for (const item of col.items) {
+            const match =
+              activeDirFilter === 'all' ||
+              (activeDirFilter === 'interactive' && item.isInteractive) ||
+              (activeDirFilter === 'css' && !item.isInteractive);
+            item.li.hidden = !match;
+            if (match) visible += 1;
+          }
+          col.countEl.textContent = String(visible);
+          col.colEl.hidden = visible === 0;
+        }
+      });
+      filterRow.appendChild(btn);
+      return btn;
+    });
+
     return el('section', { class: 'docs-section', 'aria-labelledby': 'overview-directory-heading' }, [
-      el('h2', { id: 'overview-directory-heading', class: 'docs-section__title' }, ['Component Directory']),
-      el('p', { class: 'docs-section__subtitle' }, [
-        'All 43 components organized across 9 Material 3 Expressive families.',
+      el('div', { class: 'docs-section__head docs-section__head--wrap' }, [
+        el('div', {}, [
+          el('h2', { id: 'overview-directory-heading', class: 'docs-section__title' }, ['Component Directory']),
+          el('p', { class: 'docs-section__subtitle docs-section__subtitle--tight' }, [
+            `All ${totalCount} components organized across ${catalog.categorySummary.length} Material 3 Expressive families.`,
+          ]),
+        ]),
+        filterRow,
       ]),
       dirGrid,
     ]);
@@ -869,16 +1105,21 @@ async function main() {
 
     function updateScrubValue(rawVal) {
       const val = Math.max(10, Math.min(100, Number(rawVal) || 72));
-      if (heroValueReadout) heroValueReadout.textContent = `${val}%`;
+      const shapeIdx = Math.min(HERO_SHAPES.length - 1, Math.floor(((val - 10) / 91) * HERO_SHAPES.length));
+      const shape = HERO_SHAPES[shapeIdx];
+      if (heroValueReadout) heroValueReadout.textContent = `${val}% · ${shape.label}`;
       if (heroProgress) {
-        heroProgress.setAttribute('aria-valuenow', String(val));
-        heroProgress.style.setProperty('--_m3-progress-pct', String(val));
-        heroProgress.style.setProperty('--_m3-progress-ratio', String(val / 100));
-        getInstance(heroProgress, 'progress-indicator')?.setValue?.(val);
+        const progressInst = getInstance(heroProgress, 'progress-indicator');
+        if (progressInst?.setValue) {
+          progressInst.setValue(val);
+        } else {
+          heroProgress.setAttribute('aria-valuenow', String(val));
+          heroProgress.style.setProperty('--_m3-progress-pct', String(val));
+          heroProgress.style.setProperty('--_m3-progress-ratio', String(val / 100));
+        }
       }
       if (heroMorphSvg && heroMorphPath) {
-        const idx = Math.min(HERO_SHAPE_PATHS.length - 1, Math.floor(((val - 10) / 91) * HERO_SHAPE_PATHS.length));
-        heroMorphPath.setAttribute('d', HERO_SHAPE_PATHS[idx]);
+        heroMorphPath.setAttribute('d', shape.path);
         heroMorphSvg.style.transform = `rotate(${((val - 10) * 1.6).toFixed(0)}deg)`;
       }
     }
@@ -918,7 +1159,8 @@ async function main() {
       ssrOverview.appendChild(dynamicHost);
     }
 
-    initAllComponents(ssrOverview);
+    // Scope component init strictly to newly mounted dynamic showcase cards (hero already initialized)
+    initAllComponents(dynamicHost);
   }
 
   function renderOverviewView() {
@@ -955,7 +1197,14 @@ async function main() {
       swatchRow.appendChild(btn);
     }
 
-    const morphBadge = el('span', { class: 'docs-hero__morph-badge' }, [createMorphSvg(HERO_SHAPE_PATHS[0])]);
+    const morphBadge = el('span', { class: 'docs-hero__morph-badge' }, [
+      createMorphSvg(HERO_SHAPES[2].path, {
+        id: 'hero-morph-svg',
+        pathId: 'hero-morph-path',
+        className: 'docs-hero__morph-svg',
+        size: 40,
+      }),
+    ]);
 
     const showcase = el('div', { id: 'hero-live-surface', class: 'docs-hero__showcase', 'data-density': 'expressive' }, [
       el('div', { class: 'docs-hero__showcase-top' }, [
@@ -963,9 +1212,16 @@ async function main() {
           morphBadge,
           el('div', {}, [
             el('div', { class: 'docs-hero__showcase-title' }, ['Live OKLCH & Spring Surface']),
-            el('div', { class: 'docs-hero__showcase-sub' }, ['Controls theme the documentation live']),
+            el('div', { class: 'docs-hero__showcase-sub' }, ['Changes apply live across the docs']),
           ]),
         ]),
+      ]),
+      el('div', { class: 'docs-hero__control-row' }, [
+        el('span', { class: 'docs-hero__control-label' }, ['Seed']),
+        swatchRow,
+      ]),
+      el('div', { class: 'docs-hero__control-row docs-hero__motion-row' }, [
+        el('label', { for: 'hero-demo-switch', class: 'docs-hero__control-label' }, ['Expressive Motion']),
         el('div', { class: 'm3-switch', id: 'hero-live-motion-switch', 'data-m3-switch': '' }, [
           el('span', { class: 'm3-switch__control' }, [
             el('input', {
@@ -975,7 +1231,7 @@ async function main() {
               id: 'hero-demo-switch',
               checked: true,
               'aria-checked': 'true',
-              'aria-label': 'Toggle Expressive motion springs',
+              'aria-label': 'Expressive Motion',
             }),
             el('span', { class: 'm3-switch__track', 'aria-hidden': 'true' }, [
               el('span', { class: 'm3-switch__thumb-anchor' }, [
@@ -986,30 +1242,18 @@ async function main() {
           ]),
         ]),
       ]),
-      el('div', { class: 'docs-hero__control-row' }, [
-        el('span', { class: 'docs-hero__control-label' }, ['Seed']),
-        swatchRow,
-      ]),
-      el('div', { class: 'm3-button-group docs-hero__density-group', role: 'radiogroup', 'aria-label': 'Showcase density', 'data-selection': 'single' }, [
-        el('button', { type: 'button', class: 'm3-button-group__item', role: 'radio', 'aria-checked': 'true', 'data-value': 'expressive', 'data-hero-density': 'expressive' }, ['Expressive']),
+      el('div', { class: 'm3-button-group m3-button-group--connected m3-button-group--xs docs-hero__density-group', role: 'radiogroup', 'aria-label': 'Showcase density', 'data-selection': 'single' }, [
+        el('button', { type: 'button', class: 'm3-button-group__item', role: 'radio', 'aria-checked': 'true', 'data-value': 'expressive', 'data-hero-density': 'expressive' }, ['Comfortable']),
         el('button', { type: 'button', class: 'm3-button-group__item', role: 'radio', 'aria-checked': 'false', 'data-value': 'balanced', 'data-hero-density': 'balanced' }, ['Balanced']),
-        el('button', { type: 'button', class: 'm3-button-group__item', role: 'radio', 'aria-checked': 'false', 'data-value': 'dense', 'data-hero-density': 'dense' }, ['Dense']),
+        el('button', { type: 'button', class: 'm3-button-group__item', role: 'radio', 'aria-checked': 'false', 'data-value': 'dense', 'data-hero-density': 'dense' }, ['Compact']),
       ]),
       el('div', { class: 'docs-hero__scrub' }, [
         el('div', { class: 'docs-hero__scrub-head' }, [
           el('label', { for: 'hero-progress-slider', class: 'docs-hero__control-label' }, ['Shape & Progress']),
-          el('span', { id: 'hero-progress-value', class: 'docs-hero__scrub-val' }, ['72%']),
+          el('span', { id: 'hero-progress-value', class: 'docs-hero__scrub-val' }, ['72% · Clover 4']),
         ]),
         createWavyProgressMarkup(72),
-        el('input', {
-          type: 'range',
-          id: 'hero-progress-slider',
-          class: 'docs-hero__range',
-          min: '10',
-          max: '100',
-          value: '72',
-          'aria-label': 'Scrub progress and morph shape',
-        }),
+        createHeroSliderMarkup(72),
       ]),
     ]);
 
@@ -1091,7 +1335,8 @@ async function main() {
   }
 
   async function renderComponentView(name, token) {
-    const [comp, previewMod, codeMod] = await Promise.all([
+    const [, comp, previewMod, codeMod] = await Promise.all([
+      ensureExtendedRuntime(),
       loadComponentDetail(name),
       import('./preview.js'),
       import('./code-viewer.js'),
@@ -1410,7 +1655,8 @@ async function main() {
 
     root.appendChild(pager);
     mountView(root);
-    initAllComponents(viewHost);
+    // Scope component init strictly to .docs-workbench (all 36 interactive components registered)
+    initAllComponents(workbench);
   }
 
   // =========================================================================
@@ -1429,6 +1675,7 @@ async function main() {
         renderOverviewView();
       }
       document.title = 'M3X UI — Material 3 Expressive Vanilla Components & Token Studio';
+      scheduleRestCssWarmup();
     } else if (route.view === 'installation') {
       const { renderInstallationView } = await import('./view-guides.js');
       if (token !== routeRenderToken) return;
@@ -1445,7 +1692,10 @@ async function main() {
       mountView(renderArchitectureView({ registerCleanup }));
       document.title = 'Architecture & Philosophy — M3X UI';
     } else if (route.view === 'tokens') {
-      const { renderTokenStudio } = await import('./token-studio.js');
+      const [, { renderTokenStudio }] = await Promise.all([
+        ensureExtendedRuntime(),
+        import('./token-studio.js'),
+      ]);
       if (token !== routeRenderToken) return;
       cleanupViewHost();
       renderTokenStudio(viewHost, {

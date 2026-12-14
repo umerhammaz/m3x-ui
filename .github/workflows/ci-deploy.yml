@@ -24,10 +24,10 @@ jobs:
       - name: Build Registry & Pages Bundle
         run: |
           bun scripts/build-registry.mjs
-          node scripts/build-pages.mjs
+          bun scripts/build-pages.mjs
 
       - name: Run Automated Test Suite
-        run: bun test tests/registry-and-cli.test.mjs
+        run: bun test
 
       - name: Deploy Static Bundle to Cloudflare Pages (when secrets configured)
         if: github.ref == 'refs/heads/main' && github.event_name == 'push' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''

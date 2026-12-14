@@ -27,6 +27,7 @@
     --_list-item-bg: transparent;
     --_list-item-fg: var(--md-sys-color-on-surface);
     --_list-item-muted: var(--md-sys-color-on-surface-variant);
+    --_list-item-state-color: var(--md-sys-color-on-surface);
     --_list-item-weight: var(--md-sys-typescale-body-large-weight);
     --_list-item-radius: var(--md-sys-shape-corner-extra-small);
 
@@ -108,11 +109,11 @@
   }
 
   .m3-list-item__action:hover:not(:disabled, [aria-disabled="true"]) {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-hover-pct), transparent);
+    background-color: color-mix(in srgb, var(--_list-item-state-color) var(--md-sys-state-hover-pct), transparent);
   }
 
   .m3-list-item__action:active:not(:disabled, [aria-disabled="true"]) {
-    background-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-pressed-pct), transparent);
+    background-color: color-mix(in srgb, var(--_list-item-state-color) var(--md-sys-state-pressed-pct), transparent);
   }
 
   .m3-list-item__action:focus-visible {
@@ -134,6 +135,7 @@
     --_list-item-bg: var(--md-sys-color-secondary-container);
     --_list-item-fg: var(--md-sys-color-on-secondary-container);
     --_list-item-muted: var(--md-sys-color-on-secondary-container);
+    --_list-item-state-color: var(--md-sys-color-on-secondary-container);
     --_list-item-weight: var(--md-sys-typescale-body-large-emphasized-weight);
     --_list-item-radius: var(--md-sys-shape-corner-extra-large);
   }
@@ -281,6 +283,7 @@
   .m3-list-item__switch {
     appearance: none;
     -webkit-appearance: none;
+    box-sizing: border-box;
     position: relative;
     inline-size: 52px;
     block-size: 32px;
@@ -290,6 +293,7 @@
     background-color: var(--md-sys-color-surface-container-highest);
     cursor: pointer;
     flex-shrink: 0;
+    touch-action: manipulation;
     transition:
       background-color var(--md-sys-motion-fast-effects),
       border-color var(--md-sys-motion-fast-effects);
@@ -299,12 +303,12 @@
     content: "";
     position: absolute;
     inset-block-start: 50%;
-    inset-inline-start: 6px;
-    inline-size: 16px;
-    block-size: 16px;
+    inset-inline-start: 2px;
+    inline-size: 24px;
+    block-size: 24px;
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--md-sys-color-outline);
-    transform: translateY(-50%);
+    transform: translate3d(0, -50%, 0) scale(0.6667);
     transition:
       transform var(--md-sys-motion-fast-spatial),
       background-color var(--md-sys-motion-fast-effects);
@@ -317,11 +321,11 @@
 
   .m3-list-item__switch:checked::before {
     background-color: var(--md-sys-color-on-primary);
-    transform: translate(20px, -50%) scale(1.5);
+    transform: translate3d(20px, -50%, 0) scale(1);
   }
 
   .m3-list-item__switch:dir(rtl):checked::before {
-    transform: translate(-20px, -50%) scale(1.5);
+    transform: translate3d(-20px, -50%, 0) scale(1);
   }
 
   .m3-list-item__switch:disabled {

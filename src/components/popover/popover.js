@@ -44,6 +44,35 @@ function hasNativePopover(el) {
   );
 }
 
+function preassignPlacement(anchor, floating, placement = 'bottom-start', offset = 8, padding = 12, estW = 280, estH = 220) {
+  if (!anchor || !floating || typeof anchor.getBoundingClientRect !== 'function') return;
+  const doc = floating.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+  const vw = doc?.documentElement?.clientWidth || win?.innerWidth || 0;
+  const vh = doc?.documentElement?.clientHeight || win?.innerHeight || 0;
+  const rect = anchor.getBoundingClientRect();
+  const [rawSide = 'bottom', rawAlign = 'center'] = String(placement || 'bottom-start').split('-');
+  let side = rawSide === 'top' || rawSide === 'bottom' || rawSide === 'left' || rawSide === 'right' ? rawSide : 'bottom';
+  const align = rawAlign === 'start' || rawAlign === 'end' || rawAlign === 'center' ? rawAlign : 'center';
+  if (vw > 0 && vh > 0 && (rect.width > 0 || rect.height > 0)) {
+    const fw = floating.offsetWidth > 0 ? floating.offsetWidth : estW;
+    const fh = floating.offsetHeight > 0 ? floating.offsetHeight : estH;
+    if (side === 'bottom' && rect.bottom + fh + offset > vh - padding && rect.top - padding > vh - padding - rect.bottom) {
+      side = 'top';
+    } else if (side === 'top' && rect.top - fh - offset < padding && vh - padding - rect.bottom > rect.top - padding) {
+      side = 'bottom';
+    } else if (side === 'right' && rect.right + fw + offset > vw - padding && rect.left - padding > vw - padding - rect.right) {
+      side = 'left';
+    } else if (side === 'left' && rect.left - fw - offset < padding && vw - padding - rect.right > rect.left - padding) {
+      side = 'right';
+    }
+  }
+  const next = align === 'center' ? side : `${side}-${align}`;
+  if (floating.dataset && floating.dataset.placement !== next) {
+    floating.dataset.placement = next;
+  }
+}
+
 /**
  * Enhances a `.m3-popover` element with floating positioning, native popover sync,
  * and cross-browser Escape / outside-click fallback.
@@ -196,6 +225,16 @@ export function createPopover(el, options = {}) {
     isOpenState = true;
     el.hidden = false;
     el.classList.add('m3-popover--open');
+
+    if (triggerEl) {
+      const placement =
+        triggerEl.getAttribute('data-m3-popover-placement') ||
+        el.getAttribute('data-m3-popover-placement') ||
+        options.placement ||
+        'bottom-start';
+      const rawOffset = Number(el.getAttribute('data-m3-popover-offset') ?? options.offset ?? 8);
+      preassignPlacement(triggerEl, el, placement, Number.isFinite(rawOffset) ? rawOffset : 8, 12);
+    }
 
     if (nativeSupported && el.hasAttribute('popover')) {
       try {

@@ -151,6 +151,8 @@
   .m3-floating-toolbar-layout .m3-fab[data-hidden="true"] {
     opacity: 0;
     pointer-events: none;
+    transition-duration: var(--md-sys-motion-duration-default-effects);
+    transition-timing-function: var(--md-sys-motion-easing-default-effects);
   }
 
   @media (prefers-reduced-motion: no-preference) {

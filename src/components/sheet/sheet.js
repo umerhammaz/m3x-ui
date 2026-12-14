@@ -183,6 +183,18 @@ export function createSheet(el) {
     return Math.max(0.002, 0.75 / cachedExtentPx);
   }
 
+  function isStandardMotion() {
+    const scoped = el.closest?.('[data-m3-motion]');
+    if (scoped) return scoped.getAttribute('data-m3-motion') === 'standard';
+    return doc?.documentElement?.getAttribute?.('data-m3-motion') === 'standard';
+  }
+
+  function getOpenSpringCfg() {
+    return isStandardMotion()
+      ? { preset: 'standardDefaultSpatial' }
+      : { stiffness: SHEET_SPRING_OPEN.stiffness, damping: SHEET_SPRING_OPEN.damping };
+  }
+
   function setAnimating(flag) {
     if (flag) el.setAttribute('data-animating', 'true');
     else el.removeAttribute('data-animating');
@@ -332,8 +344,7 @@ export function createSheet(el) {
       from: currentProgress,
       to: 0,
       velocity: 0,
-      stiffness: SHEET_SPRING_OPEN.stiffness,
-      damping: SHEET_SPRING_OPEN.damping,
+      ...getOpenSpringCfg(),
       precision: getSpringPrecision(),
       onUpdate: applyProgress,
       onComplete: settleOpenState,
@@ -365,11 +376,13 @@ export function createSheet(el) {
     setAnimating(true);
     const closeSpringCfg =
       velocityNorm !== 0
-        ? {
-            stiffness: SHEET_SPRING_CLOSE_DRAG.stiffness,
-            damping: SHEET_SPRING_CLOSE_DRAG.damping,
-          }
-        : { preset: 'fastEffects' };
+        ? isStandardMotion()
+          ? { preset: 'standardFastSpatial' }
+          : {
+              stiffness: SHEET_SPRING_CLOSE_DRAG.stiffness,
+              damping: SHEET_SPRING_CLOSE_DRAG.damping,
+            }
+        : { preset: 'defaultEffects' };
     activeSpring = animateSpring({
       from: currentProgress,
       to: 1,
@@ -582,8 +595,7 @@ export function createSheet(el) {
         from: currentProgress,
         to: 0,
         velocity: velocityNorm,
-        stiffness: SHEET_SPRING_OPEN.stiffness,
-        damping: SHEET_SPRING_OPEN.damping,
+        ...getOpenSpringCfg(),
         precision: getSpringPrecision(),
         onUpdate: applyProgress,
         onComplete: settleOpenState,

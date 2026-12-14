@@ -113,17 +113,36 @@ const VIEW_TITLES = {
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const CHECK_PATH =
-  'M9.55 17.3 4.58 12.3q-.3-.3-.3-.71t.3-.71q.3-.3.71-.3t.71.3l3.55 3.55 8.45-8.45q.3-.3.71-.3t.71.3q.3.3.3.71t-.3.71l-9.16 9.16q-.3.3-.71.3t-.71-.3Z';
+const CHECK_CIRCLE_PATH =
+  'M10.6 16.2 17.65 9.15l-1.4-1.4-5.65 5.65-2.85-2.85-1.4 1.4 4.25 4.25ZM12 22q-2.075 0-3.9-.788t-3.175-2.137T2.788 15.9T2 12t.788-3.9t2.137-3.175T8.1 2.788T12 2t3.9.788t3.175 2.137T21.213 8.1T22 12t-.788 3.9t-2.137 3.175t-3.175 2.138T12 22Z';
+const OPEN_CHECK_PATH =
+  'M10.2 15.6 16.2 9.6l-1.1-1.1-4.9 4.9-2.3-2.3-1.1 1.1 3.4 3.4Z';
 
-function buildCheckIcon() {
+function buildStatusIcon(cataloged) {
   const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('class', 'm3-icon');
+  svg.setAttribute('class', `m3-icon field-status-icon ${cataloged ? 'field-status-icon--cataloged' : 'field-status-icon--open'}`);
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', CHECK_PATH);
-  svg.appendChild(path);
+  if (cataloged) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', CHECK_CIRCLE_PATH);
+    svg.appendChild(path);
+  } else {
+    const circle = document.createElementNS(SVG_NS, 'circle');
+    circle.setAttribute('cx', '12');
+    circle.setAttribute('cy', '12');
+    circle.setAttribute('r', '9');
+    circle.setAttribute('fill', 'none');
+    circle.setAttribute('stroke', 'currentColor');
+    circle.setAttribute('stroke-width', '1.75');
+    svg.appendChild(circle);
+
+    const check = document.createElementNS(SVG_NS, 'path');
+    check.setAttribute('class', 'field-status-check');
+    check.setAttribute('d', OPEN_CHECK_PATH);
+    check.setAttribute('fill', 'currentColor');
+    svg.appendChild(check);
+  }
   return svg;
 }
 
@@ -318,10 +337,16 @@ function main() {
                 el('span', { class: 'm3-list-item__headline' }, [item.title]),
                 el('span', { class: 'm3-list-item__supporting' }, [supporting.join(' · ')]),
               ]),
-              el('span', { class: 'm3-list-item__trailing' }, [
-                el('span', {}, [item.cataloged ? 'Cataloged' : 'Open']),
-                ...(item.cataloged ? [buildCheckIcon()] : []),
-              ]),
+              el(
+                'span',
+                {
+                  class: `m3-list-item__trailing field-entry-status${item.cataloged ? ' field-entry-status--cataloged' : ''}`,
+                },
+                [
+                  el('span', {}, [item.cataloged ? 'Cataloged' : 'Open']),
+                  buildStatusIcon(item.cataloged),
+                ],
+              ),
             ],
           ),
         ],

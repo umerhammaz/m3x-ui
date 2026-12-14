@@ -325,8 +325,8 @@
    * ------------------------------------------------------------------------ */
   @media (prefers-reduced-motion: reduce) {
     .m3-button[data-loading="true"] .m3-button__spinner {
-      animation: none;
-      border-right-color: currentColor;
+      animation-play-state: paused;
+      border-inline-end-color: currentColor;
     }
   }
 

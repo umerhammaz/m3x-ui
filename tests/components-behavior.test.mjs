@@ -1688,11 +1688,10 @@ describe('2. Component Regressions & Material 3 Expressive Specs', () => {
     expect(appBarCss).toContain('transform-origin: right top;');
 
     const btnGroupCss = readFileSync(resolve(SRC_DIR, 'components', 'button-group', 'button-group.css'), 'utf8');
-    expect(btnGroupCss).toContain('@media (prefers-reduced-motion: no-preference)');
-    const noPrefIdx = btnGroupCss.indexOf('@media (prefers-reduced-motion: no-preference)');
-    const scaleXIdx = btnGroupCss.indexOf('transform: scaleX(0.97)');
-    expect(noPrefIdx).toBeGreaterThan(-1);
-    expect(scaleXIdx).toBeGreaterThan(noPrefIdx);
+    // Round 2: typography-warping scaleX press distortion removed in favor of clean corner-radius morphing
+    expect(btnGroupCss).not.toContain('transform: scaleX(0.97)');
+    expect(btnGroupCss).not.toContain('transform: scaleX(1.03)');
+    expect(btnGroupCss).toContain('border-radius');
 
     const fabMenuCss = readFileSync(resolve(SRC_DIR, 'components', 'fab-menu', 'fab-menu.css'), 'utf8');
     expect(fabMenuCss).toMatch(/\.m3-fab-menu--contained\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;/);
@@ -1988,6 +1987,28 @@ describe('4. CDN Externalized Core, Payload Gates, Node Fallback & AI Docs Purit
     expect(docsCss).not.toContain('\n  ');
     expect(Buffer.byteLength(appJs, 'utf8')).toBeLessThan(40000);
 
+    // Round 2 split CSS/JS budgets & singleton verification
+    const m3xCoreCss = readFileSync(resolve(DIST_DIR, 'css', 'm3x-core.css'), 'utf8');
+    const m3xRestCss = readFileSync(resolve(DIST_DIR, 'css', 'm3x-rest.css'), 'utf8');
+    const m3xShellJs = readFileSync(resolve(DIST_DIR, 'js', 'm3x-shell.js'), 'utf8');
+    const m3xExtendedJs = readFileSync(resolve(DIST_DIR, 'js', 'm3x-extended.js'), 'utf8');
+    const distIndexHtml = readFileSync(resolve(DIST_DIR, 'index.html'), 'utf8');
+
+    expect(m3xCoreCss.startsWith('@layer m3.tokens,m3.base,m3.components,m3.utilities;')).toBe(true);
+    expect(m3xCoreCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
+    expect(m3xRestCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
+    expect(m3xRestCss).not.toContain('--md-sys-color-primary:');
+    expect(Buffer.byteLength(m3xCoreCss, 'utf8')).toBeLessThan(165000);
+    expect(Buffer.byteLength(m3xShellJs, 'utf8')).toBeLessThan(130000);
+    expect(Buffer.byteLength(m3xShellJs, 'utf8') + Buffer.byteLength(appJs, 'utf8')).toBeLessThan(170000);
+
+    // dist/index.html preload & zero inline handler checks
+    expect(distIndexHtml).toMatch(/rel="stylesheet"\s+href="\.\/css\/m3x-core\.css\?v=[0-9a-f]{8}"/);
+    expect(distIndexHtml).toMatch(/id="m3x-rest-css-preload"[^>]*rel="preload"[^>]*as="style"[^>]*href="\.\/css\/m3x-rest\.css\?v=[0-9a-f]{8}"/);
+    expect(distIndexHtml).toMatch(/rel="modulepreload"\s+href="\.\/js\/m3x-shell\.js\?v=[0-9a-f]{8}"/);
+    expect(distIndexHtml).toMatch(/rel="modulepreload"\s+href="\.\/js\/icons\.js\?v=[0-9a-f]{8}"/);
+    expect(distIndexHtml).not.toMatch(/\son[a-z]+\s*=/i);
+
     const transpiler = new Bun.Transpiler({ loader: 'js' });
     const scan = transpiler.scan(appJs);
     expect(scan.imports.length).toBeGreaterThan(0);
@@ -2000,6 +2021,72 @@ describe('4. CDN Externalized Core, Payload Gates, Node Fallback & AI Docs Purit
     expect(staticImports.some((p) => p.includes('token-studio.js'))).toBe(false);
     expect(staticImports.some((p) => p.includes('view-cdn.js'))).toBe(false);
     expect(staticImports.some((p) => p.includes('code-viewer.js'))).toBe(false);
+    expect(staticImports.some((p) => p.includes('m3x-extended.js'))).toBe(false);
+
+    // m3x-extended.js MUST import core externally from ./m3x-shell.js (single singleton)
+    const extScan = transpiler.scan(m3xExtendedJs);
+    expect(extScan.imports.length).toBeGreaterThan(0);
+    expect(extScan.imports.every((imp) => /^\.\/m3x-shell\.js\?v=[0-9a-f]{8}$/.test(imp.path))).toBe(true);
+    expect(m3xExtendedJs).not.toContain('data-m3x-announcer');
+    expect(m3xExtendedJs).not.toContain('m3x-custom-seed-style');
+  });
+
+  test('Round 2 visual, font, icon, and rAF-guard invariants hold across source and docs', async () => {
+    // Zero phantom .m3-button--sm classes in docs/site/ or examples/
+    const checkNoPhantomBtnSm = (dir) => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name === 'm3x') continue;
+          checkNoPhantomBtnSm(full);
+        } else if (/\.(html|css|js)$/.test(entry.name)) {
+          expect(readFileSync(full, 'utf8'), `phantom m3-button--sm in ${full}`).not.toContain('m3-button--sm');
+        }
+      }
+    };
+    checkNoPhantomBtnSm(DOCS_SITE_DIR);
+    checkNoPhantomBtnSm(resolve(REPO_ROOT, 'examples'));
+
+    // 'Segoe UI Variable' must precede 'Segoe UI Variable Display' in typography.css and docs.css
+    for (const cssPath of [
+      resolve(SRC_DIR, 'tokens', 'typography.css'),
+      resolve(DOCS_SITE_DIR, 'css', 'docs.css'),
+    ]) {
+      const css = readFileSync(cssPath, 'utf8');
+      const baseIdx = css.indexOf("'Segoe UI Variable'");
+      const displayIdx = css.indexOf("'Segoe UI Variable Display'");
+      expect(baseIdx).toBeGreaterThan(-1);
+      expect(displayIdx).toBeGreaterThan(baseIdx);
+    }
+
+    // createIconSvg('chevronRight', { size: 16 }) sets explicit width="16" height="16"
+    const iconsMod = await import('../docs/site/js/icons.js');
+    const fakeDoc = new FakeDocument();
+    fakeDoc.createElementNS = (_ns, tag) => new FakeElement(tag, fakeDoc);
+    const chevron = iconsMod.createIconSvg('chevronRight', { size: 16, doc: fakeDoc });
+    expect(chevron.getAttribute('width')).toBe('16');
+    expect(chevron.getAttribute('height')).toBe('16');
+
+    // createLoadingIndicator on missing SVG/path must NOT schedule requestAnimationFrame
+    const prevRaf = globalThis.requestAnimationFrame;
+    const prevCaf = globalThis.cancelAnimationFrame;
+    let rafCalls = 0;
+    globalThis.requestAnimationFrame = () => {
+      rafCalls += 1;
+      return rafCalls;
+    };
+    globalThis.cancelAnimationFrame = () => {};
+    try {
+      const loadingMod = await import('../src/components/loading-indicator/loading-indicator.js');
+      const brokenRoot = new FakeElement('div', fakeDoc);
+      brokenRoot.className = 'm3-loading';
+      const inst = loadingMod.createLoadingIndicator(brokenRoot);
+      expect(rafCalls).toBe(0);
+      inst?.destroy?.();
+    } finally {
+      globalThis.requestAnimationFrame = prevRaf;
+      globalThis.cancelAnimationFrame = prevCaf;
+    }
   });
 
   test('buildCdn({ engine: "node" }) emits valid minified JS bundles scannable by Bun.Transpiler', async () => {

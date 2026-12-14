@@ -1,7 +1,7 @@
 {
   "name": "m3x-ui",
   "version": "1.0.0",
-  "generatedAt": "2026-12-13T23:04:44.115Z",
+  "generatedAt": "2026-12-14T00:59:15.099Z",
   "baseUrl": "https://m3x.umer.ai",
   "cdnBaseUrl": "https://m3x.umer.ai/cdn/v1",
   "llmsTxtUrl": "https://m3x.umer.ai/llms.txt",
@@ -27,12 +27,12 @@
     "tokensCss": "https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css",
     "coreJs": "https://m3x.umer.ai/cdn/v1/core/m3x.min.js",
     "sizes": {
-      "cssBytes": 354982,
-      "cssGzipBytes": 43841,
-      "jsClassicBytes": 253575,
-      "jsClassicGzipBytes": 73557,
-      "jsEsmBytes": 255834,
-      "jsEsmGzipBytes": 74180
+      "cssBytes": 358203,
+      "cssGzipBytes": 44535,
+      "jsClassicBytes": 265791,
+      "jsClassicGzipBytes": 77285,
+      "jsEsmBytes": 268051,
+      "jsEsmGzipBytes": 77915
     }
   },
   "globalApi": {
@@ -362,6 +362,7 @@
       ".m3-headline-medium-emphasized",
       ".m3-headline-small",
       ".m3-headline-small-emphasized",
+      ".m3-icon",
       ".m3-label-large",
       ".m3-label-large-emphasized",
       ".m3-label-medium",
@@ -386,44 +387,7 @@
       ".m3-title-small",
       ".m3-title-small-emphasized"
     ],
-    "expressiveShapes": [
-      "circle",
-      "square",
-      "slanted",
-      "arch",
-      "semicircle",
-      "oval",
-      "pill",
-      "triangle",
-      "arrow",
-      "fan",
-      "diamond",
-      "clam-shell",
-      "pentagon",
-      "gem",
-      "sunny",
-      "very-sunny",
-      "cookie-4",
-      "cookie-6",
-      "cookie-7",
-      "cookie-9",
-      "cookie-12",
-      "clover-4",
-      "clover-8",
-      "burst",
-      "soft-burst",
-      "boom",
-      "soft-boom",
-      "flower",
-      "puffy",
-      "puffy-diamond",
-      "ghostish",
-      "pixel-circle",
-      "pixel-triangle",
-      "bun",
-      "heart",
-      "hexagon"
-    ]
+    "expressiveShapes": []
   },
   "decisionMatrix": [
     {
@@ -1231,6 +1195,7 @@
         "modifiers": [
           ".m3-banner--closing",
           ".m3-banner--error",
+          ".m3-banner--opening",
           ".m3-banner--tonal",
           ".m3-button--text"
         ],
@@ -1720,7 +1685,9 @@
         "states": []
       },
       "dataAttributes": {
-        "m3": [],
+        "m3": [
+          "data-m3-theme"
+        ],
         "other": []
       },
       "exports": [],
@@ -2059,7 +2026,8 @@
         "m3": [
           "data-m3-chip",
           "data-m3-chip-remove",
-          "data-m3-ripple"
+          "data-m3-ripple",
+          "data-m3-stroke"
         ],
         "other": [
           "data-value"
@@ -2338,7 +2306,8 @@
       ],
       "registryDependencies": [],
       "coreDependencies": [
-        "m3x.js"
+        "m3x.js",
+        "spring.js"
       ],
       "cdnCss": "https://m3x.umer.ai/cdn/v1/components/expressive-shapes.min.css",
       "cdnJs": "https://m3x.umer.ai/cdn/v1/components/expressive-shapes.min.js",
@@ -2374,6 +2343,7 @@
       "dataAttributes": {
         "m3": [
           "data-m3-label",
+          "data-m3-motion",
           "data-m3-shape",
           "data-m3-shape-hover",
           "data-m3-src"
@@ -3302,7 +3272,9 @@
         "m3": [
           "data-m3-loading-action",
           "data-m3-loading-shape",
-          "data-m3-loading-target"
+          "data-m3-loading-static",
+          "data-m3-loading-target",
+          "data-m3-motion"
         ],
         "other": []
       },
@@ -4541,6 +4513,7 @@
       },
       "dataAttributes": {
         "m3": [
+          "data-m3-motion",
           "data-m3-sheet-close",
           "data-m3-sheet-open"
         ],
@@ -4659,6 +4632,7 @@
       },
       "dataAttributes": {
         "m3": [
+          "data-m3-animated",
           "data-m3-slider"
         ],
         "other": [

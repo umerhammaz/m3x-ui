@@ -11,6 +11,7 @@ import {
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'tabs';
+const INDICATOR_BASE_WIDTH = 48;
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), details > summary, [contenteditable="true"]';
 
@@ -72,6 +73,7 @@ export function createTabs(el, opts = {}) {
   let readyRaf2 = 0;
   let resizeRaf1 = 0;
   let resizeRaf2 = 0;
+  let roRaf = 0;
   let destroyed = false;
 
   function getTabs() {
@@ -137,19 +139,16 @@ export function createTabs(el, opts = {}) {
     return { x: targetStart - listContentStart, width };
   }
 
-  function updateIndicator(activeTab = getActiveTab(), { animate = true } = {}) {
-    if (!indicator || !activeTab || destroyed) return;
-
-    const metrics = computeIndicatorMetrics(activeTab);
-    if (!metrics || metrics.width <= 0) return;
+  function applyIndicatorMetrics(metrics, { animate = true } = {}) {
+    if (!indicator || !metrics || metrics.width <= 0 || destroyed) return;
 
     const wasReady = indicator.classList.contains('is-ready');
     if (!animate && wasReady) {
       indicator.classList.remove('is-ready');
     }
 
-    indicator.style.inlineSize = `${metrics.width.toFixed(2)}px`;
-    indicator.style.transform = `translateX(${metrics.x.toFixed(2)}px)`;
+    const scale = metrics.width / INDICATOR_BASE_WIDTH;
+    indicator.style.transform = `translateX(${metrics.x.toFixed(2)}px) scaleX(${scale.toFixed(4)})`;
     indicator.classList.add('is-positioned');
 
     if (!animate && wasReady) {
@@ -167,6 +166,11 @@ export function createTabs(el, opts = {}) {
     }
   }
 
+  function updateIndicator(activeTab = getActiveTab(), { animate = true } = {}) {
+    if (!indicator || !activeTab || destroyed) return;
+    applyIndicatorMetrics(computeIndicatorMetrics(activeTab), { animate });
+  }
+
   function enableIndicatorTransitionsAfterPaint() {
     if (!indicator || typeof requestAnimationFrame !== 'function') {
       indicator?.classList.add('is-ready');
@@ -182,21 +186,24 @@ export function createTabs(el, opts = {}) {
     });
   }
 
-  function scrollTabIntoView(tab, { instant = false } = {}) {
-    if (!tab || typeof tablist.scrollTo !== 'function') return;
-    if (tablist.scrollWidth <= tablist.clientWidth + 1) return;
+  function computeScrollTarget(tab) {
+    if (!tab || typeof tablist.scrollTo !== 'function') return null;
+    if (tablist.scrollWidth <= tablist.clientWidth + 1) return null;
 
     const listRect = tablist.getBoundingClientRect();
     const tabRect = tab.getBoundingClientRect();
     const deltaX = tabRect.left + tabRect.width / 2 - (listRect.left + listRect.width / 2);
     const maxScroll = Math.max(0, tablist.scrollWidth - tablist.clientWidth);
     const rawTarget = tablist.scrollLeft + deltaX;
-    const clampedLeft = isRtl(tablist)
+    return isRtl(tablist)
       ? Math.max(-maxScroll, Math.min(0, rawTarget))
       : Math.max(0, Math.min(maxScroll, rawTarget));
+  }
 
+  function scrollToTarget(targetLeft, { instant = false } = {}) {
+    if (targetLeft === null) return;
     tablist.scrollTo({
-      left: clampedLeft,
+      left: targetLeft,
       behavior: instant || prefersReducedMotion() ? 'auto' : 'smooth',
     });
   }
@@ -246,8 +253,11 @@ export function createTabs(el, opts = {}) {
     }
 
     roving?.setActive(tab, { focus });
-    updateIndicator(tab, { animate });
-    scrollTabIntoView(tab, { instant: !animate });
+    // Read all layout metrics before writing indicator styles or scrolling (zero forced sync layout)
+    const indicatorMetrics = indicator && !destroyed ? computeIndicatorMetrics(tab) : null;
+    const scrollTarget = computeScrollTarget(tab);
+    applyIndicatorMetrics(indicatorMetrics, { animate });
+    scrollToTarget(scrollTarget, { instant: !animate });
 
     const index = tabs.indexOf(tab);
     if (emit) {
@@ -290,7 +300,18 @@ export function createTabs(el, opts = {}) {
   });
 
   if (typeof ResizeObserver === 'function') {
-    const ro = new ResizeObserver(() => updateIndicator(getActiveTab(), { animate: false }));
+    const ro = new ResizeObserver(() => {
+      if (destroyed) return;
+      if (typeof requestAnimationFrame === 'function') {
+        if (roRaf) return;
+        roRaf = requestAnimationFrame(() => {
+          roRaf = 0;
+          if (!destroyed) updateIndicator(getActiveTab(), { animate: false });
+        });
+      } else {
+        updateIndicator(getActiveTab(), { animate: false });
+      }
+    });
     ro.observe(tablist);
     for (const tab of getTabs()) {
       ro.observe(tab);
@@ -315,6 +336,8 @@ export function createTabs(el, opts = {}) {
       cancelAnimationFrame(readyRaf2);
       cancelAnimationFrame(resizeRaf1);
       cancelAnimationFrame(resizeRaf2);
+      cancelAnimationFrame(roRaf);
+      roRaf = 0;
     }
   });
 

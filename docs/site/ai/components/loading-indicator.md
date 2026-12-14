@@ -24,7 +24,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-loading-action`, `data-m3-loading-shape`, `data-m3-loading-target`
+- **`data-m3-*`:** `data-m3-loading-action`, `data-m3-loading-shape`, `data-m3-loading-static`, `data-m3-loading-target`, `data-m3-motion`
 
 ## JavaScript API & Events
 

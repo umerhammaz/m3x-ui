@@ -3,7 +3,7 @@
  * Single-pass O(n) character scanner emitting pure DOM nodes (zero innerHTML).
  */
 
-import { el, showSnackbar } from './m3x-bundle.js';
+import { el, showSnackbar } from './m3x-shell.js';
 import { createIconSvg, copyTextToClipboard } from './icons.js';
 
 export { copyTextToClipboard };
@@ -1019,6 +1019,7 @@ export function createTabbedCodeViewer(component) {
 
   let activeIndex = 0;
   let copyResetTimer = 0;
+  let copyExtraResetTimer = 0;
   const subCleanups = [];
   const root = el('div', { class: 'docs-code-tabs' });
   const tabList = el('div', {
@@ -1033,9 +1034,15 @@ export function createTabbedCodeViewer(component) {
     [createIconSvg('copy', { size: 15 }), 'Copy HTML'],
   );
 
+  const copyExtraBtn = el(
+    'button',
+    { type: 'button', class: 'docs-action-pill m3-state-layer', hidden: '' },
+    [createIconSvg('copy', { size: 15 }), 'Copy HTML'],
+  );
+
   const lineBadge = el('span', { class: 'docs-code-line-count' });
 
-  const barRight = el('div', { class: 'docs-pill-row' }, [lineBadge, copyActiveBtn]);
+  const barRight = el('div', { class: 'docs-pill-row' }, [lineBadge, copyActiveBtn, copyExtraBtn]);
   const bar = el('div', { class: 'docs-code-tabs__bar' }, [tabList, barRight]);
   const panelId = `code-panel-${name}-${Math.random().toString(36).slice(2, 7)}`;
   const panelHost = el('div', { id: panelId, role: 'tabpanel', tabindex: '0' });
@@ -1121,7 +1128,7 @@ export function createTabbedCodeViewer(component) {
         'button',
         {
           type: 'button',
-          class: 'docs-seg-btn',
+          class: 'docs-action-pill docs-filter-pill m3-state-layer',
           'aria-pressed': cdnIncludeSri ? 'true' : 'false',
           title: 'Toggle SHA-384 Subresource Integrity attributes',
         },
@@ -1243,7 +1250,17 @@ export function createTabbedCodeViewer(component) {
       clearTimeout(copyResetTimer);
       copyResetTimer = 0;
     }
+    if (copyExtraResetTimer) {
+      clearTimeout(copyExtraResetTimer);
+      copyExtraResetTimer = 0;
+    }
     copyActiveBtn.replaceChildren(createIconSvg('copy', { size: 15 }), `Copy ${activeTab.label}`);
+    if (activeTab.htmlCode) {
+      copyExtraBtn.hidden = false;
+      copyExtraBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy HTML');
+    } else {
+      copyExtraBtn.hidden = true;
+    }
     panelHost.replaceChildren(cachedContent);
 
     if (activeTab.isCdnTab && !cdnManifestHydrated) {
@@ -1268,9 +1285,32 @@ export function createTabbedCodeViewer(component) {
       copyResetTimer = setTimeout(() => {
         copyResetTimer = 0;
         const curr = tabs[activeIndex];
-        copyActiveBtn.replaceChildren(createIconSvg('copy', { size: 15 }), `Copy ${curr.label}`);
+        if (copyActiveBtn.isConnected) {
+          copyActiveBtn.replaceChildren(createIconSvg('copy', { size: 15 }), `Copy ${curr.label}`);
+        }
       }, 1600);
-      showSnackbar({ message: `Copied ${activeTab.label} source to clipboard` });
+      showSnackbar({
+        message: activeTab.isSplitCli
+          ? 'Copied CLI commands to clipboard'
+          : `Copied ${activeTab.label} source to clipboard`,
+      });
+    }
+  });
+
+  copyExtraBtn.addEventListener('click', async () => {
+    const activeTab = tabs[activeIndex];
+    if (!activeTab.htmlCode) return;
+    const ok = await copyTextToClipboard(String(activeTab.htmlCode).trimEnd());
+    if (ok) {
+      copyExtraBtn.replaceChildren(createIconSvg('check', { size: 15 }), 'Copied HTML');
+      if (copyExtraResetTimer) clearTimeout(copyExtraResetTimer);
+      copyExtraResetTimer = setTimeout(() => {
+        copyExtraResetTimer = 0;
+        if (copyExtraBtn.isConnected) {
+          copyExtraBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy HTML');
+        }
+      }, 1600);
+      showSnackbar({ message: 'Copied HTML integration snippet to clipboard' });
     }
   });
 
@@ -1278,6 +1318,10 @@ export function createTabbedCodeViewer(component) {
     if (copyResetTimer) {
       clearTimeout(copyResetTimer);
       copyResetTimer = 0;
+    }
+    if (copyExtraResetTimer) {
+      clearTimeout(copyExtraResetTimer);
+      copyExtraResetTimer = 0;
     }
     for (const fn of subCleanups) {
       try {

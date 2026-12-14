@@ -33,9 +33,8 @@
     transition:
       opacity var(--md-sys-motion-fast-effects),
       transform var(--md-sys-motion-fast-effects),
-      display var(--md-sys-motion-fast-effects),
-      overlay var(--md-sys-motion-fast-effects);
-    transition-behavior: allow-discrete;
+      display var(--md-sys-motion-fast-effects) allow-discrete,
+      overlay var(--md-sys-motion-fast-effects) allow-discrete;
   }
 
   .m3-popover[hidden],
@@ -90,10 +89,9 @@
     transform: translate3d(0, 0, 0) scale(1);
     transition:
       opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-default-spatial),
-      display var(--md-sys-motion-default-spatial),
-      overlay var(--md-sys-motion-default-spatial);
-    transition-behavior: allow-discrete;
+      transform var(--md-sys-motion-fast-spatial),
+      display var(--md-sys-motion-fast-spatial) allow-discrete,
+      overlay var(--md-sys-motion-fast-spatial) allow-discrete;
   }
 
   @starting-style {

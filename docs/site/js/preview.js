@@ -5,8 +5,8 @@
  * Light/Dark theme, Full/Tablet/Mobile viewports, and per-demo Preview | HTML tabs.
  */
 
-import { destroyAll, el, getInstance, initAllComponents, showSnackbar } from './m3x-bundle.js';
-import { createIconSvg } from './icons.js';
+import { destroyAll, el, getInstance, initAllComponents, showSnackbar } from './m3x-shell.js';
+import { copyTextToClipboard, createIconSvg } from './icons.js';
 import { createCodeBlock } from './code-viewer.js';
 
 const FORBIDDEN_TAGS = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META']);
@@ -229,8 +229,8 @@ export function createPreviewWorkbench(component) {
         const block = createCodeBlock({
           code: demo.html || '',
           lang: 'html',
-          title: demo.title || 'Demo HTML',
-          showHeader: true,
+          title: 'HTML',
+          showHeader: false,
           collapsible: true,
           maxCollapsedLines: 20,
         });
@@ -244,11 +244,44 @@ export function createPreviewWorkbench(component) {
     previewTabBtn.addEventListener('click', () => setDemoMode('preview'));
     htmlTabBtn.addEventListener('click', () => setDemoMode('html'));
 
+    let copyTimer = 0;
+    const copyDemoBtn = el(
+      'button',
+      {
+        type: 'button',
+        class: 'docs-action-pill docs-demo-card__copy m3-state-layer',
+        'aria-label': `Copy HTML for ${demo.title || 'demo'}`,
+      },
+      [createIconSvg('copy', { size: 14 }), 'Copy'],
+    );
+    copyDemoBtn.addEventListener('click', async () => {
+      const htmlText = String(demo.html || '').trimEnd();
+      if (await copyTextToClipboard(htmlText)) {
+        copyDemoBtn.replaceChildren(createIconSvg('check', { size: 14 }), 'Copied');
+        if (copyTimer) clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyTimer = 0;
+          if (copyDemoBtn.isConnected) {
+            copyDemoBtn.replaceChildren(createIconSvg('copy', { size: 14 }), 'Copy');
+          }
+        }, 1500);
+        showSnackbar({ message: `Copied ${demo.title || 'demo'} HTML` });
+      }
+    });
+    blockCleanups.push(() => {
+      if (copyTimer) {
+        clearTimeout(copyTimer);
+        copyTimer = 0;
+      }
+    });
+
     const modeSwitch = el(
       'div',
       { class: 'docs-seg-group docs-demo-card__mode', role: 'group', 'aria-label': `${demo.title || 'Demo'} view mode` },
       [previewTabBtn, htmlTabBtn],
     );
+
+    const cardActions = el('div', { class: 'docs-demo-card__actions' }, [copyDemoBtn, modeSwitch]);
 
     const titleBlock = el('div', { class: 'docs-demo-card__meta' }, [
       el('h3', { class: 'docs-demo-card__title' }, [demo.title || 'Live Demo']),
@@ -256,7 +289,7 @@ export function createPreviewWorkbench(component) {
     ]);
 
     const card = el('section', { class: 'docs-demo-card', 'aria-label': demo.title || component.title }, [
-      el('div', { class: 'docs-demo-card__head' }, [titleBlock, modeSwitch]),
+      el('div', { class: 'docs-demo-card__head' }, [titleBlock, cardActions]),
       el('div', { class: 'docs-demo-card__surface' }, [stage, codeWrap]),
     ]);
 

@@ -13,7 +13,10 @@
     background-color: var(--_sb-bg);
     color: var(--_sb-fg);
     font-family: var(--md-sys-typescale-body-large-font);
-    transition: background-color var(--md-sys-motion-fast-effects);
+    transition:
+      background-color var(--md-sys-motion-fast-effects),
+      border-radius var(--md-sys-motion-fast-effects),
+      box-shadow var(--md-sys-motion-fast-effects);
   }
 
   .m3-search-bar:dir(rtl) {
@@ -128,25 +131,21 @@
 
   .m3-search-bar__icon-search {
     opacity: 1;
-    visibility: visible;
     transform: rotate(0deg) scale(1);
   }
 
   .m3-search-bar__icon-back {
     opacity: 0;
-    visibility: hidden;
     transform: scaleX(var(--_sb-dir)) rotate(-45deg) scale(0.8);
   }
 
   .m3-search-bar[data-open="true"] .m3-search-bar__icon-search {
     opacity: 0;
-    visibility: hidden;
     transform: rotate(45deg) scale(0.8);
   }
 
   .m3-search-bar[data-open="true"] .m3-search-bar__icon-back {
     opacity: 1;
-    visibility: visible;
     transform: scaleX(var(--_sb-dir)) rotate(0deg) scale(1);
   }
 
@@ -223,14 +222,19 @@
     transform: translate3d(0, -8px, 0);
     transition:
       opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial),
-      display var(--md-sys-motion-fast-effects);
-    transition-behavior: allow-discrete;
+      transform var(--md-sys-motion-fast-effects),
+      display var(--md-sys-motion-fast-effects) allow-discrete,
+      overlay var(--md-sys-motion-fast-effects) allow-discrete;
   }
 
   .m3-search-bar[data-open="true"] .m3-search-bar__view:not([hidden]):not([data-closing="true"]) {
     opacity: 1;
     transform: translate3d(0, 0, 0);
+    transition:
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial),
+      display var(--md-sys-motion-fast-spatial) allow-discrete,
+      overlay var(--md-sys-motion-fast-spatial) allow-discrete;
   }
 
   @starting-style {

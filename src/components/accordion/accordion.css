@@ -19,7 +19,8 @@
     border-radius: var(--m3-accordion-inner-radius);
     overflow: clip;
     transition:
-      border-radius var(--md-sys-motion-default-effects),
+      border-radius var(--md-sys-motion-default-spatial),
+      margin-block var(--md-sys-motion-default-spatial),
       background-color var(--md-sys-motion-fast-effects);
   }
 

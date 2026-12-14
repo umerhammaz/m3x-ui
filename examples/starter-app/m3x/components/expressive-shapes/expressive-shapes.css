@@ -138,6 +138,7 @@
 
     .m3-shape--spin:hover .m3-shape__svg,
     .m3-shape--spin:focus-within .m3-shape__svg,
+    .m3-shape--spin[data-m3-offscreen="true"] .m3-shape__svg,
     .m3-shape--paused .m3-shape__svg {
       animation-play-state: paused;
     }

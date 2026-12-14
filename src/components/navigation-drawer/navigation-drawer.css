@@ -65,7 +65,11 @@
     border-end-start-radius: 0;
     border-start-end-radius: var(--md-sys-shape-corner-large);
     border-end-end-radius: var(--md-sys-shape-corner-large);
-    box-shadow: var(--md-sys-elevation-level1);
+    box-shadow: var(--md-sys-elevation-level1), -64px 0 0 0 var(--m3-drawer-bg);
+  }
+
+  dialog.m3-navigation-drawer--modal:dir(rtl) {
+    box-shadow: var(--md-sys-elevation-level1), 64px 0 0 0 var(--m3-drawer-bg);
   }
 
   dialog.m3-navigation-drawer--modal[open] {

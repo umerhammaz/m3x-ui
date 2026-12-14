@@ -11,6 +11,35 @@ import {
 
 const COMPONENT_NAME = 'breadcrumbs';
 
+function preassignPlacement(anchor, floating, placement = 'bottom-start', offset = 6, padding = 12, estW = 200, estH = 180) {
+  if (!anchor || !floating || typeof anchor.getBoundingClientRect !== 'function') return;
+  const doc = floating.ownerDocument || (typeof document !== 'undefined' ? document : null);
+  const win = doc?.defaultView || (typeof window !== 'undefined' ? window : null);
+  const vw = doc?.documentElement?.clientWidth || win?.innerWidth || 0;
+  const vh = doc?.documentElement?.clientHeight || win?.innerHeight || 0;
+  const rect = anchor.getBoundingClientRect();
+  const [rawSide = 'bottom', rawAlign = 'start'] = String(placement || 'bottom-start').split('-');
+  let side = rawSide === 'top' || rawSide === 'bottom' || rawSide === 'left' || rawSide === 'right' ? rawSide : 'bottom';
+  const align = rawAlign === 'start' || rawAlign === 'end' || rawAlign === 'center' ? rawAlign : 'center';
+  if (vw > 0 && vh > 0 && (rect.width > 0 || rect.height > 0)) {
+    const fw = floating.offsetWidth > 0 ? floating.offsetWidth : estW;
+    const fh = floating.offsetHeight > 0 ? floating.offsetHeight : estH;
+    if (side === 'bottom' && rect.bottom + fh + offset > vh - padding && rect.top - padding > vh - padding - rect.bottom) {
+      side = 'top';
+    } else if (side === 'top' && rect.top - fh - offset < padding && vh - padding - rect.bottom > rect.top - padding) {
+      side = 'bottom';
+    } else if (side === 'right' && rect.right + fw + offset > vw - padding && rect.left - padding > vw - padding - rect.right) {
+      side = 'left';
+    } else if (side === 'left' && rect.left - fw - offset < padding && vw - padding - rect.right > rect.left - padding) {
+      side = 'right';
+    }
+  }
+  const next = align === 'center' ? side : `${side}-${align}`;
+  if (floating.dataset && floating.dataset.placement !== next) {
+    floating.dataset.placement = next;
+  }
+}
+
 /**
  * Enhances Material 3 Expressive Breadcrumbs with viewport-clamped overflow menu
  * positioning, `role="menu"`/`role="menuitem"` ARIA semantics, `aria-expanded` sync,
@@ -137,6 +166,7 @@ export function createBreadcrumbs(el, opts = {}) {
     function openFallbackMenu() {
       if (openState) return;
       openState = true;
+      preassignPlacement(trigger, menu, 'bottom-start', 6, 12);
       menu.classList.add('is-open');
       trigger.setAttribute('aria-expanded', 'true');
       syncPosition();
@@ -148,6 +178,7 @@ export function createBreadcrumbs(el, opts = {}) {
         if (supportsNativePopover) {
           try {
             if (!menu.matches(':popover-open')) {
+              preassignPlacement(trigger, menu, 'bottom-start', 6, 12);
               menu.showPopover();
             }
           } catch {
@@ -162,6 +193,12 @@ export function createBreadcrumbs(el, opts = {}) {
     }
 
     if (supportsNativePopover) {
+      scope.on(menu, 'beforetoggle', (event) => {
+        if (event.newState === 'open') {
+          preassignPlacement(trigger, menu, 'bottom-start', 6, 12);
+        }
+      });
+
       scope.on(menu, 'toggle', (event) => {
         const isNowOpen =
           typeof event.newState === 'string'

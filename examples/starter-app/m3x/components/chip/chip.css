@@ -46,6 +46,7 @@
       color var(--md-sys-motion-fast-effects),
       border-color var(--md-sys-motion-fast-effects),
       border-radius var(--md-sys-motion-fast-spatial),
+      padding-inline-start var(--md-sys-motion-fast-effects),
       transform var(--md-sys-motion-fast-spatial),
       opacity var(--md-sys-motion-fast-effects);
   }
@@ -78,6 +79,12 @@
     padding-inline-start: var(--md-sys-spacing-2);
   }
 
+  .m3-chip:has(> .m3-chip__avatar) {
+    box-sizing: border-box;
+    block-size: 32px;
+    padding-block: 0;
+  }
+
   /* Elevated Variant */
   .m3-chip--elevated {
     --m3-chip-bg: var(--md-sys-color-surface-container-low);
@@ -97,9 +104,8 @@
   .m3-chip:where(:not(:disabled, [aria-disabled="true"], .m3-chip--input)):active {
     border-radius: var(--md-sys-shape-corner-medium);
     transform: scale(0.96);
-    transition:
-      border-radius var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-effects);
+    transition-timing-function: var(--md-sys-motion-easing-fast-effects);
+    transition-duration: var(--md-sys-motion-duration-fast-effects);
   }
 
   /* Filter Selected State */
@@ -142,17 +148,22 @@
   .m3-chip__check,
   .m3-chip__checkmark {
     display: none;
+    inline-size: 0;
+    margin-inline-end: calc(-1 * var(--md-sys-spacing-2));
+    overflow: hidden;
     opacity: 0;
     transform: scale(0.7);
     transition:
       opacity var(--md-sys-motion-fast-effects),
       transform var(--md-sys-motion-fast-spatial),
+      inline-size var(--md-sys-motion-fast-effects),
+      margin-inline-end var(--md-sys-motion-fast-effects),
       display var(--md-sys-motion-fast-effects);
     transition-behavior: allow-discrete;
   }
 
-  .m3-chip__check path,
-  .m3-chip__checkmark path {
+  :is(.m3-chip__check, .m3-chip__checkmark)[data-m3-stroke="true"] path,
+  :is(.m3-chip__check, .m3-chip__checkmark) svg[data-m3-stroke="true"] path {
     fill: none;
     stroke: currentColor;
     stroke-width: 2.25;
@@ -162,12 +173,16 @@
 
   .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) > :is(.m3-chip__check, .m3-chip__checkmark) {
     display: inline-flex;
+    inline-size: 18px;
+    margin-inline-end: 0;
     opacity: 1;
     transform: scale(1);
   }
 
   @starting-style {
     .m3-chip:is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected) > :is(.m3-chip__check, .m3-chip__checkmark) {
+      inline-size: 0;
+      margin-inline-end: calc(-1 * var(--md-sys-spacing-2));
       opacity: 0;
       transform: scale(0.7);
     }

@@ -79,10 +79,10 @@ export function createAccordion(el, opts = {}) {
     }
 
     return {
-      openDuration: Math.max(defaultDur, 230),
-      closeDuration: Math.max(defaultDur * 0.9, 180),
-      contentInDuration: Math.max(fastDur, 150),
-      contentOutDuration: Math.max(fastDur * 0.85, 120),
+      openDuration: Math.max(0, defaultDur),
+      closeDuration: Math.max(0, defaultDur * 0.9),
+      contentInDuration: Math.max(0, fastDur),
+      contentOutDuration: Math.max(0, fastDur * 0.85),
       easing,
     };
   }
@@ -135,7 +135,7 @@ export function createAccordion(el, opts = {}) {
     for (const entry of plan) {
       clearItemAnimation(entry.item);
       entry.item.removeAttribute('data-m3-closing');
-      if (!reduced && typeof entry.item.animate === 'function' && entry.startHeight > 0) {
+      if (!reduced && motion.openDuration > 0 && typeof entry.item.animate === 'function' && entry.startHeight > 0) {
         entry.item.setAttribute('data-m3-animating', 'open');
       }
       entry.item.open = true;
@@ -151,6 +151,7 @@ export function createAccordion(el, opts = {}) {
       const { item, wasClosing, startHeight, endHeight } = entry;
       const canAnimate =
         !reduced &&
+        motion.openDuration > 0 &&
         typeof item.animate === 'function' &&
         startHeight > 0 &&
         Math.abs(endHeight - startHeight) >= 1;
@@ -228,6 +229,7 @@ export function createAccordion(el, opts = {}) {
       const { item, startHeight, endHeight } = entry;
       const canAnimate =
         !reduced &&
+        motion.closeDuration > 0 &&
         typeof item.animate === 'function' &&
         startHeight > 0 &&
         endHeight > 0 &&

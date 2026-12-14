@@ -4,9 +4,9 @@
 
 @layer m3.tokens {
   :root {
-    --md-ref-typeface-brand: 'Roboto Flex', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    --md-ref-typeface-plain: 'Roboto', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --md-ref-typeface-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', 'SFMono-Regular', Menlo, Consolas, monospace;
+    --md-ref-typeface-brand: 'Roboto Flex', 'Plus Jakarta Sans', 'Segoe UI Variable', 'Segoe UI Variable Display', -apple-system, BlinkMacSystemFont, ui-sans-serif, 'Cantarell', 'Noto Sans', 'Segoe UI', Roboto, sans-serif;
+    --md-ref-typeface-plain: 'Inter', 'Roboto', 'Segoe UI Variable', 'Segoe UI Variable Text', -apple-system, BlinkMacSystemFont, system-ui, 'Cantarell', 'Noto Sans', 'Segoe UI', sans-serif;
+    --md-ref-typeface-mono: 'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
 
     /* Display */
     --md-sys-typescale-display-large-font: var(--md-ref-typeface-brand);

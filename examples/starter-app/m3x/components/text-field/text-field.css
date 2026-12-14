@@ -99,6 +99,7 @@
   .m3-text-field--outlined {
     --_tf-shift-x: calc(var(--_tf-leading-dir) * var(--_tf-leading-shift));
     --_tf-shift-y: -28px;
+    --_tf-notch-close-delay: 120ms;
   }
 
   .m3-text-field--outlined .m3-text-field__container {
@@ -142,7 +143,9 @@
     border-inline-end: 0;
     border-start-start-radius: inherit;
     border-end-start-radius: inherit;
-    transition: border-color var(--md-sys-motion-fast-effects);
+    transition:
+      border-color var(--md-sys-motion-fast-effects),
+      border-width var(--md-sys-motion-fast-effects);
   }
 
   .m3-text-field__outline-notch {
@@ -151,7 +154,10 @@
     padding-inline: 4px;
     border-block-start: var(--_outline-width) solid var(--_tf-notch-top, var(--_tf-outline-color));
     border-block-end: var(--_outline-width) solid var(--_tf-outline-color);
-    transition: border-color var(--md-sys-motion-fast-effects);
+    transition:
+      border-block-end-color var(--md-sys-motion-fast-effects),
+      border-block-start-color var(--md-sys-motion-duration-fast-effects) var(--md-sys-motion-easing-fast-effects) var(--_tf-notch-close-delay, 120ms),
+      border-width var(--md-sys-motion-fast-effects);
   }
 
   .m3-text-field__outline-notch:empty {
@@ -175,7 +181,9 @@
     border-inline-start: 0;
     border-start-end-radius: inherit;
     border-end-end-radius: inherit;
-    transition: border-color var(--md-sys-motion-fast-effects);
+    transition:
+      border-color var(--md-sys-motion-fast-effects),
+      border-width var(--md-sys-motion-fast-effects);
   }
 
   /* Field inner layout */
@@ -295,6 +303,14 @@
     --_tf-floated: 1;
     --_tf-notch-top: transparent;
     --_tf-non-notched-label-bg: var(--m3-text-field-bg, var(--md-sys-color-surface));
+  }
+
+  .m3-text-field:is(
+    :focus-within,
+    [data-populated="true"],
+    :has(.m3-text-field__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill, [type="date"], [type="time"], [type="datetime-local"], [type="month"], [type="week"]))
+  ) .m3-text-field__outline-notch {
+    transition-delay: 0ms;
   }
 
   .m3-text-field:focus-within {
@@ -487,6 +503,12 @@
 
   .m3-text-field:not(.m3-text-field--outlined):is(.m3-text-field--disabled, [data-disabled="true"], :has(.m3-text-field__input:disabled)) .m3-text-field__container {
     background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m3-text-field--outlined {
+      --_tf-notch-close-delay: 0ms;
+    }
   }
 
   @media (forced-colors: active) {

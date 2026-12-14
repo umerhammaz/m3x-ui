@@ -174,6 +174,18 @@
     z-index: -2;
   }
 
+  .m3-split-button__action::before {
+    left: auto;
+    inset-inline-end: 0;
+    transform: translateY(-50%);
+  }
+
+  .m3-split-button__trigger::before {
+    left: auto;
+    inset-inline-start: 0;
+    transform: translateY(-50%);
+  }
+
   .m3-split-button__action::after,
   .m3-split-button__trigger::after {
     content: "";
@@ -217,6 +229,11 @@
     border-end-start-radius: var(--_sb-radius-inner);
     border-start-end-radius: var(--_sb-radius-full);
     border-end-end-radius: var(--_sb-radius-full);
+    transition:
+      border-radius var(--md-sys-motion-fast-spatial),
+      inline-size var(--md-sys-motion-fast-spatial),
+      background-color var(--md-sys-motion-fast-effects),
+      color var(--md-sys-motion-fast-effects);
   }
 
   .m3-split-button__chevron {
@@ -225,15 +242,21 @@
     flex: none;
     fill: currentColor;
     display: block;
+    transform: translateX(-1px);
     transition: transform var(--md-sys-motion-fast-spatial);
   }
 
+  .m3-split-button__trigger:dir(rtl) .m3-split-button__chevron {
+    transform: translateX(1px);
+  }
+
   .m3-split-button__trigger[aria-expanded="true"] {
+    inline-size: var(--_sb-height);
     border-radius: var(--_sb-radius-full);
   }
 
   .m3-split-button__trigger[aria-expanded="true"] .m3-split-button__chevron {
-    transform: rotate(180deg);
+    transform: translateX(0) rotate(180deg);
   }
 
   /* Interactive States */
@@ -252,9 +275,14 @@
     background-color: color-mix(in srgb, currentColor var(--md-sys-state-focus-pct), transparent);
   }
 
-  .m3-split-button__action:not(:disabled, [aria-disabled="true"]):active,
-  .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):active {
-    border-radius: var(--_sb-radius-pressed);
+  .m3-split-button__action:not(:disabled, [aria-disabled="true"]):active {
+    border-start-start-radius: var(--_sb-radius-pressed);
+    border-end-start-radius: var(--_sb-radius-pressed);
+  }
+
+  .m3-split-button__trigger:not(:disabled, [aria-disabled="true"]):not([aria-expanded="true"]):active {
+    border-start-end-radius: var(--_sb-radius-pressed);
+    border-end-end-radius: var(--_sb-radius-pressed);
   }
 
   .m3-split-button__action:not(:disabled, [aria-disabled="true"]):active::after,
@@ -365,20 +393,9 @@
     }
   }
 
-  @keyframes m3-split-menu-fade {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
   @media (prefers-reduced-motion: no-preference) {
     .m3-split-button__menu[data-open="true"] {
-      animation:
-        m3-split-menu-in var(--md-sys-motion-fast-spatial) both,
-        m3-split-menu-fade var(--md-sys-motion-fast-effects) both;
+      animation: m3-split-menu-in var(--md-sys-motion-fast-spatial) both;
     }
 
     .m3-split-button__menu[data-closing="true"] {
@@ -387,8 +404,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .m3-split-button__menu[data-open="true"] {
-      animation: m3-split-menu-fade 90ms ease-out both;
+    .m3-split-button__menu[data-open="true"],
+    .m3-split-button__menu[data-closing="true"] {
+      animation: none;
+      transition-duration: 0ms;
     }
   }
 

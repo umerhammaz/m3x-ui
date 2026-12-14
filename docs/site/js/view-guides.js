@@ -3,8 +3,8 @@
  * Loaded dynamically only when navigating to #installation or #architecture.
  */
 
-import { animateSpring, el, M3_SPRINGS, prefersReducedMotion } from './m3x-bundle.js';
-import { createIconSvg } from './icons.js';
+import { animateSpring, el, M3_SPRINGS, prefersReducedMotion, showSnackbar } from './m3x-shell.js';
+import { copyTextToClipboard, createIconSvg } from './icons.js';
 import { createCodeBlock } from './code-viewer.js';
 
 const SPRING_COMPARISON_PAIRS = [
@@ -131,24 +131,184 @@ export function renderInstallationView({ registerCleanup } = {}) {
 </body>
 </html>`;
 
-  const cliCommands = `# 1. Initialize m3x.json + copy tokens & core runtime
-npx m3x init --dir ./m3x
-bun cli/m3x.mjs init --dir ./m3x
+  const cliRunners = [
+    {
+      id: 'npx',
+      label: 'npx',
+      code: [
+        '# 1. Initialize m3x.json + copy tokens & core runtime',
+        'npx m3x init --dir ./m3x',
+        '',
+        '# 2. List all 43 components grouped across 9 categories',
+        'npx m3x list',
+        '',
+        '# 3. Add components (auto-resolves dependencies such as fab and ripple)',
+        'npx m3x add button split-button fab-menu dialog slider tabs',
+        '',
+        '# 4. Preview writes safely without modifying files',
+        'npx m3x add sheet --dry-run',
+        '',
+        '# 5. Diff local customizations against the upstream registry',
+        'npx m3x diff button',
+        '',
+        '# 6. Generate an accessible OKLCH palette from any hex seed color',
+        'npx m3x theme "#006874" --dir ./m3x',
+      ].join('\n'),
+    },
+    {
+      id: 'bun',
+      label: 'bun',
+      code: [
+        '# 1. Initialize m3x.json + copy tokens & core runtime',
+        'bun cli/m3x.mjs init --dir ./m3x',
+        '',
+        '# 2. List all 43 components grouped across 9 categories',
+        'bun cli/m3x.mjs list',
+        '',
+        '# 3. Add components (auto-resolves dependencies such as fab and ripple)',
+        'bun cli/m3x.mjs add button split-button fab-menu dialog slider tabs',
+        '',
+        '# 4. Preview writes safely without modifying files',
+        'bun cli/m3x.mjs add sheet --dry-run',
+        '',
+        '# 5. Diff local customizations against the upstream registry',
+        'bun cli/m3x.mjs diff button',
+        '',
+        '# 6. Generate an accessible OKLCH palette from any hex seed color',
+        'bun cli/m3x.mjs theme "#006874" --dir ./m3x',
+      ].join('\n'),
+    },
+    {
+      id: 'node',
+      label: 'node',
+      code: [
+        '# 1. Initialize m3x.json + copy tokens & core runtime',
+        'node cli/m3x.mjs init --dir ./m3x',
+        '',
+        '# 2. List all 43 components grouped across 9 categories',
+        'node cli/m3x.mjs list',
+        '',
+        '# 3. Add components (auto-resolves dependencies such as fab and ripple)',
+        'node cli/m3x.mjs add button split-button fab-menu dialog slider tabs',
+        '',
+        '# 4. Preview writes safely without modifying files',
+        'node cli/m3x.mjs add sheet --dry-run',
+        '',
+        '# 5. Diff local customizations against the upstream registry',
+        'node cli/m3x.mjs diff button',
+        '',
+        '# 6. Generate an accessible OKLCH palette from any hex seed color',
+        'node cli/m3x.mjs theme "#006874" --dir ./m3x',
+      ].join('\n'),
+    },
+  ];
 
-# 2. List all 43 components grouped across 9 categories
-npx m3x list
+  let activeRunnerIdx = 0;
+  let cliCopyTimer = 0;
+  const cliTabList = el('div', {
+    class: 'docs-code-tabs__list',
+    role: 'tablist',
+    'aria-label': 'CLI package runner',
+  });
+  const cliCopyBtn = el(
+    'button',
+    { type: 'button', class: 'docs-action-pill m3-state-layer' },
+    [createIconSvg('copy', { size: 15 }), 'Copy Commands'],
+  );
+  const cliLineBadge = el('span', { class: 'docs-code-line-count' });
+  const cliPanelHost = el('div', { id: 'install-cli-panel', role: 'tabpanel', tabindex: '0' });
+  const cliTabBtns = cliRunners.map((runner, idx) => {
+    const btn = el(
+      'button',
+      {
+        type: 'button',
+        id: `install-cli-tab-${runner.id}`,
+        class: 'docs-code-tab m3-state-layer',
+        role: 'tab',
+        'aria-selected': idx === 0 ? 'true' : 'false',
+        tabindex: idx === 0 ? '0' : '-1',
+      },
+      [runner.label],
+    );
+    btn.addEventListener('click', () => selectRunner(idx));
+    btn.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        const next = (idx + 1) % cliRunners.length;
+        selectRunner(next);
+        cliTabBtns[next].focus();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const prev = (idx - 1 + cliRunners.length) % cliRunners.length;
+        selectRunner(prev);
+        cliTabBtns[prev].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        selectRunner(0);
+        cliTabBtns[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        selectRunner(cliRunners.length - 1);
+        cliTabBtns[cliRunners.length - 1].focus();
+      }
+    });
+    cliTabList.appendChild(btn);
+    return btn;
+  });
 
-# 3. Add components (auto-resolves dependencies such as fab and ripple)
-npx m3x add button split-button fab-menu dialog slider tabs
+  function selectRunner(idx) {
+    activeRunnerIdx = idx;
+    const runner = cliRunners[idx];
+    cliTabBtns.forEach((b, i) => {
+      const selected = i === idx;
+      b.setAttribute('aria-selected', selected ? 'true' : 'false');
+      b.setAttribute('tabindex', selected ? '0' : '-1');
+    });
+    cliPanelHost.setAttribute('aria-labelledby', `install-cli-tab-${runner.id}`);
+    const lines = runner.code.split('\n').length;
+    cliLineBadge.textContent = `${lines} lines`;
+    cliPanelHost.replaceChildren(
+      track(
+        createCodeBlock({
+          code: runner.code,
+          lang: 'bash',
+          title: `M3X CLI (${runner.label})`,
+          showHeader: false,
+          collapsible: false,
+        }),
+      ),
+    );
+  }
 
-# 4. Preview writes safely without modifying files
-npx m3x add sheet --dry-run
+  cliCopyBtn.addEventListener('click', async () => {
+    const runner = cliRunners[activeRunnerIdx];
+    if (await copyTextToClipboard(runner.code)) {
+      cliCopyBtn.replaceChildren(createIconSvg('check', { size: 15 }), 'Copied');
+      if (cliCopyTimer) clearTimeout(cliCopyTimer);
+      cliCopyTimer = setTimeout(() => {
+        cliCopyTimer = 0;
+        if (cliCopyBtn.isConnected) {
+          cliCopyBtn.replaceChildren(createIconSvg('copy', { size: 15 }), 'Copy Commands');
+        }
+      }, 1500);
+      showSnackbar({ message: `Copied ${runner.label} CLI commands` });
+    }
+  });
+  cleanups.push(() => {
+    if (cliCopyTimer) {
+      clearTimeout(cliCopyTimer);
+      cliCopyTimer = 0;
+    }
+  });
 
-# 5. Diff local customizations against the upstream registry
-npx m3x diff button
-
-# 6. Generate an accessible OKLCH palette from any hex seed color
-npx m3x theme "#006874" --dir ./m3x`;
+  const cliTabsCard = el('div', { class: 'docs-code-tabs' }, [
+    el('div', { class: 'docs-code-tabs__bar' }, [
+      cliTabList,
+      el('div', { class: 'docs-pill-row' }, [cliLineBadge, cliCopyBtn]),
+    ]),
+    cliPanelHost,
+  ]);
+  selectRunner(0);
 
   const m3xJsonExample = `{
   "$schema": "./registry/m3x.schema.json",
@@ -176,7 +336,7 @@ npx m3x theme "#006874" --dir ./m3x`;
     ]),
     el('section', { class: 'docs-section' }, [
       el('h2', { class: 'docs-section__title' }, ['1. CLI Workflow (Source Ownership)']),
-      track(createCodeBlock({ code: cliCommands, lang: 'bash', title: 'M3X CLI Commands', collapsible: false })),
+      cliTabsCard,
     ]),
     el('section', { class: 'docs-section' }, [
       el('h2', { class: 'docs-section__title' }, ['2. Project Configuration (m3x.json)']),
@@ -253,8 +413,14 @@ export function renderArchitectureView({ registerCleanup } = {}) {
   // Interactive Expressive vs Standard Spring Comparison Widget
   const expPuck = el('span', { class: 'docs-spring-puck docs-spring-puck--exp' });
   const stdPuck = el('span', { class: 'docs-spring-puck docs-spring-puck--std' });
-  const expRail = el('div', { class: 'docs-spring-track__rail' }, [expPuck]);
-  const stdRail = el('div', { class: 'docs-spring-track__rail' }, [stdPuck]);
+  const expRail = el('div', { class: 'docs-spring-track__rail' }, [
+    el('span', { class: 'docs-spring-target', 'aria-hidden': 'true' }),
+    expPuck,
+  ]);
+  const stdRail = el('div', { class: 'docs-spring-track__rail' }, [
+    el('span', { class: 'docs-spring-target', 'aria-hidden': 'true' }),
+    stdPuck,
+  ]);
   const expMetaEl = el('span', { class: 'docs-spring-compare__meta' });
   const stdMetaEl = el('span', { class: 'docs-spring-compare__meta' });
 
@@ -281,7 +447,7 @@ export function renderArchitectureView({ registerCleanup } = {}) {
 
   const triggerCompareBtn = el(
     'button',
-    { type: 'button', class: 'm3-button m3-button--filled m3-button--sm' },
+    { type: 'button', class: 'm3-button m3-button--filled m3-button--xs' },
     [el('span', { class: 'm3-button__label' }, ['Compare Springs'])],
   );
 
@@ -316,8 +482,12 @@ export function renderArchitectureView({ registerCleanup } = {}) {
       { key: pair.standardKey, puck: stdPuck, rail: stdRail },
     ];
 
-    for (const lane of lanes) {
-      const width = Math.max(140, lane.rail.clientWidth || 240);
+    // Batch ALL layout reads before any style writes
+    const widths = lanes.map((lane) => Math.max(120, lane.rail.clientWidth || 220));
+
+    for (let i = 0; i < lanes.length; i++) {
+      const lane = lanes[i];
+      const width = widths[i];
       if (prefersReducedMotion()) {
         lane.puck.style.transform = `translateX(${(to * width).toFixed(1)}px)`;
         continue;
@@ -340,7 +510,6 @@ export function renderArchitectureView({ registerCleanup } = {}) {
   const springCompareWidget = el('div', { class: 'docs-spring-compare' }, [
     el('div', { class: 'docs-spring-compare__head' }, [
       el('div', { class: 'docs-spring-compare__intro' }, [
-        el('h3', { class: 'docs-spring-compare__title' }, ['Expressive vs Standard Spring Physics']),
         el('p', { class: 'docs-spring-compare__desc' }, [
           'Expressive tokens allow controlled spatial overshoot; Standard tokens settle without bounce.',
         ]),
@@ -378,6 +547,9 @@ export function renderArchitectureView({ registerCleanup } = {}) {
         'Selectors stay strictly inside explicit CSS layers so unlayered project styles always take precedence cleanly.',
       ]),
       layerList,
+    ]),
+    el('section', { class: 'docs-section', 'aria-labelledby': 'arch-springs-heading' }, [
+      el('h2', { id: 'arch-springs-heading', class: 'docs-section__title' }, ['Expressive vs Standard Spring Physics']),
       springCompareWidget,
     ]),
     el('section', { class: 'docs-section', 'aria-labelledby': 'arch-comparison-heading' }, [

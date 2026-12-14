@@ -23,7 +23,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** None
+- **`data-m3-*`:** `data-m3-theme`
 
 ## JavaScript API & Events
 

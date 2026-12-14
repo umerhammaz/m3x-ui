@@ -162,8 +162,8 @@
       transform var(--md-sys-motion-fast-spatial);
   }
 
-  /* Hover / Focus / Pressed State Layers & Handle Morph (28px scale(1) on Press) */
-  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))) .m3-switch__control:hover,
+  /* Hover / Focus / Pressed State Layers & Handle Morph (unselected stays inside 28px inner track) */
+  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):hover,
   .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-pressed="true"], :has(.m3-switch__input:active)) {
     --_sw-thumb-bg: var(--_sw-thumb-hover);
   }
@@ -177,6 +177,10 @@
   }
 
   .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-pressed="true"], :has(.m3-switch__input:active)) {
+    --_sw-thumb-scale: 0.9286;
+  }
+
+  .m3-switch:not(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))):is([data-pressed="true"], :has(.m3-switch__input:active)) {
     --_sw-thumb-scale: 1;
   }
 

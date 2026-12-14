@@ -21,14 +21,34 @@
   <style>
     @layer m3.tokens {
       :root {
-        --md-ref-typeface-brand: 'Roboto Flex', 'Plus Jakarta Sans', 'Segoe UI Variable Display', 'SF Pro Display', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        --md-ref-typeface-plain: 'Segoe UI Variable Text', 'SF Pro Text', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        --md-ref-typeface-mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+        --md-ref-typeface-brand: 'Roboto Flex', 'Plus Jakarta Sans', 'Segoe UI Variable', 'Segoe UI Variable Display', 'SF Pro Display', -apple-system, BlinkMacSystemFont, ui-sans-serif, 'Segoe UI', Roboto, sans-serif;
+        --md-ref-typeface-plain: 'Segoe UI Variable', 'Segoe UI Variable Text', 'SF Pro Text', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
+        --md-ref-typeface-mono: 'JetBrains Mono', 'Cascadia Code', 'Cascadia Mono', 'SFMono-Regular', ui-monospace, Menlo, Consolas, monospace;
       }
     }
 
     :root {
       color-scheme: light dark;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 34%, transparent) transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      border-radius: var(--md-sys-shape-corner-full, 9999px);
+      background-color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 30%, transparent);
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 48%, transparent);
     }
 
     body {
@@ -43,10 +63,50 @@
     .cdn-shell {
       max-inline-size: 1040px;
       margin-inline: auto;
-      padding: 24px 20px 72px;
+      padding: 20px 20px 72px;
       box-sizing: border-box;
       display: grid;
-      gap: 24px;
+      gap: 20px;
+    }
+
+    .cdn-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cdn-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px 6px 8px;
+      border-radius: var(--md-sys-shape-corner-full, 9999px);
+      color: var(--md-sys-color-on-surface-variant);
+      font-family: var(--md-sys-typescale-label-large-font);
+      font-size: var(--md-sys-typescale-label-large-size, 0.875rem);
+      font-weight: 500;
+      text-decoration: none;
+      transition:
+        background-color var(--md-sys-motion-fast-effects),
+        color var(--md-sys-motion-fast-effects);
+    }
+
+    .cdn-back-link:hover {
+      background: var(--md-sys-color-surface-container-high);
+      color: var(--md-sys-color-on-surface);
+    }
+
+    .cdn-back-link:focus-visible {
+      outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
+      outline-offset: 2px;
+    }
+
+    .cdn-back-link .m3-icon {
+      inline-size: 18px;
+      block-size: 18px;
+      fill: currentColor;
+      flex-shrink: 0;
     }
 
     .cdn-hero {
@@ -55,7 +115,7 @@
       background: var(--md-sys-color-surface-container-low);
       box-shadow: var(--md-sys-elevation-level1);
       display: grid;
-      gap: 16px;
+      gap: 18px;
       min-inline-size: 0;
     }
 
@@ -92,6 +152,42 @@
       gap: 10px 12px;
     }
 
+    .cdn-controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 16px 24px;
+      padding-block-start: 4px;
+    }
+
+    .cdn-control-cluster {
+      display: grid;
+      gap: 8px;
+      min-inline-size: 0;
+    }
+
+    .cdn-control-label {
+      font-family: var(--md-sys-typescale-label-small-font);
+      font-size: var(--md-sys-typescale-label-small-size, 0.6875rem);
+      line-height: 1.2;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--md-sys-color-on-surface-variant);
+      padding-inline-start: 2px;
+    }
+
+    .cdn-controls-row .m3-button-group--filled {
+      --_bg-item-bg: var(--md-sys-color-surface-container-high);
+      --_bg-item-color: var(--md-sys-color-on-surface-variant);
+      --_bg-selected-bg: var(--md-sys-color-primary);
+      --_bg-selected-color: var(--md-sys-color-on-primary);
+    }
+
+    .cdn-controls-row .m3-button-group__item[aria-pressed="true"] {
+      font-weight: 600;
+    }
+
     .cdn-features-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
@@ -126,14 +222,71 @@
       grid-column: 1 / -1;
     }
 
-    .cdn-api-note {
-      margin: auto 0 0;
+    .cdn-call-log-card {
+      margin-block-start: auto;
+      display: grid;
+      gap: 8px;
       padding: 12px 14px;
-      border-radius: var(--md-sys-shape-corner-medium, 12px);
+      border-radius: var(--md-sys-shape-corner-large, 16px);
       background: var(--md-sys-color-surface-container);
+    }
+
+    .cdn-call-log-card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cdn-call-log-card__title {
+      font-family: var(--md-sys-typescale-label-medium-font);
+      font-size: var(--md-sys-typescale-label-medium-size, 0.75rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
       color: var(--md-sys-color-on-surface-variant);
-      font-size: var(--md-sys-typescale-body-small-size, 0.8125rem);
-      line-height: 1.5;
+    }
+
+    .cdn-call-log {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 4px;
+      font-family: var(--md-ref-typeface-mono);
+      font-size: 0.75rem;
+      line-height: 1.45;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cdn-call-log__entry {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 8px;
+      border-radius: var(--md-sys-shape-corner-small, 8px);
+      background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 55%, transparent);
+      color: var(--md-sys-color-on-surface);
+      min-inline-size: 0;
+    }
+
+    .cdn-call-log__expr {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-inline-size: 0;
+    }
+
+    .cdn-call-log__time {
+      flex-shrink: 0;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+
+    .cdn-call-log__empty {
+      margin: 0;
+      padding: 6px 8px;
+      color: var(--md-sys-color-on-surface-variant);
     }
 
     .cdn-tabs-card .m3-tabs {
@@ -222,21 +375,61 @@
     .cdn-seed-picker {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      padding: 6px 12px;
+      gap: 8px;
+      block-size: 32px;
+      box-sizing: border-box;
+      padding: 0 12px 0 4px;
       border-radius: var(--md-sys-shape-corner-full, 9999px);
       background: var(--md-sys-color-surface-container-high);
-      font-size: var(--md-sys-typescale-label-large-size);
+      color: var(--md-sys-color-on-surface);
+      font-family: var(--md-ref-typeface-mono);
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition:
+        background-color var(--md-sys-motion-fast-effects),
+        box-shadow var(--md-sys-motion-fast-effects);
+    }
+
+    .cdn-seed-picker:hover {
+      background: var(--md-sys-color-surface-container-highest);
+    }
+
+    .cdn-seed-picker[data-active="true"] {
+      box-shadow: inset 0 0 0 2px var(--md-sys-color-primary);
     }
 
     .cdn-seed-picker input[type="color"] {
-      inline-size: 28px;
-      block-size: 28px;
+      appearance: none;
+      -webkit-appearance: none;
+      inline-size: 24px;
+      block-size: 24px;
       padding: 0;
-      border: 0;
+      border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 70%, transparent);
       border-radius: 50%;
       background: transparent;
+      overflow: hidden;
       cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .cdn-seed-picker input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    .cdn-seed-picker input[type="color"]::-webkit-color-swatch {
+      border: 0;
+      border-radius: inherit;
+    }
+
+    .cdn-seed-picker input[type="color"]::-moz-color-swatch {
+      border: 0;
+      border-radius: inherit;
+    }
+
+    .cdn-seed-picker__hex {
+      font-weight: 500;
+      letter-spacing: 0.02em;
     }
 
     .cdn-snippet-block {
@@ -272,9 +465,10 @@
       font-family: var(--md-ref-typeface-mono);
       font-size: 0.8125rem;
       line-height: 1.55;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
+      white-space: pre;
       overflow-x: auto;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 34%, transparent) transparent;
     }
 
     .cdn-status-pill {
@@ -282,6 +476,7 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
+      inline-size: fit-content;
       max-inline-size: 100%;
       padding: 6px 14px;
       border-radius: 20px;
@@ -297,9 +492,9 @@
       overflow-wrap: anywhere;
     }
 
-    .cdn-status-pill--primary {
-      background: var(--md-sys-color-primary);
-      color: var(--md-sys-color-on-primary);
+    .cdn-status-pill--meta {
+      background: var(--md-sys-color-surface-container-high);
+      color: var(--md-sys-color-on-surface-variant);
     }
 
     @media (max-width: 840px) {
@@ -329,7 +524,12 @@
       }
 
       .cdn-status-pill {
-        inline-size: 100%;
+        inline-size: fit-content;
+      }
+
+      .cdn-scheme-group > .m3-button-group__item {
+        padding-inline: 10px;
+        font-size: 0.8125rem;
       }
     }
 
@@ -337,7 +537,7 @@
       .cdn-hero,
       .cdn-seed-picker,
       .cdn-status-pill,
-      .cdn-api-note,
+      .cdn-call-log-card,
       .cdn-scale-stage,
       .cdn-snippet-block,
       .cdn-code {
@@ -348,11 +548,20 @@
 </head>
 <body>
   <main class="cdn-shell">
+    <nav class="cdn-topbar" aria-label="Documentation return navigation">
+      <a href="../../" class="cdn-back-link">
+        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m7.825 13 5.6 5.6L12 20l-8-8 8-8 1.425 1.4-5.6 5.6H20v2H7.825Z" />
+        </svg>
+        <span>Back to M3X Docs</span>
+      </a>
+    </nav>
+
     <!-- Hero Banner -->
     <header class="cdn-hero">
       <div class="cdn-hero__top">
         <span class="cdn-status-pill" id="cdn-runtime-badge">M3X CDN · Loading…</span>
-        <span class="cdn-status-pill cdn-status-pill--primary">Zero Build · 1 Link + 1 Script</span>
+        <span class="cdn-status-pill cdn-status-pill--meta">Zero Build · 1 Link + 1 Script</span>
       </div>
       <h1 class="cdn-hero__title">M3X UI External CDN Demo</h1>
       <p class="cdn-hero__sub">
@@ -363,34 +572,33 @@
       </p>
 
       <!-- Live M3X.setTheme(...) Controls -->
-      <div class="cdn-row" role="group" aria-label="Theme mode and scheme controls">
-        <button type="button" class="m3-button m3-button--filled m3-button--sm" data-demo-mode="system" aria-pressed="true">
-          <span class="m3-button__label">System</span>
-        </button>
-        <button type="button" class="m3-button m3-button--tonal m3-button--sm" data-demo-mode="light" aria-pressed="false">
-          <span class="m3-button__label">Light</span>
-        </button>
-        <button type="button" class="m3-button m3-button--tonal m3-button--sm" data-demo-mode="dark" aria-pressed="false">
-          <span class="m3-button__label">Dark</span>
-        </button>
+      <div class="cdn-controls-row" role="region" aria-label="Live theme controls">
+        <div class="cdn-control-cluster">
+          <span class="cdn-control-label" id="cdn-theme-group-label">Theme</span>
+          <div class="m3-button-group m3-button-group--connected m3-button-group--filled m3-button-group--xs cdn-mode-group" role="group" aria-labelledby="cdn-theme-group-label" data-selection="single">
+            <button type="button" class="m3-button-group__item" data-demo-mode="system" aria-pressed="true">System</button>
+            <button type="button" class="m3-button-group__item" data-demo-mode="light" aria-pressed="false">Light</button>
+            <button type="button" class="m3-button-group__item" data-demo-mode="dark" aria-pressed="false">Dark</button>
+          </div>
+        </div>
 
-        <button type="button" class="m3-button m3-button--tonal m3-button--sm" data-demo-scheme="baseline" aria-pressed="true">
-          <span class="m3-button__label">Baseline</span>
-        </button>
-        <button type="button" class="m3-button m3-button--outlined m3-button--sm" data-demo-scheme="berry" aria-pressed="false">
-          <span class="m3-button__label">Berry</span>
-        </button>
-        <button type="button" class="m3-button m3-button--outlined m3-button--sm" data-demo-scheme="ocean" aria-pressed="false">
-          <span class="m3-button__label">Ocean</span>
-        </button>
-        <button type="button" class="m3-button m3-button--outlined m3-button--sm" data-demo-scheme="forest" aria-pressed="false">
-          <span class="m3-button__label">Forest</span>
-        </button>
+        <div class="cdn-control-cluster">
+          <span class="cdn-control-label" id="cdn-scheme-group-label">Scheme</span>
+          <div class="m3-button-group m3-button-group--connected m3-button-group--filled m3-button-group--xs cdn-scheme-group" role="group" aria-labelledby="cdn-scheme-group-label" data-selection="single">
+            <button type="button" class="m3-button-group__item" data-demo-scheme="baseline" aria-pressed="true">Baseline</button>
+            <button type="button" class="m3-button-group__item" data-demo-scheme="berry" aria-pressed="false">Berry</button>
+            <button type="button" class="m3-button-group__item" data-demo-scheme="ocean" aria-pressed="false">Ocean</button>
+            <button type="button" class="m3-button-group__item" data-demo-scheme="forest" aria-pressed="false">Forest</button>
+          </div>
+        </div>
 
-        <label class="cdn-seed-picker" for="cdn-seed-input">
-          <span>OKLCH Seed</span>
-          <input id="cdn-seed-input" type="color" value="#6750A4" aria-label="Custom OKLCH seed hex color">
-        </label>
+        <div class="cdn-control-cluster">
+          <span class="cdn-control-label">OKLCH Seed</span>
+          <label class="cdn-seed-picker" id="cdn-seed-picker" for="cdn-seed-input">
+            <input id="cdn-seed-input" type="color" value="#6750A4" aria-label="Custom OKLCH seed hex color">
+            <span class="cdn-seed-picker__hex" id="cdn-seed-hex">#6750A4</span>
+          </label>
+        </div>
       </div>
     </header>
 
@@ -421,13 +629,14 @@
               <span class="m3-button__label">Open Bottom Sheet</span>
             </button>
 
-            <button type="button" class="m3-button m3-button--outlined" aria-pressed="false" data-m3-toggle>
+            <button type="button" class="m3-button m3-button--outlined" id="btn-toggle-demo" aria-pressed="false" data-m3-toggle>
               <span class="m3-button__label">Toggle Button</span>
             </button>
 
             <button
               type="button"
               class="m3-button m3-button--outlined"
+              id="btn-declarative-snackbar"
               data-m3-snackbar-trigger
               data-m3-snackbar-message="Triggered declaratively via data-m3-snackbar-trigger."
               data-m3-snackbar-dismissible="true"
@@ -436,14 +645,20 @@
             </button>
           </div>
 
-          <p class="cdn-api-note">
-            Every surface above uses Light-DOM markup wired on <code>DOMContentLoaded</code> — pair <code>data-m3-*</code> attributes with imperative <code>M3X.*</code> helpers seamlessly.
-          </p>
+          <section class="cdn-call-log-card" aria-labelledby="cdn-call-log-heading">
+            <div class="cdn-call-log-card__head">
+              <span id="cdn-call-log-heading" class="cdn-call-log-card__title">Recent Calls</span>
+              <button type="button" class="m3-button m3-button--text m3-button--xs" id="btn-clear-log">
+                <span class="m3-button__label">Clear</span>
+              </button>
+            </div>
+            <ul class="cdn-call-log" id="cdn-call-log" role="log" aria-live="polite" aria-label="Recent M3X API calls"></ul>
+          </section>
         </div>
       </section>
 
       <!-- Interactive Tabs Showcasing Forms & Drop-In Usage -->
-      <section class="m3-card m3-card--outlined m3-card--large cdn-tabs-card" aria-label="Interactive component showcase">
+      <section class="m3-card m3-card--elevated m3-card--large cdn-tabs-card" aria-label="Interactive component showcase">
       <div class="m3-tabs" id="cdn-demo-tabs">
         <div class="m3-tabs__tablist" role="tablist" aria-label="CDN demo panels">
           <button
@@ -555,7 +770,7 @@
               </div>
 
               <div class="cdn-card-stack">
-                <div class="m3-select m3-select--outlined" data-m3-select id="demo-scheme-select">
+                <div class="m3-select m3-select--outlined" data-m3-select data-populated="true" id="demo-scheme-select">
                   <input type="hidden" name="scheme" value="baseline">
                   <div class="m3-select__control">
                     <button
@@ -710,42 +925,92 @@
 
       var docEl = document.documentElement;
       var badge = document.getElementById('cdn-runtime-badge');
+      var seedPicker = document.getElementById('cdn-seed-picker');
       var seedInput = document.getElementById('cdn-seed-input');
+      var seedHex = document.getElementById('cdn-seed-hex');
       var motionSwitch = document.getElementById('demo-motion-switch');
       var schemeSelect = document.getElementById('demo-scheme-select');
       var elevationSlider = document.getElementById('demo-elevation-slider');
       var scaleStage = document.getElementById('cdn-scale-stage');
       var scaleReadout = document.getElementById('cdn-scale-readout');
       var scaleProgress = document.getElementById('cdn-scale-progress');
+      var callLogEl = document.getElementById('cdn-call-log');
+      var clearLogBtn = document.getElementById('btn-clear-log');
       var presetSchemes = new Set(['baseline', 'berry', 'ocean', 'forest']);
+      var MAX_LOG_ITEMS = 4;
+      var callEntries = [];
 
       function formatLabel(value) {
         if (!value) return '';
         return value.charAt(0).toUpperCase() + value.slice(1);
       }
 
-      if (badge) {
-        badge.textContent = 'M3X v' + M3X.version + ' · ' + M3X.getRegisteredComponents().length + ' interactive components ready';
+      function formatClockTime() {
+        var now = new Date();
+        return now.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
       }
+
+      function renderCallLog() {
+        if (!callLogEl) return;
+        callLogEl.replaceChildren();
+        if (callEntries.length === 0) {
+          var emptyLi = document.createElement('li');
+          emptyLi.className = 'cdn-call-log__empty';
+          emptyLi.textContent = 'No recent calls — click any control above.';
+          callLogEl.appendChild(emptyLi);
+          return;
+        }
+        callEntries.forEach(function (entry) {
+          var li = document.createElement('li');
+          li.className = 'cdn-call-log__entry';
+          var exprSpan = document.createElement('span');
+          exprSpan.className = 'cdn-call-log__expr';
+          exprSpan.textContent = entry.expr;
+          var timeSpan = document.createElement('span');
+          timeSpan.className = 'cdn-call-log__time';
+          timeSpan.textContent = entry.time;
+          li.appendChild(exprSpan);
+          li.appendChild(timeSpan);
+          callLogEl.appendChild(li);
+        });
+      }
+
+      function logApiCall(expr) {
+        callEntries.unshift({ expr: expr, time: formatClockTime() });
+        if (callEntries.length > MAX_LOG_ITEMS) {
+          callEntries.length = MAX_LOG_ITEMS;
+        }
+        renderCallLog();
+      }
+
+      if (clearLogBtn) {
+        clearLogBtn.addEventListener('click', function () {
+          callEntries.length = 0;
+          renderCallLog();
+        });
+      }
+
+      var registeredCount = M3X.getRegisteredComponents().length;
+      if (badge) {
+        badge.textContent = 'M3X v' + M3X.version + ' · ' + registeredCount + ' interactive components ready';
+      }
+      logApiCall('M3X.ready (v' + M3X.version + ', ' + registeredCount + ' components)');
 
       function syncThemeControls() {
         var mode = docEl.getAttribute('data-m3-theme-mode') || 'system';
         var scheme = docEl.getAttribute('data-m3-scheme') || 'baseline';
         var motion = docEl.getAttribute('data-m3-motion') || 'expressive';
         var seed = docEl.getAttribute('data-m3-seed-color');
+        var isCustomSeed = !presetSchemes.has(scheme) && Boolean(seed);
 
         document.querySelectorAll('[data-demo-mode]').forEach(function (btn) {
           var isActive = btn.getAttribute('data-demo-mode') === mode;
           btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-          btn.classList.toggle('m3-button--filled', isActive);
-          btn.classList.toggle('m3-button--tonal', !isActive);
         });
 
         document.querySelectorAll('[data-demo-scheme]').forEach(function (btn) {
           var isActive = btn.getAttribute('data-demo-scheme') === scheme;
           btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-          btn.classList.toggle('m3-button--tonal', isActive);
-          btn.classList.toggle('m3-button--outlined', !isActive);
         });
 
         if (schemeSelect) {
@@ -766,6 +1031,12 @@
         if (seedInput && seed && seedInput.value.toUpperCase() !== seed.toUpperCase()) {
           seedInput.value = seed;
         }
+        if (seedHex) {
+          seedHex.textContent = (seed || (seedInput ? seedInput.value : '#6750A4')).toUpperCase();
+        }
+        if (seedPicker) {
+          seedPicker.dataset.active = isCustomSeed ? 'true' : 'false';
+        }
       }
 
       var observer = new MutationObserver(syncThemeControls);
@@ -780,6 +1051,7 @@
           var mode = btn.getAttribute('data-demo-mode');
           var state = M3X.setTheme({ theme: mode });
           syncThemeControls();
+          logApiCall("M3X.setTheme({ theme: '" + mode + "' })");
           if (!state) return;
           var message = state.mode === 'system'
             ? 'Theme set to System (' + formatLabel(state.theme) + ')'
@@ -794,6 +1066,7 @@
           var scheme = btn.getAttribute('data-demo-scheme');
           M3X.setTheme({ scheme: scheme });
           syncThemeControls();
+          logApiCall("M3X.setTheme({ scheme: '" + scheme + "' })");
           M3X.toast({ message: 'Applied ' + formatLabel(scheme) + ' color scheme', duration: 2400 });
         });
       });
@@ -801,8 +1074,13 @@
       // Custom OKLCH seed color picker
       if (seedInput) {
         seedInput.addEventListener('input', function () {
-          M3X.setTheme({ seed: seedInput.value });
+          var hex = seedInput.value.toUpperCase();
+          M3X.setTheme({ seed: hex });
+          if (seedHex) seedHex.textContent = hex;
           syncThemeControls();
+        });
+        seedInput.addEventListener('change', function () {
+          logApiCall("M3X.setTheme({ seed: '" + seedInput.value.toUpperCase() + "' })");
         });
       }
 
@@ -812,6 +1090,7 @@
           var motion = motionSwitch.checked ? 'expressive' : 'standard';
           M3X.setTheme({ motion: motion });
           syncThemeControls();
+          logApiCall("M3X.setTheme({ motion: '" + motion + "' })");
           M3X.toast({ message: 'Motion flavor: ' + formatLabel(motion), duration: 2200 });
         });
       }
@@ -823,6 +1102,7 @@
           if (val) {
             M3X.setTheme({ scheme: val });
             syncThemeControls();
+            logApiCall("M3X.setTheme({ scheme: '" + val + "' })");
             M3X.toast({ message: 'Applied ' + formatLabel(val) + ' color scheme', duration: 2400 });
           }
         });
@@ -897,6 +1177,7 @@
               message: ok ? 'CDN snippet copied to clipboard' : 'Clipboard unavailable in this context',
               duration: 2200,
             });
+            logApiCall("copy('" + targetSel + "') → " + (ok ? 'ok' : 'unavailable'));
           });
         });
       });
@@ -905,14 +1186,33 @@
       var toastBtn = document.getElementById('btn-toast');
       if (toastBtn) {
         toastBtn.addEventListener('click', function () {
+          logApiCall('M3X.toast({ actionLabel: "Undo" })');
           M3X.toast({
             message: 'Hello from window.M3X.toast()!',
             actionLabel: 'Undo',
             dismissible: true,
             onAction: function () {
+              logApiCall('M3X.toast({ message: "Undo…" })');
               M3X.toast({ message: 'Undo action acknowledged.', duration: 2200 });
             },
           });
+        });
+      }
+
+      // Declarative toggle & snackbar logging
+      var toggleDemoBtn = document.getElementById('btn-toggle-demo');
+      if (toggleDemoBtn) {
+        toggleDemoBtn.addEventListener('click', function () {
+          setTimeout(function () {
+            logApiCall('toggle → aria-pressed="' + toggleDemoBtn.getAttribute('aria-pressed') + '"');
+          }, 0);
+        });
+      }
+
+      var declarativeSnackBtn = document.getElementById('btn-declarative-snackbar');
+      if (declarativeSnackBtn) {
+        declarativeSnackBtn.addEventListener('click', function () {
+          logApiCall('data-m3-snackbar-trigger');
         });
       }
 
@@ -920,6 +1220,7 @@
       var openDialogBtn = document.getElementById('btn-open-dialog');
       if (openDialogBtn) {
         openDialogBtn.addEventListener('click', function () {
+          logApiCall("M3X.openDialog('#cdn-demo-dialog')");
           M3X.openDialog('#cdn-demo-dialog', openDialogBtn);
         });
       }
@@ -927,6 +1228,7 @@
       var confirmDialogBtn = document.getElementById('btn-confirm-dialog');
       if (confirmDialogBtn) {
         confirmDialogBtn.addEventListener('click', function () {
+          logApiCall("M3X.closeDialog('#cdn-demo-dialog', 'confirmed')");
           M3X.closeDialog('#cdn-demo-dialog', 'confirmed');
           M3X.toast({ message: 'Dialog confirmed via M3X.closeDialog()', duration: 2400 });
         });
@@ -936,6 +1238,7 @@
       var openSheetBtn = document.getElementById('btn-open-sheet');
       if (openSheetBtn) {
         openSheetBtn.addEventListener('click', function () {
+          logApiCall("M3X.openSheet('#cdn-demo-sheet')");
           M3X.openSheet('#cdn-demo-sheet', openSheetBtn);
         });
       }
@@ -943,6 +1246,7 @@
       var sheetToastBtn = document.getElementById('btn-sheet-toast');
       if (sheetToastBtn) {
         sheetToastBtn.addEventListener('click', function () {
+          logApiCall("M3X.closeSheet('#cdn-demo-sheet')");
           M3X.closeSheet('#cdn-demo-sheet');
           M3X.toast({ message: 'Bottom sheet closed via M3X.closeSheet()', duration: 2400 });
         });

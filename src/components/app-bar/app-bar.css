@@ -8,6 +8,7 @@
     --m3-app-bar-collapse-range: 0px;
     --m3-app-bar-progress: 0;
 
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -16,9 +17,19 @@
     padding-inline: var(--md-sys-spacing-2);
     background-color: var(--m3-app-bar-bg);
     color: var(--m3-app-bar-fg);
-    transition:
-      background-color var(--md-sys-motion-default-effects),
-      box-shadow var(--md-sys-motion-default-effects);
+    transition: background-color var(--md-sys-motion-default-effects);
+  }
+
+  .m3-app-bar::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: 1px;
+    background-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity var(--md-sys-motion-default-effects);
   }
 
   .m3-app-bar--sticky {
@@ -30,7 +41,11 @@
   .m3-app-bar--scrolled,
   .m3-app-bar[data-scrolled="true"] {
     background-color: var(--m3-app-bar-bg-scrolled);
-    box-shadow: 0 1px 0 0 color-mix(in srgb, var(--md-sys-color-outline-variant) 60%, transparent);
+  }
+
+  .m3-app-bar--scrolled::after,
+  .m3-app-bar[data-scrolled="true"]::after {
+    opacity: 1;
   }
 
   .m3-app-bar__row {
@@ -233,6 +248,10 @@
   }
 
   @media (forced-colors: active) {
+    .m3-app-bar::after {
+      display: none;
+    }
+
     .m3-app-bar--scrolled,
     .m3-app-bar[data-scrolled="true"] {
       border-block-end: 1px solid CanvasText;

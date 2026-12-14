@@ -20,7 +20,7 @@ const COMPONENT_NAME = 'banner';
 const BANNER_SELECTOR = '.m3-banner';
 const SHOW_SELECTOR = '[data-m3-banner-open], [data-m3-banner-show]';
 const SELECTOR = `${BANNER_SELECTOR}, ${SHOW_SELECTOR}`;
-const ANIM_FALLBACK_MS = 320;
+const ANIM_FALLBACK_MS = 400;
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const bannerTriggerCleanups = new WeakMap();
@@ -146,6 +146,7 @@ export function createBanner(el) {
     el.dispatchEvent(new CustomEvent('m3x:banner-dismiss', { bubbles: true }));
     announce('Banner dismissed', 'polite');
 
+    el.classList.remove('m3-banner--opening');
     el.classList.add('m3-banner--closing');
     if (hadFocus) {
       restoreFocusAfterDismiss(el, lastInvoker, doc);
@@ -157,7 +158,7 @@ export function createBanner(el) {
     el.classList.remove('m3-banner--closing');
   }
 
-  function show(nextMessage, invoker = null) {
+  async function show(nextMessage, invoker = null) {
     if (invoker) lastInvoker = invoker;
 
     if (typeof nextMessage === 'string' && messageNode) {
@@ -166,14 +167,19 @@ export function createBanner(el) {
 
     if (isVisibleState && !el.hidden && !el.classList.contains('m3-banner--closing')) return;
     isVisibleState = true;
-    animSeq += 1;
+    const seq = ++animSeq;
 
     el.classList.remove('m3-banner--closing');
+    el.classList.add('m3-banner--opening');
     el.hidden = false;
     el.dispatchEvent(new CustomEvent('m3x:banner-show', { bubbles: true }));
 
     const spoken = messageNode?.textContent?.trim();
     if (spoken) announce(spoken, 'polite');
+
+    await waitForAnimations(el, ANIM_FALLBACK_MS);
+    if (seq !== animSeq || !isVisibleState) return;
+    el.classList.remove('m3-banner--opening');
   }
 
   scope.on(el, 'click', (event) => {
@@ -202,7 +208,7 @@ export function createBanner(el) {
 
   scope.add(() => {
     animSeq += 1;
-    el.classList.remove('m3-banner--closing');
+    el.classList.remove('m3-banner--closing', 'm3-banner--opening');
     if (createdInner && innerEl && innerEl.parentNode === el) {
       while (innerEl.firstChild) {
         el.insertBefore(innerEl.firstChild, innerEl);

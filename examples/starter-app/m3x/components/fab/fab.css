@@ -122,6 +122,7 @@
       grid-template-columns var(--md-sys-motion-default-effects),
       gap var(--md-sys-motion-default-effects),
       min-width var(--md-sys-motion-default-effects),
+      padding-inline var(--md-sys-motion-default-effects),
       background-color var(--md-sys-motion-fast-effects),
       color var(--md-sys-motion-fast-effects);
   }

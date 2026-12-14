@@ -7,7 +7,7 @@
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/expressive-shapes.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/expressive-shapes.min.js`
 - **CLI Install:** `npx m3x add expressive-shapes --registry https://m3x.umer.ai/registry`
-- **Core Dependencies:** `m3x.js`
+- **Core Dependencies:** `m3x.js`, `spring.js`
 
 ## When to Use
 
@@ -24,8 +24,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-label`, `data-m3-shape`, `data-m3-shape-hover`, `data-m3-src`
-- **Valid `data-m3-shape` values (36):** `circle`, `square`, `slanted`, `arch`, `semicircle`, `oval`, `pill`, `triangle`, `arrow`, `fan`, `diamond`, `clam-shell`, `pentagon`, `gem`, `sunny`, `very-sunny`, `cookie-4`, `cookie-6`, `cookie-7`, `cookie-9`, `cookie-12`, `clover-4`, `clover-8`, `burst`, `soft-burst`, `boom`, `soft-boom`, `flower`, `puffy`, `puffy-diamond`, `ghostish`, `pixel-circle`, `pixel-triangle`, `bun`, `heart`, `hexagon`
+- **`data-m3-*`:** `data-m3-label`, `data-m3-motion`, `data-m3-shape`, `data-m3-shape-hover`, `data-m3-src`
 
 ## JavaScript API & Events
 

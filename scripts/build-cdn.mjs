@@ -150,6 +150,13 @@ function measureAsset(content, relPath, version, major, baseUrl) {
 const RESTRICTED_ASI_KEYWORDS = new Set(['return', 'throw', 'break', 'continue', 'yield']);
 const SAFE_CONTINUATION_NEXT = new Set([')', ']', '}', ',', ';', ':', '?', '.']);
 const MATH_FN_START_RE = /^(?:calc|min|max|clamp)\(/i;
+const PROTECTED_FN_START_RE = /^(?:linear|var)\(/i;
+const KEYFRAMES_PRELUDE_RE = /^@(?:-webkit-)?keyframes\b/i;
+const LAYER_PRELUDE_RE = /^@layer\s+([A-Za-z0-9_.-]+)$/;
+const MEDIA_PRELUDE_RE = /^@media(?:\s|\()/i;
+const ZERO_PX_SAFE_PROP_RE =
+  /^(?:(?:scroll-)?(?:margin|padding)(?:-(?:top|right|bottom|left|inline|inline-start|inline-end|block|block-start|block-end))?|(?:row-|column-)?gap|inset(?:-(?:inline|inline-start|inline-end|block|block-start|block-end))?|top|right|bottom|left|border(?:-(?:top|right|bottom|left|inline|inline-start|inline-end|block|block-start|block-end))?(?:-width)?|border-(?:top-left|top-right|bottom-right|bottom-left|start-start|start-end|end-start|end-end)-radius|border-radius|border-spacing)$/;
+const ZERO_PX_TOKEN_RE = /^0px(?![A-Za-z0-9_%-])/i;
 const ATTR_IDENT_RE = /^\[\s*([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(["'])([A-Za-z_][A-Za-z0-9_-]*)\2(\s+[iIsS])?\s*\]/;
 const HEX6_SHORTEN_RE = /^#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3(?![0-9a-fA-F])/;
 
@@ -233,16 +240,23 @@ function applyCssMicroPasses(css) {
   const len = css.length;
   let i = 0;
   let segKind = classifyCssSegment(css, 0);
+  let segHeader = '';
+  let currentDeclProp = '';
   let inDeclValue = false;
   let parenDepth = 0;
   const mathParenStack = [];
+  const protectedFnParenStack = [];
+  const blockKindStack = [];
+  let keyframesDepth = 0;
 
   while (i < len) {
     const ch = css[i];
 
     if (ch === '"' || ch === "'") {
       const end = skipQuoted(css, i);
-      out.push(css.slice(i, end));
+      const chunk = css.slice(i, end);
+      out.push(chunk);
+      if (!inDeclValue) segHeader += chunk;
       i = end;
       continue;
     }
@@ -266,20 +280,63 @@ function applyCssMicroPasses(css) {
       continue;
     }
 
-    if (ch === '{' || ch === '}' || ch === ';') {
-      out.push(ch);
+    if (ch === '{') {
+      const prelude = segHeader.trim();
+      if (segKind === 'at-block' && KEYFRAMES_PRELUDE_RE.test(prelude)) {
+        blockKindStack.push('keyframes');
+        keyframesDepth += 1;
+      } else {
+        blockKindStack.push('other');
+      }
+      out.push('{');
       i += 1;
       segKind = classifyCssSegment(css, i);
+      segHeader = '';
+      currentDeclProp = '';
       inDeclValue = false;
       mathParenStack.length = 0;
+      protectedFnParenStack.length = 0;
+      continue;
+    }
+
+    if (ch === '}') {
+      const popped = blockKindStack.pop();
+      if (popped === 'keyframes') {
+        keyframesDepth = Math.max(0, keyframesDepth - 1);
+      }
+      out.push('}');
+      i += 1;
+      segKind = classifyCssSegment(css, i);
+      segHeader = '';
+      currentDeclProp = '';
+      inDeclValue = false;
+      mathParenStack.length = 0;
+      protectedFnParenStack.length = 0;
+      continue;
+    }
+
+    if (ch === ';') {
+      out.push(';');
+      i += 1;
+      segKind = classifyCssSegment(css, i);
+      segHeader = '';
+      currentDeclProp = '';
+      inDeclValue = false;
+      mathParenStack.length = 0;
+      protectedFnParenStack.length = 0;
       continue;
     }
 
     if (ch === ':' && segKind === 'decl' && !inDeclValue) {
+      currentDeclProp = segHeader.trim().toLowerCase();
       inDeclValue = true;
       out.push(':');
       i += 1;
       continue;
+    }
+
+    if (!inDeclValue) {
+      segHeader += ch;
     }
 
     // Unquote safe single-word attribute selectors: [attr="ident"] -> [attr=ident]
@@ -293,21 +350,32 @@ function applyCssMicroPasses(css) {
       }
     }
 
-    // Track math functions calc()/min()/max()/clamp() inside values
+    // Track math functions calc()/min()/max()/clamp() and protected functions linear()/var()
     if (
       (segKind === 'decl' && inDeclValue) ||
       segKind === 'at-block'
     ) {
+      const lowerCh = ch.toLowerCase();
       if (
-        (ch === 'c' || ch === 'C' || ch === 'm' || ch === 'M') &&
+        (lowerCh === 'c' || lowerCh === 'm' || lowerCh === 'l' || lowerCh === 'v') &&
         (i === 0 || !/[A-Za-z0-9_-]/.test(css[i - 1]))
       ) {
-        const mathMatch = MATH_FN_START_RE.exec(css.slice(i));
+        const head = css.slice(i, i + 10);
+        const mathMatch = MATH_FN_START_RE.exec(head);
         if (mathMatch) {
           out.push(mathMatch[0]);
           parenDepth += 1;
           mathParenStack.push(parenDepth);
+          protectedFnParenStack.push(parenDepth);
           i += mathMatch[0].length;
+          continue;
+        }
+        const protMatch = PROTECTED_FN_START_RE.exec(head);
+        if (protMatch) {
+          out.push(protMatch[0]);
+          parenDepth += 1;
+          protectedFnParenStack.push(parenDepth);
+          i += protMatch[0].length;
           continue;
         }
       }
@@ -323,6 +391,12 @@ function applyCssMicroPasses(css) {
     if (ch === ')') {
       if (mathParenStack.length > 0 && mathParenStack[mathParenStack.length - 1] === parenDepth) {
         mathParenStack.pop();
+      }
+      if (
+        protectedFnParenStack.length > 0 &&
+        protectedFnParenStack[protectedFnParenStack.length - 1] === parenDepth
+      ) {
+        protectedFnParenStack.pop();
       }
       parenDepth = Math.max(0, parenDepth - 1);
       out.push(')');
@@ -343,6 +417,30 @@ function applyCssMicroPasses(css) {
       ) {
         i += 1;
         continue;
+      }
+    }
+
+    // Safely compact redundant 0px -> 0 in allowlisted spacing/border/margin/padding/inset/radius
+    // properties strictly outside calc/min/max/clamp/linear/var, @keyframes, and custom properties (--*).
+    if (
+      ch === '0' &&
+      segKind === 'decl' &&
+      inDeclValue &&
+      keyframesDepth === 0 &&
+      protectedFnParenStack.length === 0 &&
+      currentDeclProp &&
+      !currentDeclProp.startsWith('--') &&
+      ZERO_PX_SAFE_PROP_RE.test(currentDeclProp)
+    ) {
+      const prevChunk = out[out.length - 1];
+      const prevChar = prevChunk ? prevChunk[prevChunk.length - 1] : '';
+      if (!/[0-9A-Za-z_.]/.test(prevChar)) {
+        const zeroPxMatch = ZERO_PX_TOKEN_RE.exec(css.slice(i, i + 5));
+        if (zeroPxMatch) {
+          out.push('0');
+          i += zeroPxMatch[0].length;
+          continue;
+        }
       }
     }
 
@@ -457,14 +555,103 @@ function mergeAdjacentLayerBlocks(css) {
   return out.join('');
 }
 
+function mergeAdjacentMediaBlocks(css) {
+  const out = [];
+  let pendingMedia = null;
+  let stmtStart = 0;
+  let i = 0;
+  const len = css.length;
+
+  function flushPending() {
+    if (!pendingMedia) return;
+    out.push(`${pendingMedia.prelude}{${pendingMedia.parts.join('')}}`);
+    pendingMedia = null;
+  }
+
+  while (i < len) {
+    const ch = css[i];
+    if (ch === '"' || ch === "'") {
+      i = skipQuoted(css, i);
+      continue;
+    }
+    if (ch === '/' && css[i + 1] === '*') {
+      const end = skipComment(css, i);
+      if (stmtStart === i) {
+        flushPending();
+        out.push(css.slice(i, end));
+        stmtStart = end;
+      }
+      i = end;
+      continue;
+    }
+    if (ch === ';') {
+      flushPending();
+      out.push(css.slice(stmtStart, i + 1));
+      i += 1;
+      stmtStart = i;
+      continue;
+    }
+    if (ch === '{') {
+      const preludeRaw = css.slice(stmtStart, i);
+      const prelude = preludeRaw.trim();
+      const closeAfter = skipBalancedGroup(css, i, '{', '}');
+      if (css[closeAfter - 1] !== '}') {
+        flushPending();
+        out.push(css.slice(stmtStart, closeAfter));
+        i = closeAfter;
+        stmtStart = i;
+        continue;
+      }
+      const inner = css.slice(i + 1, closeAfter - 1);
+      if (MEDIA_PRELUDE_RE.test(prelude)) {
+        const trimmedInner = inner.trim();
+        const canAppend =
+          pendingMedia &&
+          pendingMedia.prelude === prelude &&
+          (pendingMedia.parts.length === 0 ||
+            /[};]$/.test(pendingMedia.parts[pendingMedia.parts.length - 1]));
+        if (canAppend) {
+          if (trimmedInner) pendingMedia.parts.push(trimmedInner);
+        } else {
+          flushPending();
+          pendingMedia = {
+            prelude,
+            parts: trimmedInner ? [trimmedInner] : [],
+          };
+        }
+      } else if (LAYER_PRELUDE_RE.test(prelude)) {
+        flushPending();
+        out.push(`${preludeRaw}{${mergeAdjacentMediaBlocks(inner)}}`);
+      } else {
+        flushPending();
+        out.push(`${preludeRaw}{${inner}}`);
+      }
+      i = closeAfter;
+      stmtStart = i;
+      continue;
+    }
+    i += 1;
+  }
+
+  if (stmtStart < len) {
+    flushPending();
+    out.push(css.slice(stmtStart));
+  } else {
+    flushPending();
+  }
+
+  return out.join('');
+}
+
 /**
  * Grammar-safe finite-state CSS minifier.
  * Preserves quoted strings verbatim, spaces around +/- inside calc()/min()/max()/clamp(),
  * linear(...) spring stop pairs, `@supports not (...)`, descendant pseudo-selectors
  * (`.host :focus-visible`), and empty custom property declarations (`--x: ;`).
- * Safely applies micro-passes: comment stripping, adjacent identical `@layer` block merging,
- * `0.x -> .x`, `#RRGGBB -> #RGB` in declaration values, calc `*`/`/` space trimming,
- * and unquoting safe single-word `[attr="ident"]` selectors.
+ * Safely applies micro-passes: comment stripping, adjacent identical `@layer` and `@media`
+ * block merging, safe `0px -> 0` compaction on allowlisted layout properties outside math/var/linear/
+ * `@keyframes`/custom properties, `0.x -> .x`, `#RRGGBB -> #RGB` in declaration values,
+ * calc `*`/`/` space trimming, and unquoting safe single-word `[attr="ident"]` selectors.
  *
  * @param {string} cssText
  * @param {{ label?: string }} [opts]
@@ -637,8 +824,11 @@ export function minifyCss(cssText, opts = {}) {
     out.push(ch);
   }
 
-  // Pass 3 & Pass 4: Token-aware micro-passes and adjacent identical @layer merging.
-  const compacted = mergeAdjacentLayerBlocks(applyCssMicroPasses(out.join('').trim()));
+  // Pass 3, Pass 4 & Pass 5: Token-aware micro-passes, adjacent @layer merging,
+  // and adjacent identical @media merging inside the same @layer (and top level).
+  const compacted = mergeAdjacentMediaBlocks(
+    mergeAdjacentLayerBlocks(applyCssMicroPasses(out.join('').trim())),
+  );
   validateCssInvariants(compacted, label);
   return compacted;
 }
@@ -667,6 +857,27 @@ export function validateCssInvariants(cssText, label = 'css') {
       if (end === -1) throw new Error(`[m3x build-cdn] Unterminated comment in ${label}.`);
       i = end + 1;
       continue;
+    }
+    if (
+      (ch === 'u' || ch === 'U') &&
+      cssText.slice(i, i + 4).toLowerCase() === 'url(' &&
+      (i === 0 || !/[A-Za-z0-9_-]/.test(cssText[i - 1]))
+    ) {
+      const end = skipBalancedGroup(cssText, i + 3, '(', ')');
+      if (cssText[end - 1] !== ')') {
+        throw new Error(`[m3x build-cdn] Unbalanced url(...) in ${label}.`);
+      }
+      i = end - 1;
+      continue;
+    }
+    if (ch === '@' && cssText[i - 1] !== '\\' && cssText[i + 1] && isWhitespace(cssText[i + 1])) {
+      let k = i + 1;
+      while (k < cssText.length && isWhitespace(cssText[k])) k += 1;
+      if (k < cssText.length && /[A-Za-z-]/.test(cssText[k])) {
+        throw new Error(
+          `[m3x build-cdn] Malformed CSS at-rule whitespace near "@ ${cssText.slice(k, k + 16)}" in ${label}.`,
+        );
+      }
     }
     if (ch === '{') braces += 1;
     else if (ch === '}') {

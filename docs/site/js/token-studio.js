@@ -8,19 +8,17 @@
 import {
   animateSpring,
   contrastRatio,
-  createShapeSvg,
   el,
   generateThemeFromSeed,
   M3_COLOR_ROLES,
-  M3_SHAPE_NAMES,
-  M3_SHAPES,
   M3_SPRINGS,
   normalizeHex,
   prefersReducedMotion,
   showSnackbar,
   solveSpringDisplacement,
   wcagLevel,
-} from './m3x-bundle.js';
+} from './m3x-shell.js';
+import { createShapeSvg, M3_SHAPE_NAMES, M3_SHAPES } from './m3x-extended.js';
 import { copyTextToClipboard, createCodeBlock } from './code-viewer.js';
 
 const PRESET_SEEDS = [
@@ -270,15 +268,15 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     spellcheck: 'false',
   });
 
-  const applySeedBtn = el('button', { type: 'button', class: 'm3-button m3-button--filled m3-button--sm' }, [
+  const applySeedBtn = el('button', { type: 'button', class: 'm3-button m3-button--filled m3-button--xs' }, [
     el('span', { class: 'm3-button__label' }, ['Apply Live Seed']),
   ]);
 
-  const resetSeedBtn = el('button', { type: 'button', class: 'm3-button m3-button--outlined m3-button--sm' }, [
+  const resetSeedBtn = el('button', { type: 'button', class: 'm3-button m3-button--outlined m3-button--xs' }, [
     el('span', { class: 'm3-button__label' }, ['Reset Baseline']),
   ]);
 
-  const copyCssBtn = el('button', { type: 'button', class: 'm3-button m3-button--tonal m3-button--sm' }, [
+  const copyCssBtn = el('button', { type: 'button', class: 'm3-button m3-button--tonal m3-button--xs' }, [
     el('span', { class: 'm3-button__label' }, ['Copy colors.css']),
   ]);
 
@@ -289,16 +287,26 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
   );
 
   const presetRow = el('div', { class: 'docs-preset-row', role: 'group', 'aria-label': 'Preset seed swatches' });
+  const presetSwatches = [];
   for (const preset of PRESET_SEEDS) {
     const swatch = el('button', {
       type: 'button',
       class: 'docs-preset-swatch',
+      'aria-pressed': preset.hex.toUpperCase() === activeSeed.toUpperCase() ? 'true' : 'false',
       title: `${preset.name} (${preset.hex})`,
       'aria-label': `Apply ${preset.name} ${preset.hex}`,
     });
     swatch.style.backgroundColor = preset.hex;
     swatch.addEventListener('click', () => applyAndRenderSeed(preset.hex, true));
+    presetSwatches.push({ hex: preset.hex.toUpperCase(), el: swatch });
     presetRow.appendChild(swatch);
+  }
+
+  function syncPresetSwatches() {
+    const norm = activeSeed.toUpperCase();
+    for (const item of presetSwatches) {
+      item.el.setAttribute('aria-pressed', item.hex === norm ? 'true' : 'false');
+    }
   }
 
   const seedControls = el('div', { class: 'docs-seed-controls' }, [
@@ -501,6 +509,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     activeSeed = normalized;
     colorInput.value = normalized;
     hexInput.value = normalized;
+    syncPresetSwatches();
     if (applyLive) {
       isInternalSync = true;
       try {
@@ -534,6 +543,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
       activeSeed = externalSeed;
       colorInput.value = externalSeed;
       hexInput.value = externalSeed;
+      syncPresetSwatches();
       renderPaletteAndAudit();
     }
   };
@@ -552,6 +562,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     activeSeed = '#6750A4';
     colorInput.value = activeSeed;
     hexInput.value = activeSeed;
+    syncPresetSwatches();
     onThemeSync?.();
     renderPaletteAndAudit();
     showSnackbar({ message: 'Reset color scheme to M3 Baseline (#6750A4)' });
@@ -792,7 +803,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
   });
   const jsSpringBtn = el('button', { type: 'button', class: 'docs-seg-btn', 'aria-pressed': 'true' }, ['JS animateSpring']);
   const cssSpringBtn = el('button', { type: 'button', class: 'docs-seg-btn', 'aria-pressed': 'false' }, ['CSS linear()']);
-  const triggerRaceBtn = el('button', { type: 'button', class: 'm3-button m3-button--filled m3-button--sm' }, [
+  const triggerRaceBtn = el('button', { type: 'button', class: 'm3-button m3-button--filled m3-button--xs' }, [
     el('span', { class: 'm3-button__label' }, ['Trigger Spring Race']),
   ]);
 
@@ -814,23 +825,74 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
   for (const spec of SPRING_SPECS) {
     const cfg = M3_SPRINGS[spec.key];
     const puck = el('span', { class: 'docs-spring-puck' });
-    const rail = el('div', { class: 'docs-spring-track__rail' }, [puck]);
+    const rail = el('div', { class: 'docs-spring-track__rail' }, [
+      el('span', { class: 'docs-spring-target', 'aria-hidden': 'true' }),
+      puck,
+    ]);
     const track = el('div', { class: 'docs-spring-track' }, [rail]);
 
-    const card = el('div', { class: 'docs-spring-card' }, [
-      el('div', { class: 'docs-spring-card__head' }, [
-        el('strong', { class: 'docs-spring-card__title' }, [spec.label]),
-        el('span', { class: 'docs-code-line-count' }, [spec.kind]),
-      ]),
-      el('div', { class: 'docs-spring-card__meta' }, [
-        `stiffness ${cfg.stiffness} · damping ${cfg.damping} · ~${spec.dur}`,
-      ]),
-      buildSpringCurveSvg(cfg),
-      track,
-    ]);
+    const item = { spec, cfg, puck, rail, dir: 1, activeHandle: null };
+    const card = el(
+      'button',
+      {
+        type: 'button',
+        class: 'docs-spring-card m3-state-layer',
+        title: `Replay ${spec.label} spring`,
+        'aria-label': `Replay ${spec.label} spring (${spec.kind}, ~${spec.dur})`,
+      },
+      [
+        el('div', { class: 'docs-spring-card__head' }, [
+          el('strong', { class: 'docs-spring-card__title' }, [spec.label]),
+          el('span', { class: 'docs-code-line-count' }, [spec.kind]),
+        ]),
+        el('div', { class: 'docs-spring-card__meta' }, [
+          `stiffness ${cfg.stiffness} · damping ${cfg.damping} · ~${spec.dur} · click to replay`,
+        ]),
+        buildSpringCurveSvg(cfg),
+        track,
+      ],
+    );
+    card.addEventListener('click', () => runSingleSpring(item));
 
-    springCards.push({ spec, cfg, puck, rail });
+    springCards.push(item);
     springGrid.appendChild(card);
+  }
+
+  function animateSpringItem(item, width, from, to) {
+    if (item.activeHandle) {
+      item.activeHandle.cancel?.();
+      item.activeHandle = null;
+    }
+    if (springMode === 'css') {
+      item.puck.style.transition = prefersReducedMotion()
+        ? 'none'
+        : `transform var(${item.spec.cssVar}-duration) var(${item.spec.cssVar})`;
+      item.puck.style.transform = `translateX(${(to * width).toFixed(1)}px)`;
+    } else {
+      item.puck.style.transition = 'none';
+      if (prefersReducedMotion()) {
+        item.puck.style.transform = `translateX(${(to * width).toFixed(1)}px)`;
+        return;
+      }
+      const ctrl = animateSpring({
+        from,
+        to,
+        preset: item.spec.key,
+        onUpdate(val) {
+          item.puck.style.transform = `translateX(${(val * width).toFixed(2)}px)`;
+        },
+      });
+      item.activeHandle = ctrl;
+      activeSprings.push(ctrl);
+    }
+  }
+
+  function runSingleSpring(item) {
+    const width = Math.max(110, item.rail.clientWidth || 180);
+    const from = item.dir === 1 ? 0 : 1;
+    const to = item.dir === 1 ? 1 : 0;
+    item.dir = item.dir === 1 ? 0 : 1;
+    animateSpringItem(item, width, from, to);
   }
 
   function runSpringRace() {
@@ -843,29 +905,13 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     const to = raceDirection === 1 ? 1 : 0;
     raceDirection = raceDirection === 1 ? 0 : 1;
 
-    for (const item of springCards) {
-      const width = Math.max(120, item.rail.clientWidth || 200);
-      if (springMode === 'css') {
-        item.puck.style.transition = prefersReducedMotion()
-          ? 'none'
-          : `transform var(${item.spec.cssVar}-duration) var(${item.spec.cssVar})`;
-        item.puck.style.transform = `translateX(${(to * width).toFixed(1)}px)`;
-      } else {
-        item.puck.style.transition = 'none';
-        if (prefersReducedMotion()) {
-          item.puck.style.transform = `translateX(${(to * width).toFixed(1)}px)`;
-          continue;
-        }
-        const ctrl = animateSpring({
-          from,
-          to,
-          preset: item.spec.key,
-          onUpdate(val) {
-            item.puck.style.transform = `translateX(${(val * width).toFixed(2)}px)`;
-          },
-        });
-        activeSprings.push(ctrl);
-      }
+    // Batch ALL layout reads before any style writes (zero forced sync layouts)
+    const widths = springCards.map((item) => Math.max(110, item.rail.clientWidth || 180));
+
+    for (let i = 0; i < springCards.length; i++) {
+      const item = springCards[i];
+      item.dir = raceDirection;
+      animateSpringItem(item, widths[i], from, to);
     }
   }
 
@@ -986,9 +1032,9 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     el('p', { class: 'docs-section__subtitle' }, [
       'Material 3 separates surface hierarchy via tonal container steps while reserving cast shadows for floating overlays.',
     ]),
-    ladderGrid,
+    el('div', { class: 'docs-surface-tray' }, [ladderGrid]),
     el('h3', { class: 'docs-studio-subhead' }, ['Cast Shadow Levels (0–5)']),
-    elevGrid,
+    el('div', { class: 'docs-surface-tray' }, [elevGrid]),
     stateGrid,
   );
   root.appendChild(elevSection);

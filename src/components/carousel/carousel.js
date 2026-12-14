@@ -203,12 +203,16 @@ export function createCarousel(el, opts = {}) {
 
     const currentScroll = track.scrollLeft || 0;
     if (Math.abs(currentScroll) <= 2) return 0;
+    if (cachedMaxScroll > 2 && Math.abs(currentScroll) >= cachedMaxScroll - 2) {
+      return cachedSlideIdealScrolls.length - 1;
+    }
 
     let bestIdx = 0;
     let bestDist = Infinity;
 
     for (let idx = 0; idx < cachedSlideIdealScrolls.length; idx++) {
-      const dist = Math.abs(cachedSlideIdealScrolls[idx] - currentScroll);
+      const clampedIdeal = clampScrollLeft(cachedSlideIdealScrolls[idx]);
+      const dist = Math.abs(clampedIdeal - currentScroll);
       if (dist < bestDist) {
         bestDist = dist;
         bestIdx = idx;

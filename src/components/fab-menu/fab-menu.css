@@ -346,11 +346,13 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .m3-fab-menu__scrim,
     .m3-fab-menu__items,
     .m3-fab-menu__item,
     .m3-fab-menu[data-open="true"] .m3-fab-menu__item {
       --_fm-delay: 0ms;
       transition-duration: 0ms;
+      transition-delay: 0ms;
     }
   }
 

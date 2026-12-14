@@ -151,7 +151,6 @@
     -webkit-tap-highlight-color: transparent;
     transition:
       border-radius var(--md-sys-motion-fast-spatial),
-      transform var(--md-sys-motion-fast-spatial),
       background-color var(--md-sys-motion-fast-effects),
       color var(--md-sys-motion-fast-effects),
       border-color var(--md-sys-motion-fast-effects);
@@ -200,29 +199,11 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Standard Group: Spatial Corner Morphing + Compositor Press Expansion
-   * (Guarded in no-preference so reduced motion never compresses neighbors)
+   * Standard Group: Clean Spatial Corner-Radius Press Morph (no typography scaleX warp)
    * ------------------------------------------------------------------------ */
   .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
     .m3-button-group__item:not(:only-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
     border-radius: var(--_bg-radius-pressed);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-      .m3-button-group__item:not(:only-child, :disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
-      transform: scaleX(1.03);
-    }
-
-    .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-      .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
-      + .m3-button-group__item:not(:disabled, [aria-disabled="true"]),
-    .m3-button-group:not(.m3-button-group--connected, [data-orientation="vertical"])
-      .m3-button-group__item:not(:disabled, [aria-disabled="true"]):has(
-        + .m3-button-group__item:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])
-      ) {
-      transform: scaleX(0.97);
-    }
   }
 
   /* ------------------------------------------------------------------------

@@ -343,7 +343,7 @@ export async function buildPages(opts = {}) {
   const adaptedJsFiles = {};
   for (const jsFile of readdirSync(docsJsDir).filter((f) => f.endsWith('.js')).sort()) {
     let code = readFileSync(join(docsJsDir, jsFile), 'utf8');
-    if (jsFile === 'm3x-all.js') {
+    if (jsFile === 'm3x-all.js' || jsFile === 'm3x-shell.js' || jsFile === 'm3x-extended.js') {
       code = code.replace(/(['"])\.\.\/\.\.\/\.\.\/src\//g, '$1../src/');
     }
     code = code.replaceAll('../../examples/starter-app/index.html', './examples/starter-app/index.html');
@@ -355,10 +355,14 @@ export async function buildPages(opts = {}) {
   const jsHashes = {};
 
   for (const jsFile of topoOrder) {
-    const stamped = minifiedJsFiles[jsFile].replace(
-      LOCAL_JS_IMPORT_RE,
-      (full, prefix, q, target) => (jsHashes[target] ? `${prefix}${q}./${target}?v=${jsHashes[target]}${q}` : full),
-    );
+    const stamped = minifiedJsFiles[jsFile]
+      .replace(
+        LOCAL_JS_IMPORT_RE,
+        (full, prefix, q, target) => (jsHashes[target] ? `${prefix}${q}./${target}?v=${jsHashes[target]}${q}` : full),
+      )
+      .replace(/(['"])(\.\/css\/([A-Za-z0-9._-]+\.css))(?:\?[^'"]*)?\1/g, (full, q, rel, name) =>
+        cssHashes[name] ? `${q}${rel}?v=${cssHashes[name]}${q}` : full,
+      );
     jsHashes[jsFile] = shortHash(stamped);
     writeFileSync(join(outDir, 'js', jsFile), stamped, 'utf8');
   }

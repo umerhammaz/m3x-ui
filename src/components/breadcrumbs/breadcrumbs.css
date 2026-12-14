@@ -31,9 +31,7 @@
     min-block-size: 32px;
     padding: var(--md-sys-spacing-1) var(--md-sys-spacing-2);
     border: 0;
-    border-radius: var(--md-sys-shape-corner-small);
-    background: transparent;
-    color: var(--md-sys-color-on-surface-variant);
+    border-radius: var(--md-sys-shape-corner-large);
     font-family: var(--md-sys-typescale-label-large-font);
     font-size: var(--md-sys-typescale-label-large-size);
     line-height: var(--md-sys-typescale-label-large-line-height);
@@ -60,7 +58,7 @@
 
   .m3-breadcrumbs__link:active,
   .m3-breadcrumbs__ellipsis:active {
-    border-radius: var(--md-sys-shape-corner-full);
+    border-radius: var(--md-sys-shape-corner-small);
   }
 
   .m3-breadcrumbs__link:disabled,
@@ -144,7 +142,9 @@
     transform-origin: top left;
     transition:
       opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-default-effects);
+      transform var(--md-sys-motion-fast-effects),
+      display var(--md-sys-motion-fast-effects) allow-discrete,
+      overlay var(--md-sys-motion-fast-effects) allow-discrete;
   }
 
   .m3-breadcrumbs__overflow:dir(rtl) {
@@ -186,6 +186,11 @@
     gap: 2px;
     opacity: 1;
     transform: translateY(0) scale(1);
+    transition:
+      opacity var(--md-sys-motion-fast-effects),
+      transform var(--md-sys-motion-fast-spatial),
+      display var(--md-sys-motion-fast-spatial) allow-discrete,
+      overlay var(--md-sys-motion-fast-spatial) allow-discrete;
   }
 
   @starting-style {

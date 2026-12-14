@@ -92,23 +92,28 @@
 
   .m3-tabs__tab:is(.is-active, [aria-selected="true"]) {
     color: var(--m3-tabs-active-fg);
-    text-shadow: 0 0 0.45px currentColor;
+    font-weight: var(--md-sys-typescale-title-small-emphasized-weight, 600);
   }
 
-  /* Sliding Expressive Indicator (real inline-size + translateX avoids cap stretch & layout impact) */
+  /* Sliding Expressive Indicator (GPU translateX + scaleX, RTL-safe transform-origin) */
   .m3-tabs__indicator {
     position: absolute;
     inset-inline-start: 0;
     inset-block-end: 0;
-    inline-size: 0;
+    inline-size: 48px;
     block-size: 3px;
     border-start-start-radius: 3px;
     border-start-end-radius: 3px;
     background-color: var(--m3-tabs-indicator-color);
     pointer-events: none;
-    transform: translateX(0);
+    transform-origin: left center;
+    transform: translateX(0) scaleX(0);
     opacity: 0;
     transition: none;
+  }
+
+  .m3-tabs__indicator:dir(rtl) {
+    transform-origin: right center;
   }
 
   .m3-tabs__indicator.is-positioned {
@@ -116,9 +121,7 @@
   }
 
   .m3-tabs__indicator.is-ready {
-    transition:
-      transform var(--md-sys-motion-fast-spatial),
-      inline-size var(--md-sys-motion-fast-spatial);
+    transition: transform var(--md-sys-motion-fast-spatial);
   }
 
   /* Secondary Tabs Variant */
@@ -169,7 +172,6 @@
 
     .m3-tabs__tab[aria-selected="true"] {
       color: Highlight;
-      text-shadow: none;
     }
   }
 }

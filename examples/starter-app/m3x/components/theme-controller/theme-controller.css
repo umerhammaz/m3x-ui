@@ -169,7 +169,7 @@
     padding-inline: 10px;
     padding-block: 4px;
     gap: 5px;
-    border-radius: var(--md-sys-shape-corner-full);
+    border-radius: 16px;
     font-size: 0.8125rem;
   }
 

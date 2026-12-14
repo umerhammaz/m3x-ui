@@ -176,7 +176,10 @@
     text-decoration: none;
     cursor: pointer;
     touch-action: manipulation;
-    transition: color var(--md-sys-motion-fast-effects);
+    transition:
+      color var(--md-sys-motion-fast-effects),
+      padding-inline var(--md-sys-motion-default-spatial),
+      min-block-size var(--md-sys-motion-default-spatial);
   }
 
   .m3-navigation-rail__item:hover {
@@ -201,7 +204,10 @@
     border-radius: var(--md-sys-shape-corner-full);
     color: inherit;
     flex-shrink: 0;
-    transition: color var(--md-sys-motion-fast-effects);
+    transition:
+      color var(--md-sys-motion-fast-effects),
+      inline-size var(--md-sys-motion-default-spatial),
+      block-size var(--md-sys-motion-default-spatial);
   }
 
   .m3-navigation-rail__pill::before {
@@ -212,11 +218,10 @@
     border-radius: inherit;
     background-color: var(--m3-rail-pill);
     opacity: 0;
-    transform: scaleX(0.35);
-    transform-origin: center;
+    clip-path: inset(0 32% round 9999px);
     transition:
       opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial);
+      clip-path var(--md-sys-motion-fast-spatial);
   }
 
   .m3-navigation-rail__pill::after {
@@ -301,7 +306,7 @@
 
   .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) .m3-navigation-rail__pill::before {
     opacity: 1;
-    transform: scaleX(1);
+    clip-path: inset(0 0% round 9999px);
   }
 
   .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) .m3-navigation-rail__label {
@@ -335,15 +340,14 @@
     border-radius: inherit;
     background-color: var(--m3-rail-pill);
     opacity: 0;
-    transform: scaleX(0.45);
-    transform-origin: left center;
+    clip-path: inset(0 55% 0 0% round 9999px);
     transition:
       opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial);
+      clip-path var(--md-sys-motion-fast-spatial);
   }
 
   .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:dir(rtl)::before {
-    transform-origin: right center;
+    clip-path: inset(0 0% 0 55% round 9999px);
   }
 
   .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item::after {
@@ -409,7 +413,7 @@
 
   .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:is(.is-active, [aria-current="page"])::before {
     opacity: 1;
-    transform: scaleX(1);
+    clip-path: inset(0 0% 0 0% round 9999px);
   }
 
   .m3-navigation-rail:is(.m3-navigation-rail--expanded, [data-expanded="true"]) .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) .m3-navigation-rail__pill {

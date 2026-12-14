@@ -96,7 +96,7 @@
     block-size: var(--_sl-track-h);
     overflow: hidden;
     transition:
-      clip-path var(--md-sys-motion-fast-spatial),
+      clip-path var(--md-sys-motion-spring-standard-fast-spatial-duration) var(--md-sys-motion-spring-standard-fast-spatial),
       background-color var(--md-sys-motion-fast-effects);
   }
 
@@ -213,7 +213,7 @@
     inset-block-start: 50%;
     inset-inline-start: 10px;
     z-index: 2;
-    transform: translateY(-50%);
+    transform: translate3d(0, -50%, 0);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -226,8 +226,18 @@
 
   .m3-slider--range .m3-slider__inset-icon {
     inset-inline-start: calc(2px + var(--_sl-p1) * (100% - 4px) + var(--_sl-cut) + 6px);
+    transition: opacity var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-slider--range[data-m3-ready="true"] .m3-slider__inset-icon {
+    inset-inline-start: 0;
+    transform: translate3d(
+      calc(var(--_sl-dir) * (2px + var(--_sl-p1) * (var(--_sl-w, 0px) - 4px) + var(--_sl-cut) + 6px)),
+      -50%,
+      0
+    );
     transition:
-      inset-inline-start var(--md-sys-motion-fast-spatial),
+      transform var(--md-sys-motion-spring-standard-fast-spatial-duration) var(--md-sys-motion-spring-standard-fast-spatial),
       opacity var(--md-sys-motion-fast-effects);
   }
 
@@ -289,8 +299,8 @@
     pointer-events: none;
     outline: none;
     transition:
-      inset-inline-start var(--md-sys-motion-fast-spatial),
-      transform var(--md-sys-motion-fast-spatial);
+      inset-inline-start var(--md-sys-motion-spring-standard-fast-spatial-duration) var(--md-sys-motion-spring-standard-fast-spatial),
+      transform var(--md-sys-motion-spring-standard-fast-spatial-duration) var(--md-sys-motion-spring-standard-fast-spatial);
   }
 
   .m3-slider__thumb:dir(rtl) {
@@ -304,7 +314,11 @@
       -50%,
       0
     );
-    transition: transform var(--md-sys-motion-fast-spatial);
+    transition: none;
+  }
+
+  .m3-slider[data-m3-animated="true"] .m3-slider__thumb {
+    transition: transform var(--md-sys-motion-spring-standard-fast-spatial-duration) var(--md-sys-motion-spring-standard-fast-spatial);
   }
 
   .m3-slider--range .m3-slider__thumb {
@@ -329,10 +343,13 @@
     block-size: var(--_sl-handle-h);
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--_sl-handle-bg);
-    transform: scaleX(1);
     transition:
-      transform var(--md-sys-motion-fast-effects),
+      inline-size var(--md-sys-motion-fast-effects),
       background-color var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-slider:is([data-m3-pressed="true"], [data-m3-dragging="true"], [data-dragging="true"]) {
+    --_sl-cut: 7px;
   }
 
   .m3-slider:is([data-m3-dragging="true"], [data-dragging="true"]) :is(.m3-slider__track, .m3-slider__thumb, .m3-slider__inset-icon) {
@@ -343,7 +360,7 @@
     .m3-slider__thumb[data-active="true"] .m3-slider__handle,
   .m3-slider:not(.m3-slider--range):is([data-m3-pressed="true"], [data-m3-dragging="true"], [data-dragging="true"])
     .m3-slider__handle {
-    transform: scaleX(0.5);
+    inline-size: 2px;
   }
 
   .m3-slider__native:focus-visible ~ .m3-slider__track-wrap .m3-slider__handle,
@@ -354,7 +371,7 @@
 
   /* Floating Spring Value Tooltip */
   .m3-slider__value-label {
-    --_sl-tip-shift: calc(var(--_sl-dir) * -50% + var(--_sl-dir) * (0.5 - var(--_sl-thumb-p)) * 18px);
+    --_sl-tip-shift: calc(var(--_sl-dir) * -1 * var(--_sl-thumb-p) * 100%);
 
     position: absolute;
     inset-block-end: calc(100% + 6px);
@@ -378,11 +395,15 @@
     font-variant-numeric: tabular-nums;
     pointer-events: none;
     opacity: 0;
-    transform-origin: bottom center;
+    transform-origin: calc(var(--_sl-thumb-p) * 100%) bottom;
     transform: translate3d(var(--_sl-tip-shift), 6px, 0) scale(0.72);
     transition:
       transform var(--md-sys-motion-fast-effects),
       opacity var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-slider__value-label:dir(rtl) {
+    transform-origin: calc((1 - var(--_sl-thumb-p)) * 100%) bottom;
   }
 
   .m3-slider:not(.m3-slider--range) .m3-slider__control:hover .m3-slider__value-label,
@@ -435,6 +456,14 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .m3-slider__track,
+    .m3-slider__thumb,
+    .m3-slider__inset-icon,
+    .m3-slider__handle,
+    .m3-slider__value-label {
+      transition: none;
+    }
+
     .m3-slider__value-label {
       transform: translate3d(var(--_sl-tip-shift), 0, 0) scale(1);
     }
