@@ -197,6 +197,10 @@
   padding-block-end: var(--_card-pad);
 }
 
+.m3-card > :where(:not(.m3-card__media, .m3-card__header, .m3-card__body, .m3-card__actions, .m3-divider, .m3-list, .m3-tabs, .m3-table-container, .m3-table-wrap)) {
+  padding-inline: var(--_card-pad);
+}
+
 .m3-card > .m3-card__media + :not(.m3-card__media) {
   padding-block-start: var(--md-sys-spacing-1);
 }

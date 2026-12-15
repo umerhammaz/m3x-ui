@@ -39,7 +39,6 @@
   .m3-icon {
     display: block;
     flex-shrink: 0;
-    fill: currentColor;
   }
 
   @media (forced-colors: active) {
@@ -52,4 +51,12 @@
 [class^="m3-"],
 [class*=" m3-"] {
   box-sizing: border-box;
+}
+
+.m3-icon:where(:not([fill], [stroke], [data-m3-stroke="true"])) {
+  fill: currentColor;
+}
+
+.m3-icon:where([stroke]:not([fill])) {
+  fill: none;
 }

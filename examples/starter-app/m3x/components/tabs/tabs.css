@@ -95,7 +95,6 @@
   .m3-tabs__tab .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 

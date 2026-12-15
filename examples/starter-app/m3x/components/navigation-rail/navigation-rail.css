@@ -130,7 +130,6 @@
   .m3-navigation-rail__toggle .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     transition: transform var(--md-sys-motion-fast-spatial);
   }
 
@@ -175,7 +174,6 @@
   .m3-navigation-rail__fab .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 
@@ -273,7 +271,6 @@
   .m3-navigation-rail__pill .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 

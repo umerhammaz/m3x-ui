@@ -74,7 +74,6 @@
       width: var(--_ib-icon-size);
       height: var(--_ib-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:not(:disabled, [aria-disabled="true"]) {

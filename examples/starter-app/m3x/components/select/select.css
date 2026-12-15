@@ -306,13 +306,11 @@
 .m3-select__arrow .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-select__check .m3-icon {
   inline-size: 20px;
   block-size: 20px;
-  fill: currentColor;
 }
 
 /* Floating Listbox Popup */

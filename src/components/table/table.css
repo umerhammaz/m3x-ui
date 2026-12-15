@@ -273,7 +273,6 @@
 .m3-table__sort-icon {
   inline-size: 18px;
   block-size: 18px;
-  fill: currentColor;
   flex-shrink: 0;
   opacity: 0.35;
   transform: rotate(0deg);
@@ -281,6 +280,14 @@
     transform var(--md-sys-motion-fast-spatial),
     opacity var(--md-sys-motion-fast-effects),
     color var(--md-sys-motion-fast-effects);
+}
+
+.m3-table__sort-icon:where(:not([fill], [stroke])) {
+  fill: currentColor;
+}
+
+.m3-table__sort-icon:where([stroke]:not([fill])) {
+  fill: none;
 }
 
 .m3-table th:is([aria-sort="ascending"], [aria-sort="descending"]) {

@@ -17,7 +17,7 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-card`, `.m3-state-layer`
+- **Root / Containers:** `.m3-card`, `.m3-divider`, `.m3-list`, `.m3-state-layer`, `.m3-table-container`, `.m3-table-wrap`, `.m3-tabs`
 - **Modifiers:** `.m3-card--dragged`, `.m3-card--elevated`, `.m3-card--filled`, `.m3-card--interactive`, `.m3-card--large`, `.m3-card--outlined`
 - **Elements:** `.m3-card__action`, `.m3-card__action--filled`, `.m3-card__actions`, `.m3-card__body`, `.m3-card__header`, `.m3-card__media`, `.m3-card__subtitle`, `.m3-card__title`
 

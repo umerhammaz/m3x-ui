@@ -88,7 +88,6 @@
 .m3-carousel__btn .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-carousel__btn:dir(rtl) .m3-icon {

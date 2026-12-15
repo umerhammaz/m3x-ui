@@ -120,7 +120,6 @@
 .m3-avatar__media .m3-icon {
   inline-size: 56%;
   block-size: 56%;
-  fill: currentColor;
 }
 
 /* Smooth Cubic-Bezier Expressive Shape Variants */

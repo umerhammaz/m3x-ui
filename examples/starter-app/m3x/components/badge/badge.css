@@ -58,6 +58,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: var(--md-sys-spacing-1);
     inline-size: auto;
     min-inline-size: 22px;
     max-inline-size: 100%;

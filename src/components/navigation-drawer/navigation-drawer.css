@@ -250,7 +250,6 @@
   .m3-navigation-drawer__close .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
   }
 
   .m3-navigation-drawer__section {
@@ -312,7 +311,6 @@
   .m3-navigation-drawer__item .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 

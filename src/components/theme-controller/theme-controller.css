@@ -295,7 +295,6 @@
   .m3-theme-controller__btn .m3-icon {
     inline-size: 18px;
     block-size: 18px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 

@@ -494,6 +494,7 @@ function extractTokens(tokensDir) {
       ...extractCssClasses(shapesCss).allRaw,
       ...extractCssClasses(elevationCss).allRaw,
       ...extractCssClasses(stateCss).allRaw,
+      ...extractCssClasses(spacingCss).allRaw.filter((cls) => !cls.includes('__') && cls !== '.m3-pane'),
       ...extractCssClasses(materialsCss).allRaw.filter((cls) => cls.startsWith('.m3-glass')),
       ...extractCssClasses(indexCss).allRaw,
     ]),
@@ -1019,7 +1020,7 @@ function buildCompositionRecipes(baseUrl, major) {
 </head>
 <body>
   <div style="display:grid;grid-template-columns:auto 1fr;min-block-size:100dvh;">
-    <nav class="m3-navigation-rail" id="main-rail" aria-label="Primary navigation" data-expanded="false">
+    <nav class="m3-navigation-rail m3-hide-compact" id="main-rail" aria-label="Primary navigation" data-expanded="false">
       <div class="m3-navigation-rail__header">
         <button type="button" class="m3-navigation-rail__toggle m3-state-layer" data-m3-rail-toggle aria-expanded="false" aria-label="Toggle navigation rail">
           <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
@@ -1073,7 +1074,7 @@ function buildCompositionRecipes(baseUrl, major) {
       </main>
 
       <!-- Compact / Mobile Bottom Navigation Bar -->
-      <nav class="m3-navigation-bar m3-navigation-bar--adaptive" aria-label="Mobile navigation">
+      <nav class="m3-navigation-bar m3-navigation-bar--adaptive m3-only-compact" aria-label="Mobile navigation">
         <ul class="m3-navigation-bar__list">
           <li class="m3-navigation-bar__entry">
             <a href="#home" class="m3-navigation-bar__item is-active" aria-current="page" data-value="home">
@@ -1128,7 +1129,7 @@ function buildCompositionRecipes(baseUrl, major) {
     <h1 class="m3-card__title m3-headline-small-emphasized">Sign in</h1>
     <p class="m3-card__subtitle">Use your workspace account to continue</p>
   </header>
-  <form id="auth-form" class="m3-card__body" style="display:grid;gap:var(--md-sys-spacing-4);">
+  <form id="auth-form" class="m3-card__body m3-stack">
     <div class="m3-text-field m3-text-field--outlined" data-m3-text-field>
       <div class="m3-text-field__container">
         <div class="m3-text-field__field">
@@ -1199,7 +1200,7 @@ function buildCompositionRecipes(baseUrl, major) {
     <header class="m3-card__header">
       <h2 class="m3-card__title">Workspace Preferences</h2>
     </header>
-    <div class="m3-card__body" style="display:grid;gap:var(--md-sys-spacing-5);">
+    <div class="m3-card__body m3-stack" style="--m3-gap:var(--md-sys-spacing-5);">
       <div class="m3-switch" data-m3-switch>
         <span class="m3-switch__control">
           <input class="m3-switch__input" type="checkbox" role="switch" id="set-autosave" checked aria-checked="true">
@@ -1284,7 +1285,7 @@ function buildCompositionRecipes(baseUrl, major) {
     html: `<section class="m3-layout-grid" style="row-gap:var(--md-sys-spacing-6);">
   <article class="m3-card m3-card--filled m3-col-span-4">
     <header class="m3-card__header">
-      <span class="m3-badge m3-badge--large m3-badge--primary">Q4 Goal</span>
+      <span class="m3-badge m3-badge--text m3-badge--primary">Q4 Goal</span>
       <h2 class="m3-card__title">Release Readiness</h2>
     </header>
     <div class="m3-card__body">
@@ -1298,14 +1299,14 @@ function buildCompositionRecipes(baseUrl, major) {
     </div>
   </article>
 
-  <div class="m3-col-span-full" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+  <div class="m3-col-span-full m3-row m3-row--between" style="--m3-gap:12px;">
     <div class="m3-chip-group" role="group" aria-label="Filter status">
       <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="true">
-        <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
+        <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24" data-m3-stroke="true"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
         <span class="m3-chip__label">Active</span>
       </button>
       <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="false">
-        <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
+        <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24" data-m3-stroke="true"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
         <span class="m3-chip__label">Draft</span>
       </button>
     </div>
@@ -1444,8 +1445,16 @@ const GLOBAL_PITFALLS = Object.freeze([
     dont: 'Do not emit inline `on*` event handler attributes or unescaped `innerHTML` strings.',
   },
   {
-    do: 'M3X uses a **Safe-Cascade Split**: tokens and `:where()` base defaults live in `@layer m3.tokens, m3.base;`, while components and tail utilities are unlayered at `(0,1,0)` so host `* { margin: 0; padding: 0; }` resets and Tailwind Preflight never wipe component spacing. For Tailwind v4 utilities to override M3X directly, use `@import "https://m3x.umer.ai/cdn/v1/m3x.min.css" layer(components);`.',
-    dont: 'Do not fight specificity with `!important` or wrap every override in deeply nested selectors.',
+    do: 'M3X uses a **Safe-Cascade Split**: tokens and `:where()` base defaults live in `@layer m3.tokens, m3.base;`, while components and tail utilities are unlayered at `(0,1,0)` so host `* { margin: 0; padding: 0; }` resets and Tailwind Preflight never wipe component spacing. For Tailwind v4 utilities to override M3X directly, use `@import "https://m3x.umer.ai/cdn/v1/m3x.min.css" layer(components);`. Always load `m3x.min.css` **before** your application stylesheet so consumer single-class overrides win cleanly by source order.',
+    dont: 'Do not load `m3x.min.css` after your app overrides, fight specificity with `!important`, or wrap every override in deeply nested selectors.',
+  },
+  {
+    do: 'Stroke SVGs (`fill="none" stroke="currentColor"`, e.g. Lucide/Tabler) work natively with `.m3-icon` without being filled solid; filled Material SVGs omit `fill`/`stroke` and auto-inherit `fill: currentColor`.',
+    dont: 'Do not put bare stroke paths without `fill="none"`/`stroke`/`data-m3-stroke="true"` inside `.m3-icon`.',
+  },
+  {
+    do: 'Use `.m3-hide-compact` on desktop `navigation-rail`/`navigation-drawer` and `.m3-only-compact` on mobile `navigation-bar` so both never appear simultaneously; use `.m3-badge--text` for word/status pills and `.m3-badge--large` only for numeric counters inside `.m3-badge-anchor`.',
+    dont: 'Do not render `.m3-navigation-bar` and `.m3-navigation-rail` simultaneously on desktop, or put multi-word text inside `.m3-badge--large`.',
   },
 ]);
 
@@ -1644,7 +1653,7 @@ function renderLlmsTxt({ baseUrl, version, major, components, tokens }) {
   const lines = [
     '# M3X UI',
     '',
-    `> Zero-dependency Material 3 Expressive UI library for vanilla HTML5, CSS3 (\`@layer\`), and ES6+ JS (${components.length} components, ${OFFICIAL_CATEGORIES.length} categories, v${version}). Drop-in CDN or copy-paste CLI.`,
+    `> Zero-dependency Material 3 Expressive UI library for vanilla HTML5, Safe-Cascade Split (\`@layer m3.tokens, m3.base\` + unlayered components), and ES6+ JS (${components.length} components, ${OFFICIAL_CATEGORIES.length} categories, v${version}). Drop-in CDN or copy-paste CLI.`,
     '',
     '## Quick CDN & CLI',
     '',
@@ -1860,7 +1869,7 @@ function renderLlmsFullTxt({ baseUrl, version, major, components, tokens, coreAp
   const lines = [
     '# M3X UI — Complete AI Reference (`llms-full.txt`)',
     '',
-    `> Version ${version} | ${components.length} Material 3 Expressive Vanilla Web Components | Zero Frameworks | Light-DOM HTML5 + CSS \`@layer\` + ES6+ JS | Base URL: ${baseUrl}`,
+    `> Version ${version} | ${components.length} Material 3 Expressive Vanilla Web Components | Zero Frameworks | Light-DOM HTML5 + Safe-Cascade Split (\`@layer m3.tokens, m3.base\` + unlayered components) + ES6+ JS | Base URL: ${baseUrl}`,
     '',
     'This single document contains 100% ground-truth markup, CSS classes, `data-m3-*` attributes, JavaScript APIs, custom DOM events, design tokens, component selection trees, verified composition recipes, and pitfalls extracted directly from the M3X UI codebase.',
     '',

@@ -1328,7 +1328,6 @@
   .m3-icon {
     display: block;
     flex-shrink: 0;
-    fill: currentColor;
   }
 
   @media (forced-colors: active) {
@@ -1348,6 +1347,14 @@
 [class^="m3-"],
 [class*=" m3-"] {
   box-sizing: border-box;
+}
+
+.m3-icon:where(:not([fill], [stroke], [data-m3-stroke="true"])) {
+  fill: currentColor;
+}
+
+.m3-icon:where([stroke]:not([fill])) {
+  fill: none;
 }
 
 /* === Component: accordion (Surfaces and Containers) === */
@@ -1487,13 +1494,20 @@
 .m3-accordion__chevron {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
   color: var(--m3-accordion-muted);
   flex-shrink: 0;
   transform: rotate(0deg);
   transition:
     transform var(--md-sys-motion-fast-spatial),
     color var(--md-sys-motion-fast-effects);
+}
+
+.m3-accordion__chevron:where(:not([fill], [stroke])) {
+  fill: currentColor;
+}
+
+.m3-accordion__chevron:where([stroke]:not([fill])) {
+  fill: none;
 }
 
 .m3-accordion__item[open]:not([data-m3-closing]) > .m3-accordion__trigger .m3-accordion__chevron {
@@ -1701,7 +1715,7 @@
       &:active { transform: scale(0.95); }
     }
     &:is(:disabled, [aria-disabled="true"]) { color: var(--md-sys-color-disabled-content); cursor: not-allowed; }
-    & .m3-icon { inline-size: 24px; block-size: 24px; fill: currentColor; pointer-events: none; }
+    & .m3-icon { inline-size: 24px; block-size: 24px; pointer-events: none; }
   }
 
   /* Center-aligned variant */
@@ -1955,7 +1969,6 @@
 .m3-avatar__media .m3-icon {
   inline-size: 56%;
   block-size: 56%;
-  fill: currentColor;
 }
 
 /* Smooth Cubic-Bezier Expressive Shape Variants */
@@ -2138,6 +2151,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: var(--md-sys-spacing-1);
     inline-size: auto;
     min-inline-size: 22px;
     max-inline-size: 100%;
@@ -2361,7 +2375,6 @@
   display: block;
   inline-size: 20px;
   block-size: 20px;
-  fill: currentColor;
 }
 
 .m3-banner__content {
@@ -2575,7 +2588,6 @@
 .m3-breadcrumbs__ellipsis .m3-icon {
   inline-size: 18px;
   block-size: 18px;
-  fill: currentColor;
   flex-shrink: 0;
 }
 
@@ -2619,7 +2631,6 @@
 .m3-breadcrumbs__separator .m3-icon {
   inline-size: 18px;
   block-size: 18px;
-  fill: currentColor;
 }
 
 .m3-breadcrumbs__separator:dir(rtl) .m3-icon {
@@ -2860,7 +2871,6 @@
       width: var(--_btn-icon-size);
       height: var(--_btn-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:not(:disabled, [aria-disabled="true"], [data-loading="true"]) {
@@ -3290,7 +3300,6 @@
       width: var(--_bg-icon-size);
       height: var(--_bg-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:focus-visible { z-index: 2; outline-offset: -3px; }
@@ -3602,6 +3611,10 @@
   padding-block-end: var(--_card-pad);
 }
 
+.m3-card > :where(:not(.m3-card__media, .m3-card__header, .m3-card__body, .m3-card__actions, .m3-divider, .m3-list, .m3-tabs, .m3-table-container, .m3-table-wrap)) {
+  padding-inline: var(--_card-pad);
+}
+
 .m3-card > .m3-card__media + :not(.m3-card__media) {
   padding-block-start: var(--md-sys-spacing-1);
 }
@@ -3790,7 +3803,6 @@
 .m3-carousel__btn .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-carousel__btn:dir(rtl) .m3-icon {
@@ -4499,7 +4511,14 @@
     flex-shrink: 0;
     inline-size: 18px;
     block-size: 18px;
+  }
+
+  :is(.m3-chip__check, .m3-chip__checkmark) svg:where(:not([fill], [stroke], [data-m3-stroke="true"])) {
     fill: currentColor;
+  }
+
+  :is(.m3-chip__check, .m3-chip__checkmark) svg:where([stroke]:not([fill])) {
+    fill: none;
   }
 
   .m3-chip__check,
@@ -4812,7 +4831,6 @@
     display: block;
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
   }
 
   .m3-dialog__header {
@@ -5116,7 +5134,6 @@
     display: block;
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
   }
 
   .m3-dialog--fullscreen .m3-dialog__content {
@@ -5448,7 +5465,6 @@ button.m3-shape {
     width: var(--_fab-icon-size);
     height: var(--_fab-icon-size);
     flex: none;
-    fill: currentColor;
     display: block;
   }
 
@@ -5963,7 +5979,6 @@ button.m3-shape {
     width: 24px;
     height: 24px;
     flex: none;
-    fill: currentColor;
     display: block;
   }
 
@@ -6311,7 +6326,6 @@ button.m3-shape {
     width: 24px;
     height: 24px;
     flex: none;
-    fill: currentColor;
     display: block;
   }
 
@@ -6499,7 +6513,6 @@ button.m3-shape {
       width: var(--_ib-icon-size);
       height: var(--_ib-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:not(:disabled, [aria-disabled="true"]) {
@@ -7129,7 +7142,6 @@ button.m3-shape {
 .m3-list-item__leading .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-list-item__avatar {
@@ -7218,7 +7230,6 @@ button.m3-shape {
 .m3-list-item__trailing .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-list-item__badge {
@@ -7762,7 +7773,6 @@ label .m3-list-item__switch::after {
     display: block;
     inline-size: 20px;
     block-size: 20px;
-    fill: currentColor;
   }
 
   .m3-menu__check {
@@ -8048,7 +8058,6 @@ label .m3-list-item__switch::after {
   .m3-navigation-bar__icon-wrap .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     transition: transform var(--md-sys-motion-fast-spatial);
   }
 
@@ -8412,7 +8421,6 @@ label .m3-list-item__switch::after {
   .m3-navigation-drawer__close .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
   }
 
   .m3-navigation-drawer__section {
@@ -8474,7 +8482,6 @@ label .m3-list-item__switch::after {
   .m3-navigation-drawer__item .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 
@@ -8649,7 +8656,6 @@ label .m3-list-item__switch::after {
   .m3-navigation-rail__toggle .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     transition: transform var(--md-sys-motion-fast-spatial);
   }
 
@@ -8694,7 +8700,6 @@ label .m3-list-item__switch::after {
   .m3-navigation-rail__fab .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 
@@ -8792,7 +8797,6 @@ label .m3-list-item__switch::after {
   .m3-navigation-rail__pill .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 
@@ -9125,7 +9129,6 @@ label .m3-list-item__switch::after {
     display: block;
     inline-size: 20px;
     block-size: 20px;
-    fill: currentColor;
   }
 
   .m3-popover__body {
@@ -10144,7 +10147,6 @@ label .m3-list-item__switch::after {
     display: block;
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
   }
 
   .m3-search-bar__icon-search,
@@ -10737,13 +10739,11 @@ label .m3-list-item__switch::after {
 .m3-select__arrow .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-select__check .m3-icon {
   inline-size: 20px;
   block-size: 20px;
-  fill: currentColor;
 }
 
 /* Floating Listbox Popup */
@@ -11203,7 +11203,7 @@ label .m3-list-item__switch::after {
     &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
     &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
     &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
-    & .m3-icon { display: block; inline-size: 24px; block-size: 24px; fill: currentColor; }
+    & .m3-icon { display: block; inline-size: 24px; block-size: 24px; }
   }
 
   .m3-sheet__body {
@@ -11546,7 +11546,6 @@ label .m3-list-item__switch::after {
   .m3-slider__inset-icon .m3-icon {
     inline-size: 20px;
     block-size: 20px;
-    fill: currentColor;
   }
 
   /* Stop Dots (Discrete Stops & Continuous 4dp End Stop) */
@@ -12016,7 +12015,6 @@ label .m3-list-item__switch::after {
   display: block;
   inline-size: 20px;
   block-size: 20px;
-  fill: currentColor;
 }
 
 @media (forced-colors: active) {
@@ -12234,7 +12232,6 @@ label .m3-list-item__switch::after {
       width: var(--_sb-icon-size);
       height: var(--_sb-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:not(:disabled, [aria-disabled="true"]):active {
@@ -12275,10 +12272,17 @@ label .m3-list-item__switch::after {
     width: var(--_sb-chevron-size);
     height: var(--_sb-chevron-size);
     flex: none;
-    fill: currentColor;
     display: block;
     transform: translateX(-1px);
     transition: transform var(--_sb-fs);
+  }
+
+  .m3-split-button__chevron:where(:not([fill], [stroke])) {
+    fill: currentColor;
+  }
+
+  .m3-split-button__chevron:where([stroke]:not([fill])) {
+    fill: none;
   }
 
   .m3-split-button--outlined :is(.m3-split-button__action, .m3-split-button__trigger):is(:disabled, [aria-disabled="true"]) {
@@ -12418,7 +12422,6 @@ label .m3-list-item__switch::after {
       width: 20px;
       height: 20px;
       flex: none;
-      fill: currentColor;
       color: var(--md-sys-color-on-surface-variant);
       display: block;
     }
@@ -12588,12 +12591,19 @@ label .m3-list-item__switch::after {
     z-index: 1;
     inline-size: 16px;
     block-size: 16px;
-    fill: currentColor;
     opacity: 0;
     transform: scale(0.6);
     transition:
       opacity var(--md-sys-motion-fast-effects),
       transform var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-switch__icon:where(:not([fill], [stroke])) {
+    fill: currentColor;
+  }
+
+  .m3-switch__icon:where([stroke]:not([fill])) {
+    fill: none;
   }
 
   /* Unselected with off-icon starts at 24px handle (24/28 = 0.8571) */
@@ -12985,7 +12995,6 @@ label .m3-list-item__switch::after {
 .m3-table__sort-icon {
   inline-size: 18px;
   block-size: 18px;
-  fill: currentColor;
   flex-shrink: 0;
   opacity: 0.35;
   transform: rotate(0deg);
@@ -12993,6 +13002,14 @@ label .m3-list-item__switch::after {
     transform var(--md-sys-motion-fast-spatial),
     opacity var(--md-sys-motion-fast-effects),
     color var(--md-sys-motion-fast-effects);
+}
+
+.m3-table__sort-icon:where(:not([fill], [stroke])) {
+  fill: currentColor;
+}
+
+.m3-table__sort-icon:where([stroke]:not([fill])) {
+  fill: none;
 }
 
 .m3-table th:is([aria-sort="ascending"], [aria-sort="descending"]) {
@@ -13295,7 +13312,6 @@ label .m3-list-item__switch::after {
   .m3-tabs__tab .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 
@@ -13839,7 +13855,6 @@ button.m3-text-field__trailing:focus-visible {
 .m3-text-field__trailing .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 /* Supporting Row & Character Counter */
@@ -14257,7 +14272,6 @@ button.m3-text-field__trailing:focus-visible {
   .m3-theme-controller__btn .m3-icon {
     inline-size: 18px;
     block-size: 18px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 
@@ -14929,6 +14943,10 @@ button.m3-text-field__trailing:focus-visible {
   & > :where(*) + :where(h1, h2, h3, h4, h5, h6) { margin-block-start: var(--md-sys-space-stack); }
   & > :where(h1, h2, h3, h4, h5, h6) + :where(p, ul, ol) { margin-block-start: var(--md-sys-spacing-1-5); }
 }
+
+@media (min-width: 600px) { .m3-only-compact { display: none; } }
+
+@media (max-width: 599.98px) { .m3-hide-compact { display: none; } }
 
 /* --- Utilities: src/tokens/materials.css --- */
 :is(.m3-glass, [data-m3-glass]):where(:not(.m3-card, .m3-table, .m3-list, .m3-text-field, .m3-accordion, .m3-banner)),

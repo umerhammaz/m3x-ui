@@ -97,7 +97,6 @@
 .m3-breadcrumbs__ellipsis .m3-icon {
   inline-size: 18px;
   block-size: 18px;
-  fill: currentColor;
   flex-shrink: 0;
 }
 
@@ -141,7 +140,6 @@
 .m3-breadcrumbs__separator .m3-icon {
   inline-size: 18px;
   block-size: 18px;
-  fill: currentColor;
 }
 
 .m3-breadcrumbs__separator:dir(rtl) .m3-icon {

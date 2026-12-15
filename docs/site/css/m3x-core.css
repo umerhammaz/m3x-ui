@@ -1328,7 +1328,6 @@
   .m3-icon {
     display: block;
     flex-shrink: 0;
-    fill: currentColor;
   }
 
   @media (forced-colors: active) {
@@ -1348,6 +1347,14 @@
 [class^="m3-"],
 [class*=" m3-"] {
   box-sizing: border-box;
+}
+
+.m3-icon:where(:not([fill], [stroke], [data-m3-stroke="true"])) {
+  fill: currentColor;
+}
+
+.m3-icon:where([stroke]:not([fill])) {
+  fill: none;
 }
 
 /* === Component: badge (Data Display) === */
@@ -1411,6 +1418,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: var(--md-sys-spacing-1);
     inline-size: auto;
     min-inline-size: 22px;
     max-inline-size: 100%;
@@ -1606,7 +1614,6 @@
       width: var(--_btn-icon-size);
       height: var(--_btn-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:not(:disabled, [aria-disabled="true"], [data-loading="true"]) {
@@ -2036,7 +2043,6 @@
       width: var(--_bg-icon-size);
       height: var(--_bg-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:focus-visible { z-index: 2; outline-offset: -3px; }
@@ -2299,7 +2305,14 @@
     flex-shrink: 0;
     inline-size: 18px;
     block-size: 18px;
+  }
+
+  :is(.m3-chip__check, .m3-chip__checkmark) svg:where(:not([fill], [stroke], [data-m3-stroke="true"])) {
     fill: currentColor;
+  }
+
+  :is(.m3-chip__check, .m3-chip__checkmark) svg:where([stroke]:not([fill])) {
+    fill: none;
   }
 
   .m3-chip__check,
@@ -2612,7 +2625,6 @@
     display: block;
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
   }
 
   .m3-dialog__header {
@@ -2916,7 +2928,6 @@
     display: block;
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
   }
 
   .m3-dialog--fullscreen .m3-dialog__content {
@@ -3007,7 +3018,6 @@
       width: var(--_ib-icon-size);
       height: var(--_ib-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:not(:disabled, [aria-disabled="true"]) {
@@ -3530,7 +3540,6 @@
   .m3-navigation-drawer__close .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
   }
 
   .m3-navigation-drawer__section {
@@ -3592,7 +3601,6 @@
   .m3-navigation-drawer__item .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 
@@ -3832,7 +3840,6 @@
     display: block;
     inline-size: 20px;
     block-size: 20px;
-    fill: currentColor;
   }
 
   .m3-popover__body {
@@ -4695,7 +4702,6 @@
   .m3-slider__inset-icon .m3-icon {
     inline-size: 20px;
     block-size: 20px;
-    fill: currentColor;
   }
 
   /* Stop Dots (Discrete Stops & Continuous 4dp End Stop) */
@@ -5165,7 +5171,6 @@
   display: block;
   inline-size: 20px;
   block-size: 20px;
-  fill: currentColor;
 }
 
 @media (forced-colors: active) {
@@ -5383,7 +5388,6 @@
       width: var(--_sb-icon-size);
       height: var(--_sb-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:not(:disabled, [aria-disabled="true"]):active {
@@ -5424,10 +5428,17 @@
     width: var(--_sb-chevron-size);
     height: var(--_sb-chevron-size);
     flex: none;
-    fill: currentColor;
     display: block;
     transform: translateX(-1px);
     transition: transform var(--_sb-fs);
+  }
+
+  .m3-split-button__chevron:where(:not([fill], [stroke])) {
+    fill: currentColor;
+  }
+
+  .m3-split-button__chevron:where([stroke]:not([fill])) {
+    fill: none;
   }
 
   .m3-split-button--outlined :is(.m3-split-button__action, .m3-split-button__trigger):is(:disabled, [aria-disabled="true"]) {
@@ -5567,7 +5578,6 @@
       width: 20px;
       height: 20px;
       flex: none;
-      fill: currentColor;
       color: var(--md-sys-color-on-surface-variant);
       display: block;
     }
@@ -5737,12 +5747,19 @@
     z-index: 1;
     inline-size: 16px;
     block-size: 16px;
-    fill: currentColor;
     opacity: 0;
     transform: scale(0.6);
     transition:
       opacity var(--md-sys-motion-fast-effects),
       transform var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-switch__icon:where(:not([fill], [stroke])) {
+    fill: currentColor;
+  }
+
+  .m3-switch__icon:where([stroke]:not([fill])) {
+    fill: none;
   }
 
   /* Unselected with off-icon starts at 24px handle (24/28 = 0.8571) */
@@ -6230,6 +6247,10 @@
   & > :where(*) + :where(h1, h2, h3, h4, h5, h6) { margin-block-start: var(--md-sys-space-stack); }
   & > :where(h1, h2, h3, h4, h5, h6) + :where(p, ul, ol) { margin-block-start: var(--md-sys-spacing-1-5); }
 }
+
+@media (min-width: 600px) { .m3-only-compact { display: none; } }
+
+@media (max-width: 599.98px) { .m3-hide-compact { display: none; } }
 
 /* --- Utilities: src/tokens/materials.css --- */
 :is(.m3-glass, [data-m3-glass]):where(:not(.m3-card, .m3-table, .m3-list, .m3-text-field, .m3-accordion, .m3-banner)),

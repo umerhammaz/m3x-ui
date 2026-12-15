@@ -148,7 +148,14 @@
     flex-shrink: 0;
     inline-size: 18px;
     block-size: 18px;
+  }
+
+  :is(.m3-chip__check, .m3-chip__checkmark) svg:where(:not([fill], [stroke], [data-m3-stroke="true"])) {
     fill: currentColor;
+  }
+
+  :is(.m3-chip__check, .m3-chip__checkmark) svg:where([stroke]:not([fill])) {
+    fill: none;
   }
 
   .m3-chip__check,

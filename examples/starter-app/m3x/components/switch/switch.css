@@ -143,12 +143,19 @@
     z-index: 1;
     inline-size: 16px;
     block-size: 16px;
-    fill: currentColor;
     opacity: 0;
     transform: scale(0.6);
     transition:
       opacity var(--md-sys-motion-fast-effects),
       transform var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-switch__icon:where(:not([fill], [stroke])) {
+    fill: currentColor;
+  }
+
+  .m3-switch__icon:where([stroke]:not([fill])) {
+    fill: none;
   }
 
   /* Unselected with off-icon starts at 24px handle (24/28 = 0.8571) */

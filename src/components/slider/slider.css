@@ -247,7 +247,6 @@
   .m3-slider__inset-icon .m3-icon {
     inline-size: 20px;
     block-size: 20px;
-    fill: currentColor;
   }
 
   /* Stop Dots (Discrete Stops & Continuous 4dp End Stop) */

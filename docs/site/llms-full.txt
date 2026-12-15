@@ -1,6 +1,6 @@
 # M3X UI — Complete AI Reference (`llms-full.txt`)
 
-> Version 1.0.0 | 43 Material 3 Expressive Vanilla Web Components | Zero Frameworks | Light-DOM HTML5 + CSS `@layer` + ES6+ JS | Base URL: https://m3x.umer.ai
+> Version 1.0.0 | 43 Material 3 Expressive Vanilla Web Components | Zero Frameworks | Light-DOM HTML5 + Safe-Cascade Split (`@layer m3.tokens, m3.base` + unlayered components) + ES6+ JS | Base URL: https://m3x.umer.ai
 
 This single document contains 100% ground-truth markup, CSS classes, `data-m3-*` attributes, JavaScript APIs, custom DOM events, design tokens, component selection trees, verified composition recipes, and pitfalls extracted directly from the M3X UI codebase.
 
@@ -221,7 +221,7 @@ Full M3 Expressive responsive layout with sticky scroll-reactive App Bar, expand
 </head>
 <body>
   <div style="display:grid;grid-template-columns:auto 1fr;min-block-size:100dvh;">
-    <nav class="m3-navigation-rail" id="main-rail" aria-label="Primary navigation" data-expanded="false">
+    <nav class="m3-navigation-rail m3-hide-compact" id="main-rail" aria-label="Primary navigation" data-expanded="false">
       <div class="m3-navigation-rail__header">
         <button type="button" class="m3-navigation-rail__toggle m3-state-layer" data-m3-rail-toggle aria-expanded="false" aria-label="Toggle navigation rail">
           <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
@@ -275,7 +275,7 @@ Full M3 Expressive responsive layout with sticky scroll-reactive App Bar, expand
       </main>
 
       <!-- Compact / Mobile Bottom Navigation Bar -->
-      <nav class="m3-navigation-bar m3-navigation-bar--adaptive" aria-label="Mobile navigation">
+      <nav class="m3-navigation-bar m3-navigation-bar--adaptive m3-only-compact" aria-label="Mobile navigation">
         <ul class="m3-navigation-bar__list">
           <li class="m3-navigation-bar__entry">
             <a href="#home" class="m3-navigation-bar__item is-active" aria-current="page" data-value="home">
@@ -332,7 +332,7 @@ Accessible login card using floating-label outlined text fields (with mandatory 
     <h1 class="m3-card__title m3-headline-small-emphasized">Sign in</h1>
     <p class="m3-card__subtitle">Use your workspace account to continue</p>
   </header>
-  <form id="auth-form" class="m3-card__body" style="display:grid;gap:var(--md-sys-spacing-4);">
+  <form id="auth-form" class="m3-card__body m3-stack">
     <div class="m3-text-field m3-text-field--outlined" data-m3-text-field>
       <div class="m3-text-field__container">
         <div class="m3-text-field__field">
@@ -405,7 +405,7 @@ Demonstrates proper form control selection: Switches for instant toggles, Radio 
     <header class="m3-card__header">
       <h2 class="m3-card__title">Workspace Preferences</h2>
     </header>
-    <div class="m3-card__body" style="display:grid;gap:var(--md-sys-spacing-5);">
+    <div class="m3-card__body m3-stack" style="--m3-gap:var(--md-sys-spacing-5);">
       <div class="m3-switch" data-m3-switch>
         <span class="m3-switch__control">
           <input class="m3-switch__input" type="checkbox" role="switch" id="set-autosave" checked aria-checked="true">
@@ -492,7 +492,7 @@ Analytics dashboard combining M3 Layout Grid KPI cards, wavy linear progress, fi
 <section class="m3-layout-grid" style="row-gap:var(--md-sys-spacing-6);">
   <article class="m3-card m3-card--filled m3-col-span-4">
     <header class="m3-card__header">
-      <span class="m3-badge m3-badge--large m3-badge--primary">Q4 Goal</span>
+      <span class="m3-badge m3-badge--text m3-badge--primary">Q4 Goal</span>
       <h2 class="m3-card__title">Release Readiness</h2>
     </header>
     <div class="m3-card__body">
@@ -506,14 +506,14 @@ Analytics dashboard combining M3 Layout Grid KPI cards, wavy linear progress, fi
     </div>
   </article>
 
-  <div class="m3-col-span-full" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;">
+  <div class="m3-col-span-full m3-row m3-row--between" style="--m3-gap:12px;">
     <div class="m3-chip-group" role="group" aria-label="Filter status">
       <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="true">
-        <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
+        <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24" data-m3-stroke="true"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
         <span class="m3-chip__label">Active</span>
       </button>
       <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="false">
-        <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
+        <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24" data-m3-stroke="true"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
         <span class="m3-chip__label">Draft</span>
       </button>
     </div>
@@ -626,7 +626,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 | When using modular per-component CDN files or CLI, include dependencies: `chip` & `list` require `ripple`; `fab-menu` & `floating-toolbar` require `fab`; all components require M3X tokens CSS. | Do not load a single component CSS without loading M3X design tokens first (`m3x.min.css` already bundles everything). |
 | **Tonal Earth / Liquid Sky:** Apply Liquid Glass (`.m3-glass`, `.m3-glass--clear`, `.m3-glass--tinted`, `.m3-glass-group`, `.m3-glass-group--docked`, `data-m3-glass="regular|clear|solid"`) only to floating chrome, overlays, and transient active controls; switch app-wide via `data-m3-material="glass|solid"` (default `glass`) or `M3X.setMaterial()`. | Never apply glass to content surfaces (`card`, `list`, `table`, `accordion`, `text-field`, `banner`), never nest glass-on-glass, never use SVG `backdrop-filter: url(...)`, and never use blur radii `> 18px`. |
 | Use `addEventListener` and `M3X.el()` / `textContent` when building dynamic UI. | Do not emit inline `on*` event handler attributes or unescaped `innerHTML` strings. |
-| M3X uses a **Safe-Cascade Split**: tokens and `:where()` base defaults live in `@layer m3.tokens, m3.base;`, while components and tail utilities are unlayered at `(0,1,0)` so host `* { margin: 0; padding: 0; }` resets and Tailwind Preflight never wipe component spacing. For Tailwind v4 utilities to override M3X directly, use `@import "https://m3x.umer.ai/cdn/v1/m3x.min.css" layer(components);`. | Do not fight specificity with `!important` or wrap every override in deeply nested selectors. |
+| M3X uses a **Safe-Cascade Split**: tokens and `:where()` base defaults live in `@layer m3.tokens, m3.base;`, while components and tail utilities are unlayered at `(0,1,0)` so host `* { margin: 0; padding: 0; }` resets and Tailwind Preflight never wipe component spacing. For Tailwind v4 utilities to override M3X directly, use `@import "https://m3x.umer.ai/cdn/v1/m3x.min.css" layer(components);`. Always load `m3x.min.css` **before** your application stylesheet so consumer single-class overrides win cleanly by source order. | Do not load `m3x.min.css` after your app overrides, fight specificity with `!important`, or wrap every override in deeply nested selectors. |
+| Stroke SVGs (`fill="none" stroke="currentColor"`, e.g. Lucide/Tabler) work natively with `.m3-icon` without being filled solid; filled Material SVGs omit `fill`/`stroke` and auto-inherit `fill: currentColor`. | Do not put bare stroke paths without `fill="none"`/`stroke`/`data-m3-stroke="true"` inside `.m3-icon`. |
+| Use `.m3-hide-compact` on desktop `navigation-rail`/`navigation-drawer` and `.m3-only-compact` on mobile `navigation-bar` so both never appear simultaneously; use `.m3-badge--text` for word/status pills and `.m3-badge--large` only for numeric counters inside `.m3-badge-anchor`. | Do not render `.m3-navigation-bar` and `.m3-navigation-rail` simultaneously on desktop, or put multi-word text inside `.m3-badge--large`. |
 
 ---
 
@@ -1927,7 +1929,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Self-contained heterogeneous units (dashboard KPIs, articles, auth forms, product tiles) in `--elevated`, `--filled`, or `--outlined` styles (add `--interactive` for clickable cards).
 - **Avoid when:** Dense repetitive uniform rows (`list`) or sortable multi-column datasets (`table`). (Alternatives: `list`, `table`, `accordion`, `sheet`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/card.min.css` | CSS-only
-- **CSS Classes:** Root `.m3-card`, `.m3-state-layer` | Modifiers `.m3-card--dragged`, `.m3-card--elevated`, `.m3-card--filled`, `.m3-card--interactive`, `.m3-card--large`, `.m3-card--outlined` | Elements `.m3-card__action`, `.m3-card__action--filled`, `.m3-card__actions`, `.m3-card__body`, `.m3-card__header`, `.m3-card__media`, `.m3-card__subtitle`, `.m3-card__title`
+- **CSS Classes:** Root `.m3-card`, `.m3-divider`, `.m3-list`, `.m3-state-layer`, `.m3-table-container`, `.m3-table-wrap`, `.m3-tabs` | Modifiers `.m3-card--dragged`, `.m3-card--elevated`, `.m3-card--filled`, `.m3-card--interactive`, `.m3-card--large`, `.m3-card--outlined` | Elements `.m3-card__action`, `.m3-card__action--filled`, `.m3-card__actions`, `.m3-card__body`, `.m3-card__header`, `.m3-card__media`, `.m3-card__subtitle`, `.m3-card__title`
 - **Attributes:** `data-m3-*`: `data-m3-theme`
 - **Accessibility:** Roles: article (static card), link (<a>), or button (<button>) | Keys: Tab / Shift+Tab focuses interactive card links or nested action buttons; Enter / Space activates clickable cards or action buttons
 

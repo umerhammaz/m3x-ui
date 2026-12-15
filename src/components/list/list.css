@@ -188,7 +188,6 @@
 .m3-list-item__leading .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-list-item__avatar {
@@ -277,7 +276,6 @@
 .m3-list-item__trailing .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-list-item__badge {

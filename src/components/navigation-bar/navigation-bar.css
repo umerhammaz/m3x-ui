@@ -208,7 +208,6 @@
   .m3-navigation-bar__icon-wrap .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     transition: transform var(--md-sys-motion-fast-spatial);
   }
 

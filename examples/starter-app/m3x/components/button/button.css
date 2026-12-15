@@ -92,7 +92,6 @@
       width: var(--_btn-icon-size);
       height: var(--_btn-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:not(:disabled, [aria-disabled="true"], [data-loading="true"]) {

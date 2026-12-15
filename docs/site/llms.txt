@@ -1,6 +1,6 @@
 # M3X UI
 
-> Zero-dependency Material 3 Expressive UI library for vanilla HTML5, CSS3 (`@layer`), and ES6+ JS (43 components, 9 categories, v1.0.0). Drop-in CDN or copy-paste CLI.
+> Zero-dependency Material 3 Expressive UI library for vanilla HTML5, Safe-Cascade Split (`@layer m3.tokens, m3.base` + unlayered components), and ES6+ JS (43 components, 9 categories, v1.0.0). Drop-in CDN or copy-paste CLI.
 
 ## Quick CDN & CLI
 

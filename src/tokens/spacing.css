@@ -131,3 +131,6 @@
   & > :where(*) + :where(h1, h2, h3, h4, h5, h6) { margin-block-start: var(--md-sys-space-stack); }
   & > :where(h1, h2, h3, h4, h5, h6) + :where(p, ul, ol) { margin-block-start: var(--md-sys-spacing-1-5); }
 }
+
+@media (min-width: 600px) { .m3-only-compact { display: none; } }
+@media (max-width: 599.98px) { .m3-hide-compact { display: none; } }

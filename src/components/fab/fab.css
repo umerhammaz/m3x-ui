@@ -70,7 +70,6 @@
     width: var(--_fab-icon-size);
     height: var(--_fab-icon-size);
     flex: none;
-    fill: currentColor;
     display: block;
   }
 

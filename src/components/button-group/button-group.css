@@ -197,7 +197,6 @@
       width: var(--_bg-icon-size);
       height: var(--_bg-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:focus-visible { z-index: 2; outline-offset: -3px; }

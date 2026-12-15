@@ -129,7 +129,6 @@
     display: block;
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
   }
 
   .m3-search-bar__icon-search,

@@ -140,13 +140,20 @@
 .m3-accordion__chevron {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
   color: var(--m3-accordion-muted);
   flex-shrink: 0;
   transform: rotate(0deg);
   transition:
     transform var(--md-sys-motion-fast-spatial),
     color var(--md-sys-motion-fast-effects);
+}
+
+.m3-accordion__chevron:where(:not([fill], [stroke])) {
+  fill: currentColor;
+}
+
+.m3-accordion__chevron:where([stroke]:not([fill])) {
+  fill: none;
 }
 
 .m3-accordion__item[open]:not([data-m3-closing]) > .m3-accordion__trigger .m3-accordion__chevron {
@@ -354,7 +361,7 @@
       &:active { transform: scale(0.95); }
     }
     &:is(:disabled, [aria-disabled="true"]) { color: var(--md-sys-color-disabled-content); cursor: not-allowed; }
-    & .m3-icon { inline-size: 24px; block-size: 24px; fill: currentColor; pointer-events: none; }
+    & .m3-icon { inline-size: 24px; block-size: 24px; pointer-events: none; }
   }
 
   /* Center-aligned variant */
@@ -608,7 +615,6 @@
 .m3-avatar__media .m3-icon {
   inline-size: 56%;
   block-size: 56%;
-  fill: currentColor;
 }
 
 /* Smooth Cubic-Bezier Expressive Shape Variants */
@@ -853,7 +859,6 @@
   display: block;
   inline-size: 20px;
   block-size: 20px;
-  fill: currentColor;
 }
 
 .m3-banner__content {
@@ -1067,7 +1072,6 @@
 .m3-breadcrumbs__ellipsis .m3-icon {
   inline-size: 18px;
   block-size: 18px;
-  fill: currentColor;
   flex-shrink: 0;
 }
 
@@ -1111,7 +1115,6 @@
 .m3-breadcrumbs__separator .m3-icon {
   inline-size: 18px;
   block-size: 18px;
-  fill: currentColor;
 }
 
 .m3-breadcrumbs__separator:dir(rtl) .m3-icon {
@@ -1457,6 +1460,10 @@
   padding-block-end: var(--_card-pad);
 }
 
+.m3-card > :where(:not(.m3-card__media, .m3-card__header, .m3-card__body, .m3-card__actions, .m3-divider, .m3-list, .m3-tabs, .m3-table-container, .m3-table-wrap)) {
+  padding-inline: var(--_card-pad);
+}
+
 .m3-card > .m3-card__media + :not(.m3-card__media) {
   padding-block-start: var(--md-sys-spacing-1);
 }
@@ -1645,7 +1652,6 @@
 .m3-carousel__btn .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-carousel__btn:dir(rtl) .m3-icon {
@@ -2521,7 +2527,6 @@ button.m3-shape {
     width: var(--_fab-icon-size);
     height: var(--_fab-icon-size);
     flex: none;
-    fill: currentColor;
     display: block;
   }
 
@@ -3036,7 +3041,6 @@ button.m3-shape {
     width: 24px;
     height: 24px;
     flex: none;
-    fill: currentColor;
     display: block;
   }
 
@@ -3384,7 +3388,6 @@ button.m3-shape {
     width: 24px;
     height: 24px;
     flex: none;
-    fill: currentColor;
     display: block;
   }
 
@@ -3948,7 +3951,6 @@ button.m3-shape {
 .m3-list-item__leading .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-list-item__avatar {
@@ -4037,7 +4039,6 @@ button.m3-shape {
 .m3-list-item__trailing .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-list-item__badge {
@@ -4488,7 +4489,6 @@ label .m3-list-item__switch::after {
     display: block;
     inline-size: 20px;
     block-size: 20px;
-    fill: currentColor;
   }
 
   .m3-menu__check {
@@ -4774,7 +4774,6 @@ label .m3-list-item__switch::after {
   .m3-navigation-bar__icon-wrap .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     transition: transform var(--md-sys-motion-fast-spatial);
   }
 
@@ -5018,7 +5017,6 @@ label .m3-list-item__switch::after {
   .m3-navigation-rail__toggle .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     transition: transform var(--md-sys-motion-fast-spatial);
   }
 
@@ -5063,7 +5061,6 @@ label .m3-list-item__switch::after {
   .m3-navigation-rail__fab .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 
@@ -5161,7 +5158,6 @@ label .m3-list-item__switch::after {
   .m3-navigation-rail__pill .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 
@@ -5702,7 +5698,6 @@ label .m3-list-item__switch::after {
     display: block;
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
   }
 
   .m3-search-bar__icon-search,
@@ -6295,13 +6290,11 @@ label .m3-list-item__switch::after {
 .m3-select__arrow .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 .m3-select__check .m3-icon {
   inline-size: 20px;
   block-size: 20px;
-  fill: currentColor;
 }
 
 /* Floating Listbox Popup */
@@ -6761,7 +6754,7 @@ label .m3-list-item__switch::after {
     &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
     &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
     &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
-    & .m3-icon { display: block; inline-size: 24px; block-size: 24px; fill: currentColor; }
+    & .m3-icon { display: block; inline-size: 24px; block-size: 24px; }
   }
 
   .m3-sheet__body {
@@ -7130,7 +7123,6 @@ label .m3-list-item__switch::after {
 .m3-table__sort-icon {
   inline-size: 18px;
   block-size: 18px;
-  fill: currentColor;
   flex-shrink: 0;
   opacity: 0.35;
   transform: rotate(0deg);
@@ -7138,6 +7130,14 @@ label .m3-list-item__switch::after {
     transform var(--md-sys-motion-fast-spatial),
     opacity var(--md-sys-motion-fast-effects),
     color var(--md-sys-motion-fast-effects);
+}
+
+.m3-table__sort-icon:where(:not([fill], [stroke])) {
+  fill: currentColor;
+}
+
+.m3-table__sort-icon:where([stroke]:not([fill])) {
+  fill: none;
 }
 
 .m3-table th:is([aria-sort="ascending"], [aria-sort="descending"]) {
@@ -7440,7 +7440,6 @@ label .m3-list-item__switch::after {
   .m3-tabs__tab .m3-icon {
     inline-size: 24px;
     block-size: 24px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 
@@ -7984,7 +7983,6 @@ button.m3-text-field__trailing:focus-visible {
 .m3-text-field__trailing .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 /* Supporting Row & Character Counter */
@@ -8402,7 +8400,6 @@ button.m3-text-field__trailing:focus-visible {
   .m3-theme-controller__btn .m3-icon {
     inline-size: 18px;
     block-size: 18px;
-    fill: currentColor;
     flex-shrink: 0;
   }
 

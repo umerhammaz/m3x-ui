@@ -1,7 +1,7 @@
 {
   "name": "m3x-ui",
   "version": "1.0.0",
-  "generatedAt": "2026-12-15T02:31:25.403Z",
+  "generatedAt": "2026-12-15T03:05:16.019Z",
   "baseUrl": "https://m3x.umer.ai",
   "cdnBaseUrl": "https://m3x.umer.ai/cdn/v1",
   "llmsTxtUrl": "https://m3x.umer.ai/llms.txt",
@@ -27,8 +27,8 @@
     "tokensCss": "https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css",
     "coreJs": "https://m3x.umer.ai/cdn/v1/core/m3x.min.js",
     "sizes": {
-      "cssBytes": 391444,
-      "cssGzipBytes": 52389,
+      "cssBytes": 391869,
+      "cssGzipBytes": 52581,
       "jsClassicBytes": 247814,
       "jsClassicGzipBytes": 76327,
       "jsEsmBytes": 250344,
@@ -394,6 +394,10 @@
       ".m3-body-medium-emphasized",
       ".m3-body-small",
       ".m3-body-small-emphasized",
+      ".m3-button",
+      ".m3-button--lg",
+      ".m3-button--md",
+      ".m3-button--xl",
       ".m3-concentric",
       ".m3-concentric__inner",
       ".m3-display-large",
@@ -419,12 +423,14 @@
       ".m3-glass--tinted",
       ".m3-glass-group",
       ".m3-glass-group--docked",
+      ".m3-grid",
       ".m3-headline-large",
       ".m3-headline-large-emphasized",
       ".m3-headline-medium",
       ".m3-headline-medium-emphasized",
       ".m3-headline-small",
       ".m3-headline-small-emphasized",
+      ".m3-hide-compact",
       ".m3-icon",
       ".m3-label-large",
       ".m3-label-large-emphasized",
@@ -432,6 +438,16 @@
       ".m3-label-medium-emphasized",
       ".m3-label-small",
       ".m3-label-small-emphasized",
+      ".m3-only-compact",
+      ".m3-prose",
+      ".m3-row",
+      ".m3-row--between",
+      ".m3-row--end",
+      ".m3-row--form",
+      ".m3-row--nowrap",
+      ".m3-row--relaxed",
+      ".m3-row--start",
+      ".m3-row--tight",
       ".m3-shape-extra-extra-large",
       ".m3-shape-extra-large",
       ".m3-shape-extra-large-increased",
@@ -442,6 +458,10 @@
       ".m3-shape-medium",
       ".m3-shape-none",
       ".m3-shape-small",
+      ".m3-stack",
+      ".m3-stack--flush",
+      ".m3-stack--relaxed",
+      ".m3-stack--tight",
       ".m3-state-layer",
       ".m3-title-large",
       ".m3-title-large-emphasized",
@@ -823,8 +843,16 @@
       "dont": "Do not emit inline `on*` event handler attributes or unescaped `innerHTML` strings."
     },
     {
-      "do": "M3X uses a **Safe-Cascade Split**: tokens and `:where()` base defaults live in `@layer m3.tokens, m3.base;`, while components and tail utilities are unlayered at `(0,1,0)` so host `* { margin: 0; padding: 0; }` resets and Tailwind Preflight never wipe component spacing. For Tailwind v4 utilities to override M3X directly, use `@import \"https://m3x.umer.ai/cdn/v1/m3x.min.css\" layer(components);`.",
-      "dont": "Do not fight specificity with `!important` or wrap every override in deeply nested selectors."
+      "do": "M3X uses a **Safe-Cascade Split**: tokens and `:where()` base defaults live in `@layer m3.tokens, m3.base;`, while components and tail utilities are unlayered at `(0,1,0)` so host `* { margin: 0; padding: 0; }` resets and Tailwind Preflight never wipe component spacing. For Tailwind v4 utilities to override M3X directly, use `@import \"https://m3x.umer.ai/cdn/v1/m3x.min.css\" layer(components);`. Always load `m3x.min.css` **before** your application stylesheet so consumer single-class overrides win cleanly by source order.",
+      "dont": "Do not load `m3x.min.css` after your app overrides, fight specificity with `!important`, or wrap every override in deeply nested selectors."
+    },
+    {
+      "do": "Stroke SVGs (`fill=\"none\" stroke=\"currentColor\"`, e.g. Lucide/Tabler) work natively with `.m3-icon` without being filled solid; filled Material SVGs omit `fill`/`stroke` and auto-inherit `fill: currentColor`.",
+      "dont": "Do not put bare stroke paths without `fill=\"none\"`/`stroke`/`data-m3-stroke=\"true\"` inside `.m3-icon`."
+    },
+    {
+      "do": "Use `.m3-hide-compact` on desktop `navigation-rail`/`navigation-drawer` and `.m3-only-compact` on mobile `navigation-bar` so both never appear simultaneously; use `.m3-badge--text` for word/status pills and `.m3-badge--large` only for numeric counters inside `.m3-badge-anchor`.",
+      "dont": "Do not render `.m3-navigation-bar` and `.m3-navigation-rail` simultaneously on desktop, or put multi-word text inside `.m3-badge--large`."
     }
   ],
   "components": [
@@ -1748,7 +1776,12 @@
       "classes": {
         "blocks": [
           ".m3-card",
-          ".m3-state-layer"
+          ".m3-divider",
+          ".m3-list",
+          ".m3-state-layer",
+          ".m3-table-container",
+          ".m3-table-wrap",
+          ".m3-tabs"
         ],
         "modifiers": [
           ".m3-card--dragged",

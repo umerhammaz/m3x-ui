@@ -206,7 +206,6 @@
       width: var(--_sb-icon-size);
       height: var(--_sb-icon-size);
       flex: none;
-      fill: currentColor;
       display: block;
     }
     &:not(:disabled, [aria-disabled="true"]):active {
@@ -247,10 +246,17 @@
     width: var(--_sb-chevron-size);
     height: var(--_sb-chevron-size);
     flex: none;
-    fill: currentColor;
     display: block;
     transform: translateX(-1px);
     transition: transform var(--_sb-fs);
+  }
+
+  .m3-split-button__chevron:where(:not([fill], [stroke])) {
+    fill: currentColor;
+  }
+
+  .m3-split-button__chevron:where([stroke]:not([fill])) {
+    fill: none;
   }
 
   .m3-split-button--outlined :is(.m3-split-button__action, .m3-split-button__trigger):is(:disabled, [aria-disabled="true"]) {
@@ -390,7 +396,6 @@
       width: 20px;
       height: 20px;
       flex: none;
-      fill: currentColor;
       color: var(--md-sys-color-on-surface-variant);
       display: block;
     }

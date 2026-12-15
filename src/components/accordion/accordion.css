@@ -134,13 +134,20 @@
 .m3-accordion__chevron {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
   color: var(--m3-accordion-muted);
   flex-shrink: 0;
   transform: rotate(0deg);
   transition:
     transform var(--md-sys-motion-fast-spatial),
     color var(--md-sys-motion-fast-effects);
+}
+
+.m3-accordion__chevron:where(:not([fill], [stroke])) {
+  fill: currentColor;
+}
+
+.m3-accordion__chevron:where([stroke]:not([fill])) {
+  fill: none;
 }
 
 .m3-accordion__item[open]:not([data-m3-closing]) > .m3-accordion__trigger .m3-accordion__chevron {

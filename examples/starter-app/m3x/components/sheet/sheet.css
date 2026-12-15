@@ -211,7 +211,7 @@
     &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
     &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
     &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
-    & .m3-icon { display: block; inline-size: 24px; block-size: 24px; fill: currentColor; }
+    & .m3-icon { display: block; inline-size: 24px; block-size: 24px; }
   }
 
   .m3-sheet__body {

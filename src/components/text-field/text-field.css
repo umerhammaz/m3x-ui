@@ -415,7 +415,6 @@ button.m3-text-field__trailing:focus-visible {
 .m3-text-field__trailing .m3-icon {
   inline-size: 24px;
   block-size: 24px;
-  fill: currentColor;
 }
 
 /* Supporting Row & Character Counter */

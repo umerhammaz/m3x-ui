@@ -280,4 +280,51 @@ describe('Spacing, Safe-Cascade, Zero-Ghost & Monochromatic Ergonomics', () => {
     expect(tcHtml).toContain('data-m3-set-scheme="monochrome"');
     expect(tcJs).toContain("'monochrome'");
   });
+
+  test('stroke-safe icon fills, unslotted card inset, badge gap, compact visibility helpers, and AI docs parity', () => {
+    const badIconFills = [];
+    for (const file of walkFiles(SRC_DIR, /\.css$/)) {
+      const clean = stripComments(readFileSync(file, 'utf8'));
+      const re = /([^{}]+)\{[^{}]*\bfill\s*:\s*currentColor\b[^{}]*\}/gi;
+      let m;
+      while ((m = re.exec(clean)) !== null) {
+        const sel = m[1].trim();
+        if (sel.includes('.m3-loading__shape')) continue;
+        if (!/:where\(\s*:not\(\[fill\],\s*\[stroke\]/.test(sel)) {
+          badIconFills.push(`${file.slice(REPO_ROOT.length + 1)}: ${sel}`);
+        }
+      }
+    }
+    expect(badIconFills).toEqual([]);
+
+    const idxCss = readFileSync(resolve(SRC_DIR, 'tokens', 'index.css'), 'utf8');
+    expect(idxCss).toContain('.m3-icon:where(:not([fill], [stroke], [data-m3-stroke="true"]))');
+    expect(idxCss).toContain('.m3-icon:where([stroke]:not([fill]))');
+
+    const cardCss = readFileSync(resolve(COMPONENTS_DIR, 'card', 'card.css'), 'utf8');
+    expect(cardCss).toContain(':where(:not(.m3-card__media');
+    expect(cardCss).toContain('padding-inline: var(--_card-pad);');
+
+    const badgeCss = readFileSync(resolve(COMPONENTS_DIR, 'badge', 'badge.css'), 'utf8');
+    expect(getRuleBody(badgeCss, /\.m3-badge--text\s*\{/)).toMatch(/gap\s*:\s*var\(--md-sys-spacing-1\)/);
+
+    for (const bundlePath of [CDN_M3X_CSS, DOCS_ALL_CSS]) {
+      const css = readFileSync(bundlePath, 'utf8');
+      const markers = [...css.matchAll(/\/\* === Component: [^*]+ \*\//g)];
+      expect(markers).toHaveLength(43);
+      const last = markers[markers.length - 1];
+      const tail = css.slice(last.index + last[0].length);
+      expect(tail).toContain('.m3-only-compact');
+      expect(tail).toContain('.m3-hide-compact');
+    }
+
+    const llmsTxt = readFileSync(resolve(REPO_ROOT, 'docs', 'site', 'llms.txt'), 'utf8');
+    const llmsFull = readFileSync(resolve(REPO_ROOT, 'docs', 'site', 'llms-full.txt'), 'utf8');
+    expect(llmsTxt).toContain('Safe-Cascade Split');
+    expect(llmsFull).toContain('Safe-Cascade Split');
+    expect(llmsFull).toContain('m3-hide-compact');
+    expect(llmsFull).toContain('m3-only-compact');
+    expect(llmsFull).toContain('m3-badge--text m3-badge--primary">Q4 Goal');
+    expect(llmsFull).toContain('data-m3-stroke="true"');
+  });
 });

@@ -262,7 +262,6 @@
     display: block;
     inline-size: 20px;
     block-size: 20px;
-    fill: currentColor;
   }
 
   .m3-menu__check {
