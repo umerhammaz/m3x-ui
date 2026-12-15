@@ -27,6 +27,7 @@ const PRESET_SEEDS = [
   { hex: '#B3266B', name: 'Expressive Berry' },
   { hex: '#006874', name: 'Cerulean Ocean' },
   { hex: '#386A20', name: 'Botanical Forest' },
+  { hex: '#111111', name: 'Monochrome Obsidian' },
   { hex: '#BA1A1A', name: 'Crimson Studio' },
   { hex: '#FF6F00', name: 'Amber Solar' },
 ];
@@ -227,7 +228,8 @@ function makeBadgeClass(level) {
  */
 export function renderTokenStudio(container, { themeApi, onThemeSync, registerCleanup }) {
   const initialState = themeApi.getState();
-  let activeSeed = normalizeHex(initialState.seedColor) || '#6750A4';
+  let activeSeed = normalizeHex(initialState.seedColor) || (initialState.scheme === 'monochrome' ? '#111111' : '#6750A4');
+  let seedVariant = initialState.scheme === 'monochrome' ? 'monochrome' : 'expressive';
   let palettePreviewMode = initialState.resolvedMode === 'dark' ? 'dark' : 'light';
   let showCssExport = false;
   let typeEmphasized = false;
@@ -259,6 +261,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     { id: 'studio-motion-section', label: 'Motion' },
     { id: 'studio-elevation-section', label: 'Elevation' },
     { id: 'studio-material-section', label: 'Materials' },
+    { id: 'studio-spacing-section', label: 'Spacing' },
   ];
   const subNav = el('nav', { class: 'docs-studio-subnav', 'aria-label': 'Token Studio sections' });
   const subNavBtns = navTargets.map((item, idx) => {
@@ -374,6 +377,37 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     (mode) => {
       palettePreviewMode = mode;
       renderPaletteAndAudit(lastTheme);
+    },
+  );
+
+  const seedVariantSeg = createSegGroup(
+    'Palette style',
+    [
+      { id: 'expressive', label: 'Expressive' },
+      { id: 'monochrome', label: 'Monochrome' },
+    ],
+    seedVariant,
+    (variant) => {
+      seedVariant = variant;
+      const nextTheme = generateThemeFromSeed(activeSeed, variant === 'monochrome' ? { variant: 'monochrome' } : {});
+      if (variant === 'monochrome') {
+        isInternalSync = true;
+        try {
+          themeApi.setScheme('monochrome');
+          onThemeSync?.();
+        } finally {
+          isInternalSync = false;
+        }
+      } else if (themeApi.getState().scheme === 'monochrome') {
+        isInternalSync = true;
+        try {
+          themeApi.applySeedColor(activeSeed);
+          onThemeSync?.();
+        } finally {
+          isInternalSync = false;
+        }
+      }
+      renderPaletteAndAudit(nextTheme, { immediateCss: true });
     },
   );
 
@@ -552,7 +586,8 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
   }
 
   function renderPaletteAndAudit(precomputedTheme = null, { immediateCss = false } = {}) {
-    const theme = precomputedTheme || generateThemeFromSeed(activeSeed);
+    const opts = seedVariant === 'monochrome' ? { variant: 'monochrome' } : {};
+    const theme = precomputedTheme || generateThemeFromSeed(activeSeed, opts);
     if (!theme) return;
     lastTheme = theme;
 
@@ -612,8 +647,12 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     if (applyLive) {
       isInternalSync = true;
       try {
-        // Reuse returned theme object (1x OKLCH calculation instead of 2x per frame)
-        appliedTheme = themeApi.applySeedColor(normalized);
+        if (seedVariant === 'monochrome') {
+          appliedTheme = generateThemeFromSeed(normalized, { variant: 'monochrome' });
+          themeApi.setScheme('monochrome');
+        } else {
+          appliedTheme = themeApi.applySeedColor(normalized);
+        }
         onThemeSync?.();
       } finally {
         isInternalSync = false;
@@ -670,6 +709,8 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
   });
 
   resetSeedBtn.addEventListener('click', () => {
+    seedVariant = 'expressive';
+    seedVariantSeg.setValue('expressive');
     themeApi.clearSeedColor();
     activeSeed = '#6750A4';
     colorInput.value = activeSeed;
@@ -681,7 +722,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
   });
 
   copyCssBtn.addEventListener('click', async () => {
-    const theme = lastTheme || generateThemeFromSeed(activeSeed);
+    const theme = lastTheme || generateThemeFromSeed(activeSeed, seedVariant === 'monochrome' ? { variant: 'monochrome' } : {});
     if (!theme) return;
     if (await copyTextToClipboard(theme.cssText)) {
       showSnackbar({ message: 'Copied custom colors.css to clipboard' });
@@ -693,7 +734,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     toggleCssBtn.setAttribute('aria-expanded', showCssExport ? 'true' : 'false');
     toggleCssBtn.textContent = showCssExport ? 'Hide CSS Output' : 'Show CSS Output';
     cssPreviewHost.hidden = !showCssExport;
-    if (showCssExport) scheduleCssExport(lastTheme || generateThemeFromSeed(activeSeed), true);
+    if (showCssExport) scheduleCssExport(lastTheme || generateThemeFromSeed(activeSeed, seedVariant === 'monochrome' ? { variant: 'monochrome' } : {}), true);
   });
 
   seedSection.append(
@@ -703,7 +744,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
         el('span', { class: 'm3-label-medium' }, ['Presets:']),
         presetRow,
       ]),
-      paletteModeSeg.root,
+      el('div', { class: 'm3-row' }, [seedVariantSeg.root, paletteModeSeg.root]),
     ]),
     pairCardsHost,
     cssPreviewHost,
@@ -1426,6 +1467,95 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
   syncMaterialLabRef = renderMaterialLab;
   renderMaterialLab();
   root.appendChild(matSection);
+
+  // =========================================================================
+  // 7. Spacing, Density & Composition Lab
+  // =========================================================================
+  const spacingSection = el('section', {
+    id: 'studio-spacing-section',
+    class: 'docs-studio-card',
+    'aria-labelledby': 'studio-spacing-heading',
+  });
+  const spacingStage = el('div', { class: 'm3-stack docs-spacing-stage', 'data-m3-density': 'default' }, [
+    el('div', { class: 'm3-card m3-card--outlined' }, [
+      el('div', { class: 'm3-card__header' }, [
+        el('h3', { class: 'm3-card__title' }, ['Form & Action Rhythm']),
+        el('p', { class: 'm3-card__subtitle' }, ['48px touch targets stay immutable across density modes.']),
+      ]),
+      el('div', { class: 'm3-card__body m3-stack' }, [
+        el('div', { class: 'm3-row m3-row--form' }, [
+          el('div', { class: 'm3-text-field m3-text-field--outlined', style: 'flex:1 1 180px' }, [
+            el('div', { class: 'm3-text-field__container' }, [
+              el('div', { class: 'm3-text-field__field' }, [
+                el('input', { class: 'm3-text-field__input', type: 'text', placeholder: 'Project name', 'aria-label': 'Project name' }),
+              ]),
+            ]),
+            el('div', { class: 'm3-text-field__supporting' }, [
+              el('span', { class: 'm3-text-field__supporting-text' }, ['Aligned cleanly with 40px button']),
+            ]),
+          ]),
+          el('button', { type: 'button', class: 'm3-button m3-button--filled' }, [
+            el('span', { class: 'm3-button__label' }, ['Save']),
+          ]),
+        ]),
+        el('div', { class: 'm3-row' }, [
+          el('span', { class: 'm3-chip' }, [el('span', { class: 'm3-chip__label' }, ['.m3-stack'])]),
+          el('span', { class: 'm3-chip' }, [el('span', { class: 'm3-chip__label' }, ['.m3-row'])]),
+          el('span', { class: 'm3-chip' }, [el('span', { class: 'm3-chip__label' }, ['.m3-grid'])]),
+          el('span', { class: 'm3-chip' }, [el('span', { class: 'm3-chip__label' }, ['.m3-prose'])]),
+        ]),
+      ]),
+    ]),
+  ]);
+  const densitySeg = createSegGroup(
+    'Spacing density preview',
+    [
+      { id: 'compact', label: 'Compact' },
+      { id: 'default', label: 'Default' },
+      { id: 'comfortable', label: 'Comfortable' },
+    ],
+    'default',
+    (d) => {
+      if (d === 'default') spacingStage.removeAttribute('data-m3-density');
+      else spacingStage.setAttribute('data-m3-density', d);
+    },
+  );
+  const rulerSteps = [
+    ['--md-sys-spacing-0-5', '2px'],
+    ['--md-sys-spacing-1', '4px'],
+    ['--md-sys-spacing-1-5', '6px'],
+    ['--md-sys-spacing-2', '8px'],
+    ['--md-sys-spacing-2-5', '10px'],
+    ['--md-sys-spacing-3', '12px'],
+    ['--md-sys-spacing-4', '16px'],
+    ['--md-sys-spacing-6', '24px'],
+    ['--md-sys-spacing-8', '32px'],
+    ['--md-sys-spacing-12', '48px'],
+  ];
+  const rulerHost = el('div', { class: 'm3-stack m3-stack--tight' }, rulerSteps.map(([tok, val]) =>
+    el('div', { class: 'docs-ruler-row' }, [
+      el('code', { class: 'docs-ruler-row__tok' }, [tok]),
+      el('span', { class: 'docs-ruler-row__bar', style: `inline-size:${val}` }),
+      el('span', { class: 'docs-ruler-row__val' }, [val]),
+    ]),
+  ));
+  spacingSection.append(
+    el('div', { class: 'docs-studio-toolbar-row' }, [
+      el('div', { class: 'docs-studio-toolbar-row__copy' }, [
+        el('h2', { id: 'studio-spacing-heading', class: 'docs-section__title docs-section__title--tight' }, [
+          'Spacing, Density & Composition Lab',
+        ]),
+        el('p', { class: 'docs-section__subtitle docs-section__subtitle--tight' }, [
+          '4px ruler + 2/6/10/14px micro-steps, 6 semantic tokens, discrete integer density, and 4 zero-bloat composition primitives.',
+        ]),
+      ]),
+      densitySeg.root,
+    ]),
+    spacingStage,
+    el('h3', { class: 'docs-studio-subhead' }, ['Optical Spacing Ruler']),
+    rulerHost,
+  );
+  root.appendChild(spacingSection);
 
   // Sync sticky sub-nav highlight with visible section
   let observer = null;

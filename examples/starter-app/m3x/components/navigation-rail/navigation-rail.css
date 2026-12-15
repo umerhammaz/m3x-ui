@@ -1,4 +1,3 @@
-@layer m3.components {
   @keyframes m3-rail-label-fade {
     from {
       opacity: 0;
@@ -33,7 +32,6 @@
     /* Constant 12px inline padding keeps every icon fixed at x=28px across collapsed (80px) & expanded (220px) */
     padding: var(--md-sys-spacing-3) var(--md-sys-spacing-3) var(--md-sys-spacing-4);
     color: var(--m3-rail-fg);
-    border-inline-end: 1px solid var(--md-sys-material-hairline);
     overflow: hidden;
     transition: inline-size var(--_nr-de);
   }
@@ -46,6 +44,16 @@
     background: var(--m3-rail-bg) var(--md-sys-material-chrome-sheen);
     -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
     backdrop-filter: var(--md-sys-material-chrome-filter);
+    pointer-events: none;
+  }
+
+  .m3-navigation-rail::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: 1px;
+    background: var(--md-sys-material-hairline);
     pointer-events: none;
   }
 
@@ -82,6 +90,10 @@
     transition: opacity var(--_nr-fe);
   }
 
+  .m3-navigation-rail__toggle::after {
+    inset: 4px;
+  }
+
   :is(.m3-navigation-rail__toggle, .m3-navigation-rail__fab):not(:disabled, [aria-disabled="true"]) {
     &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
     &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
@@ -98,6 +110,7 @@
     justify-content: center;
     inline-size: var(--md-sys-touch-target);
     block-size: var(--md-sys-touch-target);
+    margin: 0;
     padding: 0;
     border: 0;
     border-radius: var(--_nr-r);
@@ -134,6 +147,8 @@
     align-items: center;
     column-gap: 0px;
     block-size: 56px;
+    margin: 0;
+    padding-block: 0;
     padding-inline: var(--md-sys-spacing-4);
     border: 0;
     border-radius: var(--md-sys-shape-corner-large);
@@ -177,7 +192,7 @@
     flex-direction: column;
     gap: var(--md-sys-spacing-2);
     inline-size: 100%;
-    margin: 0;
+    margin: var(--md-sys-spacing-2) 0 0;
     padding: 0;
     list-style: none;
   }
@@ -192,6 +207,7 @@
     gap: var(--md-sys-spacing-1);
     inline-size: 100%;
     min-block-size: 56px;
+    margin: 0;
     padding: var(--md-sys-spacing-1) 0;
     border: 0;
     border-radius: var(--_nr-r);
@@ -265,9 +281,9 @@
     font: var(--md-sys-typescale-label-medium-weight) var(--md-sys-typescale-label-medium-size)/var(--md-sys-typescale-label-medium-line-height) var(--md-sys-typescale-label-medium-font);
     letter-spacing: var(--md-sys-typescale-label-medium-tracking);
     text-align: center;
-    inline-size: calc(var(--m3-rail-width-collapsed) - 4px);
-    max-inline-size: calc(var(--m3-rail-width-collapsed) - 4px);
-    margin-inline: -10px;
+    inline-size: calc(100% + var(--md-sys-spacing-4));
+    max-inline-size: calc(var(--m3-rail-width-collapsed) - var(--md-sys-spacing-2));
+    margin-inline: 0;
     padding-inline: 2px;
     box-sizing: border-box;
     overflow: hidden;
@@ -333,11 +349,10 @@
       flex-direction: row;
       justify-content: flex-start;
       gap: var(--md-sys-spacing-3);
-      min-block-size: 52px;
+      min-block-size: 56px;
       padding: 0 var(--md-sys-spacing-4);
       border-radius: var(--_nr-r);
     }
-    & .m3-navigation-rail__item:has(.m3-navigation-rail__badge) { padding-inline-end: var(--md-sys-spacing-12); }
     & .m3-navigation-rail__item::before {
       content: ""; position: absolute; inset: 0; z-index: -2; border-radius: inherit;
       background-color: var(--m3-rail-pill); opacity: 0;
@@ -352,10 +367,10 @@
       &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
     }
 
-    & .m3-navigation-rail__pill { position: static; isolation: auto; inline-size: 24px; block-size: 24px; }
+    & .m3-navigation-rail__pill { display: contents; }
     & .m3-navigation-rail__pill::before,
     & .m3-navigation-rail__pill::after { display: none; }
-    & .m3-navigation-rail__badge { inset-block-start: 50%; inset-inline-end: var(--md-sys-spacing-4); transform: translateY(-50%); }
+    & .m3-navigation-rail__badge { position: static; transform: none; order: 2; margin-inline-start: auto; flex-shrink: 0; }
 
     & .m3-navigation-rail__label {
       flex: 1 1 auto; inline-size: auto; max-inline-size: 100%; min-inline-size: 0;
@@ -392,4 +407,3 @@
       animation: none;
     }
   }
-}

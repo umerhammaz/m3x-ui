@@ -1,286 +1,295 @@
-@layer m3.components {
-  .m3-card {
-    --m3-card-bg: var(--md-sys-color-surface-container-low);
-    --m3-card-fg: var(--md-sys-color-on-surface);
-    --m3-card-radius: var(--md-sys-shape-corner-medium);
-    --m3-card-shadow: var(--md-sys-elevation-level1);
-    --m3-card-shadow-hover: var(--md-sys-elevation-level2);
-    --m3-card-shadow-active: var(--md-sys-elevation-level0);
-    --m3-card-border: none;
+.m3-card {
+  --m3-card-bg: var(--md-sys-color-surface-container-low);
+  --m3-card-fg: var(--md-sys-color-on-surface);
+  --m3-card-radius: var(--md-sys-shape-corner-medium);
+  --m3-card-shadow: var(--md-sys-elevation-level1);
+  --m3-card-shadow-hover: var(--md-sys-elevation-level2);
+  --m3-card-shadow-active: var(--md-sys-elevation-level0);
+  --m3-card-border: none;
+  --_card-bw: 0px;
+  --_card-pad: calc(var(--md-sys-space-inset) - var(--_card-bw));
 
-    position: relative;
-    isolation: isolate;
-    contain: layout style;
-    display: flex;
-    flex-direction: column;
-    inline-size: 100%;
-    max-inline-size: 100%;
-    min-inline-size: 0;
-    box-sizing: border-box;
-    padding: 0;
-    border: var(--m3-card-border);
-    border-radius: var(--m3-card-radius);
-    background-color: var(--m3-card-bg);
-    color: var(--m3-card-fg);
-    font: inherit;
-    box-shadow: var(--m3-card-shadow);
-    text-align: start;
-    text-decoration: none;
-    transition:
-      transform var(--md-sys-motion-fast-spatial),
-      border-color var(--md-sys-motion-fast-effects);
-  }
+  position: relative;
+  isolation: isolate;
+  contain: layout style;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-3);
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  padding: 0;
+  border: var(--m3-card-border);
+  border-radius: var(--m3-card-radius);
+  background-color: var(--m3-card-bg);
+  color: var(--m3-card-fg);
+  font: inherit;
+  box-shadow: var(--m3-card-shadow);
+  text-align: start;
+  text-decoration: none;
+  transition:
+    transform var(--md-sys-motion-fast-spatial),
+    border-color var(--md-sys-motion-fast-effects);
+}
 
-  .m3-card--elevated {
-    --m3-card-bg: var(--md-sys-color-surface-container-low);
-    --_card-ring: 0 0 transparent;
-    --m3-card-shadow: var(--_card-ring), var(--md-sys-elevation-level1);
-    --m3-card-shadow-hover: var(--_card-ring), var(--md-sys-elevation-level2);
-    --m3-card-shadow-active: var(--_card-ring), var(--md-sys-elevation-level1);
-    --m3-card-border: none;
-  }
+.m3-card--elevated {
+  --m3-card-bg: var(--md-sys-color-surface-container-low);
+  --_card-ring: 0 0 transparent;
+  --m3-card-shadow: var(--_card-ring), var(--md-sys-elevation-level1);
+  --m3-card-shadow-hover: var(--_card-ring), var(--md-sys-elevation-level2);
+  --m3-card-shadow-active: var(--_card-ring), var(--md-sys-elevation-level1);
+  --m3-card-border: none;
+}
 
-  [data-m3-theme="dark"] .m3-card--elevated {
+[data-m3-theme="dark"] .m3-card--elevated {
+  --_card-ring: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-outline-variant) 35%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-m3-theme="light"]) .m3-card--elevated {
     --_card-ring: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-outline-variant) 35%, transparent);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-m3-theme="light"]) .m3-card--elevated {
-      --_card-ring: inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-outline-variant) 35%, transparent);
-    }
-  }
-
-  .m3-card--filled {
-    --m3-card-bg: var(--md-sys-color-surface-container-highest);
-    --m3-card-shadow: var(--md-sys-elevation-level0);
-    --m3-card-shadow-hover: var(--md-sys-elevation-level1);
-    --m3-card-shadow-active: var(--md-sys-elevation-level0);
-    --m3-card-border: none;
-  }
-
-  .m3-card--outlined {
-    --m3-card-bg: var(--md-sys-color-surface);
-    --m3-card-shadow: var(--md-sys-elevation-level0);
-    --m3-card-shadow-hover: var(--md-sys-elevation-level1);
-    --m3-card-shadow-active: var(--md-sys-elevation-level0);
-    --m3-card-border: 1px solid var(--md-sys-color-outline-variant);
-  }
-
-  .m3-card--large {
-    --m3-card-radius: var(--md-sys-shape-corner-large);
-  }
-
-  .m3-card--interactive {
-    cursor: pointer;
-    touch-action: manipulation;
-    --m3-state-color: var(--md-sys-color-on-surface);
-  }
-
-  .m3-card--interactive:hover:not(:disabled, [aria-disabled="true"]) {
-    box-shadow: var(--m3-card-shadow-hover);
-  }
-
-  .m3-card--outlined.m3-card--interactive:hover:not(:disabled, [aria-disabled="true"]) {
-    border-color: var(--md-sys-color-outline);
-  }
-
-  .m3-card--interactive:active:not(:disabled, [aria-disabled="true"]) {
-    box-shadow: var(--m3-card-shadow-active);
-    transform: scale(0.988);
-  }
-
-  .m3-card:is(.m3-card--dragged, [data-state="dragged"]):not(:disabled, [aria-disabled="true"]) {
-    box-shadow: var(--md-sys-elevation-level4);
-  }
-
-  .m3-card:disabled,
-  .m3-card[aria-disabled="true"] {
-    background-color: var(--md-sys-color-disabled-container);
-    color: var(--md-sys-color-disabled-content);
-    box-shadow: var(--md-sys-elevation-level0);
-    cursor: not-allowed;
-  }
-
-  .m3-card--outlined:is(:disabled, [aria-disabled="true"]) {
-    background-color: transparent;
-    border-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-container-pct), transparent);
-  }
-
-  .m3-card:is(:disabled, [aria-disabled="true"]) > :is(.m3-card__media, .m3-card__header, .m3-card__body, .m3-card__actions) {
-    color: var(--md-sys-color-on-surface);
-    opacity: var(--md-sys-state-disabled-content-opacity, 0.38);
-  }
-
-  .m3-card__media {
-    position: relative;
-    display: block;
-    inline-size: 100%;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    border-start-start-radius: var(--m3-card-radius);
-    border-start-end-radius: var(--m3-card-radius);
-    background-color: var(--md-sys-color-surface-container);
-  }
-
-  .m3-card--outlined .m3-card__media {
-    border-start-start-radius: calc(var(--m3-card-radius, 12px) - 1px);
-    border-start-end-radius: calc(var(--m3-card-radius, 12px) - 1px);
-  }
-
-  @supports (corner-shape: squircle) {
-    .m3-card,
-    .m3-card__media {
-      corner-shape: var(--m3-corner-shape-surface);
-    }
-  }
-
-  .m3-card__media > img,
-  .m3-card__media > svg {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-  }
-
-  .m3-card__header {
-    display: flex;
-    flex-direction: column;
-    gap: var(--md-sys-spacing-1);
-    padding: var(--md-sys-spacing-4) var(--md-sys-spacing-4) 0;
-  }
-
-  .m3-card__title {
-    margin: 0;
-    font-family: var(--md-sys-typescale-title-large-font);
-    font-size: var(--md-sys-typescale-title-large-size);
-    line-height: var(--md-sys-typescale-title-large-line-height);
-    font-weight: var(--md-sys-typescale-title-large-emphasized-weight);
-    letter-spacing: var(--md-sys-typescale-title-large-emphasized-tracking);
-    color: var(--md-sys-color-on-surface);
-  }
-
-  .m3-card__subtitle {
-    margin: 0;
-    font-family: var(--md-sys-typescale-body-medium-font);
-    font-size: var(--md-sys-typescale-body-medium-size);
-    line-height: var(--md-sys-typescale-body-medium-line-height);
-    font-weight: var(--md-sys-typescale-body-medium-weight);
-    letter-spacing: var(--md-sys-typescale-body-medium-tracking);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .m3-card__body {
-    padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4) var(--md-sys-spacing-4);
-    font-family: var(--md-sys-typescale-body-medium-font);
-    font-size: var(--md-sys-typescale-body-medium-size);
-    line-height: var(--md-sys-typescale-body-medium-line-height);
-    letter-spacing: var(--md-sys-typescale-body-medium-tracking);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .m3-card__body > p {
-    margin: 0;
-  }
-
-  .m3-card__actions {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--md-sys-spacing-2);
-    padding: 0 var(--md-sys-spacing-4) var(--md-sys-spacing-4);
-  }
-
-  .m3-card__action {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-block-size: 40px;
-    padding: 0 var(--md-sys-spacing-4);
-    border: 1px solid var(--md-sys-color-outline);
-    border-radius: var(--md-sys-shape-corner-full);
-    background-color: transparent;
-    color: var(--md-sys-color-primary);
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size);
-    font-weight: var(--md-sys-typescale-label-large-weight);
-    letter-spacing: var(--md-sys-typescale-label-large-tracking);
-    text-decoration: none;
-    cursor: pointer;
-    --m3-state-color: var(--md-sys-color-primary);
-  }
-
-  .m3-card__action::before {
-    content: "";
-    position: absolute;
-    inset-block: -4px;
-    inset-inline: 0;
-    min-block-size: var(--md-sys-touch-target, 48px);
-  }
-
-  .m3-card__action--filled {
-    border-color: transparent;
-    background-color: var(--md-sys-color-primary);
-    color: var(--md-sys-color-on-primary);
-    --m3-state-color: var(--md-sys-color-on-primary);
-  }
-
-  .m3-card__action:is(:disabled, [aria-disabled="true"]) {
-    border-color: var(--md-sys-color-disabled-container);
-    color: var(--md-sys-color-disabled-content);
-    cursor: not-allowed;
-  }
-
-  .m3-card__action--filled:is(:disabled, [aria-disabled="true"]) {
-    border-color: transparent;
-    background-color: var(--md-sys-color-disabled-container);
-  }
-
-  @media (pointer: coarse) {
-    .m3-card__action {
-      min-block-size: var(--md-sys-touch-target, 48px);
-      min-inline-size: var(--md-sys-touch-target, 48px);
-    }
-
-    .m3-card__action::before {
-      display: none;
-    }
-  }
-
-  @media (forced-colors: active) {
-    .m3-card {
-      border: 1px solid CanvasText;
-    }
-
-    .m3-card__action--filled {
-      border: 1px solid ButtonText;
-      background-color: Highlight;
-      color: HighlightText;
-    }
-
-    .m3-card__action:is(:disabled, [aria-disabled="true"]) {
-      border-color: GrayText;
-      color: GrayText;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .m3-card--interactive:active:not(:disabled, [aria-disabled="true"]) {
-      transform: none;
-    }
   }
 }
 
-@layer m3.utilities {
-  /* Layer above card media slots without shadowing interactive .m3-card__actions */
-  .m3-card--interactive.m3-state-layer::after {
-    z-index: 1;
+.m3-card--filled {
+  --m3-card-bg: var(--md-sys-color-surface-container-highest);
+  --m3-card-shadow: var(--md-sys-elevation-level0);
+  --m3-card-shadow-hover: var(--md-sys-elevation-level1);
+  --m3-card-shadow-active: var(--md-sys-elevation-level0);
+  --m3-card-border: none;
+}
+
+.m3-card--outlined {
+  --m3-card-bg: var(--md-sys-color-surface);
+  --m3-card-shadow: var(--md-sys-elevation-level0);
+  --m3-card-shadow-hover: var(--md-sys-elevation-level1);
+  --m3-card-shadow-active: var(--md-sys-elevation-level0);
+  --m3-card-border: 1px solid var(--md-sys-color-outline-variant);
+  --_card-bw: 1px;
+}
+
+.m3-card--large {
+  --m3-card-radius: var(--md-sys-shape-corner-large);
+}
+
+.m3-card--interactive {
+  cursor: pointer;
+  touch-action: manipulation;
+  --m3-state-color: var(--md-sys-color-on-surface);
+}
+
+.m3-card--interactive:hover:not(:disabled, [aria-disabled="true"]) {
+  box-shadow: var(--m3-card-shadow-hover);
+}
+
+.m3-card--outlined.m3-card--interactive:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--md-sys-color-outline);
+}
+
+.m3-card--interactive:active:not(:disabled, [aria-disabled="true"]) {
+  box-shadow: var(--m3-card-shadow-active);
+  transform: scale(0.988);
+}
+
+.m3-card:is(.m3-card--dragged, [data-state="dragged"]):not(:disabled, [aria-disabled="true"]) {
+  box-shadow: var(--md-sys-elevation-level4);
+}
+
+.m3-card:disabled,
+.m3-card[aria-disabled="true"] {
+  background-color: var(--md-sys-color-disabled-container);
+  color: var(--md-sys-color-disabled-content);
+  box-shadow: var(--md-sys-elevation-level0);
+  cursor: not-allowed;
+}
+
+.m3-card--outlined:is(:disabled, [aria-disabled="true"]) {
+  background-color: transparent;
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-container-pct), transparent);
+}
+
+.m3-card:is(:disabled, [aria-disabled="true"]) > :is(.m3-card__media, .m3-card__header, .m3-card__body, .m3-card__actions) {
+  color: var(--md-sys-color-on-surface);
+  opacity: var(--md-sys-state-disabled-content-opacity, 0.38);
+}
+
+.m3-card__media {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background-color: var(--md-sys-color-surface-container);
+}
+
+@supports (corner-shape: squircle) {
+  .m3-card {
+    corner-shape: var(--m3-corner-shape-surface);
+  }
+}
+
+.m3-card__media > img,
+.m3-card__media > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.m3-card__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-1);
+  padding-inline: var(--_card-pad);
+  padding-block: 0;
+}
+
+.m3-card__title {
+  margin: 0;
+  font-family: var(--md-sys-typescale-title-large-font);
+  font-size: var(--md-sys-typescale-title-large-size);
+  line-height: var(--md-sys-typescale-title-large-line-height);
+  font-weight: var(--md-sys-typescale-title-large-emphasized-weight);
+  letter-spacing: var(--md-sys-typescale-title-large-emphasized-tracking);
+  color: var(--md-sys-color-on-surface);
+}
+
+.m3-card__subtitle {
+  margin: 0;
+  font-family: var(--md-sys-typescale-body-medium-font);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  font-weight: var(--md-sys-typescale-body-medium-weight);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.m3-card__body {
+  padding-inline: var(--_card-pad);
+  padding-block: 0;
+  font-family: var(--md-sys-typescale-body-medium-font);
+  font-size: var(--md-sys-typescale-body-medium-size);
+  line-height: var(--md-sys-typescale-body-medium-line-height);
+  letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.m3-card__actions {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--md-sys-spacing-2);
+  margin-block-start: auto;
+  padding-inline: var(--_card-pad);
+  padding-block: 0;
+}
+
+.m3-card > :not(.m3-card__media):first-child {
+  padding-block-start: var(--_card-pad);
+}
+
+.m3-card > :not(.m3-card__media):last-child {
+  padding-block-end: var(--_card-pad);
+}
+
+.m3-card > .m3-card__media + :not(.m3-card__media) {
+  padding-block-start: var(--md-sys-spacing-1);
+}
+
+.m3-card__action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--md-sys-spacing-2);
+  min-block-size: 40px;
+  margin: 0;
+  padding: 0 var(--md-sys-spacing-4);
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: transparent;
+  color: var(--md-sys-color-primary);
+  font-family: var(--md-sys-typescale-label-large-font);
+  font-size: var(--md-sys-typescale-label-large-size);
+  line-height: var(--md-sys-typescale-label-large-line-height);
+  font-weight: var(--md-sys-typescale-label-large-weight);
+  letter-spacing: var(--md-sys-typescale-label-large-tracking);
+  text-decoration: none;
+  cursor: pointer;
+  --m3-state-color: var(--md-sys-color-primary);
+}
+
+.m3-card__action::before {
+  content: "";
+  position: absolute;
+  inset-block: -4px;
+  inset-inline: 0;
+  min-block-size: var(--md-sys-touch-target, 48px);
+}
+
+.m3-card__action--filled {
+  border-color: transparent;
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  --m3-state-color: var(--md-sys-color-on-primary);
+}
+
+.m3-card__action:is(:disabled, [aria-disabled="true"]) {
+  border-color: var(--md-sys-color-disabled-container);
+  color: var(--md-sys-color-disabled-content);
+  cursor: not-allowed;
+}
+
+.m3-card__action--filled:is(:disabled, [aria-disabled="true"]) {
+  border-color: transparent;
+  background-color: var(--md-sys-color-disabled-container);
+}
+
+@media (pointer: coarse) {
+  .m3-card__action {
+    min-block-size: var(--md-sys-touch-target, 48px);
+    min-inline-size: var(--md-sys-touch-target, 48px);
   }
 
-  .m3-card--dragged.m3-state-layer:not(:disabled, [aria-disabled="true"])::after {
-    opacity: var(--md-sys-state-dragged-opacity);
+  .m3-card__action::before {
+    display: none;
   }
+}
+
+@media (forced-colors: active) {
+  .m3-card {
+    --_card-bw: 1px;
+    border: 1px solid CanvasText;
+  }
+
+  .m3-card__action--filled {
+    border: 1px solid ButtonText;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .m3-card__action:is(:disabled, [aria-disabled="true"]) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m3-card--interactive:active:not(:disabled, [aria-disabled="true"]) {
+    transform: none;
+  }
+}
+
+/* Layer above card media slots without shadowing interactive .m3-card__actions */
+.m3-card--interactive.m3-state-layer::after {
+  z-index: 1;
+}
+
+.m3-card--dragged.m3-state-layer:not(:disabled, [aria-disabled="true"])::after {
+  opacity: var(--md-sys-state-dragged-opacity);
 }

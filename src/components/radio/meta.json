@@ -14,11 +14,30 @@
     "css": "radio.css",
     "js": "radio.js"
   },
-  "variants": ["vertical", "horizontal"],
-  "states": ["unselected", "selected", "hover", "focus", "pressed", "error", "disabled"],
+  "variants": [
+    "vertical",
+    "horizontal"
+  ],
+  "states": [
+    "unselected",
+    "selected",
+    "hover",
+    "focus",
+    "pressed",
+    "error",
+    "disabled"
+  ],
   "accessibility": {
     "role": "radio / radiogroup",
-    "keyboard": ["Tab", "Shift+Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"],
+    "keyboard": [
+      "Tab",
+      "Shift+Tab",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+      "Space"
+    ],
     "aria": [
       "Semantic <fieldset> + <legend> grouping",
       "Native <input type=\"radio\"> with explicit <label for>",
@@ -40,7 +59,7 @@
       "id": "group-states",
       "title": "Radio Group & States",
       "description": "Mutually exclusive radio options inside a semantic fieldset including disabled and error examples.",
-      "html": "<div style=\"display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 420px;\">\n  <fieldset class=\"m3-radio-group\" data-m3-radio-group>\n    <legend>Theme preference</legend>\n    <div class=\"m3-radio\">\n      <span class=\"m3-radio__control\">\n        <input class=\"m3-radio__input\" type=\"radio\" id=\"demo-rd-1\" name=\"demo-theme\" value=\"system\" checked>\n        <span class=\"m3-radio__circle\" aria-hidden=\"true\"><span class=\"m3-radio__dot\"></span></span>\n      </span>\n      <label class=\"m3-radio__label\" for=\"demo-rd-1\">System default</label>\n    </div>\n    <div class=\"m3-radio\">\n      <span class=\"m3-radio__control\">\n        <input class=\"m3-radio__input\" type=\"radio\" id=\"demo-rd-2\" name=\"demo-theme\" value=\"light\">\n        <span class=\"m3-radio__circle\" aria-hidden=\"true\"><span class=\"m3-radio__dot\"></span></span>\n      </span>\n      <label class=\"m3-radio__label\" for=\"demo-rd-2\">Light</label>\n    </div>\n    <div class=\"m3-radio m3-radio--disabled\">\n      <span class=\"m3-radio__control\">\n        <input class=\"m3-radio__input\" type=\"radio\" id=\"demo-rd-3\" name=\"demo-theme\" value=\"contrast\" disabled>\n        <span class=\"m3-radio__circle\" aria-hidden=\"true\"><span class=\"m3-radio__dot\"></span></span>\n      </span>\n      <label class=\"m3-radio__label\" for=\"demo-rd-3\">Disabled option</label>\n    </div>\n  </fieldset>\n\n  <fieldset class=\"m3-radio-group m3-radio-group--horizontal m3-radio-group--error\" data-m3-radio-group>\n    <legend>Required plan (error state)</legend>\n    <div class=\"m3-radio\">\n      <span class=\"m3-radio__control\">\n        <input class=\"m3-radio__input\" type=\"radio\" id=\"demo-rd-err-1\" name=\"demo-plan\" value=\"free\" aria-invalid=\"true\">\n        <span class=\"m3-radio__circle\" aria-hidden=\"true\"><span class=\"m3-radio__dot\"></span></span>\n      </span>\n      <label class=\"m3-radio__label\" for=\"demo-rd-err-1\">Starter</label>\n    </div>\n    <div class=\"m3-radio\">\n      <span class=\"m3-radio__control\">\n        <input class=\"m3-radio__input\" type=\"radio\" id=\"demo-rd-err-2\" name=\"demo-plan\" value=\"pro\" checked aria-invalid=\"true\">\n        <span class=\"m3-radio__circle\" aria-hidden=\"true\"><span class=\"m3-radio__dot\"></span></span>\n      </span>\n      <label class=\"m3-radio__label\" for=\"demo-rd-err-2\">Pro</label>\n    </div>\n  </fieldset>\n</div>"
+      "html": "<div class=\"m3-stack\" style=\"width:100%;max-width:420px\">\n  <fieldset class=\"m3-radio-group\" data-m3-radio-group>\n    <legend>Theme preference</legend>\n    <div class=\"m3-radio\">\n      <span class=\"m3-radio__control\">\n        <input class=\"m3-radio__input\" type=\"radio\" id=\"demo-rd-1\" name=\"demo-theme\" value=\"system\" checked>\n        <span class=\"m3-radio__circle\" aria-hidden=\"true\"><span class=\"m3-radio__dot\"></span></span>\n      </span>\n      <label class=\"m3-radio__label\" for=\"demo-rd-1\">System default</label>\n    </div>\n    <div class=\"m3-radio\">\n      <span class=\"m3-radio__control\">\n        <input class=\"m3-radio__input\" type=\"radio\" id=\"demo-rd-2\" name=\"demo-theme\" value=\"light\">\n        <span class=\"m3-radio__circle\" aria-hidden=\"true\"><span class=\"m3-radio__dot\"></span></span>\n      </span>\n      <label class=\"m3-radio__label\" for=\"demo-rd-2\">Light</label>\n    </div>\n    <div class=\"m3-radio m3-radio--disabled\">\n      <span class=\"m3-radio__control\">\n        <input class=\"m3-radio__input\" type=\"radio\" id=\"demo-rd-3\" name=\"demo-theme\" value=\"contrast\" disabled>\n        <span class=\"m3-radio__circle\" aria-hidden=\"true\"><span class=\"m3-radio__dot\"></span></span>\n      </span>\n      <label class=\"m3-radio__label\" for=\"demo-rd-3\">Disabled option</label>\n    </div>\n  </fieldset>\n\n  <fieldset class=\"m3-radio-group m3-radio-group--horizontal m3-radio-group--error\" data-m3-radio-group>\n    <legend>Required plan (error state)</legend>\n    <div class=\"m3-radio\">\n      <span class=\"m3-radio__control\">\n        <input class=\"m3-radio__input\" type=\"radio\" id=\"demo-rd-err-1\" name=\"demo-plan\" value=\"free\" aria-invalid=\"true\">\n        <span class=\"m3-radio__circle\" aria-hidden=\"true\"><span class=\"m3-radio__dot\"></span></span>\n      </span>\n      <label class=\"m3-radio__label\" for=\"demo-rd-err-1\">Starter</label>\n    </div>\n    <div class=\"m3-radio\">\n      <span class=\"m3-radio__control\">\n        <input class=\"m3-radio__input\" type=\"radio\" id=\"demo-rd-err-2\" name=\"demo-plan\" value=\"pro\" checked aria-invalid=\"true\">\n        <span class=\"m3-radio__circle\" aria-hidden=\"true\"><span class=\"m3-radio__dot\"></span></span>\n      </span>\n      <label class=\"m3-radio__label\" for=\"demo-rd-err-2\">Pro</label>\n    </div>\n  </fieldset>\n</div>"
     }
   ]
 }

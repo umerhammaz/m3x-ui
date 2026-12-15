@@ -36,7 +36,7 @@
 ## Minimal Working HTML
 
 ```html
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;" role="group" aria-label="All 35 official Material 3 Expressive shapes">
+<div class="m3-grid" style="--m3-grid-min: 96px; --m3-gap: var(--md-sys-spacing-3);" role="group" aria-label="All 35 official Material 3 Expressive shapes">
   <div class="m3-shape" data-m3-shape="circle" data-m3-label="circle"></div>
   <div class="m3-shape" data-m3-shape="square" data-m3-label="square"></div>
   <div class="m3-shape" data-m3-shape="slanted" data-m3-label="slanted"></div>

@@ -38,8 +38,8 @@
 
 ```html
 <!-- Plain Tooltips (Plain Right placed last so it opens into clear space) -->
-<div style="display:flex;flex-direction:column;align-items:flex-start;gap:44px">
-  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+<div class="m3-stack" style="align-items: flex-start; --m3-gap: 44px;">
+  <div class="m3-row m3-row--relaxed">
     <button
       type="button"
       class="m3-button m3-button--outlined"
@@ -67,7 +67,7 @@
   </div>
 
   <!-- Rich Tooltip with Title, Body & Action on its own row -->
-  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+  <div class="m3-row m3-row--relaxed">
     <button
       type="button"
       class="m3-button m3-button--filled"

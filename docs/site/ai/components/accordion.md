@@ -20,7 +20,7 @@
 
 - **Root / Containers:** `.m3-accordion`
 - **Modifiers:** None
-- **Elements:** `.m3-accordion__chevron`, `.m3-accordion__content`, `.m3-accordion__item`, `.m3-accordion__subtitle`, `.m3-accordion__title`, `.m3-accordion__trigger`, `.m3-accordion__trigger-text`
+- **Elements:** `.m3-accordion__chevron`, `.m3-accordion__content`, `.m3-accordion__item`, `.m3-accordion__leading`, `.m3-accordion__subtitle`, `.m3-accordion__title`, `.m3-accordion__trigger`, `.m3-accordion__trigger-text`
 
 ## Attributes (`data-m3-*` & `data-*`)
 

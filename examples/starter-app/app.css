@@ -215,10 +215,6 @@
   display: none;
 }
 
-.field-discipline-chips .m3-chip {
-  flex-shrink: 0;
-}
-
 /* Calm Tonal Entry Rows (No full-width bright secondary-container capsules) */
 .field-entry-item {
   --_list-item-bg: var(--md-sys-color-surface-container-low);
@@ -313,12 +309,6 @@
 #insights-circular-progress {
   --m3-progress-size: 68px;
   --m3-progress-thickness: 5px;
-}
-
-#insights-circular-progress .m3-progress__circle-track,
-#insights-circular-progress .m3-progress__circle-active,
-#insights-circular-progress .m3-progress__circle-wavy {
-  stroke-width: var(--m3-progress-thickness);
 }
 
 #insights-ledger-list > .m3-list-item {
@@ -662,7 +652,7 @@ body:has(dialog[open], .m3-sheet:not([hidden])) .field-mobile-fab {
 
   .m3-snackbar-region,
   .m3-snackbar-region[popover] {
-    inset-block-end: calc(94px + env(safe-area-inset-bottom, 0px));
+    --m3-snackbar-offset-bottom: 94px;
   }
 
   .field-workspace {

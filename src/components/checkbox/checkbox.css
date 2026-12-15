@@ -1,5 +1,4 @@
-@layer m3.components {
-  .m3-checkbox {
+.m3-checkbox {
     --_cb-box-color: var(--md-sys-color-primary);
     --_cb-check-color: var(--md-sys-color-on-primary);
     --_cb-border-color: var(--md-sys-color-on-surface-variant);
@@ -8,12 +7,14 @@
     --_cb-dash-delay: 20ms;
 
     display: inline-flex;
-    align-items: center;
-    gap: var(--md-sys-spacing-1);
-    min-block-size: var(--md-sys-touch-target);
+    align-items: flex-start;
+    gap: var(--md-sys-spacing-3);
+    min-block-size: 36px;
+    padding-block: var(--md-sys-spacing-1-5);
     font-family: var(--md-sys-typescale-body-large-font);
     font-size: var(--md-sys-typescale-body-large-size);
     line-height: var(--md-sys-typescale-body-large-line-height);
+    letter-spacing: var(--md-sys-typescale-body-large-tracking);
     color: var(--md-sys-color-on-surface);
     vertical-align: middle;
   }
@@ -24,15 +25,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    inline-size: var(--md-sys-touch-target);
-    block-size: var(--md-sys-touch-target);
+    inline-size: 20px;
+    block-size: 24px;
   }
 
   .m3-checkbox__input {
     position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
+    top: 50%;
+    left: 50%;
+    inline-size: var(--md-sys-touch-target);
+    block-size: var(--md-sys-touch-target);
+    transform: translate(-50%, -50%);
     margin: 0;
     opacity: 0;
     cursor: pointer;
@@ -40,7 +43,9 @@
   }
 
   .m3-checkbox__box {
+    box-sizing: border-box;
     position: relative;
+    isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -63,6 +68,7 @@
     position: absolute;
     inset-block-start: 50%;
     inset-inline-start: 50%;
+    z-index: -1;
     inline-size: 40px;
     block-size: 40px;
     translate: -50% -50%;
@@ -126,6 +132,7 @@
   }
 
   /* O(1) sibling Hover / Focus / Pressed GPU-opacity State Layers */
+  .m3-checkbox:not(.m3-checkbox--disabled, [aria-disabled="true"]):hover .m3-checkbox__input:not(:disabled, [aria-disabled="true"]) ~ .m3-checkbox__box::before,
   .m3-checkbox__input:not(:disabled, [aria-disabled="true"]):hover ~ .m3-checkbox__box::before {
     opacity: var(--md-sys-state-hover-opacity);
   }
@@ -152,7 +159,6 @@
 
   .m3-checkbox__label {
     cursor: pointer;
-    padding-block: var(--md-sys-spacing-2);
     padding-inline-end: var(--md-sys-spacing-2);
     user-select: none;
   }
@@ -216,7 +222,14 @@
   .m3-checkbox-group__children {
     display: flex;
     flex-direction: column;
-    padding-inline-start: var(--md-sys-spacing-6);
+    padding-inline-start: calc(20px + var(--md-sys-spacing-3));
+  }
+
+  @media (pointer: coarse) {
+    .m3-checkbox {
+      min-block-size: 48px;
+      padding-block: var(--md-sys-spacing-3);
+    }
   }
 
   @media (forced-colors: active) {
@@ -254,4 +267,3 @@
       --_cb-dash-delay: 0ms;
     }
   }
-}

@@ -2,7 +2,7 @@
  * Material 3 Expressive Design System Token & Base Layer Entry Point
  * ========================================================================== */
 
-@layer m3.tokens, m3.base, m3.components, m3.utilities;
+@layer m3.tokens, m3.base;
 
 @import './colors.css';
 @import './typography.css';
@@ -47,4 +47,9 @@
       outline: var(--md-sys-focus-ring-width, 3px) solid Highlight;
     }
   }
+}
+
+[class^="m3-"],
+[class*=" m3-"] {
+  box-sizing: border-box;
 }

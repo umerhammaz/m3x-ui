@@ -79,51 +79,49 @@
   @keyframes m3-scroll-edge-out { from { opacity: 1; } to { opacity: 0; } }
 }
 
-@layer m3.utilities {
-  :where(.m3-glass, [data-m3-glass]):where(:not(.m3-card, .m3-table, .m3-list, .m3-text-field, .m3-accordion, .m3-banner)),
-  :where(.m3-glass-group--docked)::before {
-    contain: layout style;
-    background: var(--_mb, var(--_nb, var(--_gb, var(--_u)))) var(--_mh, var(--_nh, var(--_7)));
-    border: 1px solid var(--_md, var(--_e));
-    box-shadow: var(--_me, var(--_ne, var(--_8)));
-    -webkit-backdrop-filter: var(--_mf, var(--_nf, var(--_gf, var(--_6))));
-    backdrop-filter: var(--_mf, var(--_nf, var(--_gf, var(--_6))));
-    color: var(--_mc, var(--md-sys-color-on-surface));
-    text-shadow: var(--_mt, var(--_gs, none));
+:is(.m3-glass, [data-m3-glass]):where(:not(.m3-card, .m3-table, .m3-list, .m3-text-field, .m3-accordion, .m3-banner)),
+:is(.m3-glass-group--docked)::before {
+  contain: layout style;
+  background: var(--_mb, var(--_nb, var(--_gb, var(--_u)))) var(--_mh, var(--_nh, var(--_7)));
+  border: 1px solid var(--_md, var(--_e));
+  box-shadow: var(--_me, var(--_ne, var(--_8)));
+  -webkit-backdrop-filter: var(--_mf, var(--_nf, var(--_gf, var(--_6))));
+  backdrop-filter: var(--_mf, var(--_nf, var(--_gf, var(--_6))));
+  color: var(--_mc, var(--md-sys-color-on-surface));
+  text-shadow: var(--_mt, var(--_gs, none));
+}
+:is(.m3-glass--clear) { --_gb: var(--_g); --_gf: var(--_d); --_gs: var(--_5); }
+:is(.m3-glass--tinted) { --_gb: color-mix(in oklch, var(--md-sys-color-primary-container) 34%, var(--_u)); }
+:is(.m3-glass-group) { position: relative; }
+:is(.m3-glass-group--docked) { position: relative; isolation: isolate; }
+:is(.m3-glass-group--docked)::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+:where(.m3-glass-group--docked > *) { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:where(.m3-glass, [data-m3-glass-host], .m3-dialog, .m3-sheet__panel, .m3-popover, .m3-navigation-drawer, .m3-menu) :where(.m3-glass, [data-m3-glass], [data-m3-glass-host]):where(:not(:popover-open, :modal)) {
+  --_nb: var(--md-sys-color-surface-container-highest);
+  --_nf: none; --_no: none; --_ns: none; --_nl: none; --_nh: none; --_ne: none;
+}
+:where(.m3-glass, [data-m3-glass-host], .m3-dialog, .m3-sheet__panel, .m3-popover, .m3-navigation-drawer, .m3-menu) :where(:popover-open, :modal) {
+  --_nb: initial; --_nf: initial; --_no: initial; --_ns: initial; --_nh: initial; --_ne: initial; --_nl: initial;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
+    --_mb: var(--_w); --_mo: var(--_x); --_mf: none; --_mfo: none; --_mfs: none; --_mh: none; --_mt: none; --_mj: var(--_y); --_mk: none;
   }
-  :where(.m3-glass--clear) { --_gb: var(--_g); --_gf: var(--_d); --_gs: var(--_5); }
-  :where(.m3-glass--tinted) { --_gb: color-mix(in oklch, var(--md-sys-color-primary-container) 34%, var(--_u)); }
-  :where(.m3-glass-group) { position: relative; }
-  :where(.m3-glass-group--docked) { position: relative; isolation: isolate; }
-  :where(.m3-glass-group--docked)::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
-  :where(.m3-glass-group--docked > *) { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
-  :where(.m3-glass, [data-m3-glass-host], .m3-dialog, .m3-sheet__panel, .m3-popover, .m3-navigation-drawer, .m3-menu) :where(.m3-glass, [data-m3-glass], [data-m3-glass-host]):where(:not(:popover-open, :modal)) {
-    --_nb: var(--md-sys-color-surface-container-highest);
-    --_nf: none; --_no: none; --_ns: none; --_nl: none; --_nh: none; --_ne: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
+    --_mb: var(--_w); --_mo: var(--_x); --_mf: none; --_mfo: none; --_mfs: none; --_mh: none; --_mt: none; --_mj: var(--_y); --_mk: none;
   }
-  :where(.m3-glass, [data-m3-glass-host], .m3-dialog, .m3-sheet__panel, .m3-popover, .m3-navigation-drawer, .m3-menu) :where(:popover-open, :modal) {
-    --_nb: initial; --_nf: initial; --_no: initial; --_ns: initial; --_nh: initial; --_ne: initial; --_nl: initial;
+}
+@media (prefers-contrast: more) {
+  :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
+    --_mb: var(--_x); --_mo: var(--_x); --_mf: none; --_mfo: none; --_mfs: none; --_md: var(--md-sys-color-outline); --_mh: none; --_mt: none; --_mj: var(--_y); --_mk: none;
   }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
-      --_mb: var(--_w); --_mo: var(--_x); --_mf: none; --_mfo: none; --_mfs: none; --_mh: none; --_mt: none; --_mj: var(--_y); --_mk: none;
-    }
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
-      --_mb: var(--_w); --_mo: var(--_x); --_mf: none; --_mfo: none; --_mfs: none; --_mh: none; --_mt: none; --_mj: var(--_y); --_mk: none;
-    }
-  }
-  @media (prefers-contrast: more) {
-    :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
-      --_mb: var(--_x); --_mo: var(--_x); --_mf: none; --_mfo: none; --_mfs: none; --_md: var(--md-sys-color-outline); --_mh: none; --_mt: none; --_mj: var(--_y); --_mk: none;
-    }
-  }
-  @media (forced-colors: active) {
-    :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
-      --_mb: Canvas; --_mo: Canvas; --_ms: Canvas; --_mf: none; --_mfo: none; --_mfs: none;
-      --_md: CanvasText; --_mh: none; --_me: none; --_meo: none; --_mg: CanvasText; --_mc: CanvasText; --_mt: none;
-      --_mj: Canvas; --_mk: none; --_mp: none;
-    }
+}
+@media (forced-colors: active) {
+  :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
+    --_mb: Canvas; --_mo: Canvas; --_ms: Canvas; --_mf: none; --_mfo: none; --_mfs: none;
+    --_md: CanvasText; --_mh: none; --_me: none; --_meo: none; --_mg: CanvasText; --_mc: CanvasText; --_mt: none;
+    --_mj: Canvas; --_mk: none; --_mp: none;
   }
 }

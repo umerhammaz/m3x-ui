@@ -2,7 +2,6 @@
  * Material 3 Expressive Tooltip (Plain & Rich Variants)
  * ========================================================================== */
 
-@layer m3.components {
   .m3-tooltip {
     --m3-tooltip-bg: var(--md-sys-material-chrome-bg-smoked);
     --m3-tooltip-fg: var(--md-sys-color-inverse-on-surface);
@@ -15,7 +14,7 @@
     inset: auto;
     margin: 0;
     display: block;
-    max-inline-size: min(220px, calc(100vw - 16px));
+    max-inline-size: min(220px, calc(100dvw - 16px));
     padding: var(--md-sys-spacing-1) var(--md-sys-spacing-2);
     border: 0;
     border-radius: var(--md-sys-shape-corner-extra-small);
@@ -25,6 +24,7 @@
     color: var(--m3-tooltip-fg);
     font: var(--md-sys-typescale-body-small-weight) var(--md-sys-typescale-body-small-size)/var(--md-sys-typescale-body-small-line-height) var(--md-sys-typescale-body-small-font);
     letter-spacing: var(--md-sys-typescale-body-small-tracking);
+    text-wrap: pretty;
     pointer-events: none;
     overflow: visible;
     transform-origin: bottom center;
@@ -112,8 +112,8 @@
     --m3-tooltip-bg: var(--md-sys-material-chrome-bg-overlay);
     --m3-tooltip-fg: var(--md-sys-color-on-surface-variant);
 
-    min-inline-size: min(220px, calc(100vw - 24px));
-    max-inline-size: min(312px, calc(100vw - 24px));
+    min-inline-size: min(220px, calc(100dvw - 24px));
+    max-inline-size: min(312px, calc(100dvw - 24px));
     padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
     border: 1px solid var(--md-sys-material-chrome-border);
     border-radius: var(--md-sys-shape-corner-medium);
@@ -123,6 +123,10 @@
     backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
     font: var(--md-sys-typescale-body-medium-weight) var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--md-sys-typescale-body-medium-font);
     letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  }
+
+  .m3-tooltip--rich:has(.m3-tooltip__actions) {
+    padding-block-end: var(--md-sys-spacing-2);
   }
 
   @supports (corner-shape: squircle) {
@@ -144,6 +148,7 @@
 
   .m3-tooltip__actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--md-sys-spacing-2);
     margin-block-start: var(--md-sys-spacing-2);
@@ -158,8 +163,9 @@
     align-items: center;
     justify-content: center;
     min-block-size: 36px;
+    margin: 0;
+    padding-block: 0;
     padding-inline: var(--md-sys-spacing-2);
-    margin-inline-start: calc(var(--md-sys-spacing-2) * -1);
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
     background: transparent;
@@ -184,9 +190,12 @@
     &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
   }
 
+  .m3-tooltip__action:first-child {
+    margin-inline-start: calc(var(--md-sys-spacing-2) * -1);
+  }
+
   @media (forced-colors: active) {
     .m3-tooltip {
       border: 1px solid CanvasText;
     }
   }
-}

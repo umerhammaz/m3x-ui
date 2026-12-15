@@ -18,7 +18,7 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-tabs`
+- **Root / Containers:** `.m3-card`, `.m3-tabs`
 - **Modifiers:** `.m3-tabs--pill`, `.m3-tabs--scrollable`, `.m3-tabs--secondary`
 - **Elements:** `.m3-tabs__content`, `.m3-tabs__indicator`, `.m3-tabs__panel`, `.m3-tabs__panels`, `.m3-tabs__tab`, `.m3-tabs__tablist`
 - **State Classes:** `.is-active`, `.is-positioned`, `.is-ready`
@@ -43,7 +43,7 @@
     <button
       type="button"
       id="tab-overview"
-      class="m3-tabs__tab m3-state-layer is-active"
+      class="m3-tabs__tab is-active"
       role="tab"
       aria-selected="true"
       aria-controls="panel-overview"
@@ -60,7 +60,7 @@
     <button
       type="button"
       id="tab-explore"
-      class="m3-tabs__tab m3-state-layer"
+      class="m3-tabs__tab"
       role="tab"
       aria-selected="false"
       aria-controls="panel-explore"
@@ -77,7 +77,7 @@
     <button
       type="button"
       id="tab-saved"
-      class="m3-tabs__tab m3-state-layer"
+      class="m3-tabs__tab"
       role="tab"
       aria-selected="false"
       aria-controls="panel-saved"

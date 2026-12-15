@@ -875,7 +875,7 @@ const COMPONENT_GUIDANCE = Object.freeze({
   },
   'theme-controller': {
     oneLiner: 'Drop-in Light/Dark, scheme, motion, and seed color switcher UI.',
-    useWhen: 'Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`), Expressive/Standard springs, or seed hex.',
+    useWhen: 'Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`/`monochrome`), Expressive/Standard springs, or seed hex.',
     avoidWhen: 'You only need programmatic theming without a UI panel (call `M3X.setTheme()` / `M3X.applySeedColor()` directly).',
     alternatives: ['button-group', 'switch'],
     pairWith: ['sheet', 'popover', 'card', 'app-bar'],
@@ -1424,7 +1424,7 @@ const GLOBAL_PITFALLS = Object.freeze([
     dont: 'Do not ship icon-only buttons without an accessible name.',
   },
   {
-    do: 'Set `data-m3-theme="light|dark"`, `data-m3-scheme="baseline|berry|ocean|forest|custom"`, `data-m3-motion="expressive|standard"`, and `data-m3-material="glass|solid"` (default `glass`) on `<html>` (or call `M3X.initTheme()`), and style custom layouts using `var(--md-sys-color-*)` and `var(--md-sys-spacing-*)`.',
+    do: 'Set `data-m3-theme="light|dark"`, `data-m3-scheme="baseline|berry|ocean|forest|monochrome|custom"`, `data-m3-motion="expressive|standard"`, `data-m3-material="glass|solid"` (default `glass`), and optional `data-m3-density="compact|comfortable"` on `<html>` (or call `M3X.initTheme()`), and compose layouts with `.m3-stack`, `.m3-row`, `.m3-row--form`, `.m3-grid`, and `.m3-prose`.',
     dont: 'Do not hardcode `#fff` / `#000` backgrounds or hex colors — hardcoded values break dark mode and custom OKLCH seed themes.',
   },
   {
@@ -1444,7 +1444,7 @@ const GLOBAL_PITFALLS = Object.freeze([
     dont: 'Do not emit inline `on*` event handler attributes or unescaped `innerHTML` strings.',
   },
   {
-    do: 'Leverage CSS cascade layers (`@layer m3.tokens, m3.base, m3.components, m3.utilities;`) — normal unlayered custom CSS cleanly overrides M3X defaults without `!important`.',
+    do: 'M3X uses a **Safe-Cascade Split**: tokens and `:where()` base defaults live in `@layer m3.tokens, m3.base;`, while components and tail utilities are unlayered at `(0,1,0)` so host `* { margin: 0; padding: 0; }` resets and Tailwind Preflight never wipe component spacing. For Tailwind v4 utilities to override M3X directly, use `@import "https://m3x.umer.ai/cdn/v1/m3x.min.css" layer(components);`.',
     dont: 'Do not fight specificity with `!important` or wrap every override in deeply nested selectors.',
   },
 ]);
@@ -1458,7 +1458,7 @@ function buildMinimalExample(comp, shapeNames) {
     const sample = shapeNames.slice(0, 4);
     const hoverTargets = ['very-sunny', 'cookie-12', 'clover-8', 'burst'];
     const lines = [
-      '<div class="m3-shape-gallery" role="group" aria-label="Expressive shapes">',
+      '<div class="m3-row m3-row--relaxed" role="group" aria-label="Expressive shapes">',
       ...sample.map(
         (s, idx) =>
           `  <div class="m3-shape m3-shape--interactive m3-shape--primary" data-m3-shape="${s}" data-m3-shape-hover="${hoverTargets[idx] || 'sunny'}"></div>`,
@@ -1469,7 +1469,7 @@ function buildMinimalExample(comp, shapeNames) {
     return lines.join('\n');
   }
   if (comp.name === 'theme-controller') {
-    return `<section class="m3-theme-controller" data-m3-theme-controller aria-label="Theme and motion settings"></section>\n<!-- Empty container auto-renders Light/Dark/System, Baseline/Berry/Ocean/Forest, and Expressive/Standard controls. -->`;
+    return `<section class="m3-theme-controller" data-m3-theme-controller aria-label="Theme and motion settings"></section>\n<!-- Empty container auto-renders Light/Dark/System, Baseline/Berry/Ocean/Forest/Monochrome, Expressive/Standard, and Glass/Solid controls. -->`;
   }
   return comp.rawHtml.trim();
 }
@@ -1935,7 +1935,7 @@ function renderLlmsFullTxt({ baseUrl, version, major, components, tokens, coreAp
     '- `M3X.initTheme({ storageKey?, target? })` — Restores/syncs theme, scheme, motion, custom seed, and OS `prefers-color-scheme`.',
     `- \`M3X.setTheme({ theme?, scheme?, seed?, motion?, material?, target? })\` OR \`M3X.setTheme("light" | "dark" | "system", target?)\` — Dual-mode theme setter.`,
     `- \`M3X.setScheme("${tokens.schemes.join('" | "')}", target?)\` | \`M3X.setMotion("expressive" | "standard", target?)\` | \`M3X.setMaterial("glass" | "solid", target?)\``,
-    '- `M3X.applySeedColor("#RRGGBB", target?)` / `M3X.applyThemeFromSeed("#RRGGBB", target?)` / `M3X.clearSeedColor(target?)` / `M3X.generateThemeFromSeed("#RRGGBB")`',
+    '- `M3X.applySeedColor("#RRGGBB", target?)` / `M3X.applyThemeFromSeed("#RRGGBB", target?)` / `M3X.clearSeedColor(target?)` / `M3X.generateThemeFromSeed("#RRGGBB", { variant?: "expressive" | "monochrome" })`',
     '- Plus every interactive component\'s `init<Name>(root)` and `create<Name>(el, opts)` functions.',
     '',
     '### Core Module Exports (`src/core/`)',
@@ -1954,10 +1954,14 @@ function renderLlmsFullTxt({ baseUrl, version, major, components, tokens, coreAp
     '- `data-m3-motion="expressive" | "standard"` (default: `expressive`; auto-disabled when `prefers-reduced-motion: reduce`)',
     '- `data-m3-material="glass" | "solid"` (default: `glass`; toggles Liquid Glass on floating chrome/overlays and auto-falls back under `prefers-reduced-transparency: reduce`, `prefers-contrast: more`, and `forced-colors: active`)',
     '- `data-m3-glass="regular" | "clear" | "solid"` (per-surface glass override on floating chrome/overlays only — ignored on content surfaces such as `card`, `list`, `table`, `accordion`, `text-field`, `banner`)',
+    '- `data-m3-density="compact" | "comfortable"` (optional integer spacing density; `48px` touch targets stay immutable)',
     '- `data-m3-seed-color="#RRGGBB"` (when using `data-m3-scheme="custom"`)',
     '',
-    '### CSS Cascade Layer Order',
-    '`@layer m3.tokens, m3.base, m3.components, m3.utilities;`',
+    '### Layout & Spacing Primitives (`src/tokens/spacing.css`)',
+    '- `.m3-stack` (`--tight`, `--relaxed`, `--flush`), `.m3-row` (`--tight`, `--relaxed`, `--between`, `--end`, `--start`, `--nowrap`, `--form`), `.m3-grid` (`--m3-grid-min: 260px`), `.m3-prose` (`65ch` editorial rhythm)',
+    '',
+    '### CSS Cascade Architecture (Safe-Cascade Split)',
+    '`@layer m3.tokens, m3.base;` + unlayered `(0,1,0)` components + tail-hoisted unlayered utilities (Tailwind v4 opt-in: `@import "https://m3x.umer.ai/cdn/v1/m3x.min.css" layer(components);`)',
     '',
     '### Core Design Tokens',
     `- **Color Roles (${tokens.colorTokens.length}):** Primary/Secondary/Tertiary/Error + \`on-*\` + \`*-container\` + \`on-*-container\`, Surface hierarchy (\`--md-sys-color-surface\`, \`surface-container-lowest\` → \`surface-container-highest\`, \`surface-dim\`, \`surface-bright\`, \`on-surface\`, \`on-surface-variant\`), Outlines (\`outline\`, \`outline-variant\`), Inverse (\`inverse-surface\`, \`inverse-on-surface\`, \`inverse-primary\`), Fixed accents (\`*-fixed\`, \`*-fixed-dim\`).`,

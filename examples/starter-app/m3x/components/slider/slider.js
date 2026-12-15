@@ -188,7 +188,7 @@ export function createSlider(rootEl, opts = {}) {
         const frac = clamp((val - min) / (safeMax - min), 0, 1);
         const dot = el('span', {
           class: 'm3-slider__stop',
-          style: { insetInlineStart: `calc(2px + ${frac} * (100% - 4px))` },
+          style: { insetInlineStart: `calc(6px + ${frac} * (100% - 12px))` },
         });
         stopsContainer.appendChild(dot);
         stopDots.push({ dot, frac });
@@ -199,7 +199,7 @@ export function createSlider(rootEl, opts = {}) {
     for (const frac of endFracs) {
       const dot = el('span', {
         class: 'm3-slider__stop m3-slider__stop--end',
-        style: { insetInlineStart: `calc(2px + ${frac} * (100% - 4px))` },
+        style: { insetInlineStart: `calc(6px + ${frac} * (100% - 12px))` },
       });
       stopsContainer.appendChild(dot);
       stopDots.push({ dot, frac });

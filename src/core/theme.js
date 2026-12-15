@@ -6,7 +6,7 @@
 
 const HEX_RE = /^#?[0-9a-fA-F]{6}$/;
 const VALID_MODES = new Set(['light', 'dark', 'system']);
-const VALID_SCHEMES = new Set(['baseline', 'berry', 'ocean', 'forest', 'custom']);
+const VALID_SCHEMES = new Set(['baseline', 'berry', 'ocean', 'forest', 'monochrome', 'custom']);
 const VALID_MOTIONS = new Set(['expressive', 'standard']);
 const VALID_MATERIALS = new Set(['glass', 'solid']);
 const CUSTOM_STYLE_ID = 'm3x-custom-seed-style';
@@ -292,21 +292,24 @@ function formatThemeCss(seedHex, light, dark, live = false) {
 
 /**
  * Generates accessible Light & Dark M3 color token maps (49 roles each) and CSS text from any 6-digit hex seed.
+ * Pass `{ variant: 'monochrome' }` (or an achromatic seed) for pure C=0 grayscale M3E monochrome ramps.
  * Guarantees all paired `on-*` roles meet >= 4.5:1 WCAG AA contrast.
  */
-export function generateThemeFromSeed(hex) {
+export function generateThemeFromSeed(hex, options = {}) {
   const seed = normalizeHex(hex);
   if (!seed) return null;
-  const cached = seedThemeCache.get(seed);
+  const forceMono = options?.variant === 'monochrome';
+  const cacheKey = `${seed}|${forceMono ? 'mono' : 'exp'}`;
+  const cached = seedThemeCache.get(cacheKey);
   if (cached) {
-    seedThemeCache.delete(seed);
-    seedThemeCache.set(seed, cached);
+    seedThemeCache.delete(cacheKey);
+    seedThemeCache.set(cacheKey, cached);
     return cached;
   }
   const ok = hexToOklch(seed);
   if (!ok) return null;
 
-  const neutral = ok.C < 0.015;
+  const neutral = forceMono || ok.C < 0.015;
   const h = { h1: ok.h, h2: ok.h, h3: (ok.h + 60) % 360, hErr: 27 };
   const c = {
     c1: neutral ? 0 : Math.min(0.22, Math.max(0.10, ok.C)),
@@ -317,42 +320,53 @@ export function generateThemeFromSeed(hex) {
     cErr: 0.19,
   };
 
-  const fixed = {
-    ...makeFixed('primary', h.h1, Math.min(c.c1 * 0.45, 0.075), Math.min(c.c1 * 0.70, 0.12), Math.min(c.c1, 0.11), Math.min(c.c1, 0.12)),
-    ...makeFixed('secondary', h.h2, Math.min(c.c2 * 0.65, 0.045), Math.min(c.c2 * 0.85, 0.055), c.c2, c.c2),
-    ...makeFixed('tertiary', h.h3, Math.min(c.c3 * 0.50, 0.07), Math.min(c.c3 * 0.75, 0.105), Math.min(c.c3, 0.10), Math.min(c.c3, 0.11)),
+  const g = (b) => `#${b}${b}${b}`;
+  const mf = (n, a, b, c, d) => ({ [`${n}-fixed`]: g(a), [`${n}-fixed-dim`]: g(b), [`on-${n}-fixed`]: g(c), [`on-${n}-fixed-variant`]: g(d) });
+  const mp = (str) => {
+    const r = str.split(' ').map((b) => `#${b}${b}${b}`);
+    return {
+      pri: { bg: r[0], fg: r[1] }, sec: { bg: r[2], fg: r[3] }, ter: { bg: r[4], fg: r[5] },
+      pc: r[6], sc: r[7], tc: r[8], bg: r[9], sDim: r[10], sBright: r[11],
+      sLow0: r[12], sLow1: r[13], sCont: r[14], sHigh1: r[15], sHigh2: r[16],
+      sVar: r[17], out: r[18], outVar: r[19], inv: r[20],
+    };
   };
-
-  const lBg = oklchToHex(0.985, c.cN * 0.6, h.h1);
-  const light = buildModeRoles(true, {
-    pri: solveAccentFill({ L: 0.48, C: c.c1, h: h.h1 }, true),
-    sec: solveAccentFill({ L: 0.48, C: c.c2, h: h.h2 }, true),
-    ter: solveAccentFill({ L: 0.48, C: c.c3, h: h.h3 }, true),
-    err: solveAccentFill({ L: 0.47, C: c.cErr, h: h.hErr }, true),
-    pc: fixed['primary-fixed'], sc: fixed['secondary-fixed'], tc: fixed['tertiary-fixed'],
-    ec: oklchToHex(0.91, 0.055, h.hErr),
+  const fixed = neutral
+    ? { ...mf('primary', 'C4', 'B0', '11', '2E'), ...mf('secondary', 'D4', 'C0', '14', '38'), ...mf('tertiary', 'DC', 'C8', '18', '3E') }
+    : {
+      ...makeFixed('primary', h.h1, Math.min(c.c1 * 0.45, 0.075), Math.min(c.c1 * 0.70, 0.12), Math.min(c.c1, 0.11), Math.min(c.c1, 0.12)),
+      ...makeFixed('secondary', h.h2, Math.min(c.c2 * 0.65, 0.045), Math.min(c.c2 * 0.85, 0.055), c.c2, c.c2),
+      ...makeFixed('tertiary', h.h3, Math.min(c.c3 * 0.50, 0.07), Math.min(c.c3 * 0.75, 0.105), Math.min(c.c3, 0.10), Math.min(c.c3, 0.11)),
+    };
+  const lErr = solveAccentFill({ L: 0.47, C: c.cErr, h: h.hErr }, true);
+  const lEc = oklchToHex(0.91, 0.055, h.hErr);
+  const lBg = neutral ? '#FAFAFA' : oklchToHex(0.985, c.cN * 0.6, h.h1);
+  const light = buildModeRoles(true, neutral ? {
+    ...mp('11 FF 47 FF 33 FF C4 D4 DC FA DC FA FF F6 F0 EA E4 E5 6E C8 26'), err: lErr, ec: lEc,
+  } : {
+    pri: solveAccentFill({ L: 0.48, C: c.c1, h: h.h1 }, true), sec: solveAccentFill({ L: 0.48, C: c.c2, h: h.h2 }, true),
+    ter: solveAccentFill({ L: 0.48, C: c.c3, h: h.h3 }, true), err: lErr,
+    pc: fixed['primary-fixed'], sc: fixed['secondary-fixed'], tc: fixed['tertiary-fixed'], ec: lEc,
     bg: lBg, sDim: oklchToHex(0.895, c.cN * 1.1, h.h1), sBright: lBg,
-    sLow0: '#FFFFFF', sLow1: oklchToHex(0.968, c.cN * 0.85, h.h1),
-    sCont: oklchToHex(0.950, c.cN, h.h1), sHigh1: oklchToHex(0.932, c.cN * 1.05, h.h1),
-    sHigh2: oklchToHex(0.912, c.cN * 1.1, h.h1), sVar: oklchToHex(0.905, c.cNV, h.h1),
-    out: oklchToHex(0.56, c.cNV * 0.9, h.h1), outVar: oklchToHex(0.82, c.cNV * 0.8, h.h1),
-    inv: oklchToHex(0.30, c.cN, h.h1),
+    sLow0: '#FFFFFF', sLow1: oklchToHex(0.968, c.cN * 0.85, h.h1), sCont: oklchToHex(0.950, c.cN, h.h1),
+    sHigh1: oklchToHex(0.932, c.cN * 1.05, h.h1), sHigh2: oklchToHex(0.912, c.cN * 1.1, h.h1), sVar: oklchToHex(0.905, c.cNV, h.h1),
+    out: oklchToHex(0.56, c.cNV * 0.9, h.h1), outVar: oklchToHex(0.82, c.cNV * 0.8, h.h1), inv: oklchToHex(0.30, c.cN, h.h1),
   }, fixed, c, h);
-
-  const dBg = oklchToHex(0.18, c.cN, h.h1);
-  const dark = buildModeRoles(false, {
+  const dErr = solveAccentFill({ L: 0.79, C: 0.13, h: h.hErr }, false);
+  const dEc = oklchToHex(0.35, 0.15, h.hErr);
+  const dBg = neutral ? '#111111' : oklchToHex(0.18, c.cN, h.h1);
+  const dark = buildModeRoles(false, neutral ? {
+    ...mp('FF 11 C8 1C DC 18 48 3B 34 11 11 3A 0A 18 1E 26 2E 44 8E 44 EB'), err: dErr, ec: dEc,
+  } : {
     pri: solveAccentFill({ L: 0.80, C: Math.min(c.c1 * 0.78, 0.15), h: h.h1 }, false),
     sec: solveAccentFill({ L: 0.80, C: Math.min(c.c2 * 0.9, 0.06), h: h.h2 }, false),
-    ter: solveAccentFill({ L: 0.80, C: Math.min(c.c3 * 0.8, 0.12), h: h.h3 }, false),
-    err: solveAccentFill({ L: 0.79, C: 0.13, h: h.hErr }, false),
+    ter: solveAccentFill({ L: 0.80, C: Math.min(c.c3 * 0.8, 0.12), h: h.h3 }, false), err: dErr,
     pc: oklchToHex(0.36, Math.min(c.c1 * 0.8, 0.14), h.h1), sc: oklchToHex(0.36, c.c2, h.h2),
-    tc: oklchToHex(0.36, Math.min(c.c3 * 0.8, 0.11), h.h3), ec: oklchToHex(0.35, 0.15, h.hErr),
+    tc: oklchToHex(0.36, Math.min(c.c3 * 0.8, 0.11), h.h3), ec: dEc,
     bg: dBg, sDim: dBg, sBright: oklchToHex(0.34, c.cN * 1.1, h.h1),
-    sLow0: oklchToHex(0.145, c.cN, h.h1), sLow1: oklchToHex(0.205, c.cN, h.h1),
-    sCont: oklchToHex(0.225, c.cN * 1.05, h.h1), sHigh1: oklchToHex(0.260, c.cN * 1.1, h.h1),
-    sHigh2: oklchToHex(0.295, c.cN * 1.15, h.h1), sVar: oklchToHex(0.39, c.cNV, h.h1),
-    out: oklchToHex(0.66, c.cNV * 0.8, h.h1), outVar: oklchToHex(0.39, c.cNV * 0.9, h.h1),
-    inv: oklchToHex(0.92, c.cN * 0.6, h.h1),
+    sLow0: oklchToHex(0.145, c.cN, h.h1), sLow1: oklchToHex(0.205, c.cN, h.h1), sCont: oklchToHex(0.225, c.cN * 1.05, h.h1),
+    sHigh1: oklchToHex(0.260, c.cN * 1.1, h.h1), sHigh2: oklchToHex(0.295, c.cN * 1.15, h.h1), sVar: oklchToHex(0.39, c.cNV, h.h1),
+    out: oklchToHex(0.66, c.cNV * 0.8, h.h1), outVar: oklchToHex(0.39, c.cNV * 0.9, h.h1), inv: oklchToHex(0.92, c.cN * 0.6, h.h1),
   }, fixed, c, h);
 
   const result = Object.freeze({
@@ -362,16 +376,16 @@ export function generateThemeFromSeed(hex) {
     cssText: formatThemeCss(seed, light, dark, false),
   });
   if (seedThemeCache.size >= MAX_SEED_CACHE) seedThemeCache.delete(seedThemeCache.keys().next().value);
-  seedThemeCache.set(seed, result);
+  seedThemeCache.set(cacheKey, result);
   return result;
 }
 
+const docEl = () => (typeof document !== 'undefined' ? document.documentElement : null);
 const getDoc = (t) => t?.ownerDocument || (typeof document !== 'undefined' ? document : null);
 const getWin = (doc) => doc?.defaultView || (typeof window !== 'undefined' ? window : null);
 const resolveMode = (mode, doc = null) =>
-  mode === 'light' || mode === 'dark'
-    ? mode
-    : getWin(doc)?.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
+  mode === 'light' || mode === 'dark' ? mode : getWin(doc)?.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
+const snapState = (s, t) => ({ mode: s.mode, resolvedMode: resolveMode(s.mode, getDoc(t)), scheme: s.scheme, motion: s.motion, material: s.material, seedColor: s.seedColor });
 
 function getState(target) {
   let s = stateStore.get(target);
@@ -517,17 +531,15 @@ function applyThemeInternal(mode, target, persist) {
   return resolved;
 }
 
-export const setTheme = (mode, target = typeof document !== 'undefined' ? document.documentElement : null) =>
-  applyThemeInternal(mode, target, true);
+export const setTheme = (mode, target = docEl()) => applyThemeInternal(mode, target, true);
 
 function applySchemeInternal(scheme, target, persist) {
   if (!target || !VALID_SCHEMES.has(scheme)) return null;
   const state = getState(target);
   state.scheme = scheme;
   setAttr(target, 'data-m3-scheme', scheme);
-  if (scheme !== 'custom') {
-    removeInline(target, state);
-  } else {
+  if (scheme !== 'custom') removeInline(target, state);
+  else {
     if (!state.seedTheme) {
       const seed = state.seedColor || normalizeHex(target.getAttribute?.('data-m3-seed-color'));
       if (seed) { state.seedColor = seed; state.seedTheme = generateThemeFromSeed(seed); }
@@ -538,47 +550,24 @@ function applySchemeInternal(scheme, target, persist) {
   return scheme;
 }
 
-export const setScheme = (scheme, target = typeof document !== 'undefined' ? document.documentElement : null) =>
-  applySchemeInternal(scheme, target, true);
+export const setScheme = (scheme, target = docEl()) => applySchemeInternal(scheme, target, true);
 
-function applyMotionInternal(motion, target, persist) {
-  if (!target || !VALID_MOTIONS.has(motion)) return null;
+function applyAttrState(key, val, valid, target, persist) {
+  if (!target || !valid.has(val)) return null;
   const state = getState(target);
-  state.motion = motion;
-  setAttr(target, 'data-m3-motion', motion);
-  if (persist) savePrefs(state);
-  return motion;
-}
-
-export const setMotion = (motion, target = typeof document !== 'undefined' ? document.documentElement : null) =>
-  applyMotionInternal(motion, target, true);
-
-function applyMaterialInternal(material, target, persist) {
-  if (!target || !VALID_MATERIALS.has(material)) return null;
-  const state = getState(target);
-  state.material = material;
-  setAttr(target, 'data-m3-material', material);
+  state[key] = val;
+  setAttr(target, `data-m3-${key}`, val);
   if (persist) {
     savePrefs(state);
-    if (typeof target.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
-      target.dispatchEvent(new CustomEvent('m3:theme-change', {
-        bubbles: true,
-        detail: {
-          mode: state.mode,
-          resolvedMode: resolveMode(state.mode, getDoc(target)),
-          scheme: state.scheme,
-          motion: state.motion,
-          material: state.material,
-          seedColor: state.seedColor,
-        },
-      }));
+    if (key === 'material' && typeof target.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      target.dispatchEvent(new CustomEvent('m3:theme-change', { bubbles: true, detail: snapState(state, target) }));
     }
   }
-  return material;
+  return val;
 }
 
-export const setMaterial = (material, target = typeof document !== 'undefined' ? document.documentElement : null) =>
-  applyMaterialInternal(material, target, true);
+export const setMotion = (motion, target = docEl()) => applyAttrState('motion', motion, VALID_MOTIONS, target, true);
+export const setMaterial = (material, target = docEl()) => applyAttrState('material', material, VALID_MATERIALS, target, true);
 
 function applySeedColorInternal(hex, target, persist) {
   const theme = generateThemeFromSeed(hex);
@@ -594,10 +583,9 @@ function applySeedColorInternal(hex, target, persist) {
   return theme;
 }
 
-export const applySeedColor = (hex, target = typeof document !== 'undefined' ? document.documentElement : null) =>
-  applySeedColorInternal(hex, target, true);
+export const applySeedColor = (hex, target = docEl()) => applySeedColorInternal(hex, target, true);
 
-export function clearSeedColor(target = typeof document !== 'undefined' ? document.documentElement : null) {
+export function clearSeedColor(target = docEl()) {
   if (!target) return;
   const state = getState(target);
   state.seedColor = null;
@@ -613,15 +601,12 @@ export function clearSeedColor(target = typeof document !== 'undefined' ? docume
 }
 
 /** Initializes saved or attribute-based theme mode, scheme, motion, and optional seed color. */
-export function initTheme({
-  storageKey = 'm3x-theme-prefs',
-  target = typeof document !== 'undefined' ? document.documentElement : null,
-} = {}) {
+export function initTheme({ storageKey = 'm3x-theme-prefs', target = docEl() } = {}) {
   if (!target) {
+    const n = () => null;
     return {
       getState: () => ({ mode: 'system', resolvedMode: 'light', scheme: 'baseline', motion: 'expressive', material: 'glass', seedColor: null }),
-      setTheme: () => null, setScheme: () => null, setMotion: () => null, setMaterial: () => null,
-      applySeedColor: () => null, clearSeedColor: () => {}, destroy: () => {},
+      setTheme: n, setScheme: n, setMotion: n, setMaterial: n, applySeedColor: n, clearSeedColor: () => {}, destroy: () => {},
     };
   }
   const state = getState(target);
@@ -639,22 +624,15 @@ export function initTheme({
 
   Object.assign(state, { mode: initialMode, scheme: resolvedScheme, motion: initialMotion, material: initialMaterial, seedColor: initialSeed });
   applyThemeInternal(initialMode, target, false);
-  applyMotionInternal(initialMotion, target, false);
-  applyMaterialInternal(initialMaterial, target, false);
+  applyAttrState('motion', initialMotion, VALID_MOTIONS, target, false);
+  applyAttrState('material', initialMaterial, VALID_MATERIALS, target, false);
   if (initialSeed && resolvedScheme === 'custom') applySeedColorInternal(initialSeed, target, false);
   else applySchemeInternal(resolvedScheme, target, false);
   savePrefs(state);
 
   const release = acquireDocMqlSync(target, state);
   return {
-    getState: () => ({
-      mode: state.mode,
-      resolvedMode: resolveMode(state.mode, getDoc(target)),
-      scheme: state.scheme,
-      motion: state.motion,
-      material: state.material,
-      seedColor: state.seedColor,
-    }),
+    getState: () => snapState(state, target),
     setTheme: (m) => setTheme(m, target),
     setScheme: (s) => setScheme(s, target),
     setMotion: (m) => setMotion(m, target),

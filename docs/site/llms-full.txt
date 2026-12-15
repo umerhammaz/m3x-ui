@@ -74,13 +74,13 @@ npx m3x diff button       # Inspect local customizations vs registry
 - `M3X.openSheet(selectorOrEl, invoker?)` / `M3X.closeSheet(selectorOrEl)` — Convenience bottom/side sheet controls.
 - `M3X.initTheme({ storageKey?, target? })` — Restores/syncs theme, scheme, motion, custom seed, and OS `prefers-color-scheme`.
 - `M3X.setTheme({ theme?, scheme?, seed?, motion?, material?, target? })` OR `M3X.setTheme("light" | "dark" | "system", target?)` — Dual-mode theme setter.
-- `M3X.setScheme("baseline" | "berry" | "forest" | "ocean" | "custom", target?)` | `M3X.setMotion("expressive" | "standard", target?)` | `M3X.setMaterial("glass" | "solid", target?)`
-- `M3X.applySeedColor("#RRGGBB", target?)` / `M3X.applyThemeFromSeed("#RRGGBB", target?)` / `M3X.clearSeedColor(target?)` / `M3X.generateThemeFromSeed("#RRGGBB")`
+- `M3X.setScheme("baseline" | "berry" | "forest" | "monochrome" | "ocean" | "custom", target?)` | `M3X.setMotion("expressive" | "standard", target?)` | `M3X.setMaterial("glass" | "solid", target?)`
+- `M3X.applySeedColor("#RRGGBB", target?)` / `M3X.applyThemeFromSeed("#RRGGBB", target?)` / `M3X.clearSeedColor(target?)` / `M3X.generateThemeFromSeed("#RRGGBB", { variant?: "expressive" | "monochrome" })`
 - Plus every interactive component's `init<Name>(root)` and `create<Name>(el, opts)` functions.
 
 ### Core Module Exports (`src/core/`)
 - **Runtime (`m3x.js`):** `queryElements(root, selector)`, `emit(target, name, detail, opts = {})`, `supportsPopover(node)`, `linkCleanup(target, fn)`, `runLinkedCleanups(target)`, `registerComponent(name, initFn, selector = null)`, `getRegisteredComponents()`, `initAll(root = document)`, `destroyAll(root = document)`, `getInstance(node, name)`, `setInstance(node, name, instance)`, `deleteInstance(node, name)`, `createScope()`, `trapFocus(container, options = {})`, `isDisabledElement(node)`, `isRtl(node)`, `canTransitionDisplay()`, `supportsTopLayerExit()`, `supportsUserInvalid()`, `waitForAnimations(node, fallbackMs = 350, options = {})`, `releaseScrollLock(doc = document)`, `acquireScrollLock(doc = document)`, `createTypeahead({ getItems, getLabel = (item) => String(item?.textContent ?? '').trim(), onMatch, getActiveIndex = null, timeoutMs = 500, } = {})`, `createRovingTabindex(container, itemSelector, options = {})`, `bindPressableKeys(scope, target, selector, opts = {})`, `resolveScrollTarget(node, spec, fallback = null)`, `getScrollOffset(target)`, `preassignPlacement(anchor, floating, opts = {})`, `positionFloating(anchor, floating, options = {})`, `announce(message, politeness = 'polite')`, `uid(prefix = 'm3x')`, `el(tag, attrs = {}, children = [])`, `observeVisibility(node, onChange)`, `addRafTask(fn)`, `escapeStack`, `prefersReducedMotion`
-- **Theme Engine (`theme.js`):** `normalizeHex(hex)`, `contrastRatio(hexA, hexB)`, `wcagLevel(ratio, isLarge = false)`, `generateThemeFromSeed(hex)`, `updateCustomSeedStyle(hex, doc = document)`, `clearSeedColor(target = document.documentElement)`, `initTheme({ storageKey = 'm3x-theme-prefs', target = document.documentElement, } = {})`, `M3_COLOR_ROLES`, `setTheme`, `setScheme`, `setMotion`, `setMaterial`, `applySeedColor`
+- **Theme Engine (`theme.js`):** `normalizeHex(hex)`, `contrastRatio(hexA, hexB)`, `wcagLevel(ratio, isLarge = false)`, `generateThemeFromSeed(hex, options = {})`, `updateCustomSeedStyle(hex, doc = document)`, `clearSeedColor(target = docEl())`, `initTheme({ storageKey = 'm3x-theme-prefs', target = docEl() } = {})`, `M3_COLOR_ROLES`, `setTheme`, `setScheme`, `setMotion`, `setMaterial`, `applySeedColor`
 - **Spring Engine (`spring.js`):** `solveSpringDisplacement(tSeconds, config = {})`, `animateSpring(options = {})`, `rubberBand(offset, limit, coeff = 0.55)`, `M3_SPRINGS`
 - **Spring Presets (`M3_SPRINGS`):** `expressiveFastSpatial` (stiffness:800, damping:0.6), `expressiveDefaultSpatial` (stiffness:380, damping:0.8), `expressiveSlowSpatial` (stiffness:200, damping:0.8), `standardFastSpatial` (stiffness:1400, damping:0.9), `standardDefaultSpatial` (stiffness:700, damping:0.9), `standardSlowSpatial` (stiffness:300, damping:0.9), `fastEffects` (stiffness:3800, damping:1), `defaultEffects` (stiffness:1600, damping:1), `slowEffects` (stiffness:800, damping:1)
 
@@ -90,14 +90,18 @@ npx m3x diff button       # Inspect local customizations vs registry
 
 ### Global HTML Attributes (set on `<html>` or any scoped container)
 - `data-m3-theme="light" | "dark"` (omit or use `data-m3-theme-mode="system"` to follow OS preference)
-- `data-m3-scheme="baseline" | "berry" | "forest" | "ocean" | "custom"`
+- `data-m3-scheme="baseline" | "berry" | "forest" | "monochrome" | "ocean" | "custom"`
 - `data-m3-motion="expressive" | "standard"` (default: `expressive`; auto-disabled when `prefers-reduced-motion: reduce`)
 - `data-m3-material="glass" | "solid"` (default: `glass`; toggles Liquid Glass on floating chrome/overlays and auto-falls back under `prefers-reduced-transparency: reduce`, `prefers-contrast: more`, and `forced-colors: active`)
 - `data-m3-glass="regular" | "clear" | "solid"` (per-surface glass override on floating chrome/overlays only — ignored on content surfaces such as `card`, `list`, `table`, `accordion`, `text-field`, `banner`)
+- `data-m3-density="compact" | "comfortable"` (optional integer spacing density; `48px` touch targets stay immutable)
 - `data-m3-seed-color="#RRGGBB"` (when using `data-m3-scheme="custom"`)
 
-### CSS Cascade Layer Order
-`@layer m3.tokens, m3.base, m3.components, m3.utilities;`
+### Layout & Spacing Primitives (`src/tokens/spacing.css`)
+- `.m3-stack` (`--tight`, `--relaxed`, `--flush`), `.m3-row` (`--tight`, `--relaxed`, `--between`, `--end`, `--start`, `--nowrap`, `--form`), `.m3-grid` (`--m3-grid-min: 260px`), `.m3-prose` (`65ch` editorial rhythm)
+
+### CSS Cascade Architecture (Safe-Cascade Split)
+`@layer m3.tokens, m3.base;` + unlayered `(0,1,0)` components + tail-hoisted unlayered utilities (Tailwind v4 opt-in: `@import "https://m3x.umer.ai/cdn/v1/m3x.min.css" layer(components);`)
 
 ### Core Design Tokens
 - **Color Roles (49):** Primary/Secondary/Tertiary/Error + `on-*` + `*-container` + `on-*-container`, Surface hierarchy (`--md-sys-color-surface`, `surface-container-lowest` → `surface-container-highest`, `surface-dim`, `surface-bright`, `on-surface`, `on-surface-variant`), Outlines (`outline`, `outline-variant`), Inverse (`inverse-surface`, `inverse-on-surface`, `inverse-primary`), Fixed accents (`*-fixed`, `*-fixed-dim`).
@@ -617,12 +621,12 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 | Use native `<dialog class="m3-dialog">` for dialogs and native `<details class="m3-accordion__item">` + `<summary class="m3-accordion__trigger">` for accordions. | Do not use `<div class="m3-dialog">` — `createDialog` expects native `HTMLDialogElement` (`showModal()`, `close()`, top-layer backdrop). |
 | Use the exact custom event prefix documented per component: `m3:*` (buttons, navigation, tabs, select, slider, search-bar, accordion, carousel), `m3x:*` (dialog, sheet, popover, menu, tooltip, banner, snackbar), or `m3-<name>:*` (chip, list, table, theme-controller). | Do not guess event names like `m3-dialog-close` or `change` on custom widgets — always verify against the per-component event table. |
 | Always add `aria-label` to `.m3-icon-button`, icon-only `.m3-fab`, and icon-only `.m3-floating-toolbar__button`, and `aria-hidden="true"` to decorative `<svg class="m3-icon">`. | Do not ship icon-only buttons without an accessible name. |
-| Set `data-m3-theme="light|dark"`, `data-m3-scheme="baseline|berry|ocean|forest|custom"`, `data-m3-motion="expressive|standard"`, and `data-m3-material="glass|solid"` (default `glass`) on `<html>` (or call `M3X.initTheme()`), and style custom layouts using `var(--md-sys-color-*)` and `var(--md-sys-spacing-*)`. | Do not hardcode `#fff` / `#000` backgrounds or hex colors — hardcoded values break dark mode and custom OKLCH seed themes. |
+| Set `data-m3-theme="light|dark"`, `data-m3-scheme="baseline|berry|ocean|forest|monochrome|custom"`, `data-m3-motion="expressive|standard"`, `data-m3-material="glass|solid"` (default `glass`), and optional `data-m3-density="compact|comfortable"` on `<html>` (or call `M3X.initTheme()`), and compose layouts with `.m3-stack`, `.m3-row`, `.m3-row--form`, `.m3-grid`, and `.m3-prose`. | Do not hardcode `#fff` / `#000` backgrounds or hex colors — hardcoded values break dark mode and custom OKLCH seed themes. |
 | Match component semantics to intent: `snackbar` for transient toasts, `banner` for persistent inline alerts, `dialog` for blocking decisions, `sheet` for rich secondary panels, `select` for form values, `menu` for commands, `switch` for immediate settings, `checkbox` for submitted multi-select. | Do not build dropdown form selects with `menu`, toasts with `dialog`, or instant settings with `checkbox`. |
 | When using modular per-component CDN files or CLI, include dependencies: `chip` & `list` require `ripple`; `fab-menu` & `floating-toolbar` require `fab`; all components require M3X tokens CSS. | Do not load a single component CSS without loading M3X design tokens first (`m3x.min.css` already bundles everything). |
 | **Tonal Earth / Liquid Sky:** Apply Liquid Glass (`.m3-glass`, `.m3-glass--clear`, `.m3-glass--tinted`, `.m3-glass-group`, `.m3-glass-group--docked`, `data-m3-glass="regular|clear|solid"`) only to floating chrome, overlays, and transient active controls; switch app-wide via `data-m3-material="glass|solid"` (default `glass`) or `M3X.setMaterial()`. | Never apply glass to content surfaces (`card`, `list`, `table`, `accordion`, `text-field`, `banner`), never nest glass-on-glass, never use SVG `backdrop-filter: url(...)`, and never use blur radii `> 18px`. |
 | Use `addEventListener` and `M3X.el()` / `textContent` when building dynamic UI. | Do not emit inline `on*` event handler attributes or unescaped `innerHTML` strings. |
-| Leverage CSS cascade layers (`@layer m3.tokens, m3.base, m3.components, m3.utilities;`) — normal unlayered custom CSS cleanly overrides M3X defaults without `!important`. | Do not fight specificity with `!important` or wrap every override in deeply nested selectors. |
+| M3X uses a **Safe-Cascade Split**: tokens and `:where()` base defaults live in `@layer m3.tokens, m3.base;`, while components and tail utilities are unlayered at `(0,1,0)` so host `* { margin: 0; padding: 0; }` resets and Tailwind Preflight never wipe component spacing. For Tailwind v4 utilities to override M3X directly, use `@import "https://m3x.umer.ai/cdn/v1/m3x.min.css" layer(components);`. | Do not fight specificity with `!important` or wrap every override in deeply nested selectors. |
 
 ---
 
@@ -643,7 +647,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 
 ```html
 <!-- Material 3 Expressive — Button -->
-<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+<div class="m3-row m3-row--relaxed">
   <button type="button" class="m3-button m3-button--filled">
     <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z"/>
@@ -685,14 +689,14 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** 2–5 closely related actions or segmented single/multi-choice controls (`--connected`, `data-selection="single"|"multi"`), e.g., view switchers, alignment controls, or filter scopes.
 - **Avoid when:** Switching top-level page tabs with tabpanels (`tabs`), choosing from 6+ options (`select`), or displaying removable filter tags (`chip`). (Alternatives: `tabs`, `chip`, `radio`, `floating-toolbar`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/button-group.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/button-group.min.js`
-- **CSS Classes:** Root `.m3-button-group` | Modifiers `.m3-button-group--connected`, `.m3-button-group--filled`, `.m3-button-group--glass`, `.m3-button-group--lg`, `.m3-button-group--md`, `.m3-button-group--outlined`, `.m3-button-group--xl`, `.m3-button-group--xs` | Elements `.m3-button-group__item`
+- **CSS Classes:** Root `.m3-button-group` | Modifiers `.m3-button-group--connected`, `.m3-button-group--filled`, `.m3-button-group--full`, `.m3-button-group--glass`, `.m3-button-group--lg`, `.m3-button-group--md`, `.m3-button-group--outlined`, `.m3-button-group--wrap`, `.m3-button-group--xl`, `.m3-button-group--xs` | Elements `.m3-button-group__item`
 - **Attributes:** other: `data-allow-deselect`, `data-orientation`, `data-selection`, `data-value`
 - **JS API:** Exports `createButtonGroup(el, opts = {})`, `initButtonGroup(root = document)` | Instance (`M3X.getInstance(el, 'button-group')`): `el`, `selectionMode`, `getItems()`, `getSelectedItems()`, `getValues()`, `selectItem()`, `refresh()`, `destroy()` | Events: `m3:change` (detail)
 - **Accessibility:** Roles: radiogroup (single-select) or group (multi-select / actions) | Keys: ArrowLeft / ArrowRight (or ArrowUp / ArrowDown in vertical): Moves focus across items (and selects in radiogroup); Home / End: Jumps to first or last enabled item; Enter / Space: Activates or toggles focused button with press feedback | Automatically adapts arrow direction in RTL contexts via createRovingTabindex() and maintains 48px touch targets on XS/SM sizes.
 
 ```html
 <!-- Material 3 Expressive — Button Group -->
-<div style="display: flex; flex-direction: column; gap: 20px; align-items: flex-start;">
+<div class="m3-stack" style="align-items: flex-start; --m3-gap: var(--md-sys-spacing-5);">
   <!-- Standard Single-Select Button Group -->
   <div class="m3-button-group" role="radiogroup" aria-label="View density" data-selection="single">
     <button type="button" class="m3-button-group__item" role="radio" aria-checked="true" data-value="day">Day</button>
@@ -736,7 +740,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 
 ```html
 <!-- Material 3 Expressive — Floating Action Button (FAB) -->
-<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center;">
+<div class="m3-row m3-row--relaxed" style="--m3-gap: var(--md-sys-spacing-5);">
   <button type="button" class="m3-fab m3-fab--primary" aria-label="Create new item">
     <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z"/>
@@ -832,7 +836,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Floating contextual tools (rich text formatting, media/canvas controls, bulk selection bar) in `--standard` or `--vibrant` styling with optional scroll auto-hide (`data-m3-scroll-target`).
 - **Avoid when:** Top-level app destination switching (`navigation-bar` / `navigation-rail`) or single-choice segmented controls (`button-group`). (Alternatives: `button-group`, `app-bar`, `fab-menu`, `navigation-bar`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/floating-toolbar.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/floating-toolbar.min.js` | Deps: `fab`
-- **CSS Classes:** Root `.m3-fab`, `.m3-floating-toolbar`, `.m3-floating-toolbar-layout` | Modifiers `.m3-floating-toolbar--contained`, `.m3-floating-toolbar--docked`, `.m3-floating-toolbar--fixed`, `.m3-floating-toolbar--standard`, `.m3-floating-toolbar--vertical`, `.m3-floating-toolbar--vibrant`, `.m3-floating-toolbar-layout--contained`, `.m3-floating-toolbar-layout--docked`, `.m3-floating-toolbar-layout--vertical` | Elements `.m3-floating-toolbar__button`, `.m3-floating-toolbar__button--labeled`, `.m3-floating-toolbar__divider`
+- **CSS Classes:** Root `.m3-button`, `.m3-fab`, `.m3-floating-toolbar`, `.m3-floating-toolbar-layout`, `.m3-icon-button` | Modifiers `.m3-floating-toolbar--contained`, `.m3-floating-toolbar--docked`, `.m3-floating-toolbar--fixed`, `.m3-floating-toolbar--standard`, `.m3-floating-toolbar--vertical`, `.m3-floating-toolbar--vibrant`, `.m3-floating-toolbar-layout--contained`, `.m3-floating-toolbar-layout--docked`, `.m3-floating-toolbar-layout--vertical` | Elements `.m3-floating-toolbar__button`, `.m3-floating-toolbar__button--labeled`, `.m3-floating-toolbar__divider`
 - **Attributes:** `data-m3-*`: `data-m3-scroll-target`, `data-m3-toggle` | other: `data-hidden`, `data-selection`, `data-value`
 - **JS API:** Exports `createFloatingToolbar(el, opts = {})`, `initFloatingToolbar(root = document)` | Instance (`M3X.getInstance(el, 'floating-toolbar')`): `el`, `show()`, `hide()`, `getActiveButtons()`, `refresh()`, `destroy()` | Events: `m3:show` ({ target: el }), `m3:hide` ({ target: el }), `m3:change` (detail), `m3:action` ({ button: btn, value: btn.dataset.value ?? null })
 - **Accessibility:** Roles: toolbar | Keys: ArrowLeft / ArrowRight (or ArrowUp / ArrowDown when vertical): Moves focus across toolbar buttons via roving tabindex; Home / End: Jumps to first or last enabled toolbar action; Enter / Space: Activates action or toggles aria-pressed | Every toolbar button maintains at least a 48x48px touch target.
@@ -889,7 +893,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 
 ```html
 <!-- Material 3 Expressive — Icon Button -->
-<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center;">
+<div class="m3-row m3-row--relaxed">
   <button type="button" class="m3-icon-button m3-icon-button--standard" aria-label="Settings">
     <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.49.49 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.4.31.6.22l2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/>
@@ -1449,7 +1453,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Screen header bar (`small` default, `--center`, `--medium`, `--large`) with `--sticky` scroll elevation transition (`m3:app-bar-scroll`).
 - **Avoid when:** Switching between top-level app sections (`navigation-bar` / `navigation-rail` / `navigation-drawer`) or peer content tabs (`tabs`). (Alternatives: `tabs`, `breadcrumbs`, `floating-toolbar`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/app-bar.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/app-bar.min.js`
-- **CSS Classes:** Root `.m3-app-bar` | Modifiers `.m3-app-bar--center`, `.m3-app-bar--collapsible`, `.m3-app-bar--large`, `.m3-app-bar--medium`, `.m3-app-bar--scrolled`, `.m3-app-bar--sticky` | Elements `.m3-app-bar__action`, `.m3-app-bar__headline`, `.m3-app-bar__headline-wrap`, `.m3-app-bar__leading`, `.m3-app-bar__row`, `.m3-app-bar__subtitle`, `.m3-app-bar__title`, `.m3-app-bar__title-group`, `.m3-app-bar__trailing`
+- **CSS Classes:** Root `.m3-app-bar`, `.m3-button`, `.m3-icon-button` | Modifiers `.m3-app-bar--center`, `.m3-app-bar--collapsible`, `.m3-app-bar--large`, `.m3-app-bar--medium`, `.m3-app-bar--scrolled`, `.m3-app-bar--sticky` | Elements `.m3-app-bar__action`, `.m3-app-bar__headline`, `.m3-app-bar__headline-wrap`, `.m3-app-bar__leading`, `.m3-app-bar__row`, `.m3-app-bar__subtitle`, `.m3-app-bar__title`, `.m3-app-bar__title-group`, `.m3-app-bar__trailing`
 - **Attributes:** `data-m3-*`: `data-m3-app-bar-scroll`, `data-m3-app-bar-sentinel`, `data-m3-app-bar-static`, `data-m3-scroll-threshold`
 - **JS API:** Exports `createAppBar(el, opts = {})`, `initAppBar(root = document)` | Instance (`M3X.getInstance(el, 'app-bar')`): `el`, `isScrolled()`, `setScrolled()`, `refresh()`, `destroy()` | Events: `m3:app-bar-scroll` ({ scrolled: value })
 - **Accessibility:** Roles: banner (via <header>) | Keys: Tab / Shift+Tab moves sequentially across leading and trailing icon buttons; Enter / Space activates focused icon buttons
@@ -1779,7 +1783,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Peer views on one page (`primary` default, `--secondary`, `--scrollable`) with spring-sliding active indicator and full WAI-ARIA `tablist`/`tabpanel` keyboard navigation.
 - **Avoid when:** Global top-level app navigation (`navigation-bar`/`navigation-rail`) or collapsible vertical FAQ sections (`accordion`). (Alternatives: `button-group`, `navigation-bar`, `accordion`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/tabs.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/tabs.min.js`
-- **CSS Classes:** Root `.m3-tabs` | Modifiers `.m3-tabs--pill`, `.m3-tabs--scrollable`, `.m3-tabs--secondary` | Elements `.m3-tabs__content`, `.m3-tabs__indicator`, `.m3-tabs__panel`, `.m3-tabs__panels`, `.m3-tabs__tab`, `.m3-tabs__tablist` | States `.is-active`, `.is-positioned`, `.is-ready`
+- **CSS Classes:** Root `.m3-card`, `.m3-tabs` | Modifiers `.m3-tabs--pill`, `.m3-tabs--scrollable`, `.m3-tabs--secondary` | Elements `.m3-tabs__content`, `.m3-tabs__indicator`, `.m3-tabs__panel`, `.m3-tabs__panels`, `.m3-tabs__tab`, `.m3-tabs__tablist` | States `.is-active`, `.is-positioned`, `.is-ready`
 - **Attributes:** `data-m3-*`: `data-m3-until-found` | other: `data-value`
 - **JS API:** Exports `createTabs(el, opts = {})`, `initTabs(root = document)` | Instance (`M3X.getInstance(el, 'tabs')`): `el`, `getActiveIndex()`, `select()`, `updateIndicator()`, `destroy()` | Events: `m3:tabs-change` ({ index, tab, panel: activePanel })
 - **Accessibility:** Roles: tablist / tab / tabpanel | Keys: ArrowLeft / ArrowRight moves focus and activates adjacent enabled tabs (RTL-aware); Home / End jumps to the first or last enabled tab; Tab moves focus out of the tablist into the active tabpanel (panel exposes tabindex="0" when it lacks focusable elements)
@@ -1790,7 +1794,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
     <button
       type="button"
       id="tab-overview"
-      class="m3-tabs__tab m3-state-layer is-active"
+      class="m3-tabs__tab is-active"
       role="tab"
       aria-selected="true"
       aria-controls="panel-overview"
@@ -1807,7 +1811,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
     <button
       type="button"
       id="tab-explore"
-      class="m3-tabs__tab m3-state-layer"
+      class="m3-tabs__tab"
       role="tab"
       aria-selected="false"
       aria-controls="panel-explore"
@@ -1824,7 +1828,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
     <button
       type="button"
       id="tab-saved"
-      class="m3-tabs__tab m3-state-layer"
+      class="m3-tabs__tab"
       role="tab"
       aria-selected="false"
       aria-controls="panel-saved"
@@ -1863,7 +1867,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Expandable stacked panels (FAQs, advanced settings, filter facets) built on zero-JS-required native `<details>` enhanced with optional single-open mode (`data-m3-accordion="single"`).
 - **Avoid when:** Switching mutually exclusive peer views horizontally (`tabs`) or small hover explanations (`tooltip`). (Alternatives: `tabs`, `card`, `sheet`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/accordion.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/accordion.min.js`
-- **CSS Classes:** Root `.m3-accordion` | Modifiers None | Elements `.m3-accordion__chevron`, `.m3-accordion__content`, `.m3-accordion__item`, `.m3-accordion__subtitle`, `.m3-accordion__title`, `.m3-accordion__trigger`, `.m3-accordion__trigger-text`
+- **CSS Classes:** Root `.m3-accordion` | Modifiers None | Elements `.m3-accordion__chevron`, `.m3-accordion__content`, `.m3-accordion__item`, `.m3-accordion__leading`, `.m3-accordion__subtitle`, `.m3-accordion__title`, `.m3-accordion__trigger`, `.m3-accordion__trigger-text`
 - **Attributes:** `data-m3-*`: `data-m3-accordion`
 - **JS API:** Exports `createAccordion(el, opts = {})`, `initAccordion(root = document)` | Instance (`M3X.getInstance(el, 'accordion')`): `el`, `isSingleMode()`, `setSingleMode()`, `open()`, `close()`, `toggle()`, `openAll()`, `closeAll()`, `destroy()` | Events: `m3:accordion-change` (detail)
 - **Accessibility:** Roles: Native <details> disclosure / <summary> button | Keys: Tab / Shift+Tab navigates between <summary> disclosure triggers; Enter / Space toggles the focused disclosure item
@@ -2065,7 +2069,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Separating sections in menus, drawers, cards, or toolbars (`--inset`, `--middle-inset`, `--vertical`).
 - **Avoid when:** Tonal surface containers (`surface-container-*`) or spacing already provide clear visual separation. (Alternatives: `card`, `list`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/divider.min.css` | CSS-only
-- **CSS Classes:** Root `.m3-app-bar`, `.m3-dialog`, `.m3-divider`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover` | Modifiers `.m3-divider--inset`, `.m3-divider--middle-inset`, `.m3-divider--vertical` | Elements `.m3-sheet__panel`
+- **CSS Classes:** Root `.m3-app-bar`, `.m3-dialog`, `.m3-divider`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover` | Modifiers `.m3-divider--inset`, `.m3-divider--middle-inset`, `.m3-divider--spaced`, `.m3-divider--vertical` | Elements `.m3-sheet__panel`
 - **Accessibility:** Roles: separator (implicit on <hr>, explicit role="separator" aria-orientation="vertical" for vertical) | Keys: Non-focusable structural separator
 
 ```html
@@ -2075,7 +2079,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 
 <hr class="m3-divider m3-divider--middle-inset" />
 
-<div style="display: flex; align-items: center; gap: var(--md-sys-spacing-2); min-block-size: 32px;">
+<div class="m3-row" style="min-block-size: 32px;">
   <span>Left</span>
   <div class="m3-divider m3-divider--vertical" role="separator" aria-orientation="vertical"></div>
   <span>Right</span>
@@ -2444,8 +2448,8 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 
 ```html
 <!-- Plain Tooltips (Plain Right placed last so it opens into clear space) -->
-<div style="display:flex;flex-direction:column;align-items:flex-start;gap:44px">
-  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+<div class="m3-stack" style="align-items: flex-start; --m3-gap: 44px;">
+  <div class="m3-row m3-row--relaxed">
     <button
       type="button"
       class="m3-button m3-button--outlined"
@@ -2473,7 +2477,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
   </div>
 
   <!-- Rich Tooltip with Title, Body & Action on its own row -->
-  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px">
+  <div class="m3-row m3-row--relaxed">
     <button
       type="button"
       class="m3-button m3-button--filled"
@@ -2574,11 +2578,11 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Status dot (`--small`) or compact count/tag (`--large`, `--primary`, `--tonal`) anchored via `.m3-badge-anchor` on icon buttons or navigation items.
 - **Avoid when:** Clickable filters, removable tags, or interactive actions (`chip`). (Alternatives: `chip`, `avatar`, `banner`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/badge.min.css` | CSS-only | Deps: `icon-button`
-- **CSS Classes:** Root `.m3-app-bar`, `.m3-badge`, `.m3-badge-anchor`, `.m3-dialog`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover` | Modifiers `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--text`, `.m3-badge--tonal`, `.m3-badge--truncate` | Elements `.m3-sheet__panel`
+- **CSS Classes:** Root `.m3-app-bar`, `.m3-badge`, `.m3-badge-anchor`, `.m3-dialog`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover` | Modifiers `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--text`, `.m3-badge--tonal`, `.m3-badge--truncate`, `.m3-icon-button--lg`, `.m3-icon-button--xl` | Elements `.m3-sheet__panel`
 - **Accessibility:** Roles: status (for standalone live/count badges), group (for badge showcase/bar containers) | Keys: Non-focusable status indicator; parent interactive controls remain focusable | Include unread counts inside the host button's aria-label and mark decorative anchored badges aria-hidden="true" to prevent duplicate announcements.
 
 ```html
-<div role="group" aria-label="Badge examples" style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px;">
+<div class="m3-row m3-row--relaxed" role="group" aria-label="Badge examples" style="--m3-gap: var(--md-sys-spacing-6);">
   <!-- Small 6px dot badge -->
   <span class="m3-badge-anchor">
     <button type="button" class="m3-icon-button m3-icon-button--tonal" aria-label="Mail, unread activity">
@@ -2677,7 +2681,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Vertical feeds, settings rows, contact/inbox lists, or M3 Expressive `--segmented` rounded card lists with optional single/multi selection (`data-m3-selection`) and leading/trailing slots.
 - **Avoid when:** Multi-column sortable tabular data (`table`) or visually rich media grids (`card`). (Alternatives: `table`, `card`, `menu`, `accordion`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/list.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/list.min.js` | Deps: `ripple`
-- **CSS Classes:** Root `.m3-list`, `.m3-list-divider`, `.m3-list-item` | Modifiers `.m3-list--segmented`, `.m3-list-item--one-line`, `.m3-list-item--three-line`, `.m3-list-item--two-line` | Elements `.m3-list-item__action`, `.m3-list-item__avatar`, `.m3-list-item__badge`, `.m3-list-item__checkbox`, `.m3-list-item__content`, `.m3-list-item__headline`, `.m3-list-item__leading`, `.m3-list-item__overline`, `.m3-list-item__supporting`, `.m3-list-item__switch`, `.m3-list-item__trailing` | States `.is-selected`
+- **CSS Classes:** Root `.m3-avatar`, `.m3-list`, `.m3-list-divider`, `.m3-list-item` | Modifiers `.m3-list--segmented`, `.m3-list-divider--full`, `.m3-list-divider--inset`, `.m3-list-item--one-line`, `.m3-list-item--three-line`, `.m3-list-item--two-line` | Elements `.m3-list-item__action`, `.m3-list-item__avatar`, `.m3-list-item__badge`, `.m3-list-item__checkbox`, `.m3-list-item__content`, `.m3-list-item__headline`, `.m3-list-item__leading`, `.m3-list-item__overline`, `.m3-list-item__supporting`, `.m3-list-item__switch`, `.m3-list-item__trailing` | States `.is-selected`
 - **Attributes:** `data-m3-*`: `data-m3-list`, `data-m3-ripple`, `data-m3-roving`, `data-m3-selection` | other: `data-value`
 - **JS API:** Exports `createList(element, options = {})`, `initList(root = document)` | Instance (`M3X.getInstance(el, 'list')`): `element`, `getSelectedItems()`, `selectItem()`, `refresh()`, `destroy()` | Events: `m3-list:change` (detail)
 - **Accessibility:** Roles: list (explicitly preserved on <ul>), listitem, button / checkbox / link inside <li> | Keys: Tab navigates interactive items; Enter or Space selects items; optional roving ArrowUp/ArrowDown with data-m3-roving="true" | Interactive controls (<button>, <a>, <label>) live inside <li> rather than placing role="button" on <li> so screen readers keep accurate item counts.
@@ -2745,7 +2749,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Use when:** Comparing structured records across 3+ columns with sortable headers (`data-m3-sort`), row checkboxes (`data-m3-table-select-row`), numeric alignment, sticky headers (`--sticky-header`), and density modes (`--compact`, `--comfortable`, `--spacious`).
 - **Avoid when:** Simple 1–2 field vertical lists (`list`) or mobile-first visual browsing (`card`). (Alternatives: `list`, `card`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/table.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/table.min.js`
-- **CSS Classes:** Root `.m3-table`, `.m3-table-card`, `.m3-table-container`, `.m3-table-search`, `.m3-table-toolbar` | Modifiers `.m3-table--comfortable`, `.m3-table--compact`, `.m3-table--spacious`, `.m3-table--sticky-header`, `.m3-table-container--comfortable`, `.m3-table-container--compact`, `.m3-table-container--spacious`, `.m3-table-container--sticky` | Elements `.m3-table-toolbar__meta`, `.m3-table-toolbar__selection`, `.m3-table-toolbar__title`, `.m3-table__caption`, `.m3-table__caption--sr-only`, `.m3-table__cell--checkbox`, `.m3-table__cell--numeric`, `.m3-table__checkbox`, `.m3-table__empty-cell`, `.m3-table__pill`, `.m3-table__sort-btn`, `.m3-table__sort-icon`, `.m3-table__status` | States `.is-selected`
+- **CSS Classes:** Root `.m3-table`, `.m3-table-card`, `.m3-table-container`, `.m3-table-search`, `.m3-table-toolbar` | Modifiers `.m3-table--comfortable`, `.m3-table--compact`, `.m3-table--spacious`, `.m3-table--sticky-header`, `.m3-table-container--comfortable`, `.m3-table-container--compact`, `.m3-table-container--spacious`, `.m3-table-container--sticky` | Elements `.m3-table-toolbar__meta`, `.m3-table-toolbar__selection`, `.m3-table-toolbar__title`, `.m3-table__caption`, `.m3-table__caption--sr-only`, `.m3-table__cell--actions`, `.m3-table__cell--checkbox`, `.m3-table__cell--numeric`, `.m3-table__checkbox`, `.m3-table__empty-cell`, `.m3-table__pill`, `.m3-table__sort-btn`, `.m3-table__sort-icon`, `.m3-table__status` | States `.is-selected`
 - **Attributes:** `data-m3-*`: `data-m3-sort`, `data-m3-table`, `data-m3-table-empty`, `data-m3-table-search`, `data-m3-table-select-all`, `data-m3-table-select-row`, `data-m3-table-selection-count` | other: `data-search`, `data-type`, `data-value`
 - **JS API:** Exports `createTable(element, options = {})`, `initTable(root = document)` | Instance (`M3X.getInstance(el, 'table')`): `element`, `container`, `sort()`, `filter()`, `getSelectedRows()`, `selectAll()`, `destroy()` | Events: `m3-table:selection-change` (detail), `m3-table:sort` (detail), `m3-table:filter` (detail)
 - **Accessibility:** Roles: region (on horizontally scrollable wrapper), status (single polite live region for sort announcements) | Keys: Tab scrolls .m3-table-container (tabindex="0") and moves across sort buttons and row checkboxes; Enter / Space toggles sorting on column header buttons or toggles row checkboxes | Sort triggers use real <button type="button"> inside <th scope="col"> and set aria-sort only on the active column.
@@ -2845,7 +2849,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Accessibility:** Roles: Decorative aria-hidden="true" by default; role="img" + <title> when data-m3-label is set on unlabeled hosts | Keys: Button hosts toggle active shape on Enter/Space with aria-pressed and preserve focus ring | Rejects unsafe javascript:/vbscript:/data:text/html/data:application/xhtml+xml URIs on clipped images.
 
 ```html
-<div class="m3-shape-gallery" role="group" aria-label="Expressive shapes">
+<div class="m3-row m3-row--relaxed" role="group" aria-label="Expressive shapes">
 </div>
 <!-- All 0 built-in shapes:  -->
 ```
@@ -2907,7 +2911,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Accessibility:** Roles: Inherits host element role (button, link, input, etc.) | Keys: Tab / Shift+Tab triggers :focus-visible outward indicator without activating on mouse clicks | Uses :focus-visible instead of :focus so pointer clicks stay clean while keyboard focus remains unmistakable.
 
 ```html
-<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;" role="group" aria-label="Focus ring examples">
+<div class="m3-row m3-row--relaxed" role="group" aria-label="Focus ring examples">
   <button type="button" class="m3-focus-ring" style="min-block-size:48px;padding:12px 20px;border-radius:var(--md-sys-shape-corner-full);border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);cursor:pointer;">
     Outward Secondary Ring
   </button>
@@ -2950,7 +2954,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Accessibility:** Roles: Preserves host semantic role; injected wave uses aria-hidden="true" | Keys: Enter / Space spawns a centered press wave when focused unless disabled | Strictly skips wave creation when prefersReducedMotion() returns true.
 
 ```html
-<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;" role="group" aria-label="Ripple surface examples">
+<div class="m3-row m3-row--relaxed" role="group" aria-label="Ripple surface examples">
   <button type="button" class="m3-state-layer" data-m3-ripple style="min-inline-size:140px;min-block-size:48px;padding:12px 20px;border:1px solid var(--md-sys-color-outline-variant);border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-on-surface);cursor:pointer;">
     Surface Ripple
   </button>
@@ -2971,16 +2975,16 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 
 ### Theme Controller (`theme-controller`)
 
-- **Purpose:** Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest), Expressive vs Standard spring motion, and Glass vs Solid material surfaces via core/theme.js.
-- **Use when:** Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`), Expressive/Standard springs, or seed hex.
+- **Purpose:** Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest, monochrome), Expressive vs Standard spring motion, and Glass vs Solid material surfaces via core/theme.js.
+- **Use when:** Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`/`monochrome`), Expressive/Standard springs, or seed hex.
 - **Avoid when:** You only need programmatic theming without a UI panel (call `M3X.setTheme()` / `M3X.applySeedColor()` directly). (Alternatives: `button-group`, `switch`)
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/theme-controller.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/theme-controller.min.js`
-- **CSS Classes:** Root `.m3-glass`, `.m3-theme-controller` | Modifiers `.m3-theme-controller--compact`, `.m3-theme-controller--flush` | Elements `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__seed-row`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--ocean`
+- **CSS Classes:** Root `.m3-glass`, `.m3-theme-controller` | Modifiers `.m3-theme-controller--compact`, `.m3-theme-controller--flush` | Elements `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__seed-row`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--monochrome`, `.m3-theme-controller__swatch--ocean`
 - **Attributes:** `data-m3-*`: `data-m3-clear-seed`, `data-m3-material`, `data-m3-motion`, `data-m3-scheme`, `data-m3-seed-color`, `data-m3-set-material`, `data-m3-set-motion`, `data-m3-set-scheme`, `data-m3-set-seed`, `data-m3-set-theme`, `data-m3-theme`, `data-m3-theme-controller`, `data-m3-theme-mode` | other: `data-default`
 - **JS API:** Exports `createThemeController(element, options = {})`, `initThemeController(root = document)` | Instance (`M3X.getInstance(el, 'theme-controller')`): `element`, `target`, `getState()`, `setTheme()`, `setScheme()`, `setMotion()`, `setMaterial()`, `applySeedColor()`, `clearSeedColor()`, `sync()`, `destroy()` | Events: `m3-theme-controller:change` ({ kind, value, state })
 - **Accessibility:** Roles: group, button | Keys: Tab moves across mode, scheme, motion, and material buttons; Enter or Space applies selection | Always provides an explicit System option so users can revert overrides back to OS preferences.
 
 ```html
 <section class="m3-theme-controller" data-m3-theme-controller aria-label="Theme and motion settings"></section>
-<!-- Empty container auto-renders Light/Dark/System, Baseline/Berry/Ocean/Forest, and Expressive/Standard controls. -->
+<!-- Empty container auto-renders Light/Dark/System, Baseline/Berry/Ocean/Forest/Monochrome, Expressive/Standard, and Glass/Solid controls. -->
 ```

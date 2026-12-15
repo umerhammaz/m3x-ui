@@ -59,7 +59,7 @@
     {
       "title": "Interactive Ripple Surfaces",
       "description": "Click or press Space/Enter on any tile to trigger pointer-tracked or centered M3 press waves.",
-      "html": "<div class=\"m3-ripple-demo-grid\" role=\"group\" aria-label=\"Interactive ripple demos\">\n  <button type=\"button\" class=\"m3-ripple-demo-tile m3-state-layer\" data-m3-ripple>Pointer Origin</button>\n  <button type=\"button\" class=\"m3-ripple-demo-tile m3-ripple-demo-tile--primary m3-state-layer\" data-m3-ripple>Tonal Ripple</button>\n  <button type=\"button\" class=\"m3-ripple-demo-tile m3-state-layer\" data-m3-ripple data-m3-ripple-centered=\"true\">Centered Wave</button>\n  <button type=\"button\" class=\"m3-ripple-demo-tile\" data-m3-ripple disabled>Disabled Surface</button>\n</div>"
+      "html": "<div class=\"docs-demo-ripple-grid\" role=\"group\" aria-label=\"Interactive ripple demos\">\n  <button type=\"button\" class=\"docs-demo-ripple-tile m3-state-layer\" data-m3-ripple>Pointer Origin</button>\n  <button type=\"button\" class=\"docs-demo-ripple-tile docs-demo-ripple-tile--primary m3-state-layer\" data-m3-ripple>Tonal Ripple</button>\n  <button type=\"button\" class=\"docs-demo-ripple-tile m3-state-layer\" data-m3-ripple data-m3-ripple-centered=\"true\">Centered Wave</button>\n  <button type=\"button\" class=\"docs-demo-ripple-tile\" data-m3-ripple disabled>Disabled Surface</button>\n</div>"
     }
   ]
 }

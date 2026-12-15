@@ -2,91 +2,90 @@
  * Material 3 Expressive Loading Indicator (Shape-Morphing Polygon Emblem)
  * ========================================================================== */
 
-@layer m3.components {
-  .m3-loading {
-    --m3-loading-size: 48px;
-    --m3-loading-color: var(--md-sys-color-primary);
-    --m3-loading-container-color: transparent;
-    --m3-loading-padding: 0px;
+.m3-loading {
+  --m3-loading-size: 48px;
+  --m3-loading-color: var(--md-sys-color-primary);
+  --m3-loading-container-color: transparent;
+  --m3-loading-padding: 0px;
 
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    inline-size: var(--m3-loading-size);
-    block-size: var(--m3-loading-size);
-    padding: var(--m3-loading-padding);
-    border-radius: var(--md-sys-shape-corner-full);
-    background-color: var(--m3-loading-container-color);
-    color: var(--m3-loading-color);
-    flex: 0 0 auto;
-    user-select: none;
-    contain: layout style paint;
-    transition:
-      background-color var(--md-sys-motion-fast-effects),
-      color var(--md-sys-motion-fast-effects);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  inline-size: var(--m3-loading-size);
+  block-size: var(--m3-loading-size);
+  padding: var(--m3-loading-padding);
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--m3-loading-container-color);
+  color: var(--m3-loading-color);
+  flex: 0 0 auto;
+  vertical-align: middle;
+  user-select: none;
+  contain: layout style paint;
+  transition:
+    background-color var(--md-sys-motion-fast-effects),
+    color var(--md-sys-motion-fast-effects);
+}
+
+.m3-loading--contained {
+  --m3-loading-container-color: var(--md-sys-color-primary-container);
+  --m3-loading-color: var(--md-sys-color-on-primary-container);
+  --m3-loading-padding: 0px;
+}
+
+.m3-loading--sm {
+  --m3-loading-size: 36px;
+}
+
+.m3-loading--lg {
+  --m3-loading-size: 64px;
+}
+
+.m3-loading__svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  transform-origin: center center;
+  shape-rendering: geometricPrecision;
+}
+
+.m3-loading__shape {
+  fill: currentColor;
+}
+
+/* GPU-composited steady container rotation (pauses in place when paused or off-screen) */
+@media (prefers-reduced-motion: no-preference) {
+  .m3-loading:not([data-m3-loading-static="true"]) .m3-loading__svg {
+    animation: m3-loading-fallback-spin 3s linear infinite;
   }
 
-  .m3-loading--contained {
-    --m3-loading-container-color: var(--md-sys-color-primary-container);
-    --m3-loading-color: var(--md-sys-color-on-primary-container);
-    --m3-loading-padding: calc(var(--m3-loading-size) * 0.1);
+  .m3-loading:is(.m3-loading--paused, [data-m3-offscreen="true"]) .m3-loading__svg {
+    animation-play-state: paused;
   }
+}
 
-  .m3-loading--sm {
-    --m3-loading-size: 36px;
-  }
-
-  .m3-loading--lg {
-    --m3-loading-size: 64px;
-  }
-
+@media (prefers-reduced-motion: reduce) {
   .m3-loading__svg {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    overflow: visible;
-    transform-origin: center center;
-    shape-rendering: geometricPrecision;
+    animation: none;
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .m3-loading--contained {
+    border: 1px solid ButtonText;
+    background-color: Canvas;
   }
 
   .m3-loading__shape {
-    fill: currentColor;
+    fill: Highlight;
   }
+}
 
-  /* GPU-composited steady container rotation (pauses in place when paused or off-screen) */
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-loading:not([data-m3-loading-static="true"]) .m3-loading__svg {
-      animation: m3-loading-fallback-spin 3s linear infinite;
-    }
-
-    .m3-loading:is(.m3-loading--paused, [data-m3-offscreen="true"]) .m3-loading__svg {
-      animation-play-state: paused;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .m3-loading__svg {
-      animation: none;
-      transform: none;
-    }
-  }
-
-  @media (forced-colors: active) {
-    .m3-loading--contained {
-      border: 1px solid ButtonText;
-      background-color: Canvas;
-    }
-
-    .m3-loading__shape {
-      fill: Highlight;
-    }
-  }
-
-  @keyframes m3-loading-fallback-spin {
-    to {
-      transform: rotate(360deg);
-    }
+@keyframes m3-loading-fallback-spin {
+  to {
+    transform: rotate(360deg);
   }
 }

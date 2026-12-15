@@ -5,12 +5,14 @@
  * Round & Square resting shapes with pressed + toggle corner morphing
  * ========================================================================== */
 
-@layer m3.components {
-  .m3-button {
+.m3-button {
     --_btn-fe: var(--md-sys-motion-fast-effects);
     --_btn-fs: var(--md-sys-motion-fast-spatial);
     --_btn-height: 40px;
-    --_btn-padding-inline: var(--md-sys-spacing-4);
+    --_btn-pad-text: var(--md-sys-spacing-5);
+    --_btn-pad-icon: var(--md-sys-spacing-4);
+    --_btn-pad-start: var(--_btn-pad-text);
+    --_btn-pad-end: var(--_btn-pad-text);
     --_btn-gap: var(--md-sys-spacing-2);
     --_btn-icon-size: 20px;
 
@@ -31,14 +33,19 @@
     --_btn-f: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
     --_btn-tracking: var(--md-sys-typescale-label-large-tracking);
 
+    box-sizing: border-box;
     position: relative;
     isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     gap: var(--_btn-gap);
+    block-size: fit-content;
     min-height: var(--_btn-height);
-    padding: 0 var(--_btn-padding-inline);
+    max-inline-size: 100%;
+    padding-block: 0;
+    padding-inline: calc(var(--_btn-pad-start) - var(--_btn-border-width)) calc(var(--_btn-pad-end) - var(--_btn-border-width));
     margin: 0;
     border: var(--_btn-border-width) solid var(--_btn-border-color);
     border-radius: var(--_btn-radius);
@@ -58,6 +65,8 @@
       background-color var(--_btn-fe),
       color var(--_btn-fe),
       border-color var(--_btn-fe);
+    &:has(> .m3-icon:first-child:not(:last-child)) { --_btn-pad-start: var(--_btn-pad-icon); }
+    &:has(> .m3-icon:last-child:not(:first-child)) { --_btn-pad-end: var(--_btn-pad-icon); }
     &::before {
       content: "";
       position: absolute;
@@ -105,20 +114,32 @@
   }
 
   .m3-button__label {
-    display: inline-flex;
-    align-items: center;
+    display: block;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .m3-button::before {
+      width: min(max(100%, var(--md-sys-touch-target)), calc(100% + 8px));
+      height: min(max(100%, var(--md-sys-touch-target)), calc(100% + 8px));
+    }
   }
 
   /* 5 Exact M3 Expressive Sizes (XS, SM, MD, LG, XL) */
   .m3-button--xs {
     --_btn-height: 32px;
-    --_btn-padding-inline: var(--md-sys-spacing-3);
+    --_btn-pad-text: var(--md-sys-spacing-3);
+    --_btn-pad-icon: var(--md-sys-spacing-2-5);
     --_btn-gap: var(--md-sys-spacing-1);
+    --_btn-icon-size: 18px;
   }
 
   .m3-button--md {
     --_btn-height: 56px;
-    --_btn-padding-inline: var(--md-sys-spacing-6);
+    --_btn-pad-text: var(--md-sys-spacing-6);
+    --_btn-pad-icon: var(--md-sys-spacing-5);
     --_btn-icon-size: 24px;
     --_btn-radius-square: var(--md-sys-shape-corner-large);
     --_btn-radius-pressed: var(--md-sys-shape-corner-medium);
@@ -128,33 +149,26 @@
 
   .m3-button--lg {
     --_btn-height: 96px;
-    --_btn-padding-inline: var(--md-sys-spacing-12);
+    --_btn-pad-text: var(--md-sys-spacing-12);
+    --_btn-pad-icon: var(--md-sys-spacing-10);
     --_btn-gap: var(--md-sys-spacing-3);
     --_btn-icon-size: 32px;
     --_btn-radius-square: var(--md-sys-shape-corner-extra-large);
     --_btn-radius-pressed: var(--md-sys-shape-corner-large);
     --_btn-f: var(--md-sys-typescale-headline-small-weight) var(--md-sys-typescale-headline-small-size)/var(--md-sys-typescale-headline-small-line-height) var(--md-sys-typescale-headline-small-font);
     --_btn-tracking: var(--md-sys-typescale-headline-small-tracking);
-    max-inline-size: 100%;
   }
 
   .m3-button--xl {
     --_btn-height: 136px;
-    --_btn-padding-inline: var(--md-sys-spacing-16);
+    --_btn-pad-text: var(--md-sys-spacing-17);
+    --_btn-pad-icon: var(--md-sys-spacing-14);
     --_btn-gap: var(--md-sys-spacing-4);
     --_btn-icon-size: 40px;
     --_btn-radius-square: var(--md-sys-shape-corner-extra-large);
     --_btn-radius-pressed: var(--md-sys-shape-corner-large);
     --_btn-f: var(--md-sys-typescale-headline-large-weight) var(--md-sys-typescale-headline-large-size)/var(--md-sys-typescale-headline-large-line-height) var(--md-sys-typescale-headline-large-font);
     --_btn-tracking: var(--md-sys-typescale-headline-large-tracking);
-    max-inline-size: 100%;
-  }
-
-  :is(.m3-button--lg, .m3-button--xl) .m3-button__label {
-    display: block;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   /* Resting Shapes & Toggle Morphing (Round <-> Square) */
@@ -238,10 +252,12 @@
     --_btn-shadow: none;
     --_btn-shadow-hover: none;
     --_btn-shadow-active: none;
-    --_btn-padding-inline: var(--md-sys-spacing-3);
-    &.m3-button--md { --_btn-padding-inline: var(--md-sys-spacing-4); }
-    &.m3-button--lg { --_btn-padding-inline: var(--md-sys-spacing-8); }
-    &.m3-button--xl { --_btn-padding-inline: var(--md-sys-spacing-12); }
+    --_btn-pad-text: var(--md-sys-spacing-3);
+    --_btn-pad-icon: var(--md-sys-spacing-2-5);
+    &.m3-button--xs { --_btn-pad-text: var(--md-sys-spacing-2); --_btn-pad-icon: var(--md-sys-spacing-2); }
+    &.m3-button--md { --_btn-pad-text: var(--md-sys-spacing-4); --_btn-pad-icon: var(--md-sys-spacing-3); }
+    &.m3-button--lg { --_btn-pad-text: var(--md-sys-spacing-8); --_btn-pad-icon: var(--md-sys-spacing-6); }
+    &.m3-button--xl { --_btn-pad-text: var(--md-sys-spacing-12); --_btn-pad-icon: var(--md-sys-spacing-10); }
   }
 
   .m3-button:not(.m3-button--text, .m3-button--outlined, :disabled, [aria-disabled="true"], [data-loading="true"]):is(:active, [data-pressed-feedback="true"]) {
@@ -260,16 +276,18 @@
   /* Optional Loading Indicator State */
   .m3-button[data-loading="true"] {
     cursor: progress;
+    & > :not(.m3-button__spinner) { visibility: hidden; }
     & .m3-button__spinner {
       display: block;
       animation: m3-button-spin 700ms linear infinite;
     }
-    & .m3-icon:has(~ .m3-button__label),
-    & .m3-button__spinner + .m3-icon { display: none; }
   }
 
   .m3-button__spinner {
     display: none;
+    position: absolute;
+    inset: 0;
+    margin: auto;
     width: var(--_btn-icon-size);
     height: var(--_btn-icon-size);
     flex: none;
@@ -303,4 +321,3 @@
       }
     }
   }
-}

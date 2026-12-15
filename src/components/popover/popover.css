@@ -2,8 +2,9 @@
  * Material 3 Expressive Popover (Native [popover] + JS Fallback)
  * ========================================================================== */
 
-@layer m3.components {
   .m3-popover {
+    --m3-popover-max-width: 360px;
+    --m3-popover-max-height: 460px;
     --m3-popover-bg: var(--md-sys-material-chrome-bg-overlay);
     --m3-popover-fg: var(--md-sys-color-on-surface);
     --m3-popover-body-fg: var(--md-sys-color-on-surface-variant);
@@ -25,9 +26,9 @@
     box-shadow: var(--md-sys-material-chrome-overlay-shadow);
     -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
     backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
-    min-inline-size: min(240px, calc(100vw - 24px));
-    max-inline-size: min(360px, calc(100vw - 24px));
-    max-block-size: min(460px, calc(100dvh - 24px));
+    min-inline-size: min(240px, calc(100dvw - 24px));
+    max-inline-size: min(var(--m3-popover-max-width), calc(100dvw - 24px));
+    max-block-size: min(var(--m3-popover-max-height), calc(100dvh - 24px));
     overflow-y: auto;
     overscroll-behavior: contain;
     pointer-events: none;
@@ -39,6 +40,10 @@
       transform var(--_pf),
       display var(--_pf) allow-discrete,
       overlay var(--_pf) allow-discrete;
+  }
+
+  .m3-popover:has(.m3-popover__footer) {
+    padding-block-end: var(--md-sys-spacing-3);
   }
 
   .m3-popover[hidden],
@@ -135,6 +140,7 @@
   .m3-popover__title {
     margin: 0;
     flex: 1 1 auto;
+    min-inline-size: 0;
     font: var(--md-sys-typescale-title-medium-emphasized-weight) var(--md-sys-typescale-title-medium-size)/var(--md-sys-typescale-title-medium-line-height) var(--md-sys-typescale-title-medium-font);
     color: var(--m3-popover-fg);
   }
@@ -149,6 +155,8 @@
     justify-content: center;
     inline-size: 36px;
     block-size: 36px;
+    margin-block: -6px;
+    margin-inline: 0 -8px;
     padding: 0;
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
@@ -206,6 +214,7 @@
 
   .m3-popover__footer {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
     gap: var(--md-sys-spacing-2);
@@ -221,6 +230,8 @@
     align-items: center;
     justify-content: center;
     min-block-size: 36px;
+    margin: 0;
+    padding-block: 0;
     padding-inline: var(--md-sys-spacing-3);
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
@@ -228,6 +239,10 @@
     color: var(--md-sys-color-primary);
     font: var(--md-sys-typescale-label-large-emphasized-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
     cursor: pointer;
+  }
+
+  .m3-popover__action:last-child {
+    margin-inline-end: calc(var(--md-sys-spacing-3) * -1);
   }
 
   .m3-popover__action::before {
@@ -242,4 +257,3 @@
       border: 1px solid CanvasText;
     }
   }
-}

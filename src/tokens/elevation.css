@@ -30,30 +30,28 @@
   }
 }
 
-@layer m3.utilities {
-  .m3-elevation-0 { box-shadow: var(--md-sys-elevation-level0); }
-  .m3-elevation-1 { box-shadow: var(--md-sys-elevation-level1); }
-  .m3-elevation-2 { box-shadow: var(--md-sys-elevation-level2); }
-  .m3-elevation-3 { box-shadow: var(--md-sys-elevation-level3); }
-  .m3-elevation-4 { box-shadow: var(--md-sys-elevation-level4); }
-  .m3-elevation-5 { box-shadow: var(--md-sys-elevation-level5); }
+.m3-elevation-0 { box-shadow: var(--md-sys-elevation-level0); }
+.m3-elevation-1 { box-shadow: var(--md-sys-elevation-level1); }
+.m3-elevation-2 { box-shadow: var(--md-sys-elevation-level2); }
+.m3-elevation-3 { box-shadow: var(--md-sys-elevation-level3); }
+.m3-elevation-4 { box-shadow: var(--md-sys-elevation-level4); }
+.m3-elevation-5 { box-shadow: var(--md-sys-elevation-level5); }
 
-  .m3-elevation-tint-0 {
-    background-color: var(--md-sys-color-surface);
-  }
-  .m3-elevation-tint-1 {
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-tint) var(--md-sys-elevation-tint-level1), var(--md-sys-color-surface));
-  }
-  .m3-elevation-tint-2 {
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-tint) var(--md-sys-elevation-tint-level2), var(--md-sys-color-surface));
-  }
-  .m3-elevation-tint-3 {
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-tint) var(--md-sys-elevation-tint-level3), var(--md-sys-color-surface));
-  }
-  .m3-elevation-tint-4 {
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-tint) var(--md-sys-elevation-tint-level4), var(--md-sys-color-surface));
-  }
-  .m3-elevation-tint-5 {
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-tint) var(--md-sys-elevation-tint-level5), var(--md-sys-color-surface));
-  }
+.m3-elevation-tint-0 {
+  background-color: var(--md-sys-color-surface);
+}
+.m3-elevation-tint-1 {
+  background-color: color-mix(in srgb, var(--md-sys-color-surface-tint) var(--md-sys-elevation-tint-level1), var(--md-sys-color-surface));
+}
+.m3-elevation-tint-2 {
+  background-color: color-mix(in srgb, var(--md-sys-color-surface-tint) var(--md-sys-elevation-tint-level2), var(--md-sys-color-surface));
+}
+.m3-elevation-tint-3 {
+  background-color: color-mix(in srgb, var(--md-sys-color-surface-tint) var(--md-sys-elevation-tint-level3), var(--md-sys-color-surface));
+}
+.m3-elevation-tint-4 {
+  background-color: color-mix(in srgb, var(--md-sys-color-surface-tint) var(--md-sys-elevation-tint-level4), var(--md-sys-color-surface));
+}
+.m3-elevation-tint-5 {
+  background-color: color-mix(in srgb, var(--md-sys-color-surface-tint) var(--md-sys-elevation-tint-level5), var(--md-sys-color-surface));
 }

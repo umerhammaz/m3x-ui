@@ -303,7 +303,8 @@ describe('1. Material 3 Expressive Design Token Accuracy', () => {
     ];
 
     expect(expectedTypeScale).toHaveLength(15);
-    expect(typoCss).toContain('@layer m3.utilities');
+    expect(typoCss).toContain('@layer m3.tokens');
+    expect(typoCss).not.toContain('@layer m3.utilities');
 
     let utilityCount = 0;
     for (const role of expectedTypeScale) {
@@ -567,7 +568,7 @@ describe('2. Component Library & Registry Completeness', () => {
       const htmlText = readFileSync(htmlPath, 'utf8');
       const cssText = readFileSync(cssPath, 'utf8');
       expect(htmlText.trim().length).toBeGreaterThan(0);
-      expect(cssText).toContain('@layer m3.components');
+      expect(cssText).not.toContain('@layer m3.components');
 
       if (meta.files.js) {
         const jsPath = resolve(compDir, meta.files.js);
@@ -693,7 +694,8 @@ describe('2. Component Library & Registry Completeness', () => {
 
     // Verify CSS bundle contains tokens and all 43 component markers
     const bundleCss = readFileSync(bundleCssPath, 'utf8');
-    expect(bundleCss).toContain('@layer m3.tokens, m3.base, m3.components, m3.utilities;');
+    expect(bundleCss).toContain('@layer m3.tokens, m3.base;');
+    expect(bundleCss).not.toContain('@layer m3.components');
     for (const tokenFile of ['colors.css', 'typography.css', 'shapes.css', 'motion.css', 'elevation.css', 'state-layers.css', 'spacing.css', 'materials.css']) {
       expect(bundleCss).toContain(`src/tokens/${tokenFile}`);
     }
@@ -1450,7 +1452,13 @@ describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
     const localM3xDir = resolve(EXAMPLES_DIR, 'starter-app', 'm3x');
     const localM3xCss = readFileSync(resolve(localM3xDir, 'm3x.css'), 'utf8');
     expect(localM3xCss).toContain('--md-sys-material-chrome-bg');
-    expect(localM3xCss).toContain(readFileSync(resolve(localM3xDir, 'tokens', 'materials.css'), 'utf8').trim());
+    const localMaterialsCss = readFileSync(resolve(localM3xDir, 'tokens', 'materials.css'), 'utf8');
+    const matSplitIdx = localMaterialsCss.indexOf('\n}\n\n:is(.m3-glass');
+    expect(matSplitIdx).toBeGreaterThan(0);
+    const norm = (s) => s.replace(/\r\n/g, '\n').replace(/\n{2,}/g, '\n').trim();
+    const normM3xCss = norm(localM3xCss);
+    expect(normM3xCss).toContain(norm(localMaterialsCss.slice(0, matSplitIdx + 2)));
+    expect(normM3xCss).toContain(norm(localMaterialsCss.slice(matSplitIdx + 4)));
 
     const mismatches = [];
     for (const sub of ['tokens', 'core', 'components']) {

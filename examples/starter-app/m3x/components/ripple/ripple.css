@@ -3,49 +3,45 @@
  * Dedicated clipped surface preserves host badges, focus rings, and popovers
  * ========================================================================== */
 
-@layer m3.components {
-  :where([data-m3-ripple], .m3-ripple-surface) {
-    --m3-ripple-color: currentColor;
-    position: relative;
-  }
+:where([data-m3-ripple], .m3-ripple-surface) {
+  --m3-ripple-color: currentColor;
+  position: relative;
+}
 
-  [data-m3-ripple],
-  .m3-ripple-surface {
-    isolation: isolate;
-    -webkit-tap-highlight-color: transparent;
-  }
+[data-m3-ripple],
+.m3-ripple-surface {
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
 
-  .m3-ripple__surface {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    overflow: hidden;
-    pointer-events: none;
-  }
+.m3-ripple__surface {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
 
+.m3-ripple__wave {
+  position: absolute;
+  border-radius: var(--md-sys-shape-corner-full);
+  pointer-events: none;
+  background-color: var(--m3-ripple-color, currentColor);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0);
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .m3-ripple__surface,
   .m3-ripple__wave {
-    position: absolute;
-    border-radius: var(--md-sys-shape-corner-full);
-    pointer-events: none;
-    background-color: var(--m3-ripple-color, currentColor);
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0);
-  }
-
-  @media (prefers-reduced-motion: reduce), (forced-colors: active) {
-    .m3-ripple__surface,
-    .m3-ripple__wave {
-      display: none;
-    }
+    display: none;
   }
 }
 
-@layer m3.utilities {
-  @media (prefers-reduced-motion: no-preference) {
-    [data-m3-ripple-ready]:not([data-m3-ripple="false"], :disabled, [aria-disabled="true"]).m3-state-layer:active::after {
-      opacity: 0;
-      background-color: transparent;
-    }
+@media (prefers-reduced-motion: no-preference) {
+  [data-m3-ripple-ready]:not([data-m3-ripple="false"], :disabled, [aria-disabled="true"]).m3-state-layer:active::after {
+    opacity: 0;
+    background-color: transparent;
   }
 }

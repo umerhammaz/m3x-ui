@@ -35,11 +35,11 @@ const SPRING_COMPARISON_PAIRS = [
 ];
 
 const CASCADE_LAYERS = [
-  { order: '01', name: '@layer m3.tokens', role: 'Palette, OKLCH custom properties, shape scales, typography, spring curves.', precedence: 'Lowest' },
-  { order: '02', name: '@layer m3.base', role: 'Scoped surface defaults, state layers, and reduced-motion fallbacks.', precedence: 'Low' },
-  { order: '03', name: '@layer m3.components', role: 'All 43 Light-DOM component selectors and state modifiers.', precedence: 'Medium' },
-  { order: '04', name: '@layer m3.utilities', role: 'Type role helpers, elevation surfaces, spacing, and focus rings.', precedence: 'High' },
-  { order: '05', name: 'Unlayered App CSS', role: 'Your stylesheets always override every layer cleanly with zero !important.', precedence: 'Wins', isApp: true },
+  { order: '01', name: '@layer m3.tokens', role: 'Palette, OKLCH custom properties, shape/spacing scales, density modes, spring curves.', precedence: 'Lowest' },
+  { order: '02', name: '@layer m3.base', role: 'Zero-specificity :where() surface defaults, focus rings, and reduced-motion fallbacks.', precedence: 'Low' },
+  { order: '03', name: 'Unlayered Components (0,1,0)', role: 'All 43 Light-DOM component selectors — immune to host * { margin:0; padding:0 } and Tailwind Preflight.', precedence: 'Safe' },
+  { order: '04', name: 'Tail Unlayered Utilities (0,1,0)', role: '.m3-glass, .m3-state-layer, .m3-stack, .m3-row, .m3-grid, .m3-prose, shapes, and elevations.', precedence: 'High' },
+  { order: '05', name: 'Your App CSS (after M3X)', role: 'Clean single-class overrides win by source order with zero !important. Tailwind v4: @import "m3x.min.css" layer(components);', precedence: 'Wins', isApp: true },
 ];
 
 const MATERIAL_LAYERS = [
@@ -422,9 +422,9 @@ export function renderArchitectureView({ registerCleanup } = {}) {
       ]),
     ]),
     el('section', { class: 'docs-section', 'aria-labelledby': 'arch-layers-heading' }, [
-      el('h2', { id: 'arch-layers-heading', class: 'docs-section__title' }, ['CSS @layer Cascade Hierarchy']),
+      el('h2', { id: 'arch-layers-heading', class: 'docs-section__title' }, ['Safe-Cascade Split Architecture']),
       el('p', { class: 'docs-section__subtitle' }, [
-        'Selectors stay strictly inside explicit CSS layers so unlayered project styles always take precedence cleanly.',
+        'Tokens and :where() base defaults stay layered while components run unlayered at (0,1,0) so host resets never wipe padding or margins. Tailwind v4 users opt into layered mode via @import "m3x.min.css" layer(components);',
       ]),
       layerList,
     ]),
@@ -519,11 +519,11 @@ export function renderArchitectureView({ registerCleanup } = {}) {
       el('h2', { class: 'docs-section__title' }, ['Architectural Principles']),
       el('div', { class: 'docs-info-grid' }, [
         el('article', { class: 'docs-info-card' }, [
-          el('h3', {}, ['Predictable Layering']),
+          el('h3', {}, ['Safe-Cascade Split']),
           el('ul', {}, [
-            el('li', {}, ['Declared order: @layer m3.tokens, m3.base, m3.components, m3.utilities.']),
-            el('li', {}, ['Unlayered project rules win automatically without !important.']),
-            el('li', {}, ['Zero global * resets inside token or component stylesheets.']),
+            el('li', {}, ['Tokens & base: @layer m3.tokens, m3.base — themeable in any order.']),
+            el('li', {}, ['Components & tail utilities: unlayered (0,1,0), immune to * { padding: 0; margin: 0 }.']),
+            el('li', {}, ['Tailwind v4 opt-in: @import "m3x.min.css" layer(components);']),
           ]),
         ]),
         el('article', { class: 'docs-info-card' }, [

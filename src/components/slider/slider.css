@@ -1,5 +1,4 @@
-@layer m3.components {
-  .m3-slider {
+.m3-slider {
     --_sl-track-h: 16px;
     --_sl-handle-h: 44px;
     --_sl-handle-w: 4px;
@@ -19,8 +18,12 @@
     flex-direction: column;
     gap: var(--md-sys-spacing-1);
     inline-size: 100%;
-    min-inline-size: 160px;
+    min-inline-size: 0;
     font-family: var(--md-sys-typescale-body-medium-font);
+  }
+
+  .m3-slider:has(.m3-slider__header) {
+    gap: var(--md-sys-spacing-2);
   }
 
   .m3-slider:dir(rtl) {
@@ -61,8 +64,8 @@
     min-block-size: 56px;
   }
 
-  .m3-slider--labeled .m3-slider__control {
-    margin-block-start: 28px;
+  .m3-slider--labeled:not(.m3-slider--range) .m3-slider__control {
+    margin-block-start: var(--md-sys-spacing-7);
   }
 
   .m3-slider__native {
@@ -398,17 +401,17 @@
 
   /* Floating Spring Value Tooltip */
   .m3-slider__value-label {
-    --_sl-tip-shift: calc(var(--_sl-dir) * -1 * var(--_sl-thumb-p) * 100%);
+    --_sl-tip-shift: calc(var(--_sl-dir) * clamp(-100%, (1 - var(--_sl-thumb-p)) * 500% - 100%, max(-50%, var(--_sl-thumb-p) * -500%)));
 
     position: absolute;
-    inset-block-end: calc(100% + 6px);
+    inset-block-end: calc(100% + 2px);
     inset-inline-start: 50%;
-    z-index: 6;
+    z-index: 4;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-inline-size: 32px;
-    block-size: 28px;
+    min-block-size: 24px;
     padding-inline: var(--md-sys-spacing-3);
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--md-sys-material-chrome-bg-smoked);
@@ -498,4 +501,3 @@
       transform: translate3d(var(--_sl-tip-shift), 0, 0) scale(1);
     }
   }
-}

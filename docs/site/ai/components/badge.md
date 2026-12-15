@@ -19,7 +19,7 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-app-bar`, `.m3-badge`, `.m3-badge-anchor`, `.m3-dialog`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover`
-- **Modifiers:** `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--text`, `.m3-badge--tonal`, `.m3-badge--truncate`
+- **Modifiers:** `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--text`, `.m3-badge--tonal`, `.m3-badge--truncate`, `.m3-icon-button--lg`, `.m3-icon-button--xl`
 - **Elements:** `.m3-sheet__panel`
 
 ## Attributes (`data-m3-*` & `data-*`)
@@ -33,7 +33,7 @@
 ## Minimal Working HTML
 
 ```html
-<div role="group" aria-label="Badge examples" style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px;">
+<div class="m3-row m3-row--relaxed" role="group" aria-label="Badge examples" style="--m3-gap: var(--md-sys-spacing-6);">
   <!-- Small 6px dot badge -->
   <span class="m3-badge-anchor">
     <button type="button" class="m3-icon-button m3-icon-button--tonal" aria-label="Mail, unread activity">

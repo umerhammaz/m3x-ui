@@ -17,11 +17,32 @@
     "js": "button-group.js"
   },
   "variants": {
-    "layout": ["standard", "connected"],
-    "emphasis": ["tonal", "filled", "outlined", "glass"],
-    "selection": ["single", "multi", "none"],
-    "size": ["xs", "sm", "md", "lg", "xl"],
-    "orientation": ["horizontal", "vertical"]
+    "layout": [
+      "standard",
+      "connected"
+    ],
+    "emphasis": [
+      "tonal",
+      "filled",
+      "outlined",
+      "glass"
+    ],
+    "selection": [
+      "single",
+      "multi",
+      "none"
+    ],
+    "size": [
+      "xs",
+      "sm",
+      "md",
+      "lg",
+      "xl"
+    ],
+    "orientation": [
+      "horizontal",
+      "vertical"
+    ]
   },
   "states": [
     "default",
@@ -87,7 +108,7 @@
       "id": "connected-sizes",
       "title": "Connected Group Sizes (XS to MD)",
       "description": "Proportional inner corners and height tiers across XS (32px), SM (40px), and MD (56px).",
-      "html": "<div style=\"display: flex; flex-direction: column; gap: 16px; align-items: flex-start;\"><div class=\"m3-button-group m3-button-group--connected m3-button-group--xs\" role=\"radiogroup\" aria-label=\"XS options\" data-selection=\"single\"><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"true\">XS 1</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">XS 2</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">XS 3</button></div><div class=\"m3-button-group m3-button-group--connected m3-button-group--md m3-button-group--outlined\" role=\"radiogroup\" aria-label=\"MD options\" data-selection=\"single\"><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">List</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"true\">Grid</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">Board</button></div></div>"
+      "html": "<div class=\"m3-stack\" style=\"align-items:flex-start\"><div class=\"m3-button-group m3-button-group--connected m3-button-group--xs\" role=\"radiogroup\" aria-label=\"XS options\" data-selection=\"single\"><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"true\">XS 1</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">XS 2</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">XS 3</button></div><div class=\"m3-button-group m3-button-group--connected m3-button-group--md m3-button-group--outlined\" role=\"radiogroup\" aria-label=\"MD options\" data-selection=\"single\"><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">List</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"true\">Grid</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\">Board</button></div></div>"
     }
   ]
 }

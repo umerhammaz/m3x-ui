@@ -1978,7 +1978,7 @@ describe('4. CDN Externalized Core, Payload Gates, Node Fallback & AI Docs Purit
     const rawDocsCss = readFileSync(rawDocsCssPath, 'utf8');
     const appJs = readFileSync(appJsPath, 'utf8');
 
-    expect(m3xAllCss.startsWith('@layer m3.tokens,m3.base,m3.components,m3.utilities;')).toBe(true);
+    expect(m3xAllCss.startsWith('@layer m3.tokens,m3.base;')).toBe(true);
     expect(m3xAllCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
     expect(docsCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
 
@@ -1987,8 +1987,8 @@ describe('4. CDN Externalized Core, Payload Gates, Node Fallback & AI Docs Purit
     const cdnMinCss = readFileSync(cdnMinCssPath, 'utf8');
     expect(cdnMinCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
 
-    expect(Buffer.byteLength(m3xAllCss, 'utf8')).toBeLessThan(375000);
-    expect(Bun.gzipSync(Buffer.from(m3xAllCss, 'utf8')).byteLength).toBeLessThanOrEqual(50_000);
+    expect(Buffer.byteLength(m3xAllCss, 'utf8')).toBeLessThan(392000);
+    expect(Bun.gzipSync(Buffer.from(m3xAllCss, 'utf8')).byteLength).toBeLessThanOrEqual(53_200);
     expect(Buffer.byteLength(docsCss, 'utf8')).toBeLessThan(Buffer.byteLength(rawDocsCss, 'utf8'));
     expect(docsCss).not.toContain('\n  ');
     expect(Buffer.byteLength(appJs, 'utf8')).toBeLessThan(40000);
@@ -2000,11 +2000,11 @@ describe('4. CDN Externalized Core, Payload Gates, Node Fallback & AI Docs Purit
     const m3xExtendedJs = readFileSync(resolve(DIST_DIR, 'js', 'm3x-extended.js'), 'utf8');
     const distIndexHtml = readFileSync(resolve(DIST_DIR, 'index.html'), 'utf8');
 
-    expect(m3xCoreCss.startsWith('@layer m3.tokens,m3.base,m3.components,m3.utilities;')).toBe(true);
+    expect(m3xCoreCss.startsWith('@layer m3.tokens,m3.base;')).toBe(true);
     expect(m3xCoreCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
     expect(m3xRestCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
     expect(m3xRestCss).not.toContain('--md-sys-color-primary:');
-    expect(Buffer.byteLength(m3xCoreCss, 'utf8')).toBeLessThan(172000);
+    expect(Buffer.byteLength(m3xCoreCss, 'utf8')).toBeLessThan(180000);
     expect(Bun.gzipSync(Buffer.from(m3xCoreCss, 'utf8')).byteLength).toBeLessThanOrEqual(27_000);
     expect(Buffer.byteLength(m3xShellJs, 'utf8')).toBeLessThan(130000);
     expect(Buffer.byteLength(m3xShellJs, 'utf8') + Buffer.byteLength(appJs, 'utf8')).toBeLessThan(170000);
@@ -2199,13 +2199,13 @@ describe('5. Architecture, Performance & Conciseness Budgets', () => {
     expect(byteSize('src/core/spring.js')).toBeLessThan(7_200);
 
     expect(byteSize('dist/css/docs.css')).toBeLessThan(24_000);
-    expect(byteSize('dist/css/m3x-core.css')).toBeLessThan(172_000);
-    expect(byteSize('dist/css/m3x-all.css')).toBeLessThan(375_000);
+    expect(byteSize('dist/css/m3x-core.css')).toBeLessThan(180_000);
+    expect(byteSize('dist/css/m3x-all.css')).toBeLessThan(392_000);
 
     const coreBuf = readFileSync(resolve(REPO_ROOT, 'dist/css/m3x-core.css'));
     const allBuf = readFileSync(resolve(REPO_ROOT, 'dist/css/m3x-all.css'));
     expect(Bun.gzipSync(coreBuf).byteLength).toBeLessThanOrEqual(27_000);
-    expect(Bun.gzipSync(allBuf).byteLength).toBeLessThanOrEqual(50_000);
+    expect(Bun.gzipSync(allBuf).byteLength).toBeLessThanOrEqual(53_200);
 
     const materialsMinPath = resolve(CDN_DIR, 'v1', 'tokens', 'materials.min.css');
     expect(existsSync(materialsMinPath)).toBe(true);

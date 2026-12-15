@@ -14,7 +14,7 @@ import {
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'breadcrumbs';
-const OVERFLOW_PLACEMENT = { placement: 'bottom-start', offset: 6, padding: 12 };
+const OVERFLOW_PLACEMENT = { placement: 'bottom-start', offset: 4, padding: 12 };
 
 /**
  * Enhances Material 3 Expressive Breadcrumbs with viewport-clamped overflow menu
@@ -99,7 +99,7 @@ export function createBreadcrumbs(el, opts = {}) {
       floatingCtrl?.destroy();
       floatingCtrl = positionFloating(trigger, menu, {
         placement: 'bottom-start',
-        offset: 6,
+        offset: 4,
         padding: 12,
         autoUpdate: true,
       });

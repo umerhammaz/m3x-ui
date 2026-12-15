@@ -5,8 +5,7 @@
  * Single-select, multi-select, and action-only modes across XS–XL
  * ========================================================================== */
 
-@layer m3.components {
-  .m3-button-group {
+.m3-button-group {
     --_bg-fe: var(--md-sys-motion-fast-effects);
     --_bg-fs: var(--md-sys-motion-fast-spatial);
     --_bg-height: 40px;
@@ -30,20 +29,42 @@
 
     --_bg-f: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
     --_bg-tracking: var(--md-sys-typescale-label-large-tracking);
+    --_bg-hit-pad: max(0px, calc((var(--md-sys-touch-target) - var(--_bg-height)) / 2));
 
     display: inline-flex;
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: center;
+    vertical-align: middle;
+    block-size: fit-content;
     gap: var(--_bg-gap);
     max-inline-size: 100%;
+    padding-block: var(--_bg-hit-pad);
+    margin-block: calc(var(--_bg-hit-pad) * -1);
     overflow-x: auto;
     scrollbar-width: none;
   }
 
   .m3-button-group[data-orientation="vertical"] {
+    --_bg-hit-pad: 0px;
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .m3-button-group--wrap {
+    --_bg-hit-pad: 0px;
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .m3-button-group--full {
+    display: flex;
+    inline-size: 100%;
+  }
+
+  .m3-button-group--full > .m3-button-group__item {
+    flex: 1 1 0;
+    min-inline-size: 0;
   }
 
   /* 5 Exact M3 Expressive Sizes (XS, SM, MD, LG, XL) */
@@ -68,6 +89,7 @@
 
   .m3-button-group--lg {
     --_bg-height: 96px;
+    --_bg-gap: var(--md-sys-spacing-3);
     --_bg-pad-inline: var(--md-sys-spacing-8);
     --_bg-item-gap: var(--md-sys-spacing-3);
     --_bg-icon-size: 32px;
@@ -81,6 +103,7 @@
 
   .m3-button-group--xl {
     --_bg-height: 136px;
+    --_bg-gap: var(--md-sys-spacing-4);
     --_bg-pad-inline: var(--md-sys-spacing-12);
     --_bg-item-gap: var(--md-sys-spacing-4);
     --_bg-icon-size: 40px;
@@ -108,7 +131,9 @@
   }
 
   .m3-button-group--glass {
+    --_bg-hit-pad: 0px;
     --_bg-item-bg: transparent;
+    --_bg-radius-square: var(--_bg-radius-full);
     padding: 4px;
     border-radius: var(--md-sys-shape-corner-full);
     background: var(--md-sys-material-chrome-bg) var(--md-sys-material-chrome-sheen);
@@ -120,14 +145,17 @@
 
   /* Group Item Base */
   .m3-button-group__item {
+    box-sizing: border-box;
     position: relative;
     isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     gap: var(--_bg-item-gap);
     min-height: var(--_bg-height);
-    padding: 0 var(--_bg-pad-inline);
+    padding-block: 0;
+    padding-inline: calc(var(--_bg-pad-inline) - var(--_bg-border-width));
     margin: 0;
     border: var(--_bg-border-width) solid var(--_bg-border-color);
     border-radius: var(--_bg-radius-full);
@@ -185,6 +213,13 @@
     }
   }
 
+  .m3-button-group[data-orientation="vertical"] .m3-button-group__item::before {
+    inset-block: calc(var(--_bg-gap) / -2);
+    height: auto;
+    top: auto;
+    transform: none;
+  }
+
   /* Selected State (Single or Multi Select) */
   .m3-button-group__item:is([aria-pressed="true"], [aria-checked="true"]) {
     background-color: var(--_bg-selected-bg);
@@ -208,7 +243,7 @@
 
   /* Connected Group: Tight 2px Gap + Outer Pill + Inner Corner Morphing */
   .m3-button-group--connected {
-    --_bg-gap: 2px;
+    --_bg-gap: var(--md-sys-spacing-0-5);
     & .m3-button-group__item {
       --_bg-outer-r: var(--_bg-radius-full);
       --_bg-inner-r: var(--_bg-radius-inner);
@@ -253,9 +288,9 @@
   }
 
   @media (max-width: 480px) {
-    .m3-button-group--connected:not([data-orientation="vertical"]) .m3-button-group__item {
-      padding-inline: var(--md-sys-spacing-3);
-      gap: 6px;
+    .m3-button-group--connected:not([data-orientation="vertical"], .m3-button-group--md, .m3-button-group--lg, .m3-button-group--xl) {
+      --_bg-pad-inline: var(--md-sys-spacing-3);
+      --_bg-item-gap: var(--md-sys-spacing-1);
     }
   }
 
@@ -273,4 +308,3 @@
       }
     }
   }
-}

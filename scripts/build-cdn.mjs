@@ -51,7 +51,7 @@ const TOKEN_INLINE_ORDER = Object.freeze([
 
 const CORE_FILES_ORDER = Object.freeze(['m3x.js', 'spring.js', 'theme.js']);
 
-const LAYER_ORDER_HEADER = '@layer m3.tokens, m3.base, m3.components, m3.utilities;';
+const LAYER_ORDER_HEADER = '@layer m3.tokens, m3.base;';
 
 const REGEX_PRECEDING_KEYWORDS = new Set([
   'return',
@@ -480,7 +480,11 @@ function applyCssMicroPasses(css) {
 const SAFE_COALESCE_MEDIA_KEYS = new Set([
   '@media(forced-colors:active)',
   '@media(prefers-reduced-motion:reduce)',
+  '@media(prefers-reduced-motion:no-preference)',
   '@media(prefers-reduced-transparency:reduce)',
+  '@media(pointer:coarse)',
+  '@media(hover:hover)',
+  '@media(hover:hover)and(pointer:fine)',
   '@supports(corner-shape:squircle)',
 ]);
 const COALESCE_AT_PRELUDE_RE = /^@(?:media|supports)(?:\s|\()/i;
@@ -825,6 +829,27 @@ function mergeAdjacentMediaBlocks(css) {
   return out.join('');
 }
 
+function splitTokenLayeredCss(cssText) {
+  const nodes = parseTopLevelCssNodes(cssText);
+  const layered = [];
+  const utilities = [];
+  for (const node of nodes) {
+    if (node.kind === 'block') {
+      const m = LAYER_PRELUDE_RE.exec(node.prelude);
+      if (m && (m[1] === 'm3.tokens' || m[1] === 'm3.base')) {
+        layered.push(node.raw.trim());
+      } else {
+        utilities.push(node.raw.trim());
+      }
+    } else if (node.kind === 'stmt') {
+      const trimmed = node.raw.trim();
+      if (trimmed.startsWith('@import ') || LAYER_ORDER_STMT_RE.test(trimmed)) continue;
+      utilities.push(trimmed);
+    }
+  }
+  return { layered: layered.join('\n\n'), utilities: utilities.join('\n\n') };
+}
+
 /**
  * Grammar-safe finite-state CSS minifier.
  * Preserves quoted strings verbatim, spaces around +/- inside calc()/min()/max()/clamp(),
@@ -1013,8 +1038,10 @@ export function minifyCss(cssText, opts = {}) {
 
   // Pass 3, Pass 4 & Pass 5: Token-aware micro-passes, declared @layer coalescing,
   // and safe @media coalescing inside @layer m3.components (plus adjacent merging everywhere).
-  const compacted = mergeAdjacentMediaBlocks(
-    coalesceNamedLayers(applyCssMicroPasses(out.join('').trim())),
+  const compacted = coalesceComponentMediaBlocks(
+    mergeAdjacentMediaBlocks(
+      coalesceNamedLayers(applyCssMicroPasses(out.join('').trim())),
+    ),
   );
   validateCssInvariants(compacted, label);
   return compacted;
@@ -1517,30 +1544,35 @@ function buildTokensStandaloneCss(tokenFiles, version) {
     LAYER_ORDER_HEADER,
     '',
   ];
+  const utilityChunks = [];
 
   for (const fileName of TOKEN_INLINE_ORDER) {
-    chunks.push(`/* --- src/tokens/${fileName} --- */`);
-    chunks.push(tokenFiles[fileName].trimEnd());
-    chunks.push('');
+    const { layered, utilities } = splitTokenLayeredCss(tokenFiles[fileName]);
+    if (layered) {
+      chunks.push(`/* --- src/tokens/${fileName} --- */`);
+      chunks.push(layered);
+      chunks.push('');
+    }
+    if (utilities) {
+      utilityChunks.push(`/* --- Utilities: src/tokens/${fileName} --- */`);
+      utilityChunks.push(utilities);
+      utilityChunks.push('');
+    }
   }
 
-  const indexBody = tokenFiles['index.css']
-    .split(/\r?\n/)
-    .filter((line) => {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('@import ')) return false;
-      if (/^@layer\s+m3\.tokens\s*,\s*m3\.base\s*,\s*m3\.components\s*,\s*m3\.utilities\s*;$/i.test(trimmed)) {
-        return false;
-      }
-      return true;
-    })
-    .join('\n')
-    .trim();
-
-  if (indexBody) {
+  const { layered: idxLayered, utilities: idxUtilities } = splitTokenLayeredCss(tokenFiles['index.css']);
+  if (idxLayered) {
     chunks.push('/* --- Base Layer: src/tokens/index.css --- */');
-    chunks.push(indexBody);
+    chunks.push(idxLayered);
     chunks.push('');
+  }
+  if (idxUtilities) {
+    chunks.push('/* --- Base Armor: src/tokens/index.css --- */');
+    chunks.push(idxUtilities);
+    chunks.push('');
+  }
+  if (utilityChunks.length) {
+    chunks.push(...utilityChunks);
   }
 
   return `${chunks.join('\n')}\n`;
@@ -1552,29 +1584,31 @@ function buildAllInOneCss(tokenFiles, components, version) {
     LAYER_ORDER_HEADER,
     '',
   ];
+  const utilityChunks = [];
 
   for (const fileName of TOKEN_INLINE_ORDER) {
-    chunks.push(`/* --- Tokens: src/tokens/${fileName} --- */`);
-    chunks.push(tokenFiles[fileName].trimEnd());
-    chunks.push('');
+    const { layered, utilities } = splitTokenLayeredCss(tokenFiles[fileName]);
+    if (layered) {
+      chunks.push(`/* --- Tokens: src/tokens/${fileName} --- */`);
+      chunks.push(layered);
+      chunks.push('');
+    }
+    if (utilities) {
+      utilityChunks.push(`/* --- Utilities: src/tokens/${fileName} --- */`);
+      utilityChunks.push(utilities);
+      utilityChunks.push('');
+    }
   }
 
-  const indexBody = tokenFiles['index.css']
-    .split(/\r?\n/)
-    .filter((line) => {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('@import ')) return false;
-      if (/^@layer\s+m3\.tokens\s*,\s*m3\.base\s*,\s*m3\.components\s*,\s*m3\.utilities\s*;$/i.test(trimmed)) {
-        return false;
-      }
-      return true;
-    })
-    .join('\n')
-    .trim();
-
-  if (indexBody) {
+  const { layered: idxLayered, utilities: idxUtilities } = splitTokenLayeredCss(tokenFiles['index.css']);
+  if (idxLayered) {
     chunks.push('/* --- Base Layer: src/tokens/index.css --- */');
-    chunks.push(indexBody);
+    chunks.push(idxLayered);
+    chunks.push('');
+  }
+  if (idxUtilities) {
+    chunks.push('/* --- Base Armor: src/tokens/index.css --- */');
+    chunks.push(idxUtilities);
     chunks.push('');
   }
 
@@ -1582,6 +1616,10 @@ function buildAllInOneCss(tokenFiles, components, version) {
     chunks.push(`/* === Component: ${comp.name} (${comp.category}) === */`);
     chunks.push(comp.cssContent.trimEnd());
     chunks.push('');
+  }
+
+  if (utilityChunks.length) {
+    chunks.push(...utilityChunks);
   }
 
   return `${chunks.join('\n')}\n`;

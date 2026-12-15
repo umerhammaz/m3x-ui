@@ -1,5 +1,4 @@
-@layer m3.components {
-  .m3-tabs {
+.m3-tabs {
     --m3-tabs-bg: var(--md-sys-color-surface);
     --m3-tabs-fg: var(--md-sys-color-on-surface-variant);
     --m3-tabs-active-fg: var(--md-sys-color-primary);
@@ -28,15 +27,17 @@
   }
 
   .m3-tabs__tab {
+    box-sizing: border-box;
     position: relative;
     isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex: 1 1 0;
-    min-inline-size: 90px;
+    min-inline-size: 64px;
     min-block-size: 48px;
-    padding: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
+    padding: var(--md-sys-spacing-1-5) var(--md-sys-spacing-4);
+    margin: 0;
     border: 0;
     background: transparent;
     color: var(--m3-tabs-fg);
@@ -83,12 +84,12 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--md-sys-spacing-1);
+    gap: var(--md-sys-spacing-0-5);
     min-block-size: 24px;
   }
 
-  .m3-tabs__tab:has(.m3-icon) .m3-tabs__content {
-    padding-block: var(--md-sys-spacing-1);
+  .m3-tabs:not(.m3-tabs--secondary, .m3-tabs--pill) .m3-tabs__tab:has(.m3-icon) {
+    min-block-size: 64px;
   }
 
   .m3-tabs__tab .m3-icon {
@@ -167,6 +168,12 @@
     border-radius: var(--md-sys-shape-corner-full);
   }
 
+  .m3-tabs--pill .m3-tabs__content {
+    flex-direction: row;
+    gap: var(--md-sys-spacing-2);
+    padding-block: 0;
+  }
+
   .m3-tabs--pill .m3-tabs__indicator {
     inset-block: 4px;
     block-size: auto;
@@ -176,9 +183,17 @@
     transform: translateX(0);
   }
 
+  .m3-tabs--pill .m3-tabs__indicator.is-ready {
+    transition: transform var(--md-sys-motion-fast-spatial);
+  }
+
   /* Tab Panels */
   .m3-tabs__panels {
     padding-block: var(--md-sys-spacing-4);
+  }
+
+  .m3-card > .m3-tabs .m3-tabs__panels {
+    padding-inline: var(--md-sys-space-inset);
   }
 
   .m3-tabs__panel {
@@ -205,4 +220,3 @@
       color: Highlight;
     }
   }
-}

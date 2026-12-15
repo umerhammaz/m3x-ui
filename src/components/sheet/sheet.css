@@ -2,7 +2,6 @@
  * Material 3 Expressive Sheet (Modal & Standard Bottom Sheet / Side Sheets)
  * ========================================================================== */
 
-@layer m3.components {
   .m3-sheet {
     --m3-sheet-bg: var(--md-sys-material-chrome-bg-overlay);
     --m3-sheet-fg: var(--md-sys-color-on-surface);
@@ -53,6 +52,8 @@
   }
 
   .m3-sheet__panel {
+    --_sh-px: clamp(var(--md-sys-spacing-4), 4vw, var(--md-sys-spacing-6));
+
     box-sizing: border-box;
     position: relative;
     z-index: 1;
@@ -100,6 +101,10 @@
     flex-shrink: 0;
   }
 
+  .m3-sheet__drag-area:not(:has(+ .m3-sheet__header)) {
+    min-block-size: var(--md-sys-touch-target);
+  }
+
   .m3-sheet__drag-area[data-state="dragged"] {
     cursor: grabbing;
   }
@@ -129,7 +134,7 @@
     align-items: center;
     gap: var(--md-sys-spacing-3);
     padding-block: var(--md-sys-spacing-2) var(--md-sys-spacing-3);
-    padding-inline: var(--md-sys-spacing-6) var(--md-sys-spacing-4);
+    padding-inline: var(--_sh-px) calc(var(--_sh-px) - var(--md-sys-spacing-2));
     flex-shrink: 0;
     touch-action: pan-x;
   }
@@ -168,6 +173,7 @@
   .m3-sheet__title {
     margin: 0;
     flex: 1 1 auto;
+    min-inline-size: 0;
     font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size)/var(--md-sys-typescale-title-large-line-height) var(--md-sys-typescale-title-large-font);
     color: var(--md-sys-color-on-surface);
   }
@@ -182,6 +188,7 @@
     justify-content: center;
     inline-size: 40px;
     block-size: 40px;
+    margin: 0;
     padding: 0;
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
@@ -213,9 +220,13 @@
     overscroll-behavior: contain;
     touch-action: pan-y;
     padding-block: var(--md-sys-spacing-2) var(--md-sys-spacing-6);
-    padding-inline: clamp(var(--md-sys-spacing-4), 4vw, var(--md-sys-spacing-6));
+    padding-inline: var(--_sh-px);
     color: var(--md-sys-color-on-surface-variant);
     font: var(--md-sys-typescale-body-medium-weight) var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--md-sys-typescale-body-medium-font);
+  }
+
+  .m3-sheet__body:not(:has(+ .m3-sheet__footer)) {
+    padding-block-end: calc(var(--md-sys-spacing-6) + env(safe-area-inset-bottom, 0px));
   }
 
   .m3-sheet[data-dragging="true"] .m3-sheet__body {
@@ -228,7 +239,7 @@
     align-items: center;
     justify-content: flex-end;
     gap: var(--md-sys-spacing-2);
-    padding: var(--md-sys-spacing-4) var(--md-sys-spacing-6);
+    padding: var(--md-sys-spacing-4) var(--_sh-px) calc(var(--md-sys-spacing-4) + env(safe-area-inset-bottom, 0px));
     border-block-start: 1px solid var(--md-sys-material-hairline);
     flex-shrink: 0;
   }
@@ -279,7 +290,7 @@
   }
 
   .m3-sheet:is(.m3-sheet--side, .m3-sheet--trailing, .m3-sheet--leading) .m3-sheet__header {
-    padding-block: var(--md-sys-spacing-5) var(--md-sys-spacing-3);
+    padding-block: calc(var(--md-sys-spacing-5) + env(safe-area-inset-top, 0px)) var(--md-sys-spacing-3);
     touch-action: pan-y;
   }
 
@@ -292,4 +303,3 @@
       background-color: ButtonText;
     }
   }
-}

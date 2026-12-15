@@ -18,7 +18,7 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-app-bar`, `.m3-dialog`, `.m3-divider`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover`
-- **Modifiers:** `.m3-divider--inset`, `.m3-divider--middle-inset`, `.m3-divider--vertical`
+- **Modifiers:** `.m3-divider--inset`, `.m3-divider--middle-inset`, `.m3-divider--spaced`, `.m3-divider--vertical`
 - **Elements:** `.m3-sheet__panel`
 
 ## Attributes (`data-m3-*` & `data-*`)
@@ -38,7 +38,7 @@
 
 <hr class="m3-divider m3-divider--middle-inset" />
 
-<div style="display: flex; align-items: center; gap: var(--md-sys-spacing-2); min-block-size: 32px;">
+<div class="m3-row" style="min-block-size: 32px;">
   <span>Left</span>
   <div class="m3-divider m3-divider--vertical" role="separator" aria-orientation="vertical"></div>
   <span>Right</span>

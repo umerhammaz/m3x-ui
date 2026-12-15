@@ -19,7 +19,7 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-fab`, `.m3-floating-toolbar`, `.m3-floating-toolbar-layout`
+- **Root / Containers:** `.m3-button`, `.m3-fab`, `.m3-floating-toolbar`, `.m3-floating-toolbar-layout`, `.m3-icon-button`
 - **Modifiers:** `.m3-floating-toolbar--contained`, `.m3-floating-toolbar--docked`, `.m3-floating-toolbar--fixed`, `.m3-floating-toolbar--standard`, `.m3-floating-toolbar--vertical`, `.m3-floating-toolbar--vibrant`, `.m3-floating-toolbar-layout--contained`, `.m3-floating-toolbar-layout--docked`, `.m3-floating-toolbar-layout--vertical`
 - **Elements:** `.m3-floating-toolbar__button`, `.m3-floating-toolbar__button--labeled`, `.m3-floating-toolbar__divider`
 

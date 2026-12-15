@@ -2,7 +2,6 @@
  * Material 3 Expressive Menu (Standard, Vibrant, Grouped & Nested Submenus)
  * ========================================================================== */
 
-@layer m3.components {
   .m3-menu {
     --m3-menu-bg: var(--md-sys-material-chrome-bg-overlay);
     --m3-menu-fg: var(--md-sys-color-on-surface);
@@ -20,12 +19,13 @@
     margin: 0;
     display: flex;
     flex-direction: column;
+    gap: var(--md-sys-spacing-0-5);
     min-inline-size: 180px;
-    max-inline-size: min(320px, calc(100vw - 24px));
+    max-inline-size: min(320px, calc(100dvw - 24px));
     max-block-size: min(420px, calc(100dvh - 24px));
-    padding: var(--md-sys-spacing-1);
+    padding: var(--md-sys-spacing-1-5);
     border: 0;
-    border-radius: var(--md-sys-shape-corner-large);
+    border-radius: var(--md-sys-shape-corner-large-increased);
     color: var(--m3-menu-fg);
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -126,28 +126,33 @@
     --m3-menu-divider: color-mix(in srgb, var(--md-sys-color-on-primary-container) 20%, transparent);
   }
 
-  /* Grouped Sections (preserves max-block-size + overflow-y: auto with shadow room) */
+  /* Grouped Sections (preserves max-block-size + overflow-y: auto with zero anchor drift) */
   .m3-menu--grouped {
     gap: var(--md-sys-spacing-1);
-    padding: 10px;
+    padding: 0;
+    border-radius: var(--md-sys-shape-corner-large-increased);
     background: transparent;
-    box-shadow: none;
+    box-shadow: var(--md-sys-material-chrome-overlay-shadow);
   }
 
   .m3-menu__group {
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    padding: var(--md-sys-spacing-1);
+    gap: var(--md-sys-spacing-0-5);
+    padding: var(--md-sys-spacing-1-5);
     border-radius: var(--md-sys-shape-corner-extra-small);
+    box-shadow: var(--_0);
   }
 
   :is(.m3-menu:not(.m3-menu--grouped), .m3-menu__group) {
     background: var(--m3-menu-bg) var(--md-sys-material-chrome-sheen);
     border: 1px solid var(--md-sys-material-chrome-border);
-    box-shadow: var(--md-sys-material-chrome-overlay-shadow);
     -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
     backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
+  }
+
+  .m3-menu:not(.m3-menu--grouped) {
+    box-shadow: var(--md-sys-material-chrome-overlay-shadow);
   }
 
   @supports (corner-shape: squircle) {
@@ -157,17 +162,17 @@
   }
 
   .m3-menu__group:first-child {
-    border-start-start-radius: var(--md-sys-shape-corner-large);
-    border-start-end-radius: var(--md-sys-shape-corner-large);
+    border-start-start-radius: var(--md-sys-shape-corner-large-increased);
+    border-start-end-radius: var(--md-sys-shape-corner-large-increased);
   }
 
   .m3-menu__group:last-child {
-    border-end-start-radius: var(--md-sys-shape-corner-large);
-    border-end-end-radius: var(--md-sys-shape-corner-large);
+    border-end-start-radius: var(--md-sys-shape-corner-large-increased);
+    border-end-end-radius: var(--md-sys-shape-corner-large-increased);
   }
 
   .m3-menu__group:only-child {
-    border-radius: var(--md-sys-shape-corner-large);
+    border-radius: var(--md-sys-shape-corner-large-increased);
   }
 
   /* Menu Items, Icons, Checkmarks, Shortcuts & Dividers */
@@ -181,10 +186,11 @@
     gap: var(--md-sys-spacing-3);
     inline-size: 100%;
     min-block-size: var(--md-sys-touch-target);
+    margin: 0;
     padding-block: var(--md-sys-spacing-2);
     padding-inline: var(--md-sys-spacing-3);
     border: 0;
-    border-radius: var(--md-sys-shape-corner-medium);
+    border-radius: 13px;
     background: transparent;
     color: var(--m3-menu-fg);
     font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
@@ -220,7 +226,7 @@
     --m3-state-color: var(--m3-menu-selected-fg);
     background-color: var(--m3-menu-selected-bg);
     color: var(--m3-menu-selected-fg);
-    border-radius: calc(var(--md-sys-touch-target) / 2);
+    border-radius: var(--md-sys-shape-corner-large-increased);
   }
 
   @supports (corner-shape: squircle) {
@@ -275,6 +281,8 @@
   .m3-menu__label {
     flex: 1 1 auto;
     min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
@@ -308,7 +316,7 @@
   .m3-menu__divider {
     border: 0;
     block-size: 1px;
-    margin: var(--md-sys-spacing-1) var(--md-sys-spacing-2);
+    margin: var(--md-sys-spacing-2) var(--md-sys-spacing-3);
     background-color: var(--m3-menu-divider);
   }
 
@@ -328,4 +336,3 @@
       color: GrayText;
     }
   }
-}

@@ -20,7 +20,7 @@
 
 - **Root / Containers:** `.m3-table`, `.m3-table-card`, `.m3-table-container`, `.m3-table-search`, `.m3-table-toolbar`
 - **Modifiers:** `.m3-table--comfortable`, `.m3-table--compact`, `.m3-table--spacious`, `.m3-table--sticky-header`, `.m3-table-container--comfortable`, `.m3-table-container--compact`, `.m3-table-container--spacious`, `.m3-table-container--sticky`
-- **Elements:** `.m3-table-toolbar__meta`, `.m3-table-toolbar__selection`, `.m3-table-toolbar__title`, `.m3-table__caption`, `.m3-table__caption--sr-only`, `.m3-table__cell--checkbox`, `.m3-table__cell--numeric`, `.m3-table__checkbox`, `.m3-table__empty-cell`, `.m3-table__pill`, `.m3-table__sort-btn`, `.m3-table__sort-icon`, `.m3-table__status`
+- **Elements:** `.m3-table-toolbar__meta`, `.m3-table-toolbar__selection`, `.m3-table-toolbar__title`, `.m3-table__caption`, `.m3-table__caption--sr-only`, `.m3-table__cell--actions`, `.m3-table__cell--checkbox`, `.m3-table__cell--numeric`, `.m3-table__checkbox`, `.m3-table__empty-cell`, `.m3-table__pill`, `.m3-table__sort-btn`, `.m3-table__sort-icon`, `.m3-table__status`
 - **State Classes:** `.is-selected`
 
 ## Attributes (`data-m3-*` & `data-*`)

@@ -1,6 +1,6 @@
 # Theme Controller (`theme-controller`)
 
-> Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest), Expressive vs Standard spring motion, and Glass vs Solid material surfaces via core/theme.js.
+> Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest, monochrome), Expressive vs Standard spring motion, and Glass vs Solid material surfaces via core/theme.js.
 
 - **Category:** Utilities
 - **Runtime:** Interactive (CSS + JS)
@@ -11,7 +11,7 @@
 
 ## When to Use
 
-- **Use when:** Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`), Expressive/Standard springs, or seed hex.
+- **Use when:** Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`/`monochrome`), Expressive/Standard springs, or seed hex.
 - **Avoid when:** You only need programmatic theming without a UI panel (call `M3X.setTheme()` / `M3X.applySeedColor()` directly).
 - **Alternatives:** `button-group`, `switch`
 - **Pairs well with:** `sheet`, `popover`, `card`, `app-bar`
@@ -20,7 +20,7 @@
 
 - **Root / Containers:** `.m3-glass`, `.m3-theme-controller`
 - **Modifiers:** `.m3-theme-controller--compact`, `.m3-theme-controller--flush`
-- **Elements:** `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__seed-row`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--ocean`
+- **Elements:** `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__seed-row`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--monochrome`, `.m3-theme-controller__swatch--ocean`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
@@ -80,6 +80,10 @@
       <button type="button" class="m3-theme-controller__btn" data-m3-set-scheme="forest" aria-pressed="false">
         <span class="m3-theme-controller__swatch m3-theme-controller__swatch--forest" data-m3-scheme="forest" aria-hidden="true"></span>
         Forest
+      </button>
+      <button type="button" class="m3-theme-controller__btn" data-m3-set-scheme="monochrome" aria-pressed="false">
+        <span class="m3-theme-controller__swatch m3-theme-controller__swatch--monochrome" data-m3-scheme="monochrome" aria-hidden="true"></span>
+        Monochrome
       </button>
     </div>
   </div>

@@ -3,61 +3,57 @@
  * Outward & inward 3px high-contrast :focus-visible ring
  * ========================================================================== */
 
-@layer m3.components {
-  .m3-focus-ring--within {
-    position: relative;
-    border-radius: var(--md-sys-shape-corner-large);
+.m3-focus-ring--within {
+  position: relative;
+  border-radius: var(--md-sys-shape-corner-large);
+}
+
+.m3-focus-ring,
+[data-m3-focus-ring],
+.m3-focus-ring--within {
+  --m3-focus-ring-color: var(--md-sys-color-secondary);
+  --m3-focus-ring-width: var(--md-sys-focus-ring-width, 3px);
+  --m3-focus-ring-offset: var(--md-sys-focus-ring-offset, 2px);
+}
+
+.m3-focus-ring--inward {
+  --m3-focus-ring-offset: calc(var(--m3-focus-ring-width, 3px) * -1);
+}
+
+.m3-focus-ring:focus-visible,
+[data-m3-focus-ring]:focus-visible {
+  outline: var(--m3-focus-ring-width) solid var(--m3-focus-ring-color);
+  outline-offset: var(--m3-focus-ring-offset);
+}
+
+/* Wrapper focus ring for clipped/masked descendants (preserves child .m3-focus-ring) */
+.m3-focus-ring--within:has(:focus-visible:not(.m3-focus-ring, [data-m3-focus-ring])):not(:has(:is(.m3-focus-ring, [data-m3-focus-ring]):focus-visible)) {
+  outline: var(--m3-focus-ring-width) solid var(--m3-focus-ring-color);
+  outline-offset: var(--m3-focus-ring-offset);
+}
+
+@supports selector(:has(*)) {
+  .m3-focus-ring--within :focus-visible:not(.m3-focus-ring, [data-m3-focus-ring]) {
+    outline: none;
   }
 }
 
-@layer m3.utilities {
+.m3-focus-ring--primary {
+  --m3-focus-ring-color: var(--md-sys-color-primary);
+}
+
+.m3-focus-ring--tertiary {
+  --m3-focus-ring-color: var(--md-sys-color-tertiary);
+}
+
+.m3-focus-ring--inverse {
+  --m3-focus-ring-color: var(--md-sys-color-inverse-primary);
+}
+
+@media (forced-colors: active) {
   .m3-focus-ring,
   [data-m3-focus-ring],
   .m3-focus-ring--within {
-    --m3-focus-ring-color: var(--md-sys-color-secondary);
-    --m3-focus-ring-width: var(--md-sys-focus-ring-width, 3px);
-    --m3-focus-ring-offset: var(--md-sys-focus-ring-offset, 2px);
-  }
-
-  .m3-focus-ring--inward {
-    --m3-focus-ring-offset: calc(var(--m3-focus-ring-width, 3px) * -1);
-  }
-
-  .m3-focus-ring:focus-visible,
-  [data-m3-focus-ring]:focus-visible {
-    outline: var(--m3-focus-ring-width) solid var(--m3-focus-ring-color);
-    outline-offset: var(--m3-focus-ring-offset);
-  }
-
-  /* Wrapper focus ring for clipped/masked descendants (preserves child .m3-focus-ring) */
-  .m3-focus-ring--within:has(:focus-visible:not(.m3-focus-ring, [data-m3-focus-ring])):not(:has(:is(.m3-focus-ring, [data-m3-focus-ring]):focus-visible)) {
-    outline: var(--m3-focus-ring-width) solid var(--m3-focus-ring-color);
-    outline-offset: var(--m3-focus-ring-offset);
-  }
-
-  @supports selector(:has(*)) {
-    .m3-focus-ring--within :focus-visible:not(.m3-focus-ring, [data-m3-focus-ring]) {
-      outline: none;
-    }
-  }
-
-  .m3-focus-ring--primary {
-    --m3-focus-ring-color: var(--md-sys-color-primary);
-  }
-
-  .m3-focus-ring--tertiary {
-    --m3-focus-ring-color: var(--md-sys-color-tertiary);
-  }
-
-  .m3-focus-ring--inverse {
-    --m3-focus-ring-color: var(--md-sys-color-inverse-primary);
-  }
-
-  @media (forced-colors: active) {
-    .m3-focus-ring,
-    [data-m3-focus-ring],
-    .m3-focus-ring--within {
-      --m3-focus-ring-color: Highlight;
-    }
+    --m3-focus-ring-color: Highlight;
   }
 }

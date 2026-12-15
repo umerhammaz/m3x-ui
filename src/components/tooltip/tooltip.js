@@ -144,9 +144,10 @@ export function createTooltip(tooltipEl, options = {}) {
       options.placement ||
       (isRich ? 'bottom-start' : 'top');
 
+    const offset = isRich ? 8 : 4;
     if (isOpen) {
       floatingHandle?.destroy();
-      floatingHandle = positionFloating(trigger, tooltipEl, { placement, offset: 8, padding: 8, autoUpdate: true });
+      floatingHandle = positionFloating(trigger, tooltipEl, { placement, offset, padding: 8, autoUpdate: true });
       return;
     }
 
@@ -156,13 +157,13 @@ export function createTooltip(tooltipEl, options = {}) {
     activeTooltipApi = api;
     tooltipEl.hidden = false;
 
-    preassignPlacement(trigger, tooltipEl, { placement, offset: 8, padding: 8 });
+    preassignPlacement(trigger, tooltipEl, { placement, offset, padding: 8 });
     if (canPopover && typeof tooltipEl.showPopover === 'function' && tooltipEl.hasAttribute('popover')) {
       try { if (!tooltipEl.matches(':popover-open')) tooltipEl.showPopover(); } catch { /* fallback */ }
     }
 
     floatingHandle?.destroy();
-    floatingHandle = positionFloating(trigger, tooltipEl, { placement, offset: 8, padding: 8, autoUpdate: true });
+    floatingHandle = positionFloating(trigger, tooltipEl, { placement, offset, padding: 8, autoUpdate: true });
     tooltipEl.classList.add('m3-tooltip--open');
 
     removeEscape?.();

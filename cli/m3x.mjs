@@ -585,6 +585,7 @@ function parseCliArgs(argv) {
     yes: false,
     json: false,
     all: false,
+    monochrome: false,
     help: false,
   };
 
@@ -596,6 +597,7 @@ function parseCliArgs(argv) {
     ['y', 'yes'],
     ['json', 'json'],
     ['all', 'all'],
+    ['monochrome', 'monochrome'],
     ['help', 'help'],
     ['h', 'help'],
   ]);
@@ -661,7 +663,7 @@ Usage:
   m3x list [--category <name>] [--registry <pathOrHttpsUrl>] [--json]
   m3x add <names...> [--all] [--dir <path>] [--registry <pathOrHttpsUrl>] [--overwrite] [--dry-run] [--yes|-y]
   m3x diff <name> [--dir <path>] [--registry <pathOrHttpsUrl>]
-  m3x theme <hex> [--dir <path>] [--overwrite] [--dry-run] [--yes|-y]
+  m3x theme <hex> [--monochrome] [--dir <path>] [--overwrite] [--dry-run] [--yes|-y]
   m3x help
 
 Examples:
@@ -671,6 +673,7 @@ Examples:
   m3x add --all --dir ./m3x
   m3x diff button --dir ./m3x
   m3x theme "#006A6A" --dir ./m3x
+  m3x theme "#111111" --monochrome --dir ./m3x
 `);
 }
 
@@ -1093,9 +1096,11 @@ function isUntouchedManagedColorsCss(currentContent, localRegDir = null) {
   }
   const seedMatch = /^\/\* M3X UI Custom Color Theme — Seed: (#[0-9A-Fa-f]{6}) \*\//.exec(norm);
   if (seedMatch) {
-    const expected = generateThemeFromSeed(seedMatch[1]);
-    if (expected && normalizeLineEndings(expected.cssText) === norm) {
-      return true;
+    for (const opts of [{}, { variant: 'monochrome' }]) {
+      const expected = generateThemeFromSeed(seedMatch[1], opts);
+      if (expected && normalizeLineEndings(expected.cssText) === norm) {
+        return true;
+      }
     }
   }
   return false;
@@ -1103,7 +1108,7 @@ function isUntouchedManagedColorsCss(currentContent, localRegDir = null) {
 
 function handleTheme(args, flags, cwd) {
   if (args.length !== 1) {
-    throw new Error('Usage: m3x theme <6-digit-hex> [--dir <path>] [--overwrite] [--dry-run] [--yes|-y]');
+    throw new Error('Usage: m3x theme <6-digit-hex> [--monochrome] [--dir <path>] [--overwrite] [--dry-run] [--yes|-y]');
   }
   const rawHex = args[0];
   const normalized = normalizeHex(rawHex);
@@ -1113,7 +1118,7 @@ function handleTheme(args, flags, cwd) {
     );
   }
 
-  const theme = generateThemeFromSeed(normalized);
+  const theme = generateThemeFromSeed(normalized, flags.monochrome ? { variant: 'monochrome' } : {});
   if (!theme) {
     throw new Error(`Failed to generate theme from seed "${normalized}".`);
   }

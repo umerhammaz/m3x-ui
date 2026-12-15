@@ -5,8 +5,7 @@
  * 3 Widths per size (narrow, default, wide) + Toggle Shape Morphing
  * ========================================================================== */
 
-@layer m3.components {
-  .m3-icon-button {
+.m3-icon-button {
     --_ib-fe: var(--md-sys-motion-fast-effects);
     --_ib-height: 40px;
     --_ib-width: 40px;
@@ -39,6 +38,8 @@
     background-color: var(--_ib-bg);
     color: var(--_ib-color);
     text-decoration: none;
+    vertical-align: middle;
+    box-sizing: border-box;
     cursor: pointer;
     user-select: none;
     flex: none;
@@ -86,6 +87,13 @@
       cursor: not-allowed;
       --_ib-bg: transparent;
       --_ib-color: var(--md-sys-color-disabled-content);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .m3-icon-button::before {
+      width: min(max(100%, var(--md-sys-touch-target)), calc(100% + 8px));
+      height: min(max(100%, var(--md-sys-touch-target)), calc(100% + 8px));
     }
   }
 
@@ -242,4 +250,3 @@
       }
     }
   }
-}

@@ -3,8 +3,7 @@
  * Assist, Filter, Input, and Suggestion chips in Flat & Elevated variants
  * ========================================================================== */
 
-@layer m3.components {
-  .m3-chip-group {
+.m3-chip-group {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -20,15 +19,18 @@
     --m3-state-color: var(--m3-chip-fg);
     --_c-bev: inset 0 1px 0 rgb(255 255 255 / calc(var(--_m3-mat-spec) * 0.45));
 
+    box-sizing: border-box;
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     gap: var(--md-sys-spacing-2);
     max-inline-size: 100%;
-    min-block-size: 32px;
+    block-size: 32px;
     padding-inline: var(--md-sys-spacing-4);
-    padding-block: 6px;
+    padding-block: 0;
+    margin: 0;
     border: 1px solid var(--m3-chip-border);
     border-radius: var(--m3-chip-radius);
     background-color: var(--m3-chip-bg);
@@ -40,6 +42,7 @@
     letter-spacing: var(--md-sys-typescale-label-large-tracking);
     text-decoration: none;
     white-space: nowrap;
+    vertical-align: middle;
     cursor: pointer;
     user-select: none;
     isolation: isolate;
@@ -55,7 +58,7 @@
   .m3-chip::before {
     content: "";
     position: absolute;
-    inset-block: -8px;
+    inset-block: -4px;
     inset-inline: 0;
   }
 
@@ -70,7 +73,7 @@
 
   .m3-chip--input {
     --m3-chip-fg: var(--md-sys-color-on-surface-variant);
-    padding-inline-end: var(--md-sys-spacing-2);
+    padding-inline-end: var(--md-sys-spacing-1);
     cursor: default;
   }
 
@@ -81,9 +84,7 @@
   }
 
   .m3-chip:has(> .m3-chip__avatar) {
-    box-sizing: border-box;
-    block-size: 32px;
-    padding-block: 0;
+    padding-inline-start: var(--md-sys-spacing-1);
   }
 
   /* Elevated Variant */
@@ -226,19 +227,21 @@
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    line-height: 1.25;
   }
 
   /* Input Chip Dismiss Button */
   .m3-chip__remove {
+    box-sizing: border-box;
     position: relative;
     z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     inline-size: 24px;
     block-size: 24px;
     padding: 0;
+    margin: 0;
     border: none;
     border-radius: var(--md-sys-shape-corner-full);
     background-color: transparent;
@@ -253,9 +256,7 @@
   .m3-chip__remove::before {
     content: "";
     position: absolute;
-    inset-block: -12px;
-    inset-inline-start: -4px;
-    inset-inline-end: -10px;
+    inset: -4px;
   }
 
   .m3-chip__remove:hover {
@@ -298,6 +299,16 @@
     color: var(--md-sys-color-disabled-content);
   }
 
+  @media (pointer: coarse) {
+    .m3-chip-group {
+      row-gap: var(--md-sys-spacing-3);
+    }
+
+    .m3-chip::before {
+      inset-block: -6px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .m3-chip:where(:not(:disabled, [aria-disabled="true"], .m3-chip--input)):active,
     .m3-chip.is-removing {
@@ -323,4 +334,3 @@
       --m3-chip-icon-color: GrayText;
     }
   }
-}

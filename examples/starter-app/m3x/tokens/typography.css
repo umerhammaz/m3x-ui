@@ -135,7 +135,6 @@
   }
 }
 
-@layer m3.utilities {
   /* Display */
   .m3-display-large { font-weight: var(--md-sys-typescale-display-large-weight); letter-spacing: var(--md-sys-typescale-display-large-tracking); }
   .m3-display-large-emphasized { font-weight: var(--md-sys-typescale-display-large-emphasized-weight); letter-spacing: var(--md-sys-typescale-display-large-emphasized-tracking); }
@@ -275,4 +274,3 @@
     font-size: var(--md-sys-typescale-label-small-size);
     line-height: var(--md-sys-typescale-label-small-line-height);
   }
-}

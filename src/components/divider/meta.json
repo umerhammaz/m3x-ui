@@ -65,13 +65,13 @@
       "id": "divider-horizontal",
       "title": "Horizontal Variants",
       "description": "Full-bleed, 16px start-inset, and 16px middle-inset dividers.",
-      "html": "<div style=\"display:flex;flex-direction:column;gap:8px;padding:16px;background:var(--md-sys-color-surface-container-low);border-radius:12px;\">\n  <span style=\"font-size:14px;\">Full-bleed</span>\n  <hr class=\"m3-divider\" />\n  <span style=\"font-size:14px;\">Inset (16px start)</span>\n  <hr class=\"m3-divider m3-divider--inset\" />\n  <span style=\"font-size:14px;\">Middle-inset (16px both)</span>\n  <hr class=\"m3-divider m3-divider--middle-inset\" />\n</div>"
+      "html": "<div class=\"m3-stack m3-stack--tight\" style=\"padding:16px;background:var(--md-sys-color-surface-container-low);border-radius:12px\">\n  <span style=\"font-size:14px;\">Full-bleed</span>\n  <hr class=\"m3-divider\" />\n  <span style=\"font-size:14px;\">Inset (16px start)</span>\n  <hr class=\"m3-divider m3-divider--inset\" />\n  <span style=\"font-size:14px;\">Middle-inset (16px both)</span>\n  <hr class=\"m3-divider m3-divider--middle-inset\" />\n</div>"
     },
     {
       "id": "divider-vertical",
       "title": "Vertical Divider",
       "description": "1px vertical separator between inline action items.",
-      "html": "<div style=\"display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 16px;background:var(--md-sys-color-surface-container-low);border-radius:12px;\">\n  <span>Drafts</span>\n  <div class=\"m3-divider m3-divider--vertical\" role=\"separator\" aria-orientation=\"vertical\"></div>\n  <span>Scheduled</span>\n  <div class=\"m3-divider m3-divider--vertical\" role=\"separator\" aria-orientation=\"vertical\"></div>\n  <span>Sent</span>\n</div>"
+      "html": "<div class=\"m3-row\" style=\"inline-size:fit-content;min-block-size:40px;padding:8px 16px;background:var(--md-sys-color-surface-container-low);border-radius:12px;\">\n  <span>Drafts</span>\n  <div class=\"m3-divider m3-divider--vertical\" role=\"separator\" aria-orientation=\"vertical\"></div>\n  <span>Scheduled</span>\n  <div class=\"m3-divider m3-divider--vertical\" role=\"separator\" aria-orientation=\"vertical\"></div>\n  <span>Sent</span>\n</div>"
     }
   ]
 }

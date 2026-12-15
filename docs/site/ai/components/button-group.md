@@ -19,7 +19,7 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-button-group`
-- **Modifiers:** `.m3-button-group--connected`, `.m3-button-group--filled`, `.m3-button-group--glass`, `.m3-button-group--lg`, `.m3-button-group--md`, `.m3-button-group--outlined`, `.m3-button-group--xl`, `.m3-button-group--xs`
+- **Modifiers:** `.m3-button-group--connected`, `.m3-button-group--filled`, `.m3-button-group--full`, `.m3-button-group--glass`, `.m3-button-group--lg`, `.m3-button-group--md`, `.m3-button-group--outlined`, `.m3-button-group--wrap`, `.m3-button-group--xl`, `.m3-button-group--xs`
 - **Elements:** `.m3-button-group__item`
 
 ## Attributes (`data-m3-*` & `data-*`)
@@ -38,7 +38,7 @@
 
 ```html
 <!-- Material 3 Expressive — Button Group -->
-<div style="display: flex; flex-direction: column; gap: 20px; align-items: flex-start;">
+<div class="m3-stack" style="align-items: flex-start; --m3-gap: var(--md-sys-spacing-5);">
   <!-- Standard Single-Select Button Group -->
   <div class="m3-button-group" role="radiogroup" aria-label="View density" data-selection="single">
     <button type="button" class="m3-button-group__item" role="radio" aria-checked="true" data-value="day">Day</button>

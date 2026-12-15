@@ -17,9 +17,24 @@
     "js": "button.js"
   },
   "variants": {
-    "emphasis": ["filled", "tonal", "elevated", "outlined", "text"],
-    "size": ["xs", "sm", "md", "lg", "xl"],
-    "shape": ["round", "square"]
+    "emphasis": [
+      "filled",
+      "tonal",
+      "elevated",
+      "outlined",
+      "text"
+    ],
+    "size": [
+      "xs",
+      "sm",
+      "md",
+      "lg",
+      "xl"
+    ],
+    "shape": [
+      "round",
+      "square"
+    ]
   },
   "states": [
     "default",
@@ -84,19 +99,19 @@
       "id": "variants",
       "title": "Button Emphasis Variants",
       "description": "Filled, Tonal, Elevated, Outlined, and Text buttons.",
-      "html": "<div style=\"display: flex; flex-wrap: wrap; gap: 12px; align-items: center;\"><button type=\"button\" class=\"m3-button m3-button--filled\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z\"/></svg><span class=\"m3-button__label\">Filled</span></button><button type=\"button\" class=\"m3-button m3-button--tonal\"><span class=\"m3-button__label\">Tonal</span></button><button type=\"button\" class=\"m3-button m3-button--elevated\"><span class=\"m3-button__label\">Elevated</span></button><button type=\"button\" class=\"m3-button m3-button--outlined\"><span class=\"m3-button__label\">Outlined</span></button><button type=\"button\" class=\"m3-button m3-button--text\"><span class=\"m3-button__label\">Text</span></button></div>"
+      "html": "<div class=\"m3-row\" style=\"--m3-gap:12px\"><button type=\"button\" class=\"m3-button m3-button--filled\"><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z\"/></svg><span class=\"m3-button__label\">Filled</span></button><button type=\"button\" class=\"m3-button m3-button--tonal\"><span class=\"m3-button__label\">Tonal</span></button><button type=\"button\" class=\"m3-button m3-button--elevated\"><span class=\"m3-button__label\">Elevated</span></button><button type=\"button\" class=\"m3-button m3-button--outlined\"><span class=\"m3-button__label\">Outlined</span></button><button type=\"button\" class=\"m3-button m3-button--text\"><span class=\"m3-button__label\">Text</span></button></div>"
     },
     {
       "id": "sizes",
       "title": "5-Tier Expressive Sizes (XS to XL)",
       "description": "XS (32px), SM (40px), MD (56px), LG (96px), and XL (136px) with proportional padding, typography, and corner morphing.",
-      "html": "<div style=\"display: flex; flex-wrap: wrap; gap: 16px; align-items: center;\"><button type=\"button\" class=\"m3-button m3-button--filled m3-button--xs\"><span class=\"m3-button__label\">XS 32</span></button><button type=\"button\" class=\"m3-button m3-button--filled m3-button--sm\"><span class=\"m3-button__label\">SM 40</span></button><button type=\"button\" class=\"m3-button m3-button--filled m3-button--md\"><span class=\"m3-button__label\">MD 56</span></button><button type=\"button\" class=\"m3-button m3-button--filled m3-button--lg\"><span class=\"m3-button__label\">LG 96</span></button><button type=\"button\" class=\"m3-button m3-button--filled m3-button--xl\"><span class=\"m3-button__label\">XL 136</span></button></div>"
+      "html": "<div class=\"m3-row m3-row--relaxed\"><button type=\"button\" class=\"m3-button m3-button--filled m3-button--xs\"><span class=\"m3-button__label\">XS 32</span></button><button type=\"button\" class=\"m3-button m3-button--filled\"><span class=\"m3-button__label\">SM 40</span></button><button type=\"button\" class=\"m3-button m3-button--filled m3-button--md\"><span class=\"m3-button__label\">MD 56</span></button><button type=\"button\" class=\"m3-button m3-button--filled m3-button--lg\"><span class=\"m3-button__label\">LG 96</span></button><button type=\"button\" class=\"m3-button m3-button--filled m3-button--xl\"><span class=\"m3-button__label\">XL 136</span></button></div>"
     },
     {
       "id": "shapes-and-toggle",
       "title": "Square Shape & Toggle Morphing",
       "description": "Pressing morphs corners smoothly; toggling aria-pressed swaps Round <-> Square.",
-      "html": "<div style=\"display: flex; flex-wrap: wrap; gap: 12px; align-items: center;\"><button type=\"button\" class=\"m3-button m3-button--tonal m3-button--square\"><span class=\"m3-button__label\">Square</span></button><button type=\"button\" class=\"m3-button m3-button--filled\" aria-pressed=\"false\" data-m3-toggle><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m12 17.27 6.18 3.73-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z\"/></svg><span class=\"m3-button__label\">Favorite</span></button><button type=\"button\" class=\"m3-button m3-button--outlined m3-button--square\" aria-pressed=\"true\" data-m3-toggle><span class=\"m3-button__label\">Active Square</span></button><button type=\"button\" class=\"m3-button m3-button--filled\" disabled><span class=\"m3-button__label\">Disabled</span></button></div>"
+      "html": "<div class=\"m3-row\" style=\"--m3-gap:12px\"><button type=\"button\" class=\"m3-button m3-button--tonal m3-button--square\"><span class=\"m3-button__label\">Square</span></button><button type=\"button\" class=\"m3-button m3-button--filled\" aria-pressed=\"false\" data-m3-toggle><svg class=\"m3-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m12 17.27 6.18 3.73-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z\"/></svg><span class=\"m3-button__label\">Favorite</span></button><button type=\"button\" class=\"m3-button m3-button--outlined m3-button--square\" aria-pressed=\"true\" data-m3-toggle><span class=\"m3-button__label\">Active Square</span></button><button type=\"button\" class=\"m3-button m3-button--filled\" disabled><span class=\"m3-button__label\">Disabled</span></button></div>"
     }
   ]
 }

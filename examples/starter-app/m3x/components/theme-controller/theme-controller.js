@@ -71,6 +71,7 @@ function buildDefaultControls(container) {
         ['berry', 'Berry'],
         ['ocean', 'Ocean'],
         ['forest', 'Forest'],
+        ['monochrome', 'Monochrome'],
       ].map(([id, label]) =>
         makeBtn('data-m3-set-scheme', id, id === 'baseline', [
           el('span', {

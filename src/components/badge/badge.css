@@ -3,8 +3,7 @@
  * Small 6px dot, Large 16px numeric count & inline text pill with .m3-badge-anchor
  * ========================================================================== */
 
-@layer m3.components {
-  .m3-badge-anchor {
+.m3-badge-anchor {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -51,18 +50,21 @@
     min-block-size: 16px;
     block-size: 16px;
     padding: 0 var(--md-sys-spacing-1);
+    letter-spacing: 0;
   }
 
   /* Standalone Inline Text Pill Badge */
   .m3-badge--text {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     inline-size: auto;
     min-inline-size: 22px;
     max-inline-size: 100%;
     min-block-size: 22px;
     block-size: auto;
-    padding: 2px 10px;
-    line-height: 18px;
+    padding: var(--md-sys-spacing-0-5) var(--md-sys-spacing-2-5);
+    line-height: var(--md-sys-typescale-label-small-line-height);
     text-align: center;
     vertical-align: middle;
     overflow: hidden;
@@ -109,21 +111,35 @@
   }
 
   .m3-badge-anchor > .m3-badge--small {
-    inset-block-start: 4px;
-    inset-inline-end: 4px;
+    --m3-badge-offset: 4px;
+    inset-block-start: var(--m3-badge-offset);
+    inset-inline-end: var(--m3-badge-offset);
+  }
+
+  .m3-badge-anchor:has(> .m3-icon) > .m3-badge--small {
+    --m3-badge-offset: 0px;
+  }
+
+  .m3-badge-anchor:has(> .m3-icon-button--lg) > .m3-badge--small {
+    --m3-badge-offset: 12px;
+  }
+
+  .m3-badge-anchor:has(> .m3-icon-button--xl) > .m3-badge--small {
+    --m3-badge-offset: 18px;
   }
 
   .m3-badge-anchor > .m3-badge--large {
-    inset-block-start: 0;
-    inset-inline-end: 0;
+    inset-block-start: -4px;
+    inset-inline-end: -6px;
     max-inline-size: 44px;
     overflow: hidden;
     text-overflow: ellipsis;
-    translate: 35% -25%;
+    translate: none;
   }
 
-  .m3-badge-anchor:dir(rtl) > .m3-badge--large {
-    translate: -35% -25%;
+  .m3-badge-anchor > .m3-badge--text {
+    inset-block-start: -6px;
+    inset-inline-end: -6px;
   }
 
   :where(.m3-glass, .m3-dialog, .m3-sheet__panel, .m3-popover, .m3-navigation-drawer, .m3-menu, .m3-app-bar, .m3-navigation-bar, .m3-navigation-rail) .m3-badge-anchor > .m3-badge {
@@ -141,4 +157,3 @@
       outline-color: Canvas;
     }
   }
-}

@@ -2,8 +2,9 @@
  * Material 3 Expressive Dialog (Native <dialog> Top-Layer Modal)
  * ========================================================================== */
 
-@layer m3.components {
   dialog.m3-dialog {
+    --m3-dialog-padding: var(--md-sys-space-section);
+    --m3-dialog-width: 440px;
     --m3-dialog-bg: var(--md-sys-color-surface-container-high);
     --m3-dialog-fg: var(--md-sys-color-on-surface);
     --m3-dialog-body-fg: var(--md-sys-color-on-surface-variant);
@@ -17,13 +18,13 @@
     inset: 0;
     margin: auto;
     flex-direction: column;
-    padding: var(--md-sys-spacing-6);
+    padding: var(--m3-dialog-padding);
     border: 0;
     border-radius: var(--md-sys-shape-corner-extra-large);
     background-color: var(--m3-dialog-bg);
     color: var(--m3-dialog-fg);
-    min-inline-size: min(320px, calc(100dvw - 32px));
-    inline-size: min(440px, calc(100dvw - 32px));
+    min-inline-size: min(280px, calc(100dvw - 32px));
+    inline-size: min(var(--m3-dialog-width), calc(100dvw - 32px));
     max-inline-size: min(560px, calc(100dvw - 32px));
     max-block-size: calc(100dvh - 48px);
     overflow: hidden;
@@ -133,6 +134,10 @@
     flex-shrink: 0;
   }
 
+  .m3-dialog__header .m3-dialog__icon {
+    margin-block-end: 0;
+  }
+
   .m3-dialog__title {
     margin: 0;
     font: var(--md-sys-typescale-headline-small-weight) var(--md-sys-typescale-headline-small-size)/var(--md-sys-typescale-headline-small-line-height) var(--md-sys-typescale-headline-small-font);
@@ -149,7 +154,8 @@
     flex: 1 1 auto;
     overflow-y: auto;
     overscroll-behavior: contain;
-    margin-block-start: var(--md-sys-spacing-4);
+    margin-block-start: var(--md-sys-spacing-2);
+    padding-block-start: var(--md-sys-spacing-2);
     color: var(--m3-dialog-body-fg);
     font: var(--md-sys-typescale-body-medium-weight) var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--md-sys-typescale-body-medium-font);
     letter-spacing: var(--md-sys-typescale-body-medium-tracking);
@@ -165,7 +171,10 @@
 
   .m3-dialog--scrollable .m3-dialog__content {
     max-block-size: min(320px, 50dvh);
+    margin-inline: calc(var(--m3-dialog-padding) * -1);
+    padding-inline: var(--m3-dialog-padding);
     padding-block: var(--md-sys-spacing-4);
+    margin-block: var(--md-sys-spacing-4) 0;
     border-block: 1px solid var(--md-sys-material-hairline);
   }
 
@@ -189,7 +198,9 @@
     align-items: center;
     justify-content: center;
     min-block-size: 40px;
-    padding-inline: var(--md-sys-spacing-4);
+    margin: 0;
+    padding-block: 0;
+    padding-inline: var(--md-sys-spacing-3);
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
     background: transparent;
@@ -197,6 +208,10 @@
     font: var(--md-sys-typescale-label-large-emphasized-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
     letter-spacing: var(--md-sys-typescale-label-large-emphasized-tracking);
     cursor: pointer;
+  }
+
+  .m3-dialog__action:not(.m3-dialog__action--filled, .m3-dialog__action--tonal):last-child {
+    margin-inline-end: calc(var(--md-sys-spacing-3) * -1);
   }
 
   .m3-dialog__action--filled {
@@ -314,7 +329,8 @@
     align-items: center;
     gap: var(--md-sys-spacing-2);
     min-block-size: 56px;
-    padding-inline: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
+    padding-block-start: env(safe-area-inset-top, 0px);
+    padding-inline: var(--md-sys-spacing-2);
     background: transparent;
     border-block-end: 1px solid var(--md-sys-material-hairline);
     flex-shrink: 0;
@@ -366,8 +382,14 @@
       animation-range: 0 24px;
     }
 
+    .m3-dialog__header::after {
+      inset-inline: calc(var(--m3-dialog-padding) * -1);
+      inset-block-end: calc(var(--md-sys-spacing-4) * -1);
+    }
+
     .m3-dialog--scrollable .m3-dialog__actions::before {
-      inset-block-start: -1px;
+      inset-inline: calc(var(--m3-dialog-padding) * -1);
+      inset-block-start: calc(var(--md-sys-spacing-6) * -1);
       animation: m3-scroll-edge-out linear both;
       animation-range: calc(100% - 24px) 100%;
     }
@@ -392,6 +414,7 @@
     justify-content: center;
     inline-size: 40px;
     block-size: 40px;
+    margin: 0;
     padding: 0;
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
@@ -409,7 +432,7 @@
 
   .m3-dialog--fullscreen .m3-dialog__content {
     margin-block-start: 0;
-    padding: var(--md-sys-spacing-6);
+    padding: var(--md-sys-spacing-6) var(--md-sys-spacing-6) calc(var(--md-sys-spacing-6) + env(safe-area-inset-bottom, 0px));
   }
 
   @media (forced-colors: active) {
@@ -417,4 +440,3 @@
       border: 1px solid CanvasText;
     }
   }
-}

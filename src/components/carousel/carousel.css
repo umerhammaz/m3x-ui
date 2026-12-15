@@ -1,366 +1,376 @@
-@layer m3.components {
-  @keyframes m3-carousel-browse-emphasis {
-    0%,
-    100% {
-      transform: scale(0.94);
-      opacity: 0.78;
-    }
-    30%,
-    70% {
-      transform: scale(1);
-      opacity: 1;
-    }
-  }
-
-  .m3-carousel {
-    --m3-carousel-radius: var(--md-sys-shape-corner-extra-large, 28px);
-    --m3-carousel-gap: var(--md-sys-spacing-2);
-
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: var(--md-sys-spacing-3);
-    inline-size: 100%;
-  }
-
-  .m3-carousel__viewport {
-    position: relative;
-    inline-size: 100%;
-    container-type: inline-size;
-  }
-
-  .m3-carousel__controls {
-    position: absolute;
-    inset-inline: var(--md-sys-spacing-3);
-    inset-block-start: 50%;
-    transform: translateY(-50%);
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    pointer-events: none;
-  }
-
-  .m3-carousel__btn {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--md-sys-touch-target, 48px);
-    block-size: var(--md-sys-touch-target, 48px);
-    padding: 0;
-    border: 1px solid #ffffff4d;
-    border-radius: var(--md-sys-shape-corner-full);
-    background: var(--md-sys-material-clear-scrim);
-    color: #fff;
-    text-shadow: var(--md-sys-material-clear-text-shadow);
-    box-shadow: inset 0 1px 0 #ffffff61, var(--md-sys-elevation-level2);
-    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
-    backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
-    cursor: pointer;
-    pointer-events: auto;
-    touch-action: manipulation;
-    --m3-state-color: var(--md-sys-color-on-surface);
-    transition:
-      opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial);
-  }
-
-  .m3-carousel__btn:not(:disabled, [aria-disabled="true"]):hover {
-    box-shadow: var(--md-sys-elevation-level3);
-    transform: scale(1.04);
-  }
-
-  .m3-carousel__btn:not(:disabled, [aria-disabled="true"]):active {
+@keyframes m3-carousel-browse-emphasis {
+  0%,
+  100% {
     transform: scale(0.94);
+    opacity: 0.78;
   }
-
-  .m3-carousel__btn:is(:disabled, [aria-disabled="true"]) {
-    opacity: 0.32;
-    box-shadow: none;
-    cursor: not-allowed;
+  30%,
+  70% {
+    transform: scale(1);
+    opacity: 1;
   }
+}
 
-  .m3-carousel__btn .m3-icon {
-    inline-size: 24px;
-    block-size: 24px;
-    fill: currentColor;
-  }
+.m3-carousel {
+  --m3-carousel-radius: var(--md-sys-shape-corner-extra-large, 28px);
+  --m3-carousel-gap: var(--md-sys-spacing-2);
 
-  .m3-carousel__btn:dir(rtl) .m3-icon {
-    transform: scaleX(-1);
-  }
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-3);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
 
-  /* Native Scroll-Snap Track */
+.m3-carousel__viewport {
+  position: relative;
+  inline-size: 100%;
+  container-type: inline-size;
+}
+
+.m3-carousel__controls {
+  position: absolute;
+  inset-inline: var(--md-sys-spacing-3);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.m3-carousel__viewport:has(.m3-carousel__caption) .m3-carousel__controls {
+  inset-block-start: 42%;
+}
+
+.m3-carousel__btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--md-sys-touch-target, 48px);
+  block-size: var(--md-sys-touch-target, 48px);
+  padding: 0;
+  border: 1px solid #ffffff4d;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-material-clear-scrim);
+  color: #fff;
+  text-shadow: var(--md-sys-material-clear-text-shadow);
+  box-shadow: inset 0 1px 0 #ffffff61, var(--md-sys-elevation-level2);
+  -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
+  backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  --m3-state-color: var(--md-sys-color-on-surface);
+  transition:
+    opacity var(--md-sys-motion-fast-effects),
+    transform var(--md-sys-motion-fast-spatial);
+}
+
+.m3-carousel__btn:not(:disabled, [aria-disabled="true"]):hover {
+  box-shadow: var(--md-sys-elevation-level3);
+  transform: scale(1.04);
+}
+
+.m3-carousel__btn:not(:disabled, [aria-disabled="true"]):active {
+  transform: scale(0.94);
+}
+
+.m3-carousel__btn:is(:disabled, [aria-disabled="true"]) {
+  opacity: 0.32;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.m3-carousel__btn .m3-icon {
+  inline-size: 24px;
+  block-size: 24px;
+  fill: currentColor;
+}
+
+.m3-carousel__btn:dir(rtl) .m3-icon {
+  transform: scaleX(-1);
+}
+
+/* Native Scroll-Snap Track */
+.m3-carousel__track {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: var(--m3-carousel-gap);
+  inline-size: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  touch-action: pan-x pan-y;
+}
+
+.m3-carousel__track::-webkit-scrollbar {
+  display: none;
+}
+
+.m3-carousel__track:focus-visible {
+  outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
   .m3-carousel__track {
-    position: relative;
-    display: flex;
-    align-items: stretch;
-    gap: var(--m3-carousel-gap);
-    inline-size: 100%;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    touch-action: pan-x pan-y;
+    scroll-behavior: smooth;
   }
 
-  .m3-carousel__track::-webkit-scrollbar {
-    display: none;
-  }
-
-  .m3-carousel__track:focus-visible {
-    outline: var(--md-sys-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
-    outline-offset: 3px;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-carousel__track {
-      scroll-behavior: smooth;
-    }
-
-    @supports ((animation-timeline: view(inline)) and (animation-range: entry)) {
-      .m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide,
-      .m3-carousel--multi-browse .m3-carousel__slide {
-        animation: m3-carousel-browse-emphasis linear both;
-        animation-timeline: view(inline);
-        animation-range: entry 0% exit 100%;
-      }
+  @supports ((animation-timeline: view(inline)) and (animation-range: entry)) {
+    .m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide,
+    .m3-carousel--multi-browse .m3-carousel__slide {
+      animation: m3-carousel-browse-emphasis linear both;
+      animation-timeline: view(inline);
+      animation-range: entry 0% exit 100%;
     }
   }
+}
 
+.m3-carousel__slide {
+  position: relative;
+  flex: 0 0 clamp(220px, 60%, 380px);
+  min-block-size: 224px;
+  scroll-snap-align: start;
+  border-radius: var(--m3-carousel-radius);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
+  background-color: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+@supports (corner-shape: squircle) {
   .m3-carousel__slide {
-    position: relative;
-    flex: 0 0 clamp(220px, 60%, 380px);
-    min-block-size: 224px;
-    scroll-snap-align: start;
-    border-radius: var(--m3-carousel-radius);
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 45%, transparent);
-    background-color: var(--md-sys-color-surface-container-high);
-    color: var(--md-sys-color-on-surface);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
+    corner-shape: var(--m3-corner-shape-surface);
   }
+}
 
-  @supports (corner-shape: squircle) {
-    .m3-carousel__slide {
-      corner-shape: var(--m3-corner-shape-surface);
-    }
-  }
+/* Multi-browse M3 Expressive alternating cadence */
+.m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n + 1),
+.m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n + 1) {
+  flex: 0 0 clamp(240px, 54%, 380px);
+}
 
-  /* Multi-browse M3 Expressive alternating cadence */
+.m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n + 2),
+.m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n + 2) {
+  flex: 0 0 clamp(176px, 34%, 250px);
+}
+
+.m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n),
+.m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n) {
+  flex: 0 0 clamp(132px, 24%, 180px);
+}
+
+/* Hero Variant (Large focus + peek) */
+.m3-carousel--hero .m3-carousel__slide {
+  flex: 0 0 calc(100% - 72px);
+  min-block-size: 260px;
+  scroll-snap-align: start;
+}
+
+/* Full-Width Hero Variant */
+.m3-carousel--full .m3-carousel__slide {
+  flex: 0 0 100%;
+  min-block-size: 260px;
+  scroll-snap-align: center;
+}
+
+/* Uncontained Variant (Scrollable equal cards) */
+.m3-carousel--uncontained .m3-carousel__track {
+  scroll-snap-type: x proximity;
+}
+
+.m3-carousel--uncontained .m3-carousel__slide {
+  flex: 0 0 clamp(210px, 42%, 280px);
+  min-block-size: 224px;
+}
+
+/* Container-responsive compact adaptation (Mobile / narrow panels; 48px button target preserved) */
+@container (width < 480px) {
   .m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n + 1),
   .m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n + 1) {
-    flex: 0 0 clamp(240px, 54%, 380px);
+    flex: 0 0 80%;
   }
 
   .m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n + 2),
   .m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n + 2) {
-    flex: 0 0 clamp(176px, 34%, 250px);
+    flex: 0 0 64%;
   }
 
   .m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n),
   .m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n) {
-    flex: 0 0 clamp(132px, 24%, 180px);
+    flex: 0 0 52%;
   }
 
-  /* Hero Variant (Large focus + peek) */
   .m3-carousel--hero .m3-carousel__slide {
-    flex: 0 0 calc(100% - 72px);
-    min-block-size: 260px;
-    scroll-snap-align: start;
-  }
-
-  /* Full-Width Hero Variant */
-  .m3-carousel--full .m3-carousel__slide {
-    flex: 0 0 100%;
-    min-block-size: 260px;
-    scroll-snap-align: center;
-  }
-
-  /* Uncontained Variant (Scrollable equal cards) */
-  .m3-carousel--uncontained .m3-carousel__track {
-    scroll-snap-type: x proximity;
+    flex: 0 0 calc(100% - 40px);
+    min-block-size: 220px;
   }
 
   .m3-carousel--uncontained .m3-carousel__slide {
-    flex: 0 0 clamp(210px, 42%, 280px);
-    min-block-size: 224px;
+    flex: 0 0 76%;
   }
 
-  /* Container-responsive compact adaptation (Mobile / narrow panels; 48px button target preserved) */
-  @container (width < 480px) {
-    .m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n + 1),
-    .m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n + 1) {
-      flex: 0 0 80%;
-    }
-
-    .m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n + 2),
-    .m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n + 2) {
-      flex: 0 0 64%;
-    }
-
-    .m3-carousel--multi-browse .m3-carousel__slide:nth-child(3n),
-    .m3-carousel:not(.m3-carousel--hero, .m3-carousel--full, .m3-carousel--uncontained) .m3-carousel__slide:nth-child(3n) {
-      flex: 0 0 52%;
-    }
-
-    .m3-carousel--hero .m3-carousel__slide {
-      flex: 0 0 calc(100% - 40px);
-      min-block-size: 220px;
-    }
-
-    .m3-carousel--uncontained .m3-carousel__slide {
-      flex: 0 0 76%;
-    }
-
-    .m3-carousel__controls {
-      inset-inline: var(--md-sys-spacing-2);
-    }
+  .m3-carousel__controls {
+    inset-inline: var(--md-sys-spacing-2);
   }
+}
 
-  .m3-carousel__media {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
+.m3-carousel__media {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.m3-carousel__caption {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--md-sys-spacing-0-5);
+  padding: var(--md-sys-spacing-6) var(--md-sys-spacing-4) var(--md-sys-spacing-4);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--md-sys-color-scrim) 74%, transparent) 0%,
+    color-mix(in srgb, var(--md-sys-color-scrim) 34%, transparent) 62%,
+    transparent 100%
+  );
+  color: #FFFFFF;
+}
+
+.m3-carousel__slide-title {
+  margin: 0;
+  font-family: var(--md-sys-typescale-title-medium-font);
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--md-sys-typescale-title-medium-line-height);
+  font-weight: var(--md-sys-typescale-title-medium-emphasized-weight);
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--md-sys-color-scrim) 40%, transparent);
+}
+
+.m3-carousel__slide-subtitle {
+  margin: 0;
+  font-family: var(--md-sys-typescale-body-small-font);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+  opacity: 0.92;
+}
+
+/* Zero-Reflow Pagination Pill Markers (fixed 28x28 visual box + clamped vertical hit-target) */
+.m3-carousel__markers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--md-sys-spacing-1);
+  padding-block: var(--md-sys-spacing-1);
+}
+
+.m3-carousel__markers:empty {
+  display: none;
+}
+
+.m3-carousel__marker {
+  position: relative;
+  inline-size: 28px;
+  block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.m3-carousel__marker::after {
+  content: "";
+  position: absolute;
+  inset-block: -4px;
+  inset-inline: 0;
+}
+
+/* Fixed 22x8 geometry morphed via clip-path: zero layout reflow, crisp circular/pill ends */
+.m3-carousel__marker::before {
+  content: "";
+  inline-size: 22px;
+  block-size: 8px;
+  border-radius: var(--md-sys-shape-corner-full);
+  background-color: var(--md-sys-color-outline);
+  clip-path: inset(0 7px round 9999px);
+  opacity: 0.65;
+  transition:
+    clip-path var(--md-sys-motion-default-effects),
+    background-color var(--md-sys-motion-fast-effects),
+    opacity var(--md-sys-motion-fast-effects);
+}
+
+.m3-carousel__marker:hover::before {
+  opacity: 0.92;
+}
+
+.m3-carousel__marker[aria-current="true"]::before {
+  clip-path: inset(0 0 round 9999px);
+  background-color: var(--md-sys-color-primary);
+  opacity: 1;
+}
+
+.m3-carousel__status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .m3-carousel__slide {
+    border: 1px solid CanvasText;
   }
 
   .m3-carousel__caption {
-    position: relative;
-    z-index: 1;
-    padding: var(--md-sys-spacing-6) var(--md-sys-spacing-4) var(--md-sys-spacing-4);
-    background: linear-gradient(
-      to top,
-      color-mix(in srgb, var(--md-sys-color-scrim) 74%, transparent) 0%,
-      color-mix(in srgb, var(--md-sys-color-scrim) 34%, transparent) 62%,
-      transparent 100%
-    );
-    color: #FFFFFF;
+    background: Canvas;
+    color: CanvasText;
+    border-block-start: 1px solid CanvasText;
   }
 
   .m3-carousel__slide-title {
-    margin: 0;
-    font-family: var(--md-sys-typescale-title-medium-font);
-    font-size: var(--md-sys-typescale-title-medium-size);
-    line-height: var(--md-sys-typescale-title-medium-line-height);
-    font-weight: var(--md-sys-typescale-title-medium-emphasized-weight);
-    text-shadow: 0 1px 2px color-mix(in srgb, var(--md-sys-color-scrim) 40%, transparent);
+    text-shadow: none;
   }
 
-  .m3-carousel__slide-subtitle {
-    margin: 2px 0 0;
-    font-family: var(--md-sys-typescale-body-small-font);
-    font-size: var(--md-sys-typescale-body-small-size);
-    line-height: var(--md-sys-typescale-body-small-line-height);
-    opacity: 0.92;
+  .m3-carousel__btn {
+    border: 2px solid ButtonText;
   }
 
-  /* Zero-Reflow Pagination Pill Markers (fixed 28x28 visual box + 48px vertical hit-target) */
-  .m3-carousel__markers {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: var(--md-sys-spacing-1);
-    padding-block: var(--md-sys-spacing-1);
-  }
-
-  .m3-carousel__marker {
-    position: relative;
-    inline-size: 28px;
-    block-size: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--md-sys-shape-corner-full);
-    background: transparent;
-    cursor: pointer;
-    touch-action: manipulation;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .m3-carousel__marker::after {
-    content: "";
-    position: absolute;
-    inset-block: -10px;
-    inset-inline: 0;
-  }
-
-  /* Fixed 22x8 geometry morphed via clip-path: zero layout reflow, crisp circular/pill ends */
   .m3-carousel__marker::before {
-    content: "";
-    inline-size: 22px;
-    block-size: 8px;
-    border-radius: var(--md-sys-shape-corner-full);
-    background-color: var(--md-sys-color-outline);
-    clip-path: inset(0 7px round 9999px);
-    opacity: 0.65;
-    transition:
-      clip-path var(--md-sys-motion-default-effects),
-      background-color var(--md-sys-motion-fast-effects),
-      opacity var(--md-sys-motion-fast-effects);
-  }
-
-  .m3-carousel__marker:hover::before {
-    opacity: 0.92;
+    background-color: CanvasText;
   }
 
   .m3-carousel__marker[aria-current="true"]::before {
-    clip-path: inset(0 0 round 9999px);
-    background-color: var(--md-sys-color-primary);
-    opacity: 1;
+    background-color: Highlight;
   }
+}
 
-  .m3-carousel__status {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    margin: -1px;
-    padding: 0;
-    border: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  @media (forced-colors: active) {
-    .m3-carousel__slide {
-      border: 1px solid CanvasText;
-    }
-
-    .m3-carousel__caption {
-      background: Canvas;
-      color: CanvasText;
-      border-block-start: 1px solid CanvasText;
-    }
-
-    .m3-carousel__slide-title {
-      text-shadow: none;
-    }
-
-    .m3-carousel__btn {
-      border: 2px solid ButtonText;
-    }
-
-    .m3-carousel__marker::before {
-      background-color: CanvasText;
-    }
-
-    .m3-carousel__marker[aria-current="true"]::before {
-      background-color: Highlight;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .m3-carousel__btn:not(:disabled, [aria-disabled="true"]):hover,
-    .m3-carousel__btn:not(:disabled, [aria-disabled="true"]):active {
-      transform: none;
-    }
+@media (prefers-reduced-motion: reduce) {
+  .m3-carousel__btn:not(:disabled, [aria-disabled="true"]):hover,
+  .m3-carousel__btn:not(:disabled, [aria-disabled="true"]):active {
+    transform: none;
   }
 }

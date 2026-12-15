@@ -7,7 +7,6 @@
  * Companion FAB layout wrapper + optional scroll hide/show behavior
  * ========================================================================== */
 
-@layer m3.components {
   .m3-floating-toolbar-layout {
     position: relative;
     display: inline-flex;
@@ -34,7 +33,7 @@
       backdrop-filter: var(--md-sys-material-chrome-filter);
       pointer-events: none;
     }
-    > .m3-floating-toolbar { flex: 1 1 auto; background: none; border: 0; }
+    > .m3-floating-toolbar { flex: 1 1 auto; background: none; border: 0; padding-inline: 0; }
     > :is(.m3-floating-toolbar, .m3-fab) { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
 
@@ -110,6 +109,11 @@
       background-color var(--md-sys-motion-fast-effects);
   }
 
+  .m3-floating-toolbar:not(.m3-floating-toolbar--docked):has(> :is(.m3-icon-button, .m3-button)) {
+    gap: var(--md-sys-spacing-2);
+    padding-inline: 11px;
+  }
+
   .m3-floating-toolbar:dir(rtl) {
     --_ft-center-x: 50%;
   }
@@ -118,6 +122,9 @@
     flex-direction: column;
     min-width: 64px;
     min-height: auto;
+    overflow-x: visible;
+    overflow-y: auto;
+    max-block-size: calc(100dvh - var(--md-sys-spacing-8));
   }
 
   /* Contained mode: floats inside a position:relative container or preview stage */
@@ -146,6 +153,11 @@
     z-index: 45;
   }
 
+  .m3-floating-toolbar--fixed:not(.m3-floating-toolbar--docked) {
+    inset-block-end: calc(var(--md-sys-spacing-4) + env(safe-area-inset-bottom, 0px));
+    max-inline-size: calc(100dvw - var(--md-sys-spacing-8));
+  }
+
   .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical {
     inset-block-end: 50%;
     inset-inline-start: auto;
@@ -158,6 +170,7 @@
     inline-size: 100%;
     min-block-size: 64px;
     justify-content: space-around;
+    padding-block: var(--md-sys-spacing-2) calc(var(--md-sys-spacing-2) + env(safe-area-inset-bottom, 0px));
     padding-inline: var(--md-sys-spacing-4);
     border: 0;
     border-radius: 0;
@@ -320,4 +333,3 @@
       color: HighlightText;
     }
   }
-}

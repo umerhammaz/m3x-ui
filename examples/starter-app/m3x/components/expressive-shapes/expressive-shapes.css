@@ -2,173 +2,172 @@
  * Material 3 Expressive Organic Shapes System (35 Official SVG Shapes)
  * ========================================================================== */
 
-@layer m3.components {
-  .m3-shape {
-    --m3-shape-size: 64px;
-    --m3-shape-fill: var(--md-sys-color-primary-container);
-    --m3-shape-color: var(--md-sys-color-on-primary-container);
-    --m3-shape-stroke: none;
-    --m3-shape-stroke-width: 0;
+.m3-shape {
+  --m3-shape-size: 64px;
+  --m3-shape-fill: var(--md-sys-color-primary-container);
+  --m3-shape-color: var(--md-sys-color-on-primary-container);
+  --m3-shape-stroke: none;
+  --m3-shape-stroke-width: 0;
 
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--m3-shape-size);
-    block-size: var(--m3-shape-size);
-    aspect-ratio: 1 / 1;
-    flex-shrink: 0;
-    color: var(--m3-shape-color);
-    vertical-align: middle;
-    transition:
-      transform var(--md-sys-motion-fast-spatial),
-      color var(--md-sys-motion-fast-effects);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--m3-shape-size);
+  block-size: var(--m3-shape-size);
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+  color: var(--m3-shape-color);
+  vertical-align: middle;
+  transition:
+    transform var(--md-sys-motion-fast-spatial),
+    color var(--md-sys-motion-fast-effects);
+}
+
+button.m3-shape {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.m3-shape--xs { --m3-shape-size: 32px; }
+.m3-shape--sm { --m3-shape-size: 48px; }
+.m3-shape--md { --m3-shape-size: 64px; }
+.m3-shape--lg { --m3-shape-size: 96px; }
+.m3-shape--xl { --m3-shape-size: 128px; }
+
+.m3-shape--primary {
+  --m3-shape-fill: var(--md-sys-color-primary);
+  --m3-shape-color: var(--md-sys-color-on-primary);
+}
+
+.m3-shape--secondary {
+  --m3-shape-fill: var(--md-sys-color-secondary-container);
+  --m3-shape-color: var(--md-sys-color-on-secondary-container);
+}
+
+.m3-shape--tertiary {
+  --m3-shape-fill: var(--md-sys-color-tertiary-container);
+  --m3-shape-color: var(--md-sys-color-on-tertiary-container);
+}
+
+.m3-shape--surface {
+  --m3-shape-fill: var(--md-sys-color-surface-container-high);
+  --m3-shape-color: var(--md-sys-color-on-surface);
+}
+
+.m3-shape--outlined {
+  --m3-shape-fill: transparent;
+  --m3-shape-stroke: var(--md-sys-color-primary);
+  --m3-shape-stroke-width: 3;
+  --m3-shape-color: var(--md-sys-color-primary);
+}
+
+.m3-shape__svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  transform-origin: center;
+}
+
+.m3-shape__path {
+  fill: var(--m3-shape-fill);
+  stroke: var(--m3-shape-stroke);
+  stroke-width: var(--m3-shape-stroke-width);
+  vector-effect: non-scaling-stroke;
+  transition:
+    fill var(--md-sys-motion-fast-effects),
+    stroke var(--md-sys-motion-fast-effects);
+}
+
+.m3-shape__clip-defs {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.m3-shape > img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.m3-shape__content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.m3-shape__content ~ .m3-shape__svg,
+.m3-shape:has(> .m3-shape__content) > .m3-shape__svg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+:is(button.m3-shape, .m3-shape--interactive):is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+  opacity: var(--md-sys-state-disabled-content-opacity);
+}
+
+@media (pointer: coarse) {
+  :is(button.m3-shape, .m3-shape--interactive)::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: max(100%, var(--md-sys-touch-target, 48px));
+    block-size: max(100%, var(--md-sys-touch-target, 48px));
+    translate: -50% -50%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .m3-shape--interactive:not(:disabled, [aria-disabled="true"]):hover {
+    transform: scale(1.06) rotate(4deg);
   }
 
-  button.m3-shape {
-    padding: 0;
-    border: 0;
-    background: transparent;
-    cursor: pointer;
-    touch-action: manipulation;
+  .m3-shape--interactive:not(:disabled, [aria-disabled="true"]):active {
+    transform: scale(0.95) rotate(-2deg);
   }
 
-  .m3-shape--xs { --m3-shape-size: 32px; }
-  .m3-shape--sm { --m3-shape-size: 48px; }
-  .m3-shape--md { --m3-shape-size: 64px; }
-  .m3-shape--lg { --m3-shape-size: 96px; }
-  .m3-shape--xl { --m3-shape-size: 128px; }
-
-  .m3-shape--primary {
-    --m3-shape-fill: var(--md-sys-color-primary);
-    --m3-shape-color: var(--md-sys-color-on-primary);
+  .m3-shape--spin .m3-shape__svg {
+    animation: m3-shape-slow-spin 18s linear infinite;
   }
 
-  .m3-shape--secondary {
-    --m3-shape-fill: var(--md-sys-color-secondary-container);
-    --m3-shape-color: var(--md-sys-color-on-secondary-container);
+  .m3-shape--spin:hover .m3-shape__svg,
+  .m3-shape--spin:focus-within .m3-shape__svg,
+  .m3-shape--spin[data-m3-offscreen="true"] .m3-shape__svg,
+  .m3-shape--paused .m3-shape__svg {
+    animation-play-state: paused;
   }
+}
 
-  .m3-shape--tertiary {
-    --m3-shape-fill: var(--md-sys-color-tertiary-container);
-    --m3-shape-color: var(--md-sys-color-on-tertiary-container);
+@keyframes m3-shape-slow-spin {
+  to {
+    transform: rotate(360deg);
   }
+}
 
-  .m3-shape--surface {
-    --m3-shape-fill: var(--md-sys-color-surface-container-high);
-    --m3-shape-color: var(--md-sys-color-on-surface);
-  }
-
-  .m3-shape--outlined {
-    --m3-shape-fill: transparent;
-    --m3-shape-stroke: var(--md-sys-color-primary);
-    --m3-shape-stroke-width: 3;
-    --m3-shape-color: var(--md-sys-color-primary);
-  }
-
-  .m3-shape__svg {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    overflow: visible;
-    transform-origin: center;
-  }
-
+@media (forced-colors: active) {
   .m3-shape__path {
-    fill: var(--m3-shape-fill);
-    stroke: var(--m3-shape-stroke);
-    stroke-width: var(--m3-shape-stroke-width);
-    vector-effect: non-scaling-stroke;
-    transition:
-      fill var(--md-sys-motion-fast-effects),
-      stroke var(--md-sys-motion-fast-effects);
+    fill: Highlight;
+    stroke: CanvasText;
+    stroke-width: 1.5;
   }
 
-  .m3-shape__clip-defs {
-    position: absolute;
-    inline-size: 0;
-    block-size: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-
-  .m3-shape > img {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-  }
-
-  .m3-shape__content {
-    position: relative;
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-  }
-
-  .m3-shape__content ~ .m3-shape__svg,
-  .m3-shape:has(> .m3-shape__content) > .m3-shape__svg {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-  }
-
-  :is(button.m3-shape, .m3-shape--interactive):is(:disabled, [aria-disabled="true"]) {
-    cursor: not-allowed;
-    opacity: var(--md-sys-state-disabled-content-opacity);
-  }
-
-  @media (pointer: coarse) {
-    :is(button.m3-shape, .m3-shape--interactive)::before {
-      content: "";
-      position: absolute;
-      inset-block-start: 50%;
-      inset-inline-start: 50%;
-      inline-size: max(100%, var(--md-sys-touch-target, 48px));
-      block-size: max(100%, var(--md-sys-touch-target, 48px));
-      translate: -50% -50%;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .m3-shape--interactive:not(:disabled, [aria-disabled="true"]):hover {
-      transform: scale(1.06) rotate(4deg);
-    }
-
-    .m3-shape--interactive:not(:disabled, [aria-disabled="true"]):active {
-      transform: scale(0.95) rotate(-2deg);
-    }
-
-    .m3-shape--spin .m3-shape__svg {
-      animation: m3-shape-slow-spin 18s linear infinite;
-    }
-
-    .m3-shape--spin:hover .m3-shape__svg,
-    .m3-shape--spin:focus-within .m3-shape__svg,
-    .m3-shape--spin[data-m3-offscreen="true"] .m3-shape__svg,
-    .m3-shape--paused .m3-shape__svg {
-      animation-play-state: paused;
-    }
-  }
-
-  @keyframes m3-shape-slow-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  @media (forced-colors: active) {
-    .m3-shape__path {
-      fill: Highlight;
-      stroke: CanvasText;
-      stroke-width: 1.5;
-    }
-
-    .m3-shape--outlined .m3-shape__path {
-      fill: transparent;
-      stroke: Highlight;
-    }
+  .m3-shape--outlined .m3-shape__path {
+    fill: transparent;
+    stroke: Highlight;
   }
 }

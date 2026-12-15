@@ -1,5 +1,4 @@
-@layer m3.components {
-  .m3-switch {
+.m3-switch {
     --_sw-track-bg: var(--md-sys-color-surface-container-highest);
     --_sw-track-border: var(--md-sys-color-outline);
     --_sw-thumb-bg: var(--md-sys-color-outline);
@@ -11,10 +10,11 @@
     --_sw-offset: 0px;
 
     display: inline-flex;
-    align-items: center;
+    align-items: flex-start;
     gap: var(--md-sys-spacing-3);
     min-block-size: var(--md-sys-touch-target);
     font: var(--md-sys-typescale-body-large-weight) var(--md-sys-typescale-body-large-size)/var(--md-sys-typescale-body-large-line-height) var(--md-sys-typescale-body-large-font);
+    letter-spacing: var(--md-sys-typescale-body-large-tracking);
     color: var(--md-sys-color-on-surface);
     vertical-align: middle;
   }
@@ -49,6 +49,7 @@
   }
 
   .m3-switch__track {
+    box-sizing: border-box;
     position: relative;
     inline-size: 52px;
     block-size: 32px;
@@ -226,7 +227,8 @@
 
   .m3-switch__label {
     cursor: pointer;
-    padding-block: var(--md-sys-spacing-2);
+    padding-block: var(--md-sys-spacing-1);
+    padding-inline-end: var(--md-sys-spacing-2);
     user-select: none;
   }
 
@@ -261,4 +263,3 @@
     }
     .m3-switch__input:focus-visible ~ .m3-switch__track { outline-color: Highlight; }
   }
-}

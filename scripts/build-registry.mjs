@@ -471,7 +471,7 @@ function buildM3xConfigSchema() {
         type: 'object',
         properties: {
           mode: { type: 'string', enum: ['light', 'dark', 'system'] },
-          scheme: { type: 'string', enum: ['baseline', 'berry', 'ocean', 'forest', 'custom'] },
+          scheme: { type: 'string', enum: ['baseline', 'berry', 'ocean', 'forest', 'monochrome', 'custom'] },
           seedColor: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
           motion: { type: 'string', enum: ['expressive', 'standard'] },
           material: { type: 'string', enum: ['glass', 'solid'] },
@@ -733,6 +733,69 @@ function normalizePathKey(absPath) {
   return process.platform === 'win32' ? norm.toLowerCase() : norm;
 }
 
+function splitTokenLayeredCss(cssText) {
+  const len = cssText.length;
+  const layered = [];
+  const utilities = [];
+  let start = 0;
+  let i = 0;
+  const pushItem = (raw, isBlock, prelude) => {
+    const t = raw.trim();
+    if (!t) return;
+    if (isBlock) {
+      const m = /^@layer\s+(m3\.tokens|m3\.base)\b/i.exec(prelude);
+      if (m) layered.push(t);
+      else utilities.push(t);
+    } else if (!t.startsWith('@import ') && !/^@layer\s+[A-Za-z0-9_.,\s-]+;$/i.test(t)) {
+      utilities.push(t);
+    }
+  };
+  while (i < len) {
+    const ch = cssText[i];
+    if (ch === '"' || ch === "'") {
+      const q = ch; i += 1;
+      while (i < len) { if (cssText[i] === '\\') { i += 2; continue; } if (cssText[i] === q) { i += 1; break; } i += 1; }
+      continue;
+    }
+    if (ch === '/' && cssText[i + 1] === '*') {
+      const end = cssText.indexOf('*/', i + 2);
+      i = end === -1 ? len : end + 2;
+      continue;
+    }
+    if (ch === '{') {
+      const prelude = cssText.slice(start, i).replace(/\/\*[\s\S]*?\*\//g, '').trim();
+      let depth = 1; i += 1;
+      while (i < len && depth > 0) {
+        const c = cssText[i];
+        if (c === '"' || c === "'") {
+          const q = c; i += 1;
+          while (i < len) { if (cssText[i] === '\\') { i += 2; continue; } if (cssText[i] === q) { i += 1; break; } i += 1; }
+          continue;
+        }
+        if (c === '/' && cssText[i + 1] === '*') {
+          const end = cssText.indexOf('*/', i + 2);
+          i = end === -1 ? len : end + 2;
+          continue;
+        }
+        if (c === '{') depth += 1;
+        else if (c === '}') depth -= 1;
+        i += 1;
+      }
+      pushItem(cssText.slice(start, i), true, prelude);
+      start = i;
+      continue;
+    }
+    if (ch === ';') {
+      pushItem(cssText.slice(start, i + 1), false, '');
+      i += 1; start = i;
+      continue;
+    }
+    i += 1;
+  }
+  if (start < len) pushItem(cssText.slice(start), false, '');
+  return { layered: layered.join('\n\n'), utilities: utilities.join('\n\n') };
+}
+
 function buildBundledCss(tokenFiles, components, { includeTokens = true, title = 'M3X UI Complete CSS Bundle (Tokens + Base + All Components)' } = {}) {
   const tokenMap = new Map(tokenFiles.map((t) => [t.file, t.content]));
   const chunks = [
@@ -742,35 +805,35 @@ function buildBundledCss(tokenFiles, components, { includeTokens = true, title =
     ' * ========================================================================== */',
     '',
   ];
+  const utilityChunks = [];
 
   if (includeTokens) {
-    chunks.push('@layer m3.tokens, m3.base, m3.components, m3.utilities;');
+    chunks.push('@layer m3.tokens, m3.base;');
     chunks.push('');
 
     for (const fileName of TOKEN_INLINE_ORDER) {
-      chunks.push(`/* --- Tokens: src/tokens/${fileName} --- */`);
-      chunks.push(tokenMap.get(fileName).trimEnd());
-      chunks.push('');
+      const { layered, utilities } = splitTokenLayeredCss(tokenMap.get(fileName));
+      if (layered) {
+        chunks.push(`/* --- Tokens: src/tokens/${fileName} --- */`);
+        chunks.push(layered);
+        chunks.push('');
+      }
+      if (utilities) {
+        utilityChunks.push(`/* --- Utilities: src/tokens/${fileName} --- */`);
+        utilityChunks.push(utilities);
+        utilityChunks.push('');
+      }
     }
 
-    // Strip @import lines and duplicate @layer order declaration from src/tokens/index.css
-    const indexCssRaw = tokenMap.get('index.css');
-    const indexCssBody = indexCssRaw
-      .split(/\r?\n/)
-      .filter((line) => {
-        const trimmed = line.trim();
-        if (trimmed.startsWith('@import ')) return false;
-        if (/^@layer\s+m3\.tokens\s*,\s*m3\.base\s*,\s*m3\.components\s*,\s*m3\.utilities\s*;$/i.test(trimmed)) {
-          return false;
-        }
-        return true;
-      })
-      .join('\n')
-      .trim();
-
-    if (indexCssBody) {
+    const { layered: idxLayered, utilities: idxUtilities } = splitTokenLayeredCss(tokenMap.get('index.css'));
+    if (idxLayered) {
       chunks.push('/* --- Base Layer: src/tokens/index.css --- */');
-      chunks.push(indexCssBody);
+      chunks.push(idxLayered);
+      chunks.push('');
+    }
+    if (idxUtilities) {
+      chunks.push('/* --- Base Armor: src/tokens/index.css --- */');
+      chunks.push(idxUtilities);
       chunks.push('');
     }
   }
@@ -779,6 +842,10 @@ function buildBundledCss(tokenFiles, components, { includeTokens = true, title =
     chunks.push(`/* === Component: ${comp.name} (${comp.category}) === */`);
     chunks.push(comp.code.css.trimEnd());
     chunks.push('');
+  }
+
+  if (utilityChunks.length) {
+    chunks.push(...utilityChunks);
   }
 
   return `${chunks.join('\n')}\n`;

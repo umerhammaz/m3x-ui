@@ -14,11 +14,28 @@
     "css": "checkbox.css",
     "js": "checkbox.js"
   },
-  "variants": ["standard", "indeterminate", "group"],
-  "states": ["unchecked", "checked", "indeterminate", "hover", "focus", "pressed", "error", "disabled"],
+  "variants": [
+    "standard",
+    "indeterminate",
+    "group"
+  ],
+  "states": [
+    "unchecked",
+    "checked",
+    "indeterminate",
+    "hover",
+    "focus",
+    "pressed",
+    "error",
+    "disabled"
+  ],
   "accessibility": {
     "role": "checkbox",
-    "keyboard": ["Tab", "Shift+Tab", "Space"],
+    "keyboard": [
+      "Tab",
+      "Shift+Tab",
+      "Space"
+    ],
     "aria": [
       "Native <input type=\"checkbox\"> with explicit <label for>",
       "aria-checked=\"mixed\" synchronized when indeterminate",
@@ -44,7 +61,7 @@
       "id": "states",
       "title": "Checkbox States",
       "description": "Unchecked, checked, indeterminate, error, and disabled checkboxes preserving native form participation.",
-      "html": "<div style=\"display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 420px;\">\n  <div class=\"m3-checkbox\" data-m3-checkbox>\n    <span class=\"m3-checkbox__control\">\n      <input class=\"m3-checkbox__input\" type=\"checkbox\" id=\"demo-cb-1\" name=\"opt1\">\n      <span class=\"m3-checkbox__box\" aria-hidden=\"true\">\n        <svg class=\"m3-checkbox__icon\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path class=\"m3-checkbox__checkmark\" d=\"M3.75 9.25L7.25 12.75L14.25 5.75\"/><path class=\"m3-checkbox__indeterminate\" d=\"M4.5 9H13.5\"/></svg>\n      </span>\n    </span>\n    <label class=\"m3-checkbox__label\" for=\"demo-cb-1\">Unchecked</label>\n  </div>\n  <div class=\"m3-checkbox\" data-m3-checkbox>\n    <span class=\"m3-checkbox__control\">\n      <input class=\"m3-checkbox__input\" type=\"checkbox\" id=\"demo-cb-2\" name=\"opt2\" checked>\n      <span class=\"m3-checkbox__box\" aria-hidden=\"true\">\n        <svg class=\"m3-checkbox__icon\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path class=\"m3-checkbox__checkmark\" d=\"M3.75 9.25L7.25 12.75L14.25 5.75\"/><path class=\"m3-checkbox__indeterminate\" d=\"M4.5 9H13.5\"/></svg>\n      </span>\n    </span>\n    <label class=\"m3-checkbox__label\" for=\"demo-cb-2\">Checked</label>\n  </div>\n  <div class=\"m3-checkbox\" data-m3-checkbox data-indeterminate=\"true\">\n    <span class=\"m3-checkbox__control\">\n      <input class=\"m3-checkbox__input\" type=\"checkbox\" id=\"demo-cb-3\" name=\"opt3\">\n      <span class=\"m3-checkbox__box\" aria-hidden=\"true\">\n        <svg class=\"m3-checkbox__icon\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path class=\"m3-checkbox__checkmark\" d=\"M3.75 9.25L7.25 12.75L14.25 5.75\"/><path class=\"m3-checkbox__indeterminate\" d=\"M4.5 9H13.5\"/></svg>\n      </span>\n    </span>\n    <label class=\"m3-checkbox__label\" for=\"demo-cb-3\">Indeterminate</label>\n  </div>\n  <div class=\"m3-checkbox m3-checkbox--error\" data-m3-checkbox>\n    <span class=\"m3-checkbox__control\">\n      <input class=\"m3-checkbox__input\" type=\"checkbox\" id=\"demo-cb-4\" name=\"opt4\" checked aria-invalid=\"true\">\n      <span class=\"m3-checkbox__box\" aria-hidden=\"true\">\n        <svg class=\"m3-checkbox__icon\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path class=\"m3-checkbox__checkmark\" d=\"M3.75 9.25L7.25 12.75L14.25 5.75\"/><path class=\"m3-checkbox__indeterminate\" d=\"M4.5 9H13.5\"/></svg>\n      </span>\n    </span>\n    <label class=\"m3-checkbox__label\" for=\"demo-cb-4\">Error state</label>\n  </div>\n  <div class=\"m3-checkbox m3-checkbox--disabled\" data-m3-checkbox>\n    <span class=\"m3-checkbox__control\">\n      <input class=\"m3-checkbox__input\" type=\"checkbox\" id=\"demo-cb-5\" name=\"opt5\" checked disabled>\n      <span class=\"m3-checkbox__box\" aria-hidden=\"true\">\n        <svg class=\"m3-checkbox__icon\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path class=\"m3-checkbox__checkmark\" d=\"M3.75 9.25L7.25 12.75L14.25 5.75\"/><path class=\"m3-checkbox__indeterminate\" d=\"M4.5 9H13.5\"/></svg>\n      </span>\n    </span>\n    <label class=\"m3-checkbox__label\" for=\"demo-cb-5\">Disabled checked</label>\n  </div>\n</div>"
+      "html": "<div class=\"m3-stack m3-stack--tight\" style=\"width:100%;max-width:420px\">\n  <div class=\"m3-checkbox\" data-m3-checkbox>\n    <span class=\"m3-checkbox__control\">\n      <input class=\"m3-checkbox__input\" type=\"checkbox\" id=\"demo-cb-1\" name=\"opt1\">\n      <span class=\"m3-checkbox__box\" aria-hidden=\"true\">\n        <svg class=\"m3-checkbox__icon\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path class=\"m3-checkbox__checkmark\" d=\"M3.75 9.25L7.25 12.75L14.25 5.75\"/><path class=\"m3-checkbox__indeterminate\" d=\"M4.5 9H13.5\"/></svg>\n      </span>\n    </span>\n    <label class=\"m3-checkbox__label\" for=\"demo-cb-1\">Unchecked</label>\n  </div>\n  <div class=\"m3-checkbox\" data-m3-checkbox>\n    <span class=\"m3-checkbox__control\">\n      <input class=\"m3-checkbox__input\" type=\"checkbox\" id=\"demo-cb-2\" name=\"opt2\" checked>\n      <span class=\"m3-checkbox__box\" aria-hidden=\"true\">\n        <svg class=\"m3-checkbox__icon\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path class=\"m3-checkbox__checkmark\" d=\"M3.75 9.25L7.25 12.75L14.25 5.75\"/><path class=\"m3-checkbox__indeterminate\" d=\"M4.5 9H13.5\"/></svg>\n      </span>\n    </span>\n    <label class=\"m3-checkbox__label\" for=\"demo-cb-2\">Checked</label>\n  </div>\n  <div class=\"m3-checkbox\" data-m3-checkbox data-indeterminate=\"true\">\n    <span class=\"m3-checkbox__control\">\n      <input class=\"m3-checkbox__input\" type=\"checkbox\" id=\"demo-cb-3\" name=\"opt3\">\n      <span class=\"m3-checkbox__box\" aria-hidden=\"true\">\n        <svg class=\"m3-checkbox__icon\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path class=\"m3-checkbox__checkmark\" d=\"M3.75 9.25L7.25 12.75L14.25 5.75\"/><path class=\"m3-checkbox__indeterminate\" d=\"M4.5 9H13.5\"/></svg>\n      </span>\n    </span>\n    <label class=\"m3-checkbox__label\" for=\"demo-cb-3\">Indeterminate</label>\n  </div>\n  <div class=\"m3-checkbox m3-checkbox--error\" data-m3-checkbox>\n    <span class=\"m3-checkbox__control\">\n      <input class=\"m3-checkbox__input\" type=\"checkbox\" id=\"demo-cb-4\" name=\"opt4\" checked aria-invalid=\"true\">\n      <span class=\"m3-checkbox__box\" aria-hidden=\"true\">\n        <svg class=\"m3-checkbox__icon\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path class=\"m3-checkbox__checkmark\" d=\"M3.75 9.25L7.25 12.75L14.25 5.75\"/><path class=\"m3-checkbox__indeterminate\" d=\"M4.5 9H13.5\"/></svg>\n      </span>\n    </span>\n    <label class=\"m3-checkbox__label\" for=\"demo-cb-4\">Error state</label>\n  </div>\n  <div class=\"m3-checkbox m3-checkbox--disabled\" data-m3-checkbox>\n    <span class=\"m3-checkbox__control\">\n      <input class=\"m3-checkbox__input\" type=\"checkbox\" id=\"demo-cb-5\" name=\"opt5\" checked disabled>\n      <span class=\"m3-checkbox__box\" aria-hidden=\"true\">\n        <svg class=\"m3-checkbox__icon\" viewBox=\"0 0 18 18\" aria-hidden=\"true\"><path class=\"m3-checkbox__checkmark\" d=\"M3.75 9.25L7.25 12.75L14.25 5.75\"/><path class=\"m3-checkbox__indeterminate\" d=\"M4.5 9H13.5\"/></svg>\n      </span>\n    </span>\n    <label class=\"m3-checkbox__label\" for=\"demo-cb-5\">Disabled checked</label>\n  </div>\n</div>"
     },
     {
       "id": "parent-child-group",

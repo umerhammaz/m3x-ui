@@ -18,7 +18,7 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-app-bar`
+- **Root / Containers:** `.m3-app-bar`, `.m3-button`, `.m3-icon-button`
 - **Modifiers:** `.m3-app-bar--center`, `.m3-app-bar--collapsible`, `.m3-app-bar--large`, `.m3-app-bar--medium`, `.m3-app-bar--scrolled`, `.m3-app-bar--sticky`
 - **Elements:** `.m3-app-bar__action`, `.m3-app-bar__headline`, `.m3-app-bar__headline-wrap`, `.m3-app-bar__leading`, `.m3-app-bar__row`, `.m3-app-bar__subtitle`, `.m3-app-bar__title`, `.m3-app-bar__title-group`, `.m3-app-bar__trailing`
 

@@ -1,7 +1,7 @@
 {
   "name": "m3x-ui",
   "version": "1.0.0",
-  "generatedAt": "2026-12-15T01:29:42.570Z",
+  "generatedAt": "2026-12-15T02:31:25.403Z",
   "baseUrl": "https://m3x.umer.ai",
   "cdnBaseUrl": "https://m3x.umer.ai/cdn/v1",
   "llmsTxtUrl": "https://m3x.umer.ai/llms.txt",
@@ -27,12 +27,12 @@
     "tokensCss": "https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css",
     "coreJs": "https://m3x.umer.ai/cdn/v1/core/m3x.min.js",
     "sizes": {
-      "cssBytes": 367540,
-      "cssGzipBytes": 48783,
-      "jsClassicBytes": 247370,
-      "jsClassicGzipBytes": 75844,
-      "jsEsmBytes": 249896,
-      "jsEsmGzipBytes": 76546
+      "cssBytes": 391444,
+      "cssGzipBytes": 52389,
+      "jsClassicBytes": 247814,
+      "jsClassicGzipBytes": 76327,
+      "jsEsmBytes": 250344,
+      "jsEsmGzipBytes": 77032
     }
   },
   "globalApi": {
@@ -104,10 +104,10 @@
         "normalizeHex(hex)",
         "contrastRatio(hexA, hexB)",
         "wcagLevel(ratio, isLarge = false)",
-        "generateThemeFromSeed(hex)",
+        "generateThemeFromSeed(hex, options = {})",
         "updateCustomSeedStyle(hex, doc = document)",
-        "clearSeedColor(target = document.documentElement)",
-        "initTheme({ storageKey = 'm3x-theme-prefs', target = document.documentElement, } = {})",
+        "clearSeedColor(target = docEl())",
+        "initTheme({ storageKey = 'm3x-theme-prefs', target = docEl() } = {})",
         "M3_COLOR_ROLES",
         "setTheme",
         "setScheme",
@@ -183,6 +183,7 @@
         "baseline",
         "berry",
         "forest",
+        "monochrome",
         "ocean",
         "custom"
       ],
@@ -208,6 +209,7 @@
       "baseline",
       "berry",
       "forest",
+      "monochrome",
       "ocean",
       "custom"
     ],
@@ -801,7 +803,7 @@
       "dont": "Do not ship icon-only buttons without an accessible name."
     },
     {
-      "do": "Set `data-m3-theme=\"light|dark\"`, `data-m3-scheme=\"baseline|berry|ocean|forest|custom\"`, `data-m3-motion=\"expressive|standard\"`, and `data-m3-material=\"glass|solid\"` (default `glass`) on `<html>` (or call `M3X.initTheme()`), and style custom layouts using `var(--md-sys-color-*)` and `var(--md-sys-spacing-*)`.",
+      "do": "Set `data-m3-theme=\"light|dark\"`, `data-m3-scheme=\"baseline|berry|ocean|forest|monochrome|custom\"`, `data-m3-motion=\"expressive|standard\"`, `data-m3-material=\"glass|solid\"` (default `glass`), and optional `data-m3-density=\"compact|comfortable\"` on `<html>` (or call `M3X.initTheme()`), and compose layouts with `.m3-stack`, `.m3-row`, `.m3-row--form`, `.m3-grid`, and `.m3-prose`.",
       "dont": "Do not hardcode `#fff` / `#000` backgrounds or hex colors — hardcoded values break dark mode and custom OKLCH seed themes."
     },
     {
@@ -821,7 +823,7 @@
       "dont": "Do not emit inline `on*` event handler attributes or unescaped `innerHTML` strings."
     },
     {
-      "do": "Leverage CSS cascade layers (`@layer m3.tokens, m3.base, m3.components, m3.utilities;`) — normal unlayered custom CSS cleanly overrides M3X defaults without `!important`.",
+      "do": "M3X uses a **Safe-Cascade Split**: tokens and `:where()` base defaults live in `@layer m3.tokens, m3.base;`, while components and tail utilities are unlayered at `(0,1,0)` so host `* { margin: 0; padding: 0; }` resets and Tailwind Preflight never wipe component spacing. For Tailwind v4 utilities to override M3X directly, use `@import \"https://m3x.umer.ai/cdn/v1/m3x.min.css\" layer(components);`.",
       "dont": "Do not fight specificity with `!important` or wrap every override in deeply nested selectors."
     }
   ],
@@ -863,6 +865,7 @@
           ".m3-accordion__chevron",
           ".m3-accordion__content",
           ".m3-accordion__item",
+          ".m3-accordion__leading",
           ".m3-accordion__subtitle",
           ".m3-accordion__title",
           ".m3-accordion__trigger",
@@ -959,7 +962,9 @@
       "registrationKey": "app-bar",
       "classes": {
         "blocks": [
-          ".m3-app-bar"
+          ".m3-app-bar",
+          ".m3-button",
+          ".m3-icon-button"
         ],
         "modifiers": [
           ".m3-app-bar--center",
@@ -1188,7 +1193,9 @@
           ".m3-badge--tertiary",
           ".m3-badge--text",
           ".m3-badge--tonal",
-          ".m3-badge--truncate"
+          ".m3-badge--truncate",
+          ".m3-icon-button--lg",
+          ".m3-icon-button--xl"
         ],
         "elements": [
           ".m3-sheet__panel"
@@ -1624,10 +1631,12 @@
         "modifiers": [
           ".m3-button-group--connected",
           ".m3-button-group--filled",
+          ".m3-button-group--full",
           ".m3-button-group--glass",
           ".m3-button-group--lg",
           ".m3-button-group--md",
           ".m3-button-group--outlined",
+          ".m3-button-group--wrap",
           ".m3-button-group--xl",
           ".m3-button-group--xs"
         ],
@@ -2326,6 +2335,7 @@
         "modifiers": [
           ".m3-divider--inset",
           ".m3-divider--middle-inset",
+          ".m3-divider--spaced",
           ".m3-divider--vertical"
         ],
         "elements": [
@@ -2747,9 +2757,11 @@
       "registrationKey": "floating-toolbar",
       "classes": {
         "blocks": [
+          ".m3-button",
           ".m3-fab",
           ".m3-floating-toolbar",
-          ".m3-floating-toolbar-layout"
+          ".m3-floating-toolbar-layout",
+          ".m3-icon-button"
         ],
         "modifiers": [
           ".m3-floating-toolbar--contained",
@@ -3207,12 +3219,15 @@
       "registrationKey": "list",
       "classes": {
         "blocks": [
+          ".m3-avatar",
           ".m3-list",
           ".m3-list-divider",
           ".m3-list-item"
         ],
         "modifiers": [
           ".m3-list--segmented",
+          ".m3-list-divider--full",
+          ".m3-list-divider--inset",
           ".m3-list-item--one-line",
           ".m3-list-item--three-line",
           ".m3-list-item--two-line"
@@ -5198,6 +5213,7 @@
           ".m3-table-toolbar__title",
           ".m3-table__caption",
           ".m3-table__caption--sr-only",
+          ".m3-table__cell--actions",
           ".m3-table__cell--checkbox",
           ".m3-table__cell--numeric",
           ".m3-table__checkbox",
@@ -5322,6 +5338,7 @@
       "registrationKey": "tabs",
       "classes": {
         "blocks": [
+          ".m3-card",
           ".m3-tabs"
         ],
         "modifiers": [
@@ -5528,9 +5545,9 @@
       "title": "Theme Controller",
       "category": "Utilities",
       "interactive": true,
-      "description": "Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest), Expressive vs Standard spring motion, and Glass vs Solid material surfaces via core/theme.js.",
+      "description": "Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest, monochrome), Expressive vs Standard spring motion, and Glass vs Solid material surfaces via core/theme.js.",
       "oneLiner": "Drop-in Light/Dark, scheme, motion, and seed color switcher UI.",
-      "useWhen": "Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`), Expressive/Standard springs, or seed hex.",
+      "useWhen": "Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`/`monochrome`), Expressive/Standard springs, or seed hex.",
       "avoidWhen": "You only need programmatic theming without a UI panel (call `M3X.setTheme()` / `M3X.applySeedColor()` directly).",
       "alternatives": [
         "button-group",
@@ -5570,6 +5587,7 @@
           ".m3-theme-controller__swatch--baseline",
           ".m3-theme-controller__swatch--berry",
           ".m3-theme-controller__swatch--forest",
+          ".m3-theme-controller__swatch--monochrome",
           ".m3-theme-controller__swatch--ocean"
         ],
         "states": []

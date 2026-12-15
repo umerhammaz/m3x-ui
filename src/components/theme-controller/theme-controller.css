@@ -3,8 +3,7 @@
  * Controls Light/Dark/System mode, Color Scheme, and Spring Motion Flavor
  * ========================================================================== */
 
-@layer m3.components {
-  .m3-theme-controller {
+.m3-theme-controller {
     --_tc-r-o: var(--md-sys-shape-corner-large-increased);
     --_tc-r-g: var(--md-sys-shape-corner-large);
     --_tc-r-b: calc(var(--_tc-r-g) - 4px);
@@ -33,7 +32,7 @@
 
   .m3-theme-controller--compact {
     --_tc-r-o: var(--md-sys-shape-corner-extra-large, 28px);
-    --_tc-r-g: calc(var(--_tc-r-o) - 7px);
+    --_tc-r-g: calc(var(--_tc-r-o) - 6px);
     --_tc-r-b: calc(var(--_tc-r-g) - 4px);
     container-type: normal;
     inline-size: fit-content;
@@ -41,7 +40,7 @@
     flex-flow: row wrap;
     align-items: center;
     gap: 8px;
-    padding: 6px 10px;
+    padding: 6px;
     border-radius: var(--_tc-r-o);
   }
 
@@ -86,7 +85,7 @@
   /* Concentric grid container: outer -> group (--_tc-r-g) -> inner btn (--_tc-r-b) */
   .m3-theme-controller__group {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--_tc-col, 92px)), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 84px), 1fr));
     gap: 4px;
     padding: 4px;
     border-radius: var(--_tc-r-g);
@@ -94,15 +93,30 @@
     box-sizing: border-box;
   }
 
-  .m3-theme-controller__group:has([data-m3-set-scheme]) {
-    --_tc-col: 112px;
+  .m3-theme-controller:not(.m3-theme-controller--compact)
+    .m3-theme-controller__group:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  @container m3-tc (min-width: 240px) and (max-width: 479px) {
+  @container m3-tc (max-width: 319px) {
     .m3-theme-controller:not(.m3-theme-controller--compact)
-      .m3-theme-controller__group:has([data-m3-set-scheme]) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      .m3-theme-controller__group:has(> :nth-child(3):last-child) {
+      gap: var(--md-sys-spacing-0-5);
     }
+
+    .m3-theme-controller:not(.m3-theme-controller--compact)
+      .m3-theme-controller__group:has(> :nth-child(3):last-child) > .m3-theme-controller__btn {
+      padding-inline: var(--md-sys-spacing-1);
+      gap: var(--md-sys-spacing-1);
+    }
+  }
+
+  .m3-theme-controller__group:has([data-m3-set-scheme]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .m3-theme-controller__group:has([data-m3-set-scheme]) > :nth-child(5):last-child {
+    grid-column: 1 / -1;
   }
 
   .m3-theme-controller__btn {
@@ -117,6 +131,7 @@
     min-block-size: 40px;
     padding-inline: var(--md-sys-spacing-2);
     padding-block: var(--md-sys-spacing-2);
+    margin: 0;
     border: 1px solid transparent;
     border-radius: var(--_tc-r-b);
     background-color: transparent;
@@ -148,14 +163,18 @@
 
   .m3-theme-controller--compact .m3-theme-controller__group > .m3-theme-controller__btn {
     inline-size: auto;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
     min-inline-size: 0;
     min-block-size: 32px;
-    padding-inline: 10px;
+    padding-inline: var(--md-sys-spacing-2-5);
     padding-block: 4px;
-    gap: 5px;
+    gap: var(--md-sys-spacing-1);
     border-radius: var(--_tc-r-b);
-    font-size: 0.8125rem;
+    font-size: 13px;
+  }
+
+  .m3-theme-controller--compact .m3-theme-controller__btn[aria-pressed="true"] {
+    font-weight: var(--md-sys-typescale-label-large-weight);
   }
 
   .m3-theme-controller--compact .m3-theme-controller__btn .m3-icon {
@@ -202,11 +221,14 @@
   }
 
   .m3-theme-controller [data-m3-clear-seed] {
+    box-sizing: border-box;
     position: relative;
     isolation: isolate;
+    margin: 0;
     margin-inline-start: auto;
     min-inline-size: 0;
     min-block-size: 36px;
+    padding-block: 0;
     padding-inline: var(--md-sys-spacing-3);
     border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: var(--md-sys-shape-corner-medium);
@@ -215,6 +237,7 @@
     font-family: var(--md-sys-typescale-label-medium-font);
     font-size: var(--md-sys-typescale-label-medium-size);
     font-weight: var(--md-sys-typescale-label-medium-emphasized-weight);
+    line-height: var(--md-sys-typescale-label-medium-line-height);
     overflow: hidden;
     cursor: pointer;
     transition: color var(--md-sys-motion-fast-effects);
@@ -252,7 +275,7 @@
   }
 
   .m3-theme-controller__btn:active:not(:disabled, [aria-disabled="true"]) {
-    border-radius: 10px;
+    border-radius: var(--md-sys-spacing-2-5);
     transform: scale(0.97);
   }
 
@@ -290,6 +313,10 @@
     background-color: light-dark(#6750A4, #D0BCFF);
   }
 
+  .m3-theme-controller__swatch--monochrome {
+    background: linear-gradient(135deg, #111111 50%, #F5F5F5 50%);
+  }
+
   [data-m3-theme="dark"] .m3-theme-controller__swatch--baseline {
     background-color: #D0BCFF;
   }
@@ -300,10 +327,34 @@
     }
   }
 
+  @media (max-width: 480px) {
+    .m3-theme-controller--compact .m3-theme-controller__group:has([data-m3-set-scheme]) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      inline-size: 100%;
+    }
+
+    .m3-theme-controller--compact .m3-theme-controller__group:has([data-m3-set-scheme]) > :nth-child(5):last-child {
+      grid-column: 1 / -1;
+    }
+  }
+
   @media (pointer: coarse) {
-    .m3-theme-controller__btn,
-    .m3-theme-controller--compact .m3-theme-controller__group > .m3-theme-controller__btn {
+    .m3-theme-controller:not(.m3-theme-controller--compact) .m3-theme-controller__btn {
       min-block-size: var(--md-sys-touch-target, 48px);
+    }
+
+    .m3-theme-controller--compact .m3-theme-controller__group > .m3-theme-controller__btn {
+      overflow: visible;
+    }
+
+    .m3-theme-controller--compact .m3-theme-controller__group > .m3-theme-controller__btn::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: 50%;
+      min-block-size: var(--md-sys-touch-target, 48px);
+      transform: translateY(-50%);
     }
   }
 
@@ -340,4 +391,3 @@
       forced-color-adjust: none;
     }
   }
-}

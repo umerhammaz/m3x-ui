@@ -47,12 +47,13 @@ const HERO_SHAPES = [
   },
 ];
 
-const SCHEME_PREVIEW = { baseline: '#6750A4', berry: '#B3266B', ocean: '#006874', forest: '#386A20' };
+const SCHEME_PREVIEW = { baseline: '#6750A4', berry: '#B3266B', ocean: '#006874', forest: '#386A20', monochrome: '#111111' };
 
 const TOKEN_FAMILIES = [
   { id: 'color', label: 'Color Roles', match: (t) => t.startsWith('--md-sys-color-') },
   { id: 'type', label: 'Typography', match: (t) => t.startsWith('--md-sys-typescale-') || t.startsWith('--md-ref-typeface-') },
   { id: 'shape', label: 'Shape', match: (t) => t.startsWith('--md-sys-shape-') },
+  { id: 'spacing', label: 'Spacing & Density', match: (t) => t.startsWith('--md-sys-spacing-') || t.startsWith('--md-sys-space-') || t.startsWith('--md-sys-touch-target') },
   { id: 'motion', label: 'Motion', match: (t) => t.startsWith('--md-sys-motion-') },
   { id: 'material', label: 'Material & Glass', match: (t) => t.startsWith('--md-sys-material-') },
   { id: 'elevation', label: 'Elevation & State', match: (t) => t.startsWith('--md-sys-elevation-') || t.startsWith('--md-sys-state-') },
@@ -258,10 +259,15 @@ async function main() {
   function syncTopbarControls() {
     const st = themeApi.getState();
     if (schemeDot) {
-      schemeDot.style.backgroundColor =
-        st.scheme === 'custom'
-          ? normalizeHex(st.seedColor) || '#6750A4'
-          : SCHEME_PREVIEW[st.scheme] || '#6750A4';
+      if (st.scheme === 'monochrome') {
+        schemeDot.style.background = 'linear-gradient(135deg, #111111 50%, #F5F5F5 50%)';
+      } else {
+        schemeDot.style.background = '';
+        schemeDot.style.backgroundColor =
+          st.scheme === 'custom'
+            ? normalizeHex(st.seedColor) || '#6750A4'
+            : SCHEME_PREVIEW[st.scheme] || '#6750A4';
+      }
     }
     if (themeQuickToggle) {
       const isDark = st.resolvedMode === 'dark';

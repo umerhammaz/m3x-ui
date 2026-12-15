@@ -4,8 +4,7 @@
  * Morphing trigger radius + 180deg chevron rotation on aria-expanded="true"
  * ========================================================================== */
 
-@layer m3.components {
-  .m3-split-button,
+.m3-split-button,
   .m3-split-button--filled {
     --_sb-bg: var(--md-sys-color-primary);
     --_sb-color: var(--md-sys-color-on-primary);
@@ -16,9 +15,9 @@
     --_sb-fs: var(--md-sys-motion-fast-spatial);
     --_sb-height: 40px;
     --_sb-gap: 2px;
-    --_sb-action-pad-start: var(--md-sys-spacing-4);
+    --_sb-action-pad-start: var(--md-sys-spacing-5);
     --_sb-action-pad-end: var(--md-sys-spacing-3);
-    --_sb-trigger-width: 38px;
+    --_sb-trigger-width: 40px;
     --_sb-item-gap: var(--md-sys-spacing-2);
     --_sb-icon-size: 20px;
     --_sb-chevron-size: 20px;
@@ -38,6 +37,8 @@
     position: relative;
     display: inline-flex;
     align-items: stretch;
+    flex-shrink: 0;
+    max-inline-size: 100%;
     gap: var(--_sb-gap);
     vertical-align: middle;
   }
@@ -117,6 +118,7 @@
 
   /* Shared Segment Base */
   :is(.m3-split-button__action, .m3-split-button__trigger) {
+    box-sizing: border-box;
     position: relative;
     isolation: isolate;
     display: inline-flex;
@@ -174,6 +176,13 @@
     }
   }
 
+  @media (hover: hover) and (pointer: fine) {
+    :is(.m3-split-button__action, .m3-split-button__trigger)::before {
+      width: min(max(100%, var(--md-sys-touch-target)), calc(100% + 8px));
+      height: min(max(100%, var(--md-sys-touch-target)), calc(100% + 8px));
+    }
+  }
+
   .m3-split-button:not(.m3-split-button--outlined) :is(.m3-split-button__action, .m3-split-button__trigger):not(:disabled, [aria-disabled="true"]) {
     background-image: linear-gradient(180deg, rgb(255 255 255 / calc(var(--_m3-mat-spec) * 0.22)), #0000 55%);
   }
@@ -181,12 +190,17 @@
   /* Leading Action Segment sits above trailing trigger hit-expansion */
   .m3-split-button__action {
     z-index: 1;
+    min-inline-size: 0;
     gap: var(--_sb-item-gap);
-    padding: 0 var(--_sb-action-pad-end) 0 var(--_sb-action-pad-start);
+    padding-block: 0;
+    padding-inline: calc(var(--_sb-action-pad-start) - var(--_sb-border-width)) calc(var(--_sb-action-pad-end) - var(--_sb-border-width));
     border-start-start-radius: var(--_sb-radius-full);
     border-end-start-radius: var(--_sb-radius-full);
     border-start-end-radius: var(--_sb-radius-inner);
     border-end-end-radius: var(--_sb-radius-inner);
+    &:has(> .m3-icon:first-child) {
+      padding-inline-start: calc(var(--_sb-action-pad-start) - 4px - var(--_sb-border-width));
+    }
     &::before { inset-inline-end: 0; }
     & .m3-icon {
       width: var(--_sb-icon-size);
@@ -220,7 +234,13 @@
       border-radius: var(--_sb-radius-full);
       & .m3-split-button__chevron { transform: translateX(0) rotate(180deg); }
     }
-    &:dir(rtl) .m3-split-button__chevron { transform: translateX(1px); }
+    &:dir(rtl):not([aria-expanded="true"]) .m3-split-button__chevron { transform: translateX(1px); }
+  }
+
+  .m3-split-button__label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .m3-split-button__chevron {
@@ -335,6 +355,7 @@
   }
 
   .m3-split-button__menuitem {
+    box-sizing: border-box;
     position: relative;
     isolation: isolate;
     display: flex;
@@ -343,6 +364,7 @@
     inline-size: 100%;
     min-block-size: var(--md-sys-touch-target);
     padding: 0 var(--md-sys-spacing-3);
+    margin: 0;
     border: 0;
     border-radius: var(--md-sys-shape-corner-medium);
     background: transparent;
@@ -391,4 +413,3 @@
       border: 1px solid ButtonBorder;
     }
   }
-}
