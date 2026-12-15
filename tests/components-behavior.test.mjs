@@ -2030,6 +2030,17 @@ describe('4. CDN Externalized Core, Payload Gates, Node Fallback & AI Docs Purit
     expect(staticImports.some((p) => p.includes('code-viewer.js'))).toBe(false);
     expect(staticImports.some((p) => p.includes('m3x-extended.js'))).toBe(false);
 
+    // Every lazy module in app.js MUST be a hash-stamped dynamic import (prevents immutable stale-cache lock!)
+    const dynamicImports = scan.imports.filter((imp) => imp.kind === 'dynamic-import').map((imp) => imp.path);
+    for (const lazyName of ['m3x-extended.js', 'preview.js', 'code-viewer.js', 'view-guides.js', 'view-cdn.js', 'token-studio.js']) {
+      expect(dynamicImports.some((p) => new RegExp(`^\\./${lazyName.replace('.', '\\.')}\\?v=[0-9a-f]{8}$`).test(p))).toBe(true);
+    }
+
+    // dist/examples/cdn-demo/index.html MUST stamp ?v=<hash> on v1 CDN CSS & JS entry tags
+    const distCdnDemoHtml = readFileSync(resolve(DIST_DIR, 'examples', 'cdn-demo', 'index.html'), 'utf8');
+    expect(distCdnDemoHtml).toMatch(/href="\.\.\/\.\.\/cdn\/v1\/m3x\.min\.css\?v=[0-9a-f]{8}"/);
+    expect(distCdnDemoHtml).toMatch(/src="\.\.\/\.\.\/cdn\/v1\/m3x\.min\.js\?v=[0-9a-f]{8}"/);
+
     // m3x-extended.js MUST import core externally from ./m3x-shell.js (single singleton)
     const extScan = transpiler.scan(m3xExtendedJs);
     expect(extScan.imports.length).toBeGreaterThan(0);

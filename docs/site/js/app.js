@@ -103,7 +103,7 @@ function ensureExtendedRuntime() {
   if (!extendedRuntimePromise) {
     extendedRuntimePromise = Promise.all([
       promoteRestStylesheet(),
-      importWithRetry('./m3x-extended.js'),
+      importWithRetry(() => import('./m3x-extended.js'), './m3x-extended.js'),
     ])
       .then(([, extMod]) => extMod)
       .catch((err) => {
@@ -129,9 +129,9 @@ function scheduleAssetWarmup(onWarm = null) {
   }
 }
 
-async function importWithRetry(url) {
+async function importWithRetry(load, url) {
   try {
-    return await import(url);
+    return await load();
   } catch {
     return await import(`${url}${url.includes('?') ? '&' : '?'}retry=${Date.now()}`);
   }
@@ -947,8 +947,8 @@ async function main() {
       ensureViewsStylesheet(),
       ensureExtendedRuntime(),
       loadComponentDetail(name),
-      importWithRetry('./preview.js'),
-      importWithRetry('./code-viewer.js'),
+      importWithRetry(() => import('./preview.js'), './preview.js'),
+      importWithRetry(() => import('./code-viewer.js'), './code-viewer.js'),
     ]);
     if (token !== routeRenderToken) return;
 
@@ -1200,7 +1200,7 @@ async function main() {
       } else if (route.view === 'installation') {
         const [, { renderInstallationView }] = await Promise.all([
           ensureViewsStylesheet(),
-          importWithRetry('./view-guides.js'),
+          importWithRetry(() => import('./view-guides.js'), './view-guides.js'),
         ]);
         if (token !== routeRenderToken) return;
         mountView(renderInstallationView({ registerCleanup }));
@@ -1208,7 +1208,7 @@ async function main() {
       } else if (route.view === 'cdn') {
         const [, { renderCdnView }] = await Promise.all([
           ensureViewsStylesheet(),
-          importWithRetry('./view-cdn.js'),
+          importWithRetry(() => import('./view-cdn.js'), './view-cdn.js'),
         ]);
         if (token !== routeRenderToken) return;
         mountView(renderCdnView({ catalog, componentByName, registerCleanup }));
@@ -1216,7 +1216,7 @@ async function main() {
       } else if (route.view === 'architecture') {
         const [, { renderArchitectureView }] = await Promise.all([
           ensureViewsStylesheet(),
-          importWithRetry('./view-guides.js'),
+          importWithRetry(() => import('./view-guides.js'), './view-guides.js'),
         ]);
         if (token !== routeRenderToken) return;
         mountView(renderArchitectureView({ registerCleanup }));
@@ -1225,7 +1225,7 @@ async function main() {
         const [, , { renderTokenStudio }] = await Promise.all([
           ensureViewsStylesheet(),
           ensureExtendedRuntime(),
-          importWithRetry('./token-studio.js'),
+          importWithRetry(() => import('./token-studio.js'), './token-studio.js'),
         ]);
         if (token !== routeRenderToken) return;
         cleanupViewHost();

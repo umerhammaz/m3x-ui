@@ -526,6 +526,19 @@ export async function buildPages(opts = {}) {
     cdnBaseUrl,
   });
 
+  // Stamp content hashes onto dist/examples/cdn-demo/index.html CDN entry tags (keeps git source clean)
+  const cdnDemoIndexPath = join(outDir, 'examples', 'cdn-demo', 'index.html');
+  const cdnV1CssPath = join(outDir, 'cdn', cdnSummary.major, 'm3x.min.css');
+  const cdnV1JsPath = join(outDir, 'cdn', cdnSummary.major, 'm3x.min.js');
+  if (existsSync(cdnDemoIndexPath) && existsSync(cdnV1CssPath) && existsSync(cdnV1JsPath)) {
+    const cdnCssHash = shortHash(readFileSync(cdnV1CssPath, 'utf8'));
+    const cdnJsHash = shortHash(readFileSync(cdnV1JsPath, 'utf8'));
+    const stampedDemo = readFileSync(cdnDemoIndexPath, 'utf8')
+      .replace(/(href=)(['"])(\.\.\/\.\.\/cdn\/v1\/m3x\.min\.css)(?:\?[^'"]*)?\2/g, `$1$2$3?v=${cdnCssHash}$2`)
+      .replace(/(src=)(['"])(\.\.\/\.\.\/cdn\/v1\/m3x\.min\.js)(?:\?[^'"]*)?\2/g, `$1$2$3?v=${cdnJsHash}$2`);
+    writeFileSync(cdnDemoIndexPath, stampedDemo, 'utf8');
+  }
+
   // 5. Generate AI-Ready Documentation (`dist/llms.txt`, `dist/llms-full.txt`, `dist/ai/*`)
   const aiSummary = buildAiDocs({
     rootDir,
