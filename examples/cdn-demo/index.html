@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-m3-theme-mode="system" data-m3-scheme="baseline" data-m3-motion="expressive">
+<html lang="en" data-m3-theme-mode="system" data-m3-scheme="baseline" data-m3-motion="expressive" data-m3-material="glass">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -84,6 +84,13 @@ body { margin:0; min-block-size:100dvh; background:var(--md-sys-color-surface); 
           <button type="button" class="m3-button-group__item" data-demo-scheme="berry" aria-pressed="false">Berry</button>
           <button type="button" class="m3-button-group__item" data-demo-scheme="ocean" aria-pressed="false">Ocean</button>
           <button type="button" class="m3-button-group__item" data-demo-scheme="forest" aria-pressed="false">Forest</button>
+        </div>
+      </div>
+      <div class="ctrl">
+        <span class="ctrl-lbl" id="lbl-mat">Material</span>
+        <div class="m3-button-group m3-button-group--connected m3-button-group--filled m3-button-group--xs grp" role="group" aria-labelledby="lbl-mat" data-selection="single">
+          <button type="button" class="m3-button-group__item" data-demo-material="glass" aria-pressed="true">Glass</button>
+          <button type="button" class="m3-button-group__item" data-demo-material="solid" aria-pressed="false">Solid</button>
         </div>
       </div>
       <div class="ctrl">
@@ -236,19 +243,22 @@ document.addEventListener('DOMContentLoaded', function () {
     var mode = doc.getAttribute('data-m3-theme-mode') || 'system';
     var scheme = doc.getAttribute('data-m3-scheme') || 'baseline';
     var motion = doc.getAttribute('data-m3-motion') || 'expressive';
+    var material = doc.getAttribute('data-m3-material') || 'glass';
     var seed = doc.getAttribute('data-m3-seed-color');
     document.querySelectorAll('[data-demo-mode]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-demo-mode') === mode)); });
     document.querySelectorAll('[data-demo-scheme]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-demo-scheme') === scheme)); });
+    document.querySelectorAll('[data-demo-material]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-demo-material') === material)); });
     var sel = motionSel && M3X.getInstance(motionSel, 'select');
     if (sel && sel.value !== motion) sel.value = motion;
     if (seedIn && seed && seedIn.value.toUpperCase() !== seed.toUpperCase()) seedIn.value = seed;
     if (seedHex) seedHex.textContent = (seed || (seedIn ? seedIn.value : '#6750A4')).toUpperCase();
     if (seedWrap) seedWrap.dataset.active = String(!presets.has(scheme) && Boolean(seed));
   }
-  new MutationObserver(sync).observe(doc, { attributes: true, attributeFilter: ['data-m3-theme-mode', 'data-m3-scheme', 'data-m3-motion', 'data-m3-seed-color'] });
+  new MutationObserver(sync).observe(doc, { attributes: true, attributeFilter: ['data-m3-theme-mode', 'data-m3-scheme', 'data-m3-motion', 'data-m3-material', 'data-m3-seed-color'] });
 
   document.querySelectorAll('[data-demo-mode]').forEach(function (b) { b.addEventListener('click', function () { M3X.setTheme({ theme: b.getAttribute('data-demo-mode') }); }); });
   document.querySelectorAll('[data-demo-scheme]').forEach(function (b) { b.addEventListener('click', function () { M3X.setTheme({ scheme: b.getAttribute('data-demo-scheme') }); }); });
+  document.querySelectorAll('[data-demo-material]').forEach(function (b) { b.addEventListener('click', function () { M3X.setTheme({ material: b.getAttribute('data-demo-material') }); }); });
 
   if (seedIn) {
     var raf = 0, pending = '';

@@ -25,7 +25,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-drawer-close`, `data-m3-drawer-dismissible`, `data-m3-drawer-open`
+- **`data-m3-*`:** `data-m3-drawer-close`, `data-m3-drawer-dismissible`, `data-m3-drawer-open`, `data-m3-material`
 - **Other `data-*`:** `data-open`, `data-value`
 
 ## JavaScript API & Events

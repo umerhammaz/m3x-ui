@@ -13,12 +13,18 @@
   .m3-navigation-rail {
     --m3-rail-width-collapsed: 80px;
     --m3-rail-width-expanded: 220px;
-    --m3-rail-bg: var(--md-sys-color-surface);
+    --m3-rail-bg: var(--md-sys-material-chrome-bg);
     --m3-rail-fg: var(--md-sys-color-on-surface-variant);
     --m3-rail-active-fg: var(--md-sys-color-on-secondary-container);
     --m3-rail-pill: var(--md-sys-color-secondary-container);
+    --_rail-rim: inset 0 1px 0 rgb(255 255 255 / calc(var(--_m3-mat-spec) * 0.45));
+    --_nr-de: var(--md-sys-motion-default-effects);
+    --_nr-fe: var(--md-sys-motion-fast-effects);
+    --_nr-r: var(--md-sys-shape-corner-full);
     --_rail-fade-x: -4px;
 
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -26,11 +32,21 @@
     inline-size: var(--m3-rail-width-collapsed);
     /* Constant 12px inline padding keeps every icon fixed at x=28px across collapsed (80px) & expanded (220px) */
     padding: var(--md-sys-spacing-3) var(--md-sys-spacing-3) var(--md-sys-spacing-4);
-    background-color: var(--m3-rail-bg);
     color: var(--m3-rail-fg);
-    border-inline-end: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 50%, transparent);
+    border-inline-end: 1px solid var(--md-sys-material-hairline);
     overflow: hidden;
-    transition: inline-size var(--md-sys-motion-default-effects);
+    transition: inline-size var(--_nr-de);
+  }
+
+  .m3-navigation-rail::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--m3-rail-bg) var(--md-sys-material-chrome-sheen);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
+    backdrop-filter: var(--md-sys-material-chrome-filter);
+    pointer-events: none;
   }
 
   .m3-navigation-rail:dir(rtl) {
@@ -63,19 +79,13 @@
     pointer-events: none;
     background-color: var(--m3-state-color, var(--md-sys-color-on-surface));
     opacity: 0;
-    transition: opacity var(--md-sys-motion-fast-effects);
+    transition: opacity var(--_nr-fe);
   }
 
-  :is(.m3-navigation-rail__toggle, .m3-navigation-rail__fab):not(:disabled, [aria-disabled="true"]):hover::after {
-    opacity: var(--md-sys-state-hover-opacity);
-  }
-
-  :is(.m3-navigation-rail__toggle, .m3-navigation-rail__fab):not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    opacity: var(--md-sys-state-focus-opacity);
-  }
-
-  :is(.m3-navigation-rail__toggle, .m3-navigation-rail__fab):not(:disabled, [aria-disabled="true"]):active::after {
-    opacity: var(--md-sys-state-pressed-opacity);
+  :is(.m3-navigation-rail__toggle, .m3-navigation-rail__fab):not(:disabled, [aria-disabled="true"]) {
+    &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+    &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
+    &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
   }
 
   .m3-navigation-rail__item::after {
@@ -86,18 +96,18 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    inline-size: var(--md-sys-touch-target, 48px);
-    block-size: var(--md-sys-touch-target, 48px);
+    inline-size: var(--md-sys-touch-target);
+    block-size: var(--md-sys-touch-target);
     padding: 0;
     border: 0;
-    border-radius: var(--md-sys-shape-corner-full);
+    border-radius: var(--_nr-r);
     background: transparent;
     color: var(--md-sys-color-on-surface-variant);
     cursor: pointer;
     touch-action: manipulation;
     flex-shrink: 0;
     --m3-state-color: var(--md-sys-color-on-surface-variant);
-    transition: color var(--md-sys-motion-fast-effects);
+    transition: color var(--_nr-fe);
   }
 
   .m3-navigation-rail__toggle:hover {
@@ -129,10 +139,8 @@
     border-radius: var(--md-sys-shape-corner-large);
     background-color: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
-    box-shadow: var(--md-sys-elevation-level1);
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size);
-    font-weight: var(--md-sys-typescale-label-large-weight);
+    box-shadow: var(--_rail-rim), var(--md-sys-elevation-level1);
+    font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
     letter-spacing: var(--md-sys-typescale-label-large-tracking);
     cursor: pointer;
     overflow: hidden;
@@ -140,13 +148,13 @@
     text-decoration: none;
     --m3-state-color: var(--md-sys-color-on-primary-container);
     transition:
-      grid-template-columns var(--md-sys-motion-default-effects),
-      column-gap var(--md-sys-motion-default-effects),
-      padding-inline-end var(--md-sys-motion-default-effects);
+      grid-template-columns var(--_nr-de),
+      column-gap var(--_nr-de),
+      padding-inline-end var(--_nr-de);
   }
 
   .m3-navigation-rail__fab:hover {
-    box-shadow: var(--md-sys-elevation-level2);
+    box-shadow: var(--_rail-rim), var(--md-sys-elevation-level2);
   }
 
   .m3-navigation-rail__fab .m3-icon {
@@ -160,7 +168,7 @@
     overflow: hidden;
     min-inline-size: 0;
     opacity: 0;
-    transition: opacity var(--md-sys-motion-fast-effects);
+    transition: opacity var(--_nr-fe);
   }
 
   /* Navigation Items */
@@ -186,16 +194,16 @@
     min-block-size: 56px;
     padding: var(--md-sys-spacing-1) 0;
     border: 0;
-    border-radius: var(--md-sys-shape-corner-full);
+    border-radius: var(--_nr-r);
     background: transparent;
     color: var(--m3-rail-fg);
     text-decoration: none;
     cursor: pointer;
     touch-action: manipulation;
     transition:
-      color var(--md-sys-motion-fast-effects),
-      padding-inline var(--md-sys-motion-default-effects),
-      min-block-size var(--md-sys-motion-default-effects);
+      color var(--_nr-fe),
+      padding-inline var(--_nr-de),
+      min-block-size var(--_nr-de);
   }
 
   .m3-navigation-rail__item:hover {
@@ -217,13 +225,13 @@
     justify-content: center;
     inline-size: 56px;
     block-size: 32px;
-    border-radius: var(--md-sys-shape-corner-full);
+    border-radius: var(--_nr-r);
     color: inherit;
     flex-shrink: 0;
     transition:
-      color var(--md-sys-motion-fast-effects),
-      inline-size var(--md-sys-motion-default-effects),
-      block-size var(--md-sys-motion-default-effects);
+      color var(--_nr-fe),
+      inline-size var(--_nr-de),
+      block-size var(--_nr-de);
   }
 
   .m3-navigation-rail__pill::before {
@@ -236,20 +244,14 @@
     opacity: 0;
     clip-path: inset(0 32% round 9999px);
     transition:
-      opacity var(--md-sys-motion-fast-effects),
+      opacity var(--_nr-fe),
       clip-path var(--md-sys-motion-fast-spatial);
   }
 
-  .m3-navigation-rail__item:not(:disabled, [aria-disabled="true"]):hover .m3-navigation-rail__pill::after {
-    opacity: var(--md-sys-state-hover-opacity);
-  }
-
-  .m3-navigation-rail__item:not(:disabled, [aria-disabled="true"]):focus-visible .m3-navigation-rail__pill::after {
-    opacity: var(--md-sys-state-focus-opacity);
-  }
-
-  .m3-navigation-rail__item:not(:disabled, [aria-disabled="true"]):active .m3-navigation-rail__pill::after {
-    opacity: var(--md-sys-state-pressed-opacity);
+  .m3-navigation-rail__item:not(:disabled, [aria-disabled="true"]) {
+    &:hover .m3-navigation-rail__pill::after { opacity: var(--md-sys-state-hover-opacity); }
+    &:focus-visible .m3-navigation-rail__pill::after { opacity: var(--md-sys-state-focus-opacity); }
+    &:active .m3-navigation-rail__pill::after { opacity: var(--md-sys-state-pressed-opacity); }
   }
 
   .m3-navigation-rail__pill .m3-icon {
@@ -260,10 +262,7 @@
   }
 
   .m3-navigation-rail__label {
-    font-family: var(--md-sys-typescale-label-medium-font);
-    font-size: var(--md-sys-typescale-label-medium-size);
-    line-height: var(--md-sys-typescale-label-medium-line-height);
-    font-weight: var(--md-sys-typescale-label-medium-weight);
+    font: var(--md-sys-typescale-label-medium-weight) var(--md-sys-typescale-label-medium-size)/var(--md-sys-typescale-label-medium-line-height) var(--md-sys-typescale-label-medium-font);
     letter-spacing: var(--md-sys-typescale-label-medium-tracking);
     text-align: center;
     inline-size: calc(var(--m3-rail-width-collapsed) - 4px);
@@ -285,13 +284,10 @@
     justify-content: center;
     min-inline-size: 6px;
     block-size: 6px;
-    border-radius: var(--md-sys-shape-corner-full);
+    border-radius: var(--_nr-r);
     background-color: var(--md-sys-color-error);
     color: var(--md-sys-color-on-error);
-    font-family: var(--md-sys-typescale-label-small-font);
-    font-size: var(--md-sys-typescale-label-small-size);
-    font-weight: var(--md-sys-typescale-label-small-emphasized-weight);
-    line-height: 1;
+    font: var(--md-sys-typescale-label-small-emphasized-weight) var(--md-sys-typescale-label-small-size)/1 var(--md-sys-typescale-label-small-font);
     font-variant-numeric: tabular-nums;
     pointer-events: none;
   }
@@ -312,6 +308,7 @@
   .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) .m3-navigation-rail__pill::before {
     opacity: 1;
     clip-path: inset(0 0% round 9999px);
+    box-shadow: var(--_rail-rim);
   }
 
   .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) .m3-navigation-rail__label {
@@ -338,20 +335,22 @@
       gap: var(--md-sys-spacing-3);
       min-block-size: 52px;
       padding: 0 var(--md-sys-spacing-4);
-      border-radius: var(--md-sys-shape-corner-full);
+      border-radius: var(--_nr-r);
     }
     & .m3-navigation-rail__item:has(.m3-navigation-rail__badge) { padding-inline-end: var(--md-sys-spacing-12); }
     & .m3-navigation-rail__item::before {
       content: ""; position: absolute; inset: 0; z-index: -2; border-radius: inherit;
       background-color: var(--m3-rail-pill); opacity: 0;
       clip-path: inset(0 55% 0 0% round 9999px);
-      transition: opacity var(--md-sys-motion-fast-effects), clip-path var(--md-sys-motion-fast-spatial);
+      transition: opacity var(--_nr-fe), clip-path var(--md-sys-motion-fast-spatial);
     }
     & .m3-navigation-rail__item:dir(rtl)::before { clip-path: inset(0 0% 0 55% round 9999px); }
     & .m3-navigation-rail__item::after { display: block; }
-    & .m3-navigation-rail__item:not(:disabled, [aria-disabled="true"]):hover::after { opacity: var(--md-sys-state-hover-opacity); }
-    & .m3-navigation-rail__item:not(:disabled, [aria-disabled="true"]):focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
-    & .m3-navigation-rail__item:not(:disabled, [aria-disabled="true"]):active::after { opacity: var(--md-sys-state-pressed-opacity); }
+    & .m3-navigation-rail__item:not(:disabled, [aria-disabled="true"]) {
+      &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+      &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
+      &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
+    }
 
     & .m3-navigation-rail__pill { position: static; isolation: auto; inline-size: 24px; block-size: 24px; }
     & .m3-navigation-rail__pill::before,
@@ -361,11 +360,9 @@
     & .m3-navigation-rail__label {
       flex: 1 1 auto; inline-size: auto; max-inline-size: 100%; min-inline-size: 0;
       margin-inline: 0; padding-inline: 0; text-align: start;
-      font-family: var(--md-sys-typescale-label-large-font);
-      font-size: var(--md-sys-typescale-label-large-size);
-      line-height: var(--md-sys-typescale-label-large-line-height);
+      font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
       letter-spacing: var(--md-sys-typescale-label-large-tracking);
-      animation: m3-rail-label-fade var(--md-sys-motion-default-effects) both;
+      animation: m3-rail-label-fade var(--_nr-de) both;
     }
 
     & .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) {
@@ -373,6 +370,7 @@
     }
     & .m3-navigation-rail__item:is(.is-active, [aria-current="page"])::before {
       opacity: 1; clip-path: inset(0 0% 0 0% round 9999px);
+      box-shadow: var(--_rail-rim);
     }
     & .m3-navigation-rail__item:is(.is-active, [aria-current="page"]) :is(.m3-navigation-rail__pill, .m3-navigation-rail__label) {
       color: var(--m3-rail-active-fg);

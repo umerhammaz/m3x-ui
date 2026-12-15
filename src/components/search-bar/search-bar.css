@@ -1,21 +1,22 @@
 @layer m3.components {
   .m3-search-bar {
-    --_sb-bg: var(--md-sys-color-surface-container-high);
+    --_sb-bg: var(--md-sys-material-chrome-bg);
     --_sb-fg: var(--md-sys-color-on-surface);
     --_sb-muted: var(--md-sys-color-on-surface-variant);
     --_sb-dir: 1;
+    --_sb-r: var(--md-sys-shape-corner-extra-large);
+    --_sb-me: var(--md-sys-motion-fast-effects);
+    --_sb-ms: var(--md-sys-motion-fast-spatial);
+    --_sb-bd: var(--md-sys-material-chrome-border);
 
     box-sizing: border-box;
     position: relative;
     display: block;
     inline-size: 100%;
-    border-radius: var(--md-sys-shape-corner-extra-large, 28px);
-    background-color: var(--_sb-bg);
+    border-radius: var(--_sb-r);
     color: var(--_sb-fg);
     font-family: var(--md-sys-typescale-body-large-font);
-    transition:
-      background-color var(--md-sys-motion-fast-effects),
-      border-radius var(--md-sys-motion-fast-effects);
+    transition: border-radius var(--_sb-me);
   }
 
   .m3-search-bar:dir(rtl) {
@@ -23,9 +24,17 @@
   }
 
   .m3-search-bar:is([data-open="true"], [data-closing="true"]) {
-    border-radius: var(--md-sys-shape-corner-extra-large, 28px) var(--md-sys-shape-corner-extra-large, 28px) 0 0;
-    box-shadow: var(--md-sys-elevation-level3);
+    border-radius: var(--_sb-r) var(--_sb-r) 0 0;
     z-index: 50;
+    & .m3-search-bar__bar::before { border-block-end: 0; clip-path: inset(-24px -24px 0 -24px); }
+    &:has(.m3-search-bar__view[data-placement^="top"]) {
+      border-radius: 0 0 var(--_sb-r) var(--_sb-r);
+      & .m3-search-bar__bar::before {
+        border-block-start: 0;
+        border-block-end: 1px solid var(--_sb-bd);
+        clip-path: inset(0 -24px -24px -24px);
+      }
+    }
   }
 
   .m3-search-bar:is(.m3-search-bar--disabled, :has(.m3-search-bar__input:disabled)) {
@@ -50,6 +59,20 @@
     isolation: isolate;
   }
 
+  .m3-search-bar__bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: inherit;
+    background: var(--_sb-bg) var(--md-sys-material-chrome-sheen);
+    border: 1px solid var(--_sb-bd);
+    box-shadow: var(--md-sys-material-chrome-shadow);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
+    backdrop-filter: var(--md-sys-material-chrome-filter);
+    pointer-events: none;
+  }
+
   .m3-search-bar__bar::after,
   .m3-search-bar__leading::after,
   .m3-search-bar__clear::after,
@@ -63,7 +86,7 @@
     pointer-events: none;
     background-color: var(--_sb-fg);
     opacity: 0;
-    transition: opacity var(--md-sys-motion-fast-effects);
+    transition: opacity var(--_sb-me);
   }
 
   .m3-search-bar:not([data-open="true"]):not(:has(.m3-search-bar__input:disabled)) .m3-search-bar__bar:hover::after {
@@ -94,29 +117,11 @@
     display: none;
   }
 
-  .m3-search-bar__leading::after,
-  .m3-search-bar__clear::after,
-  .m3-search-bar__trailing::after {
-    inset: 4px;
-    border-radius: var(--md-sys-shape-corner-full);
-  }
-
-  .m3-search-bar__leading:hover::after,
-  .m3-search-bar__clear:hover::after,
-  .m3-search-bar__trailing:hover::after {
-    opacity: var(--md-sys-state-hover-opacity);
-  }
-
-  .m3-search-bar__leading:active::after,
-  .m3-search-bar__clear:active::after,
-  .m3-search-bar__trailing:active::after {
-    opacity: var(--md-sys-state-pressed-opacity);
-  }
-
-  .m3-search-bar__leading:focus-visible,
-  .m3-search-bar__clear:focus-visible,
-  .m3-search-bar__trailing:focus-visible {
-    outline-offset: -2px;
+  :is(.m3-search-bar__leading, .m3-search-bar__clear, .m3-search-bar__trailing) {
+    &::after { inset: 4px; border-radius: var(--md-sys-shape-corner-full); }
+    &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+    &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
+    &:focus-visible { outline-offset: -2px; }
   }
 
   .m3-search-bar .m3-icon {
@@ -133,9 +138,9 @@
     margin: auto;
     pointer-events: none;
     transition:
-      opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial),
-      visibility var(--md-sys-motion-fast-effects) allow-discrete;
+      opacity var(--_sb-me),
+      transform var(--_sb-ms),
+      visibility var(--_sb-me) allow-discrete;
   }
 
   .m3-search-bar__icon-search {
@@ -229,19 +234,22 @@
     max-block-size: min(320px, calc(100dvh - 100px));
     overflow-y: auto;
     overscroll-behavior: contain;
-    background-color: var(--_sb-bg);
+    background: var(--md-sys-material-chrome-bg-overlay) var(--md-sys-material-chrome-sheen);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
+    backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
     color: var(--_sb-fg);
-    border-block-start: 1px solid var(--md-sys-color-outline-variant);
-    border-radius: 0 0 var(--md-sys-shape-corner-extra-large, 28px) var(--md-sys-shape-corner-extra-large, 28px);
-    box-shadow: var(--md-sys-elevation-level3);
-    clip-path: inset(0 -24px -32px -24px);
+    border: 1px solid var(--_sb-bd);
+    border-block-start: 1px solid var(--md-sys-material-hairline);
+    border-radius: 0 0 var(--_sb-r) var(--_sb-r);
+    box-shadow: var(--md-sys-material-chrome-overlay-shadow);
+    clip-path: inset(0 -44px -56px -44px);
     opacity: 0;
     transform: translate3d(0, -8px, 0);
     transition:
-      opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-effects),
-      display var(--md-sys-motion-fast-effects) allow-discrete,
-      overlay var(--md-sys-motion-fast-effects) allow-discrete;
+      opacity var(--_sb-me),
+      transform var(--_sb-me),
+      display var(--_sb-me) allow-discrete,
+      overlay var(--_sb-me) allow-discrete;
   }
 
   .m3-search-bar__view[popover] {
@@ -250,10 +258,10 @@
   }
 
   .m3-search-bar__view[data-placement^="top"] {
-    border-block-start: 0;
-    border-block-end: 1px solid var(--md-sys-color-outline-variant);
-    border-radius: var(--md-sys-shape-corner-extra-large, 28px) var(--md-sys-shape-corner-extra-large, 28px) 0 0;
-    clip-path: inset(-32px -24px 0 -24px);
+    border-block-start-color: var(--_sb-bd);
+    border-block-end: 1px solid var(--md-sys-material-hairline);
+    border-radius: var(--_sb-r) var(--_sb-r) 0 0;
+    clip-path: inset(-56px -44px 0 -44px);
     transform: translate3d(0, 8px, 0);
   }
 
@@ -262,10 +270,10 @@
     opacity: 1;
     transform: translate3d(0, 0, 0);
     transition:
-      opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial),
-      display var(--md-sys-motion-fast-spatial) allow-discrete,
-      overlay var(--md-sys-motion-fast-spatial) allow-discrete;
+      opacity var(--_sb-me),
+      transform var(--_sb-ms),
+      display var(--_sb-ms) allow-discrete,
+      overlay var(--_sb-ms) allow-discrete;
   }
 
   @starting-style {
@@ -348,24 +356,19 @@
 
   .m3-search-bar__item-title {
     color: var(--_sb-fg);
-    font-family: var(--md-sys-typescale-body-large-font);
-    font-size: var(--md-sys-typescale-body-large-size);
-    line-height: var(--md-sys-typescale-body-large-line-height);
+    font: var(--md-sys-typescale-body-large-weight) var(--md-sys-typescale-body-large-size)/var(--md-sys-typescale-body-large-line-height) var(--md-sys-typescale-body-large-font);
   }
 
   .m3-search-bar__item-subtitle {
     color: var(--_sb-muted);
-    font-family: var(--md-sys-typescale-body-small-font);
-    font-size: var(--md-sys-typescale-body-small-size);
-    line-height: var(--md-sys-typescale-body-small-line-height);
+    font: var(--md-sys-typescale-body-small-weight) var(--md-sys-typescale-body-small-size)/var(--md-sys-typescale-body-small-line-height) var(--md-sys-typescale-body-small-font);
   }
 
   .m3-search-bar__empty {
     padding: var(--md-sys-spacing-6) var(--md-sys-spacing-4);
     text-align: center;
     color: var(--_sb-muted);
-    font-family: var(--md-sys-typescale-body-medium-font);
-    font-size: var(--md-sys-typescale-body-medium-size);
+    font: var(--md-sys-typescale-body-medium-weight) var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--md-sys-typescale-body-medium-font);
   }
 
   .m3-search-bar__empty[hidden] {

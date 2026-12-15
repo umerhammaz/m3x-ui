@@ -38,10 +38,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--md-sys-spacing-2);
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size);
-    font-weight: var(--md-sys-typescale-label-large-weight);
-    line-height: var(--md-sys-typescale-label-large-line-height);
+    font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
     color: var(--md-sys-color-on-surface);
   }
 
@@ -226,7 +223,6 @@
 
   .m3-slider--range .m3-slider__inset-icon {
     inset-inline-start: calc(2px + var(--_sl-p1) * (100% - 4px) + var(--_sl-cut) + 6px);
-    transition: opacity var(--md-sys-motion-fast-effects);
   }
 
   .m3-slider--range[data-m3-ready="true"] .m3-slider__inset-icon {
@@ -357,6 +353,36 @@
     transition-duration: 0ms;
   }
 
+  .m3-slider__thumb::after {
+    content: "";
+    position: absolute;
+    inline-size: 36px;
+    block-size: calc(var(--_sl-handle-h) + 4px);
+    border-radius: 9999px;
+    z-index: -1;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.55, 0.72);
+    pointer-events: none;
+    background: var(--md-sys-material-lens-bg);
+    -webkit-backdrop-filter: var(--md-sys-material-lens-filter);
+    backdrop-filter: var(--md-sys-material-lens-filter);
+    box-shadow: var(--md-sys-material-lens-shadow);
+    transition:
+      opacity var(--md-sys-motion-fast-spatial),
+      transform var(--md-sys-motion-fast-spatial),
+      visibility var(--md-sys-motion-fast-spatial);
+  }
+
+  .m3-slider:is([data-m3-pressed="true"], [data-m3-dragging="true"])
+    .m3-slider__thumb[data-active="true"]::after,
+  .m3-slider:not(.m3-slider--range):is([data-m3-pressed="true"], [data-m3-dragging="true"])
+    .m3-slider__thumb::after {
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+  }
+
   .m3-slider:is([data-m3-pressed="true"], [data-m3-dragging="true"])
     .m3-slider__thumb[data-active="true"] .m3-slider__handle,
   .m3-slider:not(.m3-slider--range):is([data-m3-pressed="true"], [data-m3-dragging="true"])
@@ -385,7 +411,9 @@
     block-size: 28px;
     padding-inline: var(--md-sys-spacing-3);
     border-radius: var(--md-sys-shape-corner-full);
-    background-color: var(--md-sys-color-inverse-surface);
+    background-color: var(--md-sys-material-chrome-bg-smoked);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
+    backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
     color: var(--md-sys-color-inverse-on-surface);
     box-shadow: var(--md-sys-elevation-level1);
     font-family: var(--md-sys-typescale-label-medium-font);
@@ -459,6 +487,7 @@
   @media (prefers-reduced-motion: reduce) {
     .m3-slider__track,
     .m3-slider__thumb,
+    .m3-slider__thumb::after,
     .m3-slider__inset-icon,
     .m3-slider__handle,
     .m3-slider__value-label {

@@ -42,6 +42,37 @@ const CASCADE_LAYERS = [
   { order: '05', name: 'Unlayered App CSS', role: 'Your stylesheets always override every layer cleanly with zero !important.', precedence: 'Wins', isApp: true },
 ];
 
+const MATERIAL_LAYERS = [
+  [
+    'Z0 · Base Content ("Tonal Earth")',
+    'Solid M3E tonal steps (surface → surface-container-highest)',
+    'None (0px)',
+    '10-level corner scale; opaque by design',
+    'Cards, tables, lists, text fields, accordions, banners',
+  ],
+  [
+    'Z1 · Navigation Chrome ("Liquid Sky")',
+    'Regular Glass (74% light / 76% dark · 5–7% tint)',
+    'blur(12px) saturate(1.55–1.65) on ::before plate',
+    '1px hairline rim; sibling rule forbids glass-on-glass',
+    'App bar, nav bar/rail/drawer, floating toolbar, tabs',
+  ],
+  [
+    'Z2 · Media Controls',
+    'Clear Glass (30% light / 34% dark · 28% scrim)',
+    'blur(10px) saturate(1.75)',
+    'Clear scrim + text-shadow required for contrast',
+    'Photo & video overlays, media HUDs',
+  ],
+  [
+    'Z3 · Floating Overlays',
+    'Overlay Glass (82% light / 84% dark)',
+    'blur(16px) saturate(1.55–1.65) — cap ≤ 16px',
+    'r_inner = min(r_o, max(4px, r_o − (p + b))) + squircle',
+    'Dialogs, sheets, menus, popovers, tooltips, snackbars',
+  ],
+];
+
 const CLI_STEPS = [
   ['# Initialize m3x.json + copy tokens & core runtime', 'init --dir ./m3x'],
   ['# List all 43 components grouped across 9 categories', 'list'],
@@ -396,6 +427,65 @@ export function renderArchitectureView({ registerCleanup } = {}) {
         'Selectors stay strictly inside explicit CSS layers so unlayered project styles always take precedence cleanly.',
       ]),
       layerList,
+    ]),
+    el('section', { class: 'docs-section', 'aria-labelledby': 'arch-material-heading' }, [
+      el('h2', { id: 'arch-material-heading', class: 'docs-section__title' }, [
+        '"Tonal Earth, Liquid Sky" Layering Matrix',
+      ]),
+      el('p', { class: 'docs-section__subtitle' }, [
+        'Content stays grounded in opaque Material 3 Expressive tonal planes while constant-blur Liquid Glass lifts only floating navigation and overlay chrome.',
+      ]),
+      el('div', { class: 'docs-table-wrap', tabindex: '0', role: 'region', 'aria-labelledby': 'arch-material-heading' }, [
+        el('table', { class: 'docs-table docs-table--responsive' }, [
+          el('caption', { class: 'docs-sr-only' }, [
+            'M3X UI Z-axis layering matrix comparing Solid, Regular Glass, Clear Glass, and Overlay Glass surfaces',
+          ]),
+          el('thead', {}, [
+            el('tr', {}, [
+              el('th', { scope: 'col' }, ['Z-Axis Layer']),
+              el('th', { scope: 'col' }, ['Material Mode']),
+              el('th', { scope: 'col' }, ['Backdrop Filter & Blur']),
+              el('th', { scope: 'col' }, ['Concentricity & Edge']),
+              el('th', { scope: 'col' }, ['Surface Examples']),
+            ]),
+          ]),
+          el('tbody', {}, MATERIAL_LAYERS.map(([layer, mode, filter, edge, examples]) =>
+            el('tr', {}, [
+              el('th', { scope: 'row', class: 'docs-table__rowhead' }, [layer]),
+              el('td', { 'data-col-label': 'Material Mode' }, [mode]),
+              el('td', { 'data-col-label': 'Backdrop Filter & Blur' }, [filter]),
+              el('td', { 'data-col-label': 'Concentricity & Edge' }, [edge]),
+              el('td', { 'data-col-label': 'Surface Examples' }, [examples]),
+            ]),
+          )),
+        ]),
+      ]),
+      el('div', { class: 'docs-info-grid docs-arch-mat-notes' }, [
+        el('article', { class: 'docs-info-card' }, [
+          el('h3', {}, ['Blur Cap & Sibling Rule']),
+          el('ul', {}, [
+            el('li', {}, ['Hard ceiling of 16px (--md-sys-material-blur-lg) keeps compositor frame times steady.']),
+            el('li', {}, ['Constant blur on a ::before plate avoids re-rasterizing inner content.']),
+            el('li', {}, ['Nested glass inside a glass host auto-collapses to opaque surface-container-highest (:popover-open and :modal opt back out).']),
+          ]),
+        ]),
+        el('article', { class: 'docs-info-card' }, [
+          el('h3', {}, ['Concentricity Law']),
+          el('ul', {}, [
+            el('li', {}, ['Inner radius tracks outer radius mathematically: min(r_o, max(4px, r_o − (p + b))).']),
+            el('li', {}, ['Shared via .m3-concentric and .m3-concentric__inner utilities.']),
+            el('li', {}, ['Progressive corner-shape: squircle via --m3-corner-shape-surface with round fallback.']),
+          ]),
+        ]),
+        el('article', { class: 'docs-info-card' }, [
+          el('h3', {}, ['4+1 Accessibility Collapse Ladder']),
+          el('ul', {}, [
+            el('li', {}, ['1. [data-m3-material="solid"] user toggle · 2. [data-m3-reduced-transparency="true"] override.']),
+            el('li', {}, ['3. @media (prefers-reduced-transparency: reduce) · 4. @media (prefers-contrast: more) and @supports fallback.']),
+            el('li', {}, ['+1. @media (forced-colors: active) maps directly to Canvas / CanvasText with zero blur or sheen.']),
+          ]),
+        ]),
+      ]),
     ]),
     el('section', { class: 'docs-section', 'aria-labelledby': 'arch-springs-heading' }, [
       el('h2', { id: 'arch-springs-heading', class: 'docs-section__title' }, ['Expressive vs Standard Spring Physics']),

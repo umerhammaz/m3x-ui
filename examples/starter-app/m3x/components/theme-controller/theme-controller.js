@@ -14,6 +14,7 @@ import {
   applySeedColor,
   clearSeedColor,
   initTheme,
+  setMaterial,
   setMotion,
   setScheme,
   setTheme,
@@ -85,6 +86,10 @@ function buildDefaultControls(container) {
       makeBtn('data-m3-set-motion', 'expressive', true, ['Expressive']),
       makeBtn('data-m3-set-motion', 'standard', false, ['Standard']),
     ]),
+    makeSection('Material Surface', 'Material surface', [
+      makeBtn('data-m3-set-material', 'glass', true, ['Glass']),
+      makeBtn('data-m3-set-material', 'solid', false, ['Solid']),
+    ]),
   );
 }
 
@@ -106,7 +111,7 @@ export function createThemeController(element, options = {}) {
   const target = options.target || doc.documentElement;
   const storageKey = options.storageKey !== undefined ? options.storageKey : 'm3x-theme-prefs';
 
-  if (!element.querySelector('[data-m3-set-theme], [data-m3-set-scheme], [data-m3-set-motion], [data-m3-set-seed]')) {
+  if (!element.querySelector('[data-m3-set-theme], [data-m3-set-scheme], [data-m3-set-motion], [data-m3-set-material], [data-m3-set-seed]')) {
     buildDefaultControls(element);
   }
 
@@ -122,8 +127,9 @@ export function createThemeController(element, options = {}) {
     const resolvedMode = target?.getAttribute('data-m3-theme') || 'light';
     const scheme = target?.getAttribute('data-m3-scheme') || 'baseline';
     const motion = target?.getAttribute('data-m3-motion') || 'expressive';
+    const material = target?.getAttribute('data-m3-material') || 'glass';
     const seedColor = target?.getAttribute('data-m3-seed-color') || null;
-    return { mode, resolvedMode, scheme, motion, seedColor };
+    return { mode, resolvedMode, scheme, motion, material, seedColor };
   }
 
   function setPressedIfChanged(btn, pressed) {
@@ -135,7 +141,7 @@ export function createThemeController(element, options = {}) {
 
   function syncUI(force = false) {
     const state = readState();
-    const key = `${state.mode}|${state.resolvedMode}|${state.scheme}|${state.motion}|${state.seedColor || ''}`;
+    const key = `${state.mode}|${state.resolvedMode}|${state.scheme}|${state.motion}|${state.material}|${state.seedColor || ''}`;
     if (syncing || (!force && key === lastStateKey)) return state;
     syncing = true;
     lastStateKey = key;
@@ -148,6 +154,9 @@ export function createThemeController(element, options = {}) {
       }
       for (const btn of element.querySelectorAll('[data-m3-set-motion]')) {
         setPressedIfChanged(btn, btn.dataset.m3SetMotion === state.motion);
+      }
+      for (const btn of element.querySelectorAll('[data-m3-set-material]')) {
+        setPressedIfChanged(btn, btn.dataset.m3SetMaterial === state.material);
       }
       const seedInput = element.querySelector('[data-m3-set-seed]');
       if (seedInput) {
@@ -169,6 +178,7 @@ export function createThemeController(element, options = {}) {
     ['[data-m3-set-theme]', (b) => { const v = b.dataset.m3SetTheme; return setTheme(v, target) && ['theme', v, `Theme mode set to ${v}`]; }],
     ['[data-m3-set-scheme]', (b) => { const v = b.dataset.m3SetScheme; return setScheme(v, target) && ['scheme', v, `Color scheme set to ${v}`]; }],
     ['[data-m3-set-motion]', (b) => { const v = b.dataset.m3SetMotion; return setMotion(v, target) && ['motion', v, `Motion preset set to ${v}`]; }],
+    ['[data-m3-set-material]', (b) => { const v = b.dataset.m3SetMaterial; return setMaterial(v, target) && ['material', v, `Material surface set to ${v}`]; }],
     ['[data-m3-clear-seed]', () => { clearSeedColor(target); return ['seed', null, 'Custom seed color cleared']; }],
   ];
 
@@ -236,6 +246,7 @@ export function createThemeController(element, options = {}) {
         'data-m3-theme-mode',
         'data-m3-scheme',
         'data-m3-motion',
+        'data-m3-material',
         'data-m3-seed-color',
       ],
     });
@@ -268,6 +279,11 @@ export function createThemeController(element, options = {}) {
     },
     setMotion: (motion) => {
       const res = setMotion(motion, target);
+      syncUI();
+      return res;
+    },
+    setMaterial: (material) => {
+      const res = setMaterial(material, target);
       syncUI();
       return res;
     },

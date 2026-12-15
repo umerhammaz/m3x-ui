@@ -18,7 +18,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildCdn, minifyCss, minifyJsSafe } from './build-cdn.mjs';
 import { buildAiDocs } from './build-ai-docs.mjs';
@@ -190,6 +190,37 @@ function buildHeadersFile({ version = '1.0.0', major = 'v1' } = {}) {
 
 const LOCAL_JS_IMPORT_RE =
   /(?<![.$\w])(import\s*(?:\*\s*as\s+[A-Za-z_$][\w$]*|\{[^}]*\}|[A-Za-z_$][\w$]*(?:\s*,\s*(?:\{[^}]*\}|\*\s*as\s+[A-Za-z_$][\w$]*))?)\s*from\s*|export\s*(?:\*(?:\s+as\s+[A-Za-z_$][\w$]*)?|\{[^}]*\})\s*from\s*|import\s*\(\s*|import\s*)(['"])\.\/([A-Za-z0-9._-]+\.js)(?:\?[^'"]*)?\2/g;
+
+const RELATIVE_JS_IMPORT_RE =
+  /(?<![.$\w])(import\s*(?:\*\s*as\s+[A-Za-z_$][\w$]*|\{[^}]*\}|[A-Za-z_$][\w$]*(?:\s*,\s*(?:\{[^}]*\}|\*\s*as\s+[A-Za-z_$][\w$]*))?)\s*from\s*|export\s*(?:\*(?:\s+as\s+[A-Za-z_$][\w$]*)?|\{[^}]*\})\s*from\s*|import\s*\(\s*|import\s*)(['"])(\.\.?\/[A-Za-z0-9._/-]+\.js)(?:\?[^'"]*)?\2/g;
+
+function collectJsFilesRecursive(dir) {
+  const files = [];
+  if (!existsSync(dir)) return files;
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    const st = statSync(full);
+    if (st.isDirectory()) {
+      files.push(...collectJsFilesRecursive(full));
+    } else if (entry.endsWith('.js')) {
+      files.push(full);
+    }
+  }
+  return files;
+}
+
+function stampRelativeJsImports(code, fileAbsPath, boundaryDir, versionHash) {
+  const resolvedBoundary = resolve(boundaryDir);
+  const boundaryPrefix = resolvedBoundary.endsWith(sep) ? resolvedBoundary : resolvedBoundary + sep;
+  const fileDir = dirname(resolve(fileAbsPath));
+  return code.replace(RELATIVE_JS_IMPORT_RE, (full, prefix, q, spec) => {
+    const targetAbs = resolve(fileDir, spec);
+    if (targetAbs !== resolvedBoundary && !targetAbs.startsWith(boundaryPrefix)) {
+      return full;
+    }
+    return `${prefix}${q}${spec}?v=${versionHash}${q}`;
+  });
+}
 
 async function minifyPagesJsFiles(fileMap) {
   const useBun = typeof globalThis.Bun !== 'undefined' && typeof globalThis.Bun.build === 'function';
@@ -410,14 +441,76 @@ export async function buildPages(opts = {}) {
     const starterDest = join(outDir, 'examples', 'starter-app');
     cpSync(examplesStarterDir, starterDest, { recursive: true });
     const starterIndexPath = join(starterDest, 'index.html');
+    const starterM3xCssPath = join(starterDest, 'm3x', 'm3x.css');
     const starterCssPath = join(starterDest, 'app.css');
     const starterJsPath = join(starterDest, 'app.js');
-    if (existsSync(starterIndexPath) && existsSync(starterCssPath) && existsSync(starterJsPath)) {
-      const starterCssHash = shortHash(readFileSync(starterCssPath, 'utf8'));
-      const starterJsHash = shortHash(readFileSync(starterJsPath, 'utf8'));
-      const updatedStarterHtml = readFileSync(starterIndexPath, 'utf8')
-        .replaceAll('href="./app.css"', `href="./app.css?v=${starterCssHash}"`)
-        .replaceAll('src="./app.js"', `src="./app.js?v=${starterJsHash}"`);
+    if (existsSync(starterIndexPath)) {
+      let updatedStarterHtml = readFileSync(starterIndexPath, 'utf8');
+
+      if (existsSync(starterM3xCssPath)) {
+        const minM3xCss = `${minifyCss(readFileSync(starterM3xCssPath, 'utf8'), { label: 'dist/examples/starter-app/m3x/m3x.css' })}\n`;
+        const m3xCssHash = shortHash(minM3xCss);
+        writeFileSync(starterM3xCssPath, minM3xCss, 'utf8');
+        updatedStarterHtml = updatedStarterHtml.replace(
+          /(href=)(['"])(\.\/m3x\/m3x\.css)(?:\?[^'"]*)?\2/g,
+          `$1$2$3?v=${m3xCssHash}$2`,
+        );
+      }
+
+      if (existsSync(starterCssPath)) {
+        const minAppCss = `${minifyCss(readFileSync(starterCssPath, 'utf8'), { label: 'dist/examples/starter-app/app.css' })}\n`;
+        const appCssHash = shortHash(minAppCss);
+        writeFileSync(starterCssPath, minAppCss, 'utf8');
+        updatedStarterHtml = updatedStarterHtml.replace(
+          /(href=)(['"])(\.\/app\.css)(?:\?[^'"]*)?\2/g,
+          `$1$2$3?v=${appCssHash}$2`,
+        );
+      }
+
+      const starterM3xDir = join(starterDest, 'm3x');
+      const starterM3xJsFiles = collectJsFilesRecursive(starterM3xDir)
+        .map((absPath) => ({
+          absPath,
+          relPath: relative(starterM3xDir, absPath).split(sep).join('/'),
+        }))
+        .sort((a, b) => (a.relPath < b.relPath ? -1 : a.relPath > b.relPath ? 1 : 0));
+
+      let starterM3xJsHash = '';
+      if (starterM3xJsFiles.length > 0) {
+        const compositeHash = createHash('sha256');
+        const starterM3xJsContents = new Map();
+        for (const { absPath, relPath } of starterM3xJsFiles) {
+          const content = readFileSync(absPath, 'utf8');
+          starterM3xJsContents.set(absPath, content);
+          compositeHash.update(`${relPath}\0`);
+          compositeHash.update(content, 'utf8');
+          compositeHash.update('\0');
+        }
+        starterM3xJsHash = compositeHash.digest('hex').slice(0, 8);
+        for (const { absPath } of starterM3xJsFiles) {
+          const stamped = stampRelativeJsImports(
+            starterM3xJsContents.get(absPath),
+            absPath,
+            starterDest,
+            starterM3xJsHash,
+          );
+          writeFileSync(absPath, stamped, 'utf8');
+        }
+      }
+
+      if (existsSync(starterJsPath)) {
+        const rawAppJs = readFileSync(starterJsPath, 'utf8');
+        const stampedAppJs = starterM3xJsHash
+          ? stampRelativeJsImports(rawAppJs, starterJsPath, starterDest, starterM3xJsHash)
+          : rawAppJs;
+        writeFileSync(starterJsPath, stampedAppJs, 'utf8');
+        const appJsHash = shortHash(stampedAppJs);
+        updatedStarterHtml = updatedStarterHtml.replace(
+          /(src=)(['"])(\.\/app\.js)(?:\?[^'"]*)?\2/g,
+          `$1$2$3?v=${appJsHash}$2`,
+        );
+      }
+
       writeFileSync(starterIndexPath, updatedStarterHtml, 'utf8');
     }
   }

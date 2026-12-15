@@ -10,6 +10,7 @@ import {
   registerComponent,
   setInstance,
 } from '../../core/m3x.js';
+import { animateSpring, rubberBand } from '../../core/spring.js';
 
 const COMPONENT_NAME = 'carousel';
 
@@ -71,6 +72,25 @@ export function createCarousel(el, opts = {}) {
   let roRafId = 0;
   let scrollDebounceTimer = 0;
   let pendingFallbackTimer = 0;
+  let edgeSpring = null;
+
+  function pulseEdge(dir) {
+    if (prefersReducedMotion()) return;
+    edgeSpring?.cancel();
+    const dist = rubberBand(dir * 32, 14, 0.55);
+    edgeSpring = animateSpring({
+      from: dist,
+      to: 0,
+      preset: 'expressiveFastSpatial',
+      onUpdate: (v) => {
+        track.style.transform = v === 0 ? '' : `translate3d(${v.toFixed(2)}px, 0, 0)`;
+      },
+      onComplete: () => {
+        edgeSpring = null;
+        track.style.transform = '';
+      },
+    });
+  }
 
   let cachedRtl = isRtl(track);
   let cachedMaxScroll = 0;
@@ -226,6 +246,9 @@ export function createCarousel(el, opts = {}) {
     }
 
     const total = slides.length;
+    if (!loop && (index < 0 || index >= total)) {
+      pulseEdge((index < 0 ? 1 : -1) * (cachedRtl ? -1 : 1));
+    }
     const clamped = loop
       ? ((index % total) + total) % total
       : Math.max(0, Math.min(total - 1, index));
@@ -449,6 +472,9 @@ export function createCarousel(el, opts = {}) {
     }
     clearTimeout(scrollDebounceTimer);
     clearTimeout(pendingFallbackTimer);
+    edgeSpring?.cancel();
+    edgeSpring = null;
+    track.style.transform = '';
   });
 
   syncSlideLabels();

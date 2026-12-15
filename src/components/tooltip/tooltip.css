@@ -4,7 +4,7 @@
 
 @layer m3.components {
   .m3-tooltip {
-    --m3-tooltip-bg: var(--md-sys-color-inverse-surface);
+    --m3-tooltip-bg: var(--md-sys-material-chrome-bg-smoked);
     --m3-tooltip-fg: var(--md-sys-color-inverse-on-surface);
     --_tip-shift-x: 0px;
     --_tip-shift-y: 4px;
@@ -20,10 +20,10 @@
     border: 0;
     border-radius: var(--md-sys-shape-corner-extra-small);
     background-color: var(--m3-tooltip-bg);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
+    backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
     color: var(--m3-tooltip-fg);
-    font-family: var(--md-sys-typescale-body-small-font);
-    font-size: var(--md-sys-typescale-body-small-size);
-    line-height: var(--md-sys-typescale-body-small-line-height);
+    font: var(--md-sys-typescale-body-small-weight) var(--md-sys-typescale-body-small-size)/var(--md-sys-typescale-body-small-line-height) var(--md-sys-typescale-body-small-font);
     letter-spacing: var(--md-sys-typescale-body-small-tracking);
     pointer-events: none;
     overflow: visible;
@@ -109,26 +109,31 @@
 
   /* Rich Tooltip Variant (.m3-tooltip--rich) */
   .m3-tooltip--rich {
-    --m3-tooltip-bg: var(--md-sys-color-surface-container);
+    --m3-tooltip-bg: var(--md-sys-material-chrome-bg-overlay);
     --m3-tooltip-fg: var(--md-sys-color-on-surface-variant);
 
     min-inline-size: min(220px, calc(100vw - 24px));
     max-inline-size: min(312px, calc(100vw - 24px));
     padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
+    border: 1px solid var(--md-sys-material-chrome-border);
     border-radius: var(--md-sys-shape-corner-medium);
-    box-shadow: var(--md-sys-elevation-level2);
-    font-family: var(--md-sys-typescale-body-medium-font);
-    font-size: var(--md-sys-typescale-body-medium-size);
-    line-height: var(--md-sys-typescale-body-medium-line-height);
+    background: var(--m3-tooltip-bg) var(--md-sys-material-chrome-sheen);
+    box-shadow: var(--md-sys-material-chrome-overlay-shadow);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
+    backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
+    font: var(--md-sys-typescale-body-medium-weight) var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--md-sys-typescale-body-medium-font);
     letter-spacing: var(--md-sys-typescale-body-medium-tracking);
+  }
+
+  @supports (corner-shape: squircle) {
+    .m3-tooltip--rich {
+      corner-shape: var(--m3-corner-shape-surface);
+    }
   }
 
   .m3-tooltip__title {
     margin: 0 0 var(--md-sys-spacing-1);
-    font-family: var(--md-sys-typescale-title-small-font);
-    font-size: var(--md-sys-typescale-title-small-size);
-    line-height: var(--md-sys-typescale-title-small-line-height);
-    font-weight: var(--md-sys-typescale-title-small-emphasized-weight);
+    font: var(--md-sys-typescale-title-small-emphasized-weight) var(--md-sys-typescale-title-small-size)/var(--md-sys-typescale-title-small-line-height) var(--md-sys-typescale-title-small-font);
     letter-spacing: var(--md-sys-typescale-title-small-emphasized-tracking);
     color: var(--md-sys-color-on-surface);
   }
@@ -159,43 +164,24 @@
     border-radius: var(--md-sys-shape-corner-full);
     background: transparent;
     color: var(--md-sys-color-primary);
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size);
-    line-height: var(--md-sys-typescale-label-large-line-height);
-    font-weight: var(--md-sys-typescale-label-large-emphasized-weight);
+    font: var(--md-sys-typescale-label-large-emphasized-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
     text-decoration: none;
     cursor: pointer;
-  }
-
-  .m3-tooltip__action::before {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    inset-block: -6px;
-  }
-
-  .m3-tooltip__action::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background-color: var(--m3-state-color);
-    opacity: 0;
-    transition: opacity var(--md-sys-motion-fast-effects);
-  }
-
-  .m3-tooltip__action:hover::after {
-    opacity: var(--md-sys-state-hover-opacity);
-  }
-
-  .m3-tooltip__action:focus-visible::after {
-    opacity: var(--md-sys-state-focus-opacity);
-  }
-
-  .m3-tooltip__action:active::after {
-    opacity: var(--md-sys-state-pressed-opacity);
+    &::before { content: ""; position: absolute; inset-inline: 0; inset-block: -6px; }
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background-color: var(--m3-state-color);
+      opacity: 0;
+      transition: opacity var(--md-sys-motion-fast-effects);
+    }
+    &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+    &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
+    &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
   }
 
   @media (forced-colors: active) {

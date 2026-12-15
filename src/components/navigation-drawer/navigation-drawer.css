@@ -20,16 +20,10 @@
     transition: opacity var(--md-sys-motion-fast-effects);
   }
 
-  :is(.m3-navigation-drawer__trigger, .m3-navigation-drawer__close, .m3-navigation-drawer__item):not(:disabled, [aria-disabled="true"]):hover::after {
-    opacity: var(--md-sys-state-hover-opacity);
-  }
-
-  :is(.m3-navigation-drawer__trigger, .m3-navigation-drawer__close, .m3-navigation-drawer__item):not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    opacity: var(--md-sys-state-focus-opacity);
-  }
-
-  :is(.m3-navigation-drawer__trigger, .m3-navigation-drawer__close, .m3-navigation-drawer__item):not(:disabled, [aria-disabled="true"]):active::after {
-    opacity: var(--md-sys-state-pressed-opacity);
+  :is(.m3-navigation-drawer__trigger, .m3-navigation-drawer__close, .m3-navigation-drawer__item):not(:disabled, [aria-disabled="true"]) {
+    &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+    &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
+    &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
   }
 
   .m3-navigation-drawer__trigger {
@@ -37,17 +31,14 @@
     align-items: center;
     justify-content: center;
     gap: var(--md-sys-spacing-2);
-    min-inline-size: var(--md-sys-touch-target, 48px);
-    min-block-size: var(--md-sys-touch-target, 48px);
+    min-inline-size: var(--md-sys-touch-target);
+    min-block-size: var(--md-sys-touch-target);
     padding: 0 var(--md-sys-spacing-5);
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--md-sys-color-primary-container);
     color: var(--md-sys-color-on-primary-container);
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size);
-    line-height: var(--md-sys-typescale-label-large-line-height);
-    font-weight: var(--md-sys-typescale-label-large-weight);
+    font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
     letter-spacing: var(--md-sys-typescale-label-large-tracking);
     cursor: pointer;
     --m3-state-color: var(--md-sys-color-on-primary-container);
@@ -55,27 +46,45 @@
 
   .m3-navigation-drawer {
     --m3-drawer-width: min(360px, 85dvw);
-    --m3-drawer-bg: var(--md-sys-color-surface-container-low);
+    --m3-drawer-bg: var(--md-sys-material-chrome-bg);
     --m3-drawer-fg: var(--md-sys-color-on-surface);
     --m3-drawer-muted: var(--md-sys-color-on-surface-variant);
     --m3-drawer-pill: var(--md-sys-color-secondary-container);
     --m3-drawer-pill-fg: var(--md-sys-color-on-secondary-container);
+    --_nd-de: var(--md-sys-motion-duration-default-effects);
+    --_nd-ds: var(--md-sys-motion-duration-default-spatial);
+    --_nd-ee: var(--md-sys-motion-easing-default-effects);
+    --_nd-es: var(--md-sys-motion-easing-default-spatial);
+    --_nd-fl: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
 
+    position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     inline-size: var(--m3-drawer-width);
     max-inline-size: 100%;
     padding: var(--md-sys-spacing-3);
-    background-color: var(--m3-drawer-bg);
     color: var(--m3-drawer-fg);
-    border-inline-end: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+    border-inline-end: 1px solid var(--md-sys-material-hairline);
     overflow-y: auto;
     scrollbar-width: thin;
   }
 
+  .m3-navigation-drawer:not(.m3-navigation-drawer--modal)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--m3-drawer-bg) var(--md-sys-material-chrome-sheen);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
+    backdrop-filter: var(--md-sys-material-chrome-filter);
+    pointer-events: none;
+  }
+
   /* Contained inline presentation variant (keeps standard drawer neatly framed in previews/cards) */
   .m3-navigation-drawer--contained {
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 65%, transparent);
+    border: 1px solid var(--md-sys-material-chrome-border);
     border-radius: var(--md-sys-shape-corner-large);
     max-block-size: 420px;
   }
@@ -97,11 +106,27 @@
     border-end-start-radius: 0;
     border-start-end-radius: var(--md-sys-shape-corner-large);
     border-end-end-radius: var(--md-sys-shape-corner-large);
-    box-shadow: var(--md-sys-elevation-level1), -64px 0 0 0 var(--m3-drawer-bg);
   }
 
-  dialog.m3-navigation-drawer--modal:dir(rtl) {
-    box-shadow: var(--md-sys-elevation-level1), 64px 0 0 0 var(--m3-drawer-bg);
+  dialog.m3-navigation-drawer--modal,
+  .m3-navigation-drawer--modal:not(dialog) {
+    --m3-drawer-bg: var(--md-sys-material-chrome-bg-overlay);
+    background: var(--m3-drawer-bg) var(--md-sys-material-chrome-sheen);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
+    backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
+    box-shadow: var(--md-sys-material-chrome-overlay-shadow);
+    border-inline-end: 1px solid var(--md-sys-material-chrome-border);
+  }
+
+  @supports (corner-shape: squircle) {
+    dialog.m3-navigation-drawer--modal {
+      corner-shape: var(--m3-corner-shape-surface);
+    }
+  }
+
+  :is([data-m3-material="solid"] dialog, dialog[data-m3-material="solid"]).m3-navigation-drawer--modal {
+    box-shadow: var(--md-sys-elevation-level1), -64px 0 0 0 var(--m3-drawer-bg);
+    &:dir(rtl) { box-shadow: var(--md-sys-elevation-level1), 64px 0 0 0 var(--m3-drawer-bg); }
   }
 
   .m3-navigation-drawer--modal:not(dialog) {
@@ -111,7 +136,6 @@
     z-index: 1200;
     block-size: 100dvh;
     max-inline-size: calc(100dvw - 48px);
-    box-shadow: var(--md-sys-elevation-level1);
   }
 
   .m3-navigation-drawer--modal:not(dialog)[hidden] {
@@ -141,12 +165,8 @@
       translate: -100% 0;
       opacity: 0;
       transition-property: translate, opacity, display, overlay;
-      transition-duration:
-        var(--md-sys-motion-duration-default-effects),
-        var(--md-sys-motion-duration-fast-effects),
-        var(--md-sys-motion-duration-default-effects),
-        var(--md-sys-motion-duration-default-effects);
-      transition-timing-function: var(--md-sys-motion-easing-default-effects);
+      transition-duration: var(--_nd-de), var(--md-sys-motion-duration-fast-effects), var(--_nd-de), var(--_nd-de);
+      transition-timing-function: var(--_nd-ee);
       transition-behavior: allow-discrete;
     }
 
@@ -157,23 +177,15 @@
     dialog.m3-navigation-drawer--modal[open]:not([data-closing]) {
       translate: 0 0;
       opacity: 1;
-      transition-duration:
-        var(--md-sys-motion-duration-default-spatial),
-        var(--md-sys-motion-duration-default-effects),
-        var(--md-sys-motion-duration-default-spatial),
-        var(--md-sys-motion-duration-default-spatial);
-      transition-timing-function:
-        var(--md-sys-motion-easing-default-spatial),
-        var(--md-sys-motion-easing-default-effects),
-        var(--md-sys-motion-easing-default-spatial),
-        var(--md-sys-motion-easing-default-spatial);
+      transition-duration: var(--_nd-ds), var(--_nd-de), var(--_nd-ds), var(--_nd-ds);
+      transition-timing-function: var(--_nd-es), var(--_nd-ee), var(--_nd-es), var(--_nd-es);
     }
 
     dialog.m3-navigation-drawer--modal::backdrop {
       opacity: 0;
       transition-property: opacity, display, overlay;
-      transition-duration: var(--md-sys-motion-duration-default-effects);
-      transition-timing-function: var(--md-sys-motion-easing-default-effects);
+      transition-duration: var(--_nd-de);
+      transition-timing-function: var(--_nd-ee);
       transition-behavior: allow-discrete;
     }
 
@@ -209,10 +221,7 @@
 
   .m3-navigation-drawer__title {
     margin: 0;
-    font-family: var(--md-sys-typescale-title-medium-font);
-    font-size: var(--md-sys-typescale-title-medium-size);
-    line-height: var(--md-sys-typescale-title-medium-line-height);
-    font-weight: var(--md-sys-typescale-title-medium-emphasized-weight);
+    font: var(--md-sys-typescale-title-medium-emphasized-weight) var(--md-sys-typescale-title-medium-size)/var(--md-sys-typescale-title-medium-line-height) var(--md-sys-typescale-title-medium-font);
     letter-spacing: var(--md-sys-typescale-title-medium-emphasized-tracking);
     color: var(--m3-drawer-fg);
   }
@@ -221,8 +230,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    inline-size: var(--md-sys-touch-target, 48px);
-    block-size: var(--md-sys-touch-target, 48px);
+    inline-size: var(--md-sys-touch-target);
+    block-size: var(--md-sys-touch-target);
     padding: 0;
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
@@ -245,10 +254,7 @@
   .m3-navigation-drawer__section-header {
     margin: 0;
     padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4) var(--md-sys-spacing-2);
-    font-family: var(--md-sys-typescale-title-small-font);
-    font-size: var(--md-sys-typescale-title-small-size);
-    line-height: var(--md-sys-typescale-title-small-line-height);
-    font-weight: var(--md-sys-typescale-title-small-weight);
+    font: var(--md-sys-typescale-title-small-weight) var(--md-sys-typescale-title-small-size)/var(--md-sys-typescale-title-small-line-height) var(--md-sys-typescale-title-small-font);
     letter-spacing: var(--md-sys-typescale-title-small-tracking);
     color: var(--m3-drawer-muted);
   }
@@ -274,10 +280,7 @@
     border-radius: var(--md-sys-shape-corner-full);
     background: transparent;
     color: var(--m3-drawer-muted);
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size);
-    line-height: var(--md-sys-typescale-label-large-line-height);
-    font-weight: var(--md-sys-typescale-label-large-weight);
+    font: var(--_nd-fl);
     letter-spacing: var(--md-sys-typescale-label-large-tracking);
     text-align: start;
     text-decoration: none;
@@ -316,10 +319,7 @@
 
   .m3-navigation-drawer__badge {
     margin-inline-start: auto;
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size);
-    line-height: var(--md-sys-typescale-label-large-line-height);
-    font-weight: var(--md-sys-typescale-label-large-weight);
+    font: var(--_nd-fl);
     color: inherit;
     flex-shrink: 0;
   }
@@ -334,7 +334,7 @@
   .m3-navigation-drawer__divider {
     margin: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
     border: 0;
-    border-block-start: 1px solid var(--md-sys-color-outline-variant);
+    border-block-start: 1px solid var(--md-sys-material-hairline);
   }
 
   @media (forced-colors: active) {

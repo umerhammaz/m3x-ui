@@ -479,6 +479,7 @@ function extractTokens(tokensDir) {
   const elevationCss = readTok('elevation.css');
   const stateCss = readTok('state-layers.css');
   const spacingCss = readTok('spacing.css');
+  const materialsCss = readTok('materials.css');
   const indexCss = readTok('index.css');
 
   const schemes = [
@@ -493,6 +494,7 @@ function extractTokens(tokensDir) {
       ...extractCssClasses(shapesCss).allRaw,
       ...extractCssClasses(elevationCss).allRaw,
       ...extractCssClasses(stateCss).allRaw,
+      ...extractCssClasses(materialsCss).allRaw.filter((cls) => cls.startsWith('.m3-glass')),
       ...extractCssClasses(indexCss).allRaw,
     ]),
   ].sort();
@@ -514,6 +516,7 @@ function extractTokens(tokensDir) {
     stateLayerTokens: extractVars(stateCss),
     stateValues,
     spacingTokens: extractVars(spacingCss),
+    materialTokens: extractVars(materialsCss),
     utilityClasses: allTokenUtilityClasses,
   };
 }
@@ -1421,7 +1424,7 @@ const GLOBAL_PITFALLS = Object.freeze([
     dont: 'Do not ship icon-only buttons without an accessible name.',
   },
   {
-    do: 'Set `data-m3-theme="light|dark"`, `data-m3-scheme="baseline|berry|ocean|forest|custom"`, and `data-m3-motion="expressive|standard"` on `<html>` (or call `M3X.initTheme()`), and style custom layouts using `var(--md-sys-color-*)` and `var(--md-sys-spacing-*)`.',
+    do: 'Set `data-m3-theme="light|dark"`, `data-m3-scheme="baseline|berry|ocean|forest|custom"`, `data-m3-motion="expressive|standard"`, and `data-m3-material="glass|solid"` (default `glass`) on `<html>` (or call `M3X.initTheme()`), and style custom layouts using `var(--md-sys-color-*)` and `var(--md-sys-spacing-*)`.',
     dont: 'Do not hardcode `#fff` / `#000` backgrounds or hex colors — hardcoded values break dark mode and custom OKLCH seed themes.',
   },
   {
@@ -1433,8 +1436,12 @@ const GLOBAL_PITFALLS = Object.freeze([
     dont: 'Do not load a single component CSS without loading M3X design tokens first (`m3x.min.css` already bundles everything).',
   },
   {
+    do: '**Tonal Earth / Liquid Sky:** Apply Liquid Glass (`.m3-glass`, `.m3-glass--clear`, `.m3-glass--tinted`, `.m3-glass-group`, `.m3-glass-group--docked`, `data-m3-glass="regular|clear|solid"`) only to floating chrome, overlays, and transient active controls; switch app-wide via `data-m3-material="glass|solid"` (default `glass`) or `M3X.setMaterial()`.',
+    dont: 'Never apply glass to content surfaces (`card`, `list`, `table`, `accordion`, `text-field`, `banner`), never nest glass-on-glass, never use SVG `backdrop-filter: url(...)`, and never use blur radii `> 18px`.',
+  },
+  {
     do: 'Use `addEventListener` and `M3X.el()` / `textContent` when building dynamic UI.',
-    dont: 'Do not emit inline `onclick="..."` handlers or unescaped `innerHTML` strings.',
+    dont: 'Do not emit inline `on*` event handler attributes or unescaped `innerHTML` strings.',
   },
   {
     do: 'Leverage CSS cascade layers (`@layer m3.tokens, m3.base, m3.components, m3.utilities;`) — normal unlayered custom CSS cleanly overrides M3X defaults without `!important`.',
@@ -1649,8 +1656,9 @@ function renderLlmsTxt({ baseUrl, version, major, components, tokens }) {
     '',
     `- **ESM:** \`${baseUrl}/cdn/${major}/m3x.esm.min.js\` | **Modular:** \`${baseUrl}/cdn/${major}/tokens/tokens.min.css\` + \`components/<name>.min.{css,js}\` (imports shared \`../core/m3x.min.js\`)`,
     `- **CLI:** \`npx m3x add <name> --registry ${baseUrl}/registry\``,
-    `- **\`window.M3X\`:** \`init(root?)\`, \`destroy(root?)\`, \`getInstance(el, name)\`, \`setTheme({ theme, scheme, seed, motion })\`, \`toast(opts)\`, \`openDialog(sel)\`, \`closeDialog(sel)\`, \`openSheet(sel)\`, \`closeSheet(sel)\`, \`applySeedColor('#hex')\``,
-    `- **Root Attrs:** \`data-m3-theme\`, \`data-m3-scheme="${tokens.schemes.join('|')}"\`, \`data-m3-motion="expressive|standard"\`, \`data-m3-seed-color\``,
+    `- **\`window.M3X\`:** \`init(root?)\`, \`destroy(root?)\`, \`getInstance(el, name)\`, \`setTheme({ theme, scheme, seed, motion, material })\`, \`setMaterial('glass'|'solid', target?)\`, \`toast(opts)\`, \`openDialog(sel)\`, \`closeDialog(sel)\`, \`openSheet(sel)\`, \`closeSheet(sel)\`, \`applySeedColor('#hex')\``,
+    `- **Root Attrs:** \`data-m3-theme\`, \`data-m3-scheme="${tokens.schemes.join('|')}"\`, \`data-m3-motion="expressive|standard"\`, \`data-m3-material="glass|solid"\` (default \`glass\`), \`data-m3-seed-color\``,
+    `- **Glass Utilities (floating chrome/overlays only, never content surfaces or nested glass):** \`data-m3-glass="regular|clear|solid"\`, \`.m3-glass\`, \`.m3-glass--clear\`, \`.m3-glass--tinted\`, \`.m3-glass-group\`, \`.m3-glass-group--docked\``,
     '',
     '## Where to Use What',
     '',
@@ -1894,7 +1902,7 @@ function renderLlmsFullTxt({ baseUrl, version, major, components, tokens, coreAp
     '',
     '### Option C: Modular Per-Component CDN',
     '',
-    `- Standalone design tokens CSS: \`${tokensCdnHint}\` (individual token layers also available at \`${baseUrl}/cdn/${major}/tokens/{colors,typography,shapes,motion,elevation,state-layers,spacing}.min.css\`)`,
+    `- Standalone design tokens CSS: \`${tokensCdnHint}\` (individual token layers also available at \`${baseUrl}/cdn/${major}/tokens/{colors,typography,shapes,motion,elevation,state-layers,spacing,materials}.min.css\`)`,
     `- Core JS helpers: \`${coreCdnHint}\` (plus \`spring.min.js\` and \`theme.min.js\`)`,
     `- Component CSS: \`${baseUrl}/cdn/${major}/components/<name>.min.css\``,
     `- Component JS (interactive components only): \`${baseUrl}/cdn/${major}/components/<name>.min.js\``,
@@ -1925,8 +1933,8 @@ function renderLlmsFullTxt({ baseUrl, version, major, components, tokens, coreAp
     '- `M3X.openDialog(selectorOrEl, invoker?)` / `M3X.closeDialog(selectorOrEl, returnValue?)` — Convenience modal dialog controls.',
     '- `M3X.openSheet(selectorOrEl, invoker?)` / `M3X.closeSheet(selectorOrEl)` — Convenience bottom/side sheet controls.',
     '- `M3X.initTheme({ storageKey?, target? })` — Restores/syncs theme, scheme, motion, custom seed, and OS `prefers-color-scheme`.',
-    `- \`M3X.setTheme({ theme?, scheme?, seed?, motion?, target? })\` OR \`M3X.setTheme("light" | "dark" | "system", target?)\` — Dual-mode theme setter.`,
-    `- \`M3X.setScheme("${tokens.schemes.join('" | "')}", target?)\` | \`M3X.setMotion("expressive" | "standard", target?)\``,
+    `- \`M3X.setTheme({ theme?, scheme?, seed?, motion?, material?, target? })\` OR \`M3X.setTheme("light" | "dark" | "system", target?)\` — Dual-mode theme setter.`,
+    `- \`M3X.setScheme("${tokens.schemes.join('" | "')}", target?)\` | \`M3X.setMotion("expressive" | "standard", target?)\` | \`M3X.setMaterial("glass" | "solid", target?)\``,
     '- `M3X.applySeedColor("#RRGGBB", target?)` / `M3X.applyThemeFromSeed("#RRGGBB", target?)` / `M3X.clearSeedColor(target?)` / `M3X.generateThemeFromSeed("#RRGGBB")`',
     '- Plus every interactive component\'s `init<Name>(root)` and `create<Name>(el, opts)` functions.',
     '',
@@ -1944,6 +1952,8 @@ function renderLlmsFullTxt({ baseUrl, version, major, components, tokens, coreAp
     '- `data-m3-theme="light" | "dark"` (omit or use `data-m3-theme-mode="system"` to follow OS preference)',
     `- \`data-m3-scheme="${tokens.schemes.join('" | "')}"\``,
     '- `data-m3-motion="expressive" | "standard"` (default: `expressive`; auto-disabled when `prefers-reduced-motion: reduce`)',
+    '- `data-m3-material="glass" | "solid"` (default: `glass`; toggles Liquid Glass on floating chrome/overlays and auto-falls back under `prefers-reduced-transparency: reduce`, `prefers-contrast: more`, and `forced-colors: active`)',
+    '- `data-m3-glass="regular" | "clear" | "solid"` (per-surface glass override on floating chrome/overlays only — ignored on content surfaces such as `card`, `list`, `table`, `accordion`, `text-field`, `banner`)',
     '- `data-m3-seed-color="#RRGGBB"` (when using `data-m3-scheme="custom"`)',
     '',
     '### CSS Cascade Layer Order',
@@ -1957,6 +1967,7 @@ function renderLlmsFullTxt({ baseUrl, version, major, components, tokens, coreAp
     '- **Elevation:** `--md-sys-elevation-level0` through `--md-sys-elevation-level5` (utilities `.m3-elevation-0`..`5` and `.m3-elevation-tint-0`..`5`).',
     `- **State Layers:** ${tokens.stateValues.map((s) => `\`${s.token.replace('--md-sys-state-', '')}\`=${s.value}`).join(', ')}. Pure-CSS helper class: \`.m3-state-layer\` (customizable via \`--m3-state-color\`).`,
     '- **Spacing & A11y:** 4px grid `--md-sys-spacing-0` (0px) through `--md-sys-spacing-24` (96px), `--md-sys-touch-target: 48px`, `--md-sys-focus-ring-width: 3px`, `--md-sys-focus-ring-offset: 2px`.',
+    `- **Materials & Liquid Sky (${tokens.materialTokens.length}):** \`--md-sys-material-*\` tokens for floating chrome, overlays, and transient active controls (blur radii \`sm\`=10px, \`md\`=12px, \`lg\`=16px — never \`> 18px\` or SVG \`backdrop-filter: url(...)\`). Utilities: \`.m3-glass\`, \`.m3-glass--clear\`, \`.m3-glass--tinted\`, \`.m3-glass-group\`, \`.m3-glass-group--docked\`.`,
     '',
     '---',
     '',
@@ -2052,6 +2063,7 @@ function buildManifestJson({ baseUrl, version, major, components, tokens, coreAp
         'M3X.setTheme(modeOrOptions, target?)',
         'M3X.setScheme(scheme, target?)',
         'M3X.setMotion(motion, target?)',
+        'M3X.setMaterial(material, target?)',
         'M3X.applySeedColor(hex, target?)',
         'M3X.applyThemeFromSeed(hex, target?)',
         'M3X.clearSeedColor(target?)',
@@ -2070,6 +2082,9 @@ function buildManifestJson({ baseUrl, version, major, components, tokens, coreAp
         themeMode: ['light', 'dark', 'system'],
         scheme: tokens.schemes,
         motion: ['expressive', 'standard'],
+        material: ['glass', 'solid'],
+        defaultMaterial: 'glass',
+        glass: ['regular', 'clear', 'solid'],
         seedColor: '#RRGGBB',
       },
     },
@@ -2079,6 +2094,14 @@ function buildManifestJson({ baseUrl, version, major, components, tokens, coreAp
       colorRoles: tokens.colorTokens,
       shapeScale: tokens.shapeScale,
       stateLayers: tokens.stateValues,
+      materials: tokens.materialTokens,
+      materialUtilities: [
+        '.m3-glass',
+        '.m3-glass--clear',
+        '.m3-glass--tinted',
+        '.m3-glass-group',
+        '.m3-glass-group--docked',
+      ],
       utilityClasses: tokens.utilityClasses,
       expressiveShapes: shapeNames,
     },

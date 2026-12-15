@@ -90,6 +90,7 @@ const TOKEN_INLINE_ORDER = [
   'elevation.css',
   'state-layers.css',
   'spacing.css',
+  'materials.css',
 ];
 
 const CORE_FILES_ORDER = ['m3x.js', 'spring.js', 'theme.js'];
@@ -473,6 +474,7 @@ function buildM3xConfigSchema() {
           scheme: { type: 'string', enum: ['baseline', 'berry', 'ocean', 'forest', 'custom'] },
           seedColor: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
           motion: { type: 'string', enum: ['expressive', 'standard'] },
+          material: { type: 'string', enum: ['glass', 'solid'] },
         },
       },
     },
@@ -971,7 +973,7 @@ export function buildRegistry() {
     type: 'registry:style',
     title: 'M3X Design Tokens',
     description:
-      'Material 3 Expressive design tokens (colors, typography, shapes, analytical spring motion, elevation, state layers, spacing, and base layer).',
+      'Material 3 Expressive design tokens (colors, typography, shapes, analytical spring motion, elevation, state layers, spacing, materials, and base layer).',
     registryDependencies: [],
     sha256: tokensSha,
     files: tokenFiles.map(({ path, target, type, content, sha256: hash }) => ({

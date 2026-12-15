@@ -48,6 +48,7 @@ export {
   M3_SPRINGS,
   solveSpringDisplacement,
   animateSpring,
+  rubberBand,
 } from '../../../src/core/spring.js';
 
 export {
@@ -60,6 +61,7 @@ export {
   setTheme,
   setScheme,
   setMotion,
+  setMaterial,
   applySeedColor,
   clearSeedColor,
   initTheme,

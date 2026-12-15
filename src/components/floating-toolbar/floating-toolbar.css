@@ -9,11 +9,33 @@
 
 @layer m3.components {
   .m3-floating-toolbar-layout {
+    position: relative;
     display: inline-flex;
     flex-direction: row;
     align-items: center;
-    gap: var(--md-sys-spacing-2, 8px);
+    gap: var(--md-sys-spacing-2);
     max-width: 100%;
+  }
+
+  .m3-floating-toolbar-layout--docked {
+    box-sizing: border-box;
+    isolation: isolate;
+    inline-size: 100%;
+    justify-content: space-between;
+    padding-inline: var(--md-sys-spacing-4);
+    border-block-start: 1px solid var(--md-sys-material-hairline);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--md-sys-material-chrome-bg) var(--md-sys-material-chrome-sheen);
+      -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
+      backdrop-filter: var(--md-sys-material-chrome-filter);
+      pointer-events: none;
+    }
+    > .m3-floating-toolbar { flex: 1 1 auto; background: none; border: 0; }
+    > :is(.m3-floating-toolbar, .m3-fab) { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
 
   .m3-floating-toolbar-layout--vertical {
@@ -23,7 +45,7 @@
 
   .m3-floating-toolbar-layout--contained {
     position: absolute;
-    inset-block-end: var(--md-sys-spacing-4, 16px);
+    inset-block-end: var(--md-sys-spacing-4);
     inset-inline-start: 50%;
     transform: translateX(-50%);
     z-index: 10;
@@ -36,11 +58,13 @@
   .m3-floating-toolbar-layout--contained.m3-floating-toolbar-layout--vertical {
     inset-block-end: 50%;
     inset-inline-start: auto;
-    inset-inline-end: var(--md-sys-spacing-4, 16px);
+    inset-inline-end: var(--md-sys-spacing-4);
     transform: translate3d(0, 50%, 0);
   }
 
   .m3-floating-toolbar-layout .m3-fab {
+    --_fab-radius: 28px;
+    corner-shape: round;
     transition:
       border-radius var(--md-sys-motion-fast-spatial),
       transform var(--md-sys-motion-default-spatial),
@@ -49,23 +73,32 @@
       color var(--md-sys-motion-fast-effects);
   }
 
-  .m3-floating-toolbar {
-    --_ft-bg: var(--md-sys-color-surface-container);
+  .m3-floating-toolbar,
+  .m3-floating-toolbar--standard {
+    --_ft-bg: var(--md-sys-material-chrome-bg);
     --_ft-color: var(--md-sys-color-on-surface-variant);
     --_ft-active-bg: var(--md-sys-color-secondary-container);
     --_ft-active-color: var(--md-sys-color-on-secondary-container);
-    --_ft-shadow: var(--md-sys-elevation-level3);
+  }
+
+  .m3-floating-toolbar {
+    --_ft-shadow: var(--md-sys-material-chrome-shadow);
     --_ft-center-x: -50%;
 
+    box-sizing: border-box;
     position: relative;
     display: inline-flex;
     flex-direction: row;
     align-items: center;
-    gap: var(--md-sys-spacing-1, 4px);
+    gap: var(--md-sys-spacing-1);
     min-height: 64px;
-    padding: var(--md-sys-spacing-2, 8px);
+    padding: 7px;
+    border: 1px solid var(--md-sys-material-chrome-border);
     border-radius: 32px;
-    background-color: var(--_ft-bg);
+    corner-shape: round;
+    background: var(--_ft-bg) var(--md-sys-material-chrome-sheen);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
+    backdrop-filter: var(--md-sys-material-chrome-filter);
     color: var(--_ft-color);
     box-shadow: var(--_ft-shadow);
     max-inline-size: 100%;
@@ -90,7 +123,7 @@
   /* Contained mode: floats inside a position:relative container or preview stage */
   .m3-floating-toolbar--contained {
     position: absolute;
-    inset-block-end: var(--md-sys-spacing-3, 12px);
+    inset-block-end: var(--md-sys-spacing-3);
     inset-inline-start: 50%;
     transform: translate3d(var(--_ft-center-x), 0, 0);
     z-index: 10;
@@ -99,7 +132,7 @@
   .m3-floating-toolbar--contained.m3-floating-toolbar--vertical {
     inset-block-end: 50%;
     inset-inline-start: auto;
-    inset-inline-end: var(--md-sys-spacing-3, 12px);
+    inset-inline-end: var(--md-sys-spacing-3);
     inline-size: fit-content;
     transform: translate3d(0, 50%, 0);
   }
@@ -107,7 +140,7 @@
   /* Viewport-fixed mode for full-page application scaffolds */
   .m3-floating-toolbar--fixed {
     position: fixed;
-    inset-block-end: var(--md-sys-spacing-4, 16px);
+    inset-block-end: var(--md-sys-spacing-4);
     inset-inline-start: 50%;
     transform: translate3d(var(--_ft-center-x), 0, 0);
     z-index: 45;
@@ -116,7 +149,7 @@
   .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical {
     inset-block-end: 50%;
     inset-inline-start: auto;
-    inset-inline-end: var(--md-sys-spacing-4, 16px);
+    inset-inline-end: var(--md-sys-spacing-4);
     transform: translate3d(0, 50%, 0);
   }
 
@@ -125,10 +158,11 @@
     inline-size: 100%;
     min-block-size: 64px;
     justify-content: space-around;
-    padding-inline: var(--md-sys-spacing-4, 16px);
+    padding-inline: var(--md-sys-spacing-4);
+    border: 0;
     border-radius: 0;
-    border-block-start: 1px solid var(--md-sys-color-outline-variant);
-    --_ft-shadow: var(--md-sys-elevation-level0, none);
+    border-block-start: 1px solid var(--md-sys-material-hairline);
+    --_ft-shadow: none;
   }
 
   .m3-floating-toolbar--docked:is(.m3-floating-toolbar--contained, .m3-floating-toolbar--fixed) {
@@ -138,17 +172,10 @@
   }
 
   /* ------------------------------------------------------------------------
-   * Color Styles (Standard & Vibrant)
+   * Color Styles (Vibrant; Standard shares base tokens)
    * ------------------------------------------------------------------------ */
-  .m3-floating-toolbar--standard {
-    --_ft-bg: var(--md-sys-color-surface-container);
-    --_ft-color: var(--md-sys-color-on-surface-variant);
-    --_ft-active-bg: var(--md-sys-color-secondary-container);
-    --_ft-active-color: var(--md-sys-color-on-secondary-container);
-  }
-
   .m3-floating-toolbar--vibrant {
-    --_ft-bg: var(--md-sys-color-primary-container);
+    --_ft-bg: color-mix(in oklch, var(--md-sys-color-primary-container) 42%, var(--md-sys-material-chrome-bg));
     --_ft-color: var(--md-sys-color-on-primary-container);
     --_ft-active-bg: var(--md-sys-color-surface-container);
     --_ft-active-color: var(--md-sys-color-on-surface);
@@ -175,29 +202,19 @@
       transform: translate3d(0, 100%, 0);
     }
 
-    .m3-floating-toolbar--fixed[data-hidden="true"]:not(.m3-floating-toolbar--docked),
-    .m3-floating-toolbar--contained[data-hidden="true"]:not(.m3-floating-toolbar--docked) {
+    :is(.m3-floating-toolbar--fixed, .m3-floating-toolbar--contained)[data-hidden="true"]:not(.m3-floating-toolbar--docked) {
       transform: translate3d(var(--_ft-center-x), calc(100% + 24px), 0) scale(0.95);
     }
 
     .m3-floating-toolbar--vertical[data-hidden="true"],
     .m3-floating-toolbar-layout--vertical .m3-fab[data-hidden="true"] {
       transform: translate3d(calc(100% + 24px), 0, 0) scale(0.95);
+      &:dir(rtl) { transform: translate3d(calc(-100% - 24px), 0, 0) scale(0.95); }
     }
 
-    .m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl),
-    .m3-floating-toolbar-layout--vertical .m3-fab[data-hidden="true"]:dir(rtl) {
-      transform: translate3d(calc(-100% - 24px), 0, 0) scale(0.95);
-    }
-
-    .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"],
-    .m3-floating-toolbar--contained.m3-floating-toolbar--vertical[data-hidden="true"] {
+    :is(.m3-floating-toolbar--fixed, .m3-floating-toolbar--contained).m3-floating-toolbar--vertical[data-hidden="true"] {
       transform: translate3d(calc(100% + 24px), 50%, 0) scale(0.95);
-    }
-
-    .m3-floating-toolbar--fixed.m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl),
-    .m3-floating-toolbar--contained.m3-floating-toolbar--vertical[data-hidden="true"]:dir(rtl) {
-      transform: translate3d(calc(-100% - 24px), 50%, 0) scale(0.95);
+      &:dir(rtl) { transform: translate3d(calc(-100% - 24px), 50%, 0) scale(0.95); }
     }
   }
 
@@ -210,7 +227,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--md-sys-spacing-2, 8px);
+    gap: var(--md-sys-spacing-2);
     min-width: 48px;
     min-height: 48px;
     padding: 0;
@@ -219,11 +236,8 @@
     border-radius: 24px;
     background-color: transparent;
     color: inherit;
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size, 14px);
-    line-height: var(--md-sys-typescale-label-large-line-height, 20px);
-    font-weight: var(--md-sys-typescale-label-large-weight, 500);
-    letter-spacing: var(--md-sys-typescale-label-large-tracking, 0.1px);
+    font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
+    letter-spacing: var(--md-sys-typescale-label-large-tracking);
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
@@ -237,7 +251,7 @@
   }
 
   .m3-floating-toolbar__button--labeled {
-    padding-inline: var(--md-sys-spacing-4, 16px);
+    padding-inline: var(--md-sys-spacing-4);
   }
 
   /* GPU-composited opacity state layer */
@@ -264,23 +278,15 @@
   .m3-floating-toolbar__button[aria-pressed="true"] {
     background-color: var(--_ft-active-bg);
     color: var(--_ft-active-color);
+    box-shadow: var(--md-sys-material-lens-shadow);
   }
 
   /* Interactive States */
-  .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):hover::after {
-    opacity: var(--md-sys-state-hover-opacity);
-  }
-
-  .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    opacity: var(--md-sys-state-focus-opacity);
-  }
-
-  .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"]) {
-    border-radius: var(--md-sys-shape-corner-medium, 12px);
-  }
-
-  .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressing="true"])::after {
-    opacity: var(--md-sys-state-pressed-opacity);
+  .m3-floating-toolbar__button:not(:disabled, [aria-disabled="true"]) {
+    &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+    &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
+    &:is(:active, [data-pressing="true"]) { border-radius: var(--md-sys-shape-corner-medium); }
+    &:is(:active, [data-pressing="true"])::after { opacity: var(--md-sys-state-pressed-opacity); }
   }
 
   .m3-floating-toolbar__button:is(:disabled, [aria-disabled="true"]) {
@@ -292,8 +298,8 @@
   .m3-floating-toolbar__divider {
     width: 1px;
     height: 24px;
-    margin-inline: var(--md-sys-spacing-1, 4px);
-    background-color: var(--md-sys-color-outline-variant);
+    margin-inline: var(--md-sys-spacing-1);
+    background-color: var(--md-sys-material-hairline);
     flex: none;
   }
 
@@ -301,7 +307,7 @@
     width: 24px;
     height: 1px;
     margin-inline: 0;
-    margin-block: var(--md-sys-spacing-1, 4px);
+    margin-block: var(--md-sys-spacing-1);
   }
 
   @media (forced-colors: active) {

@@ -104,6 +104,54 @@ const COLOR_BANDS = [
   { id: 'neutrals', label: 'Neutrals & Inverse' },
 ];
 
+const LAB_BACKDROPS = [
+  { id: 'bright', label: 'Bright Sky', hex: '#F4ECE2' },
+  { id: 'dark', label: 'Dark Mineral', hex: '#18292B' },
+];
+
+function hexToRgbTuple(hex) {
+  const n = normalizeHex(hex);
+  return n ? [parseInt(n.slice(1, 3), 16), parseInt(n.slice(3, 5), 16), parseInt(n.slice(5, 7), 16)] : null;
+}
+
+function rgbTupleToHex(r, g, b) {
+  const byte = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0').toUpperCase();
+  return `#${byte(r)}${byte(g)}${byte(b)}`;
+}
+
+function parseCssColorHex(raw, fallback = null) {
+  const str = String(raw || '').trim();
+  const hex = normalizeHex(str);
+  if (hex) return hex;
+  const shortHex = /^#([0-9a-fA-F]{3})$/.exec(str);
+  if (shortHex) {
+    const [r, g, b] = shortHex[1].split('');
+    return `#${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+  const rgbMatch = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i.exec(str);
+  if (rgbMatch) {
+    return rgbTupleToHex(Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3]));
+  }
+  return fallback;
+}
+
+function alphaCompositeHex(fgHex, bgHex, alpha) {
+  const fg = hexToRgbTuple(fgHex);
+  const bg = hexToRgbTuple(bgHex);
+  if (!fg || !bg) return fgHex || bgHex || '#888888';
+  const a = Math.max(0, Math.min(1, Number(alpha) || 0));
+  return rgbTupleToHex(
+    a * fg[0] + (1 - a) * bg[0],
+    a * fg[1] + (1 - a) * bg[1],
+    a * fg[2] + (1 - a) * bg[2],
+  );
+}
+
+function scaleRgbHex(hex, factor) {
+  const rgb = hexToRgbTuple(hex);
+  return rgb ? rgbTupleToHex(rgb[0] * factor, rgb[1] * factor, rgb[2] * factor) : hex;
+}
+
 function classifyColorRole(role) {
   if (role.includes('-fixed')) return 'fixed';
   if (role.startsWith('inverse-') || role === 'outline' || role === 'outline-variant' || role === 'shadow' || role === 'scrim') {
@@ -210,6 +258,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     { id: 'studio-shape-section', label: 'Shape' },
     { id: 'studio-motion-section', label: 'Motion' },
     { id: 'studio-elevation-section', label: 'Elevation' },
+    { id: 'studio-material-section', label: 'Materials' },
   ];
   const subNav = el('nav', { class: 'docs-studio-subnav', 'aria-label': 'Token Studio sections' });
   const subNavBtns = navTargets.map((item, idx) => {
@@ -549,6 +598,7 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     }
 
     scheduleCssExport(theme, immediateCss);
+    syncMaterialLabRef?.();
   }
 
   function applyAndRenderSeed(rawHex, applyLive = true, immediateCss = false) {
@@ -586,6 +636,8 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
   });
   colorInput.addEventListener('change', () => scheduleCssExport(lastTheme, true));
 
+  let syncMaterialLabRef = null;
+
   const onExternalThemeUpdated = (event) => {
     if (isInternalSync) return;
     const st = event.detail || themeApi.getState();
@@ -596,7 +648,9 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
       hexInput.value = externalSeed;
       syncPresetSwatches();
       renderPaletteAndAudit(null, { immediateCss: false });
+      return;
     }
+    syncMaterialLabRef?.();
   };
   document.addEventListener('m3x:docs-theme-updated', onExternalThemeUpdated);
 
@@ -1067,6 +1121,311 @@ export function renderTokenStudio(container, { themeApi, onThemeSync, registerCl
     stateGrid,
   );
   root.appendChild(elevSection);
+
+  // =========================================================================
+  // 6. Material & Concentricity Lab
+  // =========================================================================
+  let matMode = 'glass'; // 'glass' | 'clear' | 'solid'
+  let simulateReducedTrans = false;
+  let outerRadiusPx = 28;
+  let paddingPx = 8;
+  const borderWidthPx = 1;
+  const supportsSquircle =
+    typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('corner-shape', 'squircle');
+
+  const matSection = el('section', {
+    id: 'studio-material-section',
+    class: 'docs-studio-card',
+    'aria-labelledby': 'studio-material-heading',
+  });
+
+  const matModeSeg = createSegGroup(
+    'Material lab surface mode',
+    [
+      { id: 'glass', label: 'Glass (Regular)' },
+      { id: 'clear', label: 'Clear (Media)' },
+      { id: 'solid', label: 'Solid (Identity)' },
+    ],
+    matMode,
+    (nextMode) => {
+      matMode = nextMode;
+      renderMaterialLab();
+    },
+  );
+
+  const reducedTransBtn = el(
+    'button',
+    {
+      type: 'button',
+      class: 'docs-action-pill docs-filter-pill m3-state-layer',
+      'aria-pressed': 'false',
+    },
+    ['Simulate Reduced Transparency'],
+  );
+  reducedTransBtn.addEventListener('click', () => {
+    simulateReducedTrans = !simulateReducedTrans;
+    reducedTransBtn.setAttribute('aria-pressed', simulateReducedTrans ? 'true' : 'false');
+    renderMaterialLab();
+  });
+
+  const matBarMeta = el('span', { class: 'docs-mat-bar__meta' });
+  const matBarChip = el('span', { class: 'docs-mat-bar__chip' }, ['Regular']);
+  const matBar = el('div', { class: 'docs-mat-bar m3-glass' }, [
+    el('div', { class: 'docs-mat-bar__lead' }, [
+      el('span', { class: 'docs-mat-bar__dot', 'aria-hidden': 'true' }),
+      el('span', { class: 'docs-mat-bar__title' }, ['Floating Chrome Bar']),
+      matBarMeta,
+    ]),
+    matBarChip,
+  ]);
+
+  const matPopoverMeta = el('span', { class: 'docs-mat-bar__meta' });
+  const matPopoverWellValue = el('span', {}, ['blur(16px)']);
+  const matPopover = el('div', { class: 'docs-mat-popover' }, [
+    el('div', { class: 'docs-mat-bar__lead' }, [
+      el('h3', { class: 'docs-mat-popover__title' }, ['Popover Preview Card']),
+      matPopoverMeta,
+    ]),
+    el('p', { class: 'docs-mat-popover__desc' }, [
+      'Sibling chrome element over the same procedural OKLCH backdrop — never nested inside another blurred container.',
+    ]),
+    el('div', { class: 'docs-mat-popover__well' }, [
+      el('span', {}, ['Backdrop filter']),
+      matPopoverWellValue,
+    ]),
+  ]);
+
+  const matLegend = el('div', { class: 'docs-mat-canvas-legend' }, [
+    el('span', { class: 'docs-mat-legend-swatch docs-mat-legend-swatch--bright', 'aria-hidden': 'true' }),
+    el('span', {}, ['Bright #F4ECE2']),
+    el('span', { class: 'docs-mat-legend-swatch docs-mat-legend-swatch--dark', 'aria-hidden': 'true' }),
+    el('span', {}, ['Dark #18292B']),
+  ]);
+
+  const matCanvas = el(
+    'div',
+    {
+      class: 'docs-mat-canvas',
+      'data-m3-material': 'glass',
+      'data-mat-mode': 'glass',
+      role: 'group',
+      'aria-label': 'Liquid Glass versus Solid M3E material preview stage',
+    },
+    [
+      matBar,
+      el('div', { class: 'docs-mat-popover-row' }, [matPopover, matLegend]),
+    ],
+  );
+
+  const matWcagNote = el('p', { class: 'docs-mat-wcag-note' });
+  const matWcagGrid = el('div', { class: 'docs-mat-wcag-grid', 'aria-label': 'Alpha-composited WCAG 2.1 contrast readout' });
+  const matWcagDefs = [
+    { key: 'pri-bright', label: 'Primary · Bright Sky', fgKind: 'primary', backdrop: LAB_BACKDROPS[0] },
+    { key: 'pri-dark', label: 'Primary · Dark Mineral', fgKind: 'primary', backdrop: LAB_BACKDROPS[1] },
+    { key: 'mut-bright', label: 'Muted · Bright Sky', fgKind: 'muted', backdrop: LAB_BACKDROPS[0] },
+    { key: 'mut-dark', label: 'Muted · Dark Mineral', fgKind: 'muted', backdrop: LAB_BACKDROPS[1] },
+  ];
+  const matWcagRefs = matWcagDefs.map((def) => {
+    const badge = el('span', { class: 'docs-wcag-badge' });
+    const sample = el('span', { class: 'docs-contrast-sample' }, ['Aa']);
+    const ratioEl = el('span', { class: 'docs-contrast-ratio' });
+    const metaEl = el('span', { class: 'docs-mat-wcag-card__meta' });
+    const card = el('div', { class: 'docs-mat-wcag-card' }, [
+      el('div', { class: 'docs-mat-wcag-card__head' }, [
+        el('span', { class: 'docs-mat-wcag-card__label' }, [def.label]),
+        badge,
+      ]),
+      el('div', { class: 'docs-mat-wcag-card__row' }, [sample, ratioEl]),
+      metaEl,
+    ]);
+    matWcagGrid.appendChild(card);
+    return { def, badge, sample, ratioEl, metaEl };
+  });
+
+  function readTokenHex(computed, varName, fallbackRole, fallbackModeMap) {
+    const raw = computed ? computed.getPropertyValue(varName) : '';
+    return parseCssColorHex(raw, fallbackModeMap?.[fallbackRole] || null);
+  }
+
+  function renderMaterialLab() {
+    const st = themeApi.getState();
+    const isDark = st.resolvedMode === 'dark';
+    const effectiveSolid = matMode === 'solid' || simulateReducedTrans;
+    const isClear = !effectiveSolid && matMode === 'clear';
+
+    matCanvas.setAttribute('data-mat-mode', effectiveSolid ? 'solid' : matMode);
+    matCanvas.setAttribute('data-m3-material', effectiveSolid ? 'solid' : 'glass');
+    if (simulateReducedTrans) {
+      matCanvas.setAttribute('data-m3-reduced-transparency', 'true');
+    } else {
+      matCanvas.removeAttribute('data-m3-reduced-transparency');
+    }
+
+    if (isClear) {
+      matBar.setAttribute('data-m3-glass', 'clear');
+      matPopover.setAttribute('data-m3-glass', 'clear');
+    } else {
+      matBar.removeAttribute('data-m3-glass');
+      matPopover.removeAttribute('data-m3-glass');
+    }
+
+    const alphaRegular = effectiveSolid ? 1 : isClear ? (isDark ? 0.34 : 0.30) : (isDark ? 0.76 : 0.74);
+    const alphaPct = Math.round(alphaRegular * 100);
+    const br = isDark ? 0.88 : 1.04;
+    const barLabel = simulateReducedTrans
+      ? 'Opaque fallback · reduced transparency'
+      : effectiveSolid
+        ? 'Opaque · blur none'
+        : isClear
+          ? `α=${alphaPct}% · blur(10px) · scrim 28%`
+          : `α=${alphaPct}% · blur(12px) · br(${br})`;
+    const popLabel = simulateReducedTrans
+      ? 'none (collapsed)'
+      : effectiveSolid
+        ? 'none (solid)'
+        : isClear
+          ? 'blur(10px) saturate(1.75)'
+          : `blur(16px) saturate(${isDark ? '1.65' : '1.55'}) brightness(${br})`;
+
+    matBarMeta.textContent = barLabel;
+    matBarChip.textContent = simulateReducedTrans ? 'Reduced' : effectiveSolid ? 'Solid' : isClear ? 'Clear' : 'Regular';
+    matPopoverMeta.textContent = effectiveSolid ? 'α=100%' : isClear ? `α=${alphaPct}%` : `α=${isDark ? '84%' : '82%'}`;
+    matPopoverWellValue.textContent = popLabel;
+
+    // Live alpha-composited WCAG 2.1 contrast calculation matching src/tokens/materials.css
+    const computed = typeof getComputedStyle === 'function' ? getComputedStyle(document.documentElement) : null;
+    const modeMap = lastTheme?.[isDark ? 'dark' : 'light'] || generateThemeFromSeed(activeSeed)?.[isDark ? 'dark' : 'light'] || {};
+    const cBright = readTokenHex(computed, '--md-sys-color-surface-bright', 'surface-bright', modeMap) || (isDark ? '#3B383E' : '#FEF7FF');
+    const cLow = readTokenHex(computed, '--md-sys-color-surface-container-low', 'surface-container-low', modeMap) || (isDark ? '#1D1B20' : '#F7F2FA');
+    const cCont = readTokenHex(computed, '--md-sys-color-surface-container', 'surface-container', modeMap) || (isDark ? '#211F26' : '#F3EDF7');
+    const cTint = readTokenHex(computed, '--md-sys-color-surface-tint', 'surface-tint', modeMap) || '#6750A4';
+    const cOnSurface = readTokenHex(computed, '--md-sys-color-on-surface', 'on-surface', modeMap) || (isDark ? '#E6E0E9' : '#1D1B20');
+    const cOnVar = readTokenHex(computed, '--md-sys-color-on-surface-variant', 'on-surface-variant', modeMap) || (isDark ? '#CAC4D0' : '#49454F');
+
+    const baseMix = alphaCompositeHex(cBright, cLow, isDark ? 0.18 : 0.85);
+    const tintedMix = alphaCompositeHex(cTint, baseMix, isDark ? 0.07 : 0.05);
+    const cGlass = effectiveSolid ? cCont : isClear ? baseMix : tintedMix;
+    const cFgPrimary = cOnSurface;
+    const cFgMuted = effectiveSolid ? cOnVar : alphaCompositeHex(cOnVar, cOnSurface, 0.78);
+
+    matWcagNote.textContent = effectiveSolid
+      ? `C_eff = C_surface (${cGlass}) at α=100% — zero translucency${simulateReducedTrans ? ' (reduced-transparency override active)' : ''}.`
+      : isClear
+        ? `Clear Glass is media-only: pair light ink over dark scrims (28% dark clear scrim pre-composited at α=${alphaPct}%, C_glass=${cGlass}; current theme on-surface ink tested).`
+        : `C_eff = α·C_glass + (1−α)·(C_bg×${br}) (α=${alphaPct}%, C_glass=${cGlass}, brightness(${br}), ${isDark ? 'dark' : 'light'} mode).`;
+
+    for (const ref of matWcagRefs) {
+      const bgSample = isClear
+        ? alphaCompositeHex('#000000', ref.def.backdrop.hex, 0.28)
+        : effectiveSolid
+          ? ref.def.backdrop.hex
+          : scaleRgbHex(ref.def.backdrop.hex, br);
+      const cEff = effectiveSolid ? cGlass : alphaCompositeHex(cGlass, bgSample, alphaRegular);
+      const fg = ref.def.fgKind === 'primary' ? cFgPrimary : cFgMuted;
+      const ratio = contrastRatio(fg, cEff);
+      const level = wcagLevel(ratio);
+
+      ref.sample.style.backgroundColor = cEff;
+      ref.sample.style.color = fg;
+      ref.ratioEl.textContent = `${ratio?.toFixed(2) ?? '—'}:1`;
+      ref.badge.className = makeBadgeClass(level);
+      ref.badge.textContent = level;
+      ref.metaEl.textContent = `${fg} on ${cEff} (${ref.def.backdrop.hex}${isClear ? ' + 28% scrim' : effectiveSolid ? '' : ` × ${br}`})`;
+    }
+  }
+
+  // Interactive Concentricity Slider
+  const outerValEl = el('span', { class: 'docs-concentric-field__val' });
+  const padValEl = el('span', { class: 'docs-concentric-field__val' });
+  const formulaEl = el('p', { class: 'docs-concentric-formula' });
+
+  const outerRange = el('input', {
+    type: 'range',
+    id: 'studio-mat-outer',
+    class: 'docs-concentric-range',
+    min: '16',
+    max: '36',
+    step: '1',
+    value: String(outerRadiusPx),
+  });
+  const padRange = el('input', {
+    type: 'range',
+    id: 'studio-mat-pad',
+    class: 'docs-concentric-range',
+    min: '4',
+    max: '16',
+    step: '1',
+    value: String(paddingPx),
+  });
+
+  const concentricInnerTitle = el('span', {});
+  const concentricInner = el('div', { class: 'm3-concentric__inner docs-concentric-inner' }, [
+    concentricInnerTitle,
+    el('span', { class: 'docs-concentric-inner__sub' }, [
+      `shape: ${supportsSquircle ? 'squircle' : 'round fallback'}`,
+    ]),
+  ]);
+  const concentricOuter = el('div', { class: 'm3-concentric docs-concentric-outer' }, [concentricInner]);
+
+  function updateConcentricity() {
+    outerRadiusPx = Number(outerRange.value) || 28;
+    paddingPx = Number(padRange.value) || 8;
+    const innerRadiusPx = Math.min(outerRadiusPx, Math.max(4, outerRadiusPx - (paddingPx + borderWidthPx)));
+    outerValEl.textContent = `${outerRadiusPx}px`;
+    padValEl.textContent = `${paddingPx}px`;
+    formulaEl.textContent = `r_inner = min(${outerRadiusPx}, max(4, ${outerRadiusPx} − (${paddingPx} + ${borderWidthPx}))) = ${innerRadiusPx}px`;
+    concentricInnerTitle.textContent = `r_inner = ${innerRadiusPx}px`;
+    concentricOuter.style.setProperty('--m3-concentric-outer', `${outerRadiusPx}px`);
+    concentricOuter.style.setProperty('--m3-concentric-pad', `${paddingPx}px`);
+    concentricOuter.style.setProperty('--m3-concentric-border', `${borderWidthPx}px`);
+  }
+
+  outerRange.addEventListener('input', updateConcentricity);
+  padRange.addEventListener('input', updateConcentricity);
+  updateConcentricity();
+
+  const concentricLayout = el('div', { class: 'docs-concentric-layout' }, [
+    el('div', { class: 'docs-concentric-controls' }, [
+      el('div', { class: 'docs-concentric-field' }, [
+        el('div', { class: 'docs-concentric-field__head' }, [
+          el('label', { for: 'studio-mat-outer' }, ['Outer radius (r_o)']),
+          outerValEl,
+        ]),
+        outerRange,
+      ]),
+      el('div', { class: 'docs-concentric-field' }, [
+        el('div', { class: 'docs-concentric-field__head' }, [
+          el('label', { for: 'studio-mat-pad' }, ['Padding (p) · Border (b = 1px)']),
+          padValEl,
+        ]),
+        padRange,
+      ]),
+      formulaEl,
+    ]),
+    el('div', { class: 'docs-concentric-stage' }, [concentricOuter]),
+  ]);
+
+  matSection.append(
+    el('div', { class: 'docs-studio-toolbar-row' }, [
+      el('div', { class: 'docs-studio-toolbar-row__copy' }, [
+        el('h2', { id: 'studio-material-heading', class: 'docs-section__title docs-section__title--tight' }, [
+          'Material & Concentricity Lab',
+        ]),
+        el('p', { class: 'docs-section__subtitle docs-section__subtitle--tight' }, [
+          'Compare Regular Glass, Clear Media, and Solid M3E chrome with live alpha-composited WCAG 2.1 contrast and nested squircle radii.',
+        ]),
+      ]),
+    ]),
+    el('div', { class: 'docs-mat-controls' }, [matModeSeg.root, reducedTransBtn]),
+    matCanvas,
+    matWcagNote,
+    matWcagGrid,
+    el('h3', { class: 'docs-studio-subhead' }, ['Interactive Concentricity Law']),
+    concentricLayout,
+  );
+  syncMaterialLabRef = renderMaterialLab;
+  renderMaterialLab();
+  root.appendChild(matSection);
 
   // Sync sticky sub-nav highlight with visible section
   let observer = null;

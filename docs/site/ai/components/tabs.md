@@ -19,7 +19,7 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-tabs`
-- **Modifiers:** `.m3-tabs--scrollable`, `.m3-tabs--secondary`
+- **Modifiers:** `.m3-tabs--pill`, `.m3-tabs--scrollable`, `.m3-tabs--secondary`
 - **Elements:** `.m3-tabs__content`, `.m3-tabs__indicator`, `.m3-tabs__panel`, `.m3-tabs__panels`, `.m3-tabs__tab`, `.m3-tabs__tablist`
 - **State Classes:** `.is-active`, `.is-positioned`, `.is-ready`
 

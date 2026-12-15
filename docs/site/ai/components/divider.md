@@ -17,9 +17,9 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-divider`
+- **Root / Containers:** `.m3-app-bar`, `.m3-dialog`, `.m3-divider`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover`
 - **Modifiers:** `.m3-divider--inset`, `.m3-divider--middle-inset`, `.m3-divider--vertical`
-- **Elements:** None
+- **Elements:** `.m3-sheet__panel`
 
 ## Attributes (`data-m3-*` & `data-*`)
 

@@ -2,11 +2,12 @@
   "name": "theme-controller",
   "title": "Theme Controller",
   "category": "Utilities",
-  "description": "Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest), and Expressive vs Standard spring motion via core/theme.js.",
+  "description": "Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest), Expressive vs Standard spring motion, and Glass vs Solid material surfaces via core/theme.js.",
   "expressiveFeatures": [
     "Three-state Light, Dark, and System theme selector synced to localStorage and prefers-color-scheme",
     "Curated M3 Expressive palette switcher (baseline, berry, ocean, forest) with live token swatches",
     "Spring motion flavor toggle switching Expressive vs Standard physics globally",
+    "Material surface toggle switching Liquid Glass vs Solid tonal surfaces globally",
     "MutationObserver synchronization across multiple controller instances on the same page"
   ],
   "registryDependencies": [],
@@ -19,7 +20,7 @@
     {
       "name": "Panel (Default)",
       "class": "m3-theme-controller",
-      "description": "Full vertical settings card with labeled Theme Mode, Color Scheme, and Motion Physics sections."
+      "description": "Full vertical settings card with labeled Theme Mode, Color Scheme, Motion Physics, and Material Surface sections."
     },
     {
       "name": "Flush",
@@ -49,14 +50,15 @@
       "data-m3-set-theme",
       "data-m3-set-scheme",
       "data-m3-set-motion",
+      "data-m3-set-material",
       "data-m3-set-seed"
     ],
     "keyboard": [
-      "Tab moves across mode, scheme, and motion buttons; Enter or Space applies selection"
+      "Tab moves across mode, scheme, motion, and material buttons; Enter or Space applies selection"
     ],
     "notes": [
       "Always provides an explicit System option so users can revert overrides back to OS preferences.",
-      "Announces theme, scheme, and motion changes politely via m3x.js live regions."
+      "Announces theme, scheme, motion, and material changes politely via m3x.js live regions."
     ]
   },
   "tokens": [
@@ -71,13 +73,15 @@
     "--md-sys-shape-corner-full",
     "--md-sys-motion-fast-spatial",
     "--md-sys-motion-fast-effects",
-    "--md-sys-state-hover-pct"
+    "--md-sys-state-hover-pct",
+    "--md-sys-material-chrome-bg",
+    "--m3-corner-shape-surface"
   ],
   "demos": [
     {
       "title": "Settings Panel",
-      "description": "Full theme, color scheme, and spring motion settings card wired to core/theme.js.",
-      "html": "<section class=\"m3-theme-controller\" data-m3-theme-controller aria-label=\"Theme settings\">\n  <div class=\"m3-theme-controller__section\">\n    <p class=\"m3-theme-controller__label\">Theme Mode</p>\n    <div class=\"m3-theme-controller__group\" role=\"group\" aria-label=\"Theme mode\">\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-theme=\"light\" aria-pressed=\"false\">Light</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-theme=\"dark\" aria-pressed=\"false\">Dark</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-theme=\"system\" aria-pressed=\"true\">System</button>\n    </div>\n  </div>\n  <div class=\"m3-theme-controller__section\">\n    <p class=\"m3-theme-controller__label\">Color Scheme</p>\n    <div class=\"m3-theme-controller__group\" role=\"group\" aria-label=\"Color scheme\">\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-scheme=\"baseline\" aria-pressed=\"true\"><span class=\"m3-theme-controller__swatch m3-theme-controller__swatch--baseline\" aria-hidden=\"true\"></span>Baseline</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-scheme=\"berry\" aria-pressed=\"false\"><span class=\"m3-theme-controller__swatch m3-theme-controller__swatch--berry\" data-m3-scheme=\"berry\" aria-hidden=\"true\"></span>Berry</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-scheme=\"ocean\" aria-pressed=\"false\"><span class=\"m3-theme-controller__swatch m3-theme-controller__swatch--ocean\" data-m3-scheme=\"ocean\" aria-hidden=\"true\"></span>Ocean</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-scheme=\"forest\" aria-pressed=\"false\"><span class=\"m3-theme-controller__swatch m3-theme-controller__swatch--forest\" data-m3-scheme=\"forest\" aria-hidden=\"true\"></span>Forest</button>\n    </div>\n  </div>\n  <div class=\"m3-theme-controller__section\">\n    <p class=\"m3-theme-controller__label\">Motion Physics</p>\n    <div class=\"m3-theme-controller__group\" role=\"group\" aria-label=\"Spring motion\">\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-motion=\"expressive\" aria-pressed=\"true\">Expressive</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-motion=\"standard\" aria-pressed=\"false\">Standard</button>\n    </div>\n  </div>\n</section>"
+      "description": "Full theme, color scheme, spring motion, and material surface settings card wired to core/theme.js.",
+      "html": "<section class=\"m3-theme-controller\" data-m3-theme-controller aria-label=\"Theme settings\">\n  <div class=\"m3-theme-controller__section\">\n    <p class=\"m3-theme-controller__label\">Theme Mode</p>\n    <div class=\"m3-theme-controller__group\" role=\"group\" aria-label=\"Theme mode\">\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-theme=\"light\" aria-pressed=\"false\">Light</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-theme=\"dark\" aria-pressed=\"false\">Dark</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-theme=\"system\" aria-pressed=\"true\">System</button>\n    </div>\n  </div>\n  <div class=\"m3-theme-controller__section\">\n    <p class=\"m3-theme-controller__label\">Color Scheme</p>\n    <div class=\"m3-theme-controller__group\" role=\"group\" aria-label=\"Color scheme\">\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-scheme=\"baseline\" aria-pressed=\"true\"><span class=\"m3-theme-controller__swatch m3-theme-controller__swatch--baseline\" aria-hidden=\"true\"></span>Baseline</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-scheme=\"berry\" aria-pressed=\"false\"><span class=\"m3-theme-controller__swatch m3-theme-controller__swatch--berry\" data-m3-scheme=\"berry\" aria-hidden=\"true\"></span>Berry</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-scheme=\"ocean\" aria-pressed=\"false\"><span class=\"m3-theme-controller__swatch m3-theme-controller__swatch--ocean\" data-m3-scheme=\"ocean\" aria-hidden=\"true\"></span>Ocean</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-scheme=\"forest\" aria-pressed=\"false\"><span class=\"m3-theme-controller__swatch m3-theme-controller__swatch--forest\" data-m3-scheme=\"forest\" aria-hidden=\"true\"></span>Forest</button>\n    </div>\n  </div>\n  <div class=\"m3-theme-controller__section\">\n    <p class=\"m3-theme-controller__label\">Motion Physics</p>\n    <div class=\"m3-theme-controller__group\" role=\"group\" aria-label=\"Spring motion\">\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-motion=\"expressive\" aria-pressed=\"true\">Expressive</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-motion=\"standard\" aria-pressed=\"false\">Standard</button>\n    </div>\n  </div>\n  <div class=\"m3-theme-controller__section\">\n    <p class=\"m3-theme-controller__label\">Material Surface</p>\n    <div class=\"m3-theme-controller__group\" role=\"group\" aria-label=\"Material surface\">\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-material=\"glass\" aria-pressed=\"true\">Glass</button>\n      <button type=\"button\" class=\"m3-theme-controller__btn\" data-m3-set-material=\"solid\" aria-pressed=\"false\">Solid</button>\n    </div>\n  </div>\n</section>"
     },
     {
       "title": "Compact Auto-Hydrated Bar",

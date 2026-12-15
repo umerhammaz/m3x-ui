@@ -74,6 +74,13 @@
             "expressive",
             "standard"
           ]
+        },
+        "material": {
+          "type": "string",
+          "enum": [
+            "glass",
+            "solid"
+          ]
         }
       }
     }

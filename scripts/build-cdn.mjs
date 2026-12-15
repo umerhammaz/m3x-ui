@@ -46,6 +46,7 @@ const TOKEN_INLINE_ORDER = Object.freeze([
   'elevation.css',
   'state-layers.css',
   'spacing.css',
+  'materials.css',
 ]);
 
 const CORE_FILES_ORDER = Object.freeze(['m3x.js', 'spring.js', 'theme.js']);
@@ -479,7 +480,10 @@ function applyCssMicroPasses(css) {
 const SAFE_COALESCE_MEDIA_KEYS = new Set([
   '@media(forced-colors:active)',
   '@media(prefers-reduced-motion:reduce)',
+  '@media(prefers-reduced-transparency:reduce)',
+  '@supports(corner-shape:squircle)',
 ]);
+const COALESCE_AT_PRELUDE_RE = /^@(?:media|supports)(?:\s|\()/i;
 const LAYER_ORDER_STMT_RE = /^@layer\s+([A-Za-z0-9_.,\s-]+);$/;
 const COMPACT_AT_PAREN_RE = /(?:^|[^A-Za-z0-9_\\-])@(?:media|supports|container)$/i;
 
@@ -705,7 +709,7 @@ function coalesceComponentMediaBlocks(innerCss) {
 
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i];
-    if (node.kind === 'block' && MEDIA_PRELUDE_RE.test(node.prelude)) {
+    if (node.kind === 'block' && COALESCE_AT_PRELUDE_RE.test(node.prelude)) {
       const key = node.prelude.replace(/\s+/g, '').toLowerCase();
       if (SAFE_COALESCE_MEDIA_KEYS.has(key)) {
         const info = getSafeMediaRuleInfo(node.body);
@@ -715,7 +719,7 @@ function coalesceComponentMediaBlocks(innerCss) {
             const later = nodes[k];
             if (later.kind !== 'block') continue;
             if (
-              MEDIA_PRELUDE_RE.test(later.prelude) &&
+              COALESCE_AT_PRELUDE_RE.test(later.prelude) &&
               later.prelude.replace(/\s+/g, '').toLowerCase() === key
             ) {
               continue;
@@ -1662,7 +1666,7 @@ ${destroyCode}
 
 /**
  * Dual-mode theme setter supporting BOTH:
- *   - M3X.setTheme({ theme, scheme, seed, motion, target })
+ *   - M3X.setTheme({ theme, scheme, seed, motion, material, target })
  *   - M3X.setTheme('light' | 'dark' | 'system', target?)
  */
 function setTheme(optionsOrMode, targetArg) {
@@ -1718,12 +1722,17 @@ function setTheme(optionsOrMode, targetArg) {
     setMotion(opts.motion, targetEl);
   }
 
+  if (opts.material !== undefined) {
+    setMaterial(opts.material, targetEl);
+  }
+
   return {
     theme: targetEl.getAttribute('data-m3-theme') || resolvedTheme,
     mode: targetEl.getAttribute('data-m3-theme-mode') || activeMode,
     scheme: targetEl.getAttribute('data-m3-scheme') || 'baseline',
     seed: targetEl.getAttribute('data-m3-seed-color') || null,
     motion: targetEl.getAttribute('data-m3-motion') || 'expressive',
+    material: targetEl.getAttribute('data-m3-material') || 'glass',
   };
 }
 

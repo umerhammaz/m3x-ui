@@ -8,6 +8,7 @@ const HEX_RE = /^#?[0-9a-fA-F]{6}$/;
 const VALID_MODES = new Set(['light', 'dark', 'system']);
 const VALID_SCHEMES = new Set(['baseline', 'berry', 'ocean', 'forest', 'custom']);
 const VALID_MOTIONS = new Set(['expressive', 'standard']);
+const VALID_MATERIALS = new Set(['glass', 'solid']);
 const CUSTOM_STYLE_ID = 'm3x-custom-seed-style';
 const MAX_SEED_CACHE = 16;
 
@@ -375,7 +376,7 @@ const resolveMode = (mode, doc = null) =>
 function getState(target) {
   let s = stateStore.get(target);
   if (!s) {
-    s = { storageKey: null, mode: 'system', scheme: 'baseline', motion: 'expressive', seedColor: null, seedTheme: null, hasInlineTokens: false, handleCount: 0 };
+    s = { storageKey: null, mode: 'system', scheme: 'baseline', motion: 'expressive', material: 'glass', seedColor: null, seedTheme: null, hasInlineTokens: false, handleCount: 0 };
     stateStore.set(target, s);
   }
   return s;
@@ -451,7 +452,7 @@ function savePrefs(state) {
   if (!state.storageKey || typeof window === 'undefined') return;
   try {
     window.localStorage?.setItem(state.storageKey, JSON.stringify({
-      mode: state.mode, scheme: state.scheme, motion: state.motion, seedColor: state.seedColor,
+      mode: state.mode, scheme: state.scheme, motion: state.motion, material: state.material, seedColor: state.seedColor,
     }));
   } catch { /* ignore quota / sandbox restrictions */ }
 }
@@ -552,6 +553,33 @@ function applyMotionInternal(motion, target, persist) {
 export const setMotion = (motion, target = typeof document !== 'undefined' ? document.documentElement : null) =>
   applyMotionInternal(motion, target, true);
 
+function applyMaterialInternal(material, target, persist) {
+  if (!target || !VALID_MATERIALS.has(material)) return null;
+  const state = getState(target);
+  state.material = material;
+  setAttr(target, 'data-m3-material', material);
+  if (persist) {
+    savePrefs(state);
+    if (typeof target.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      target.dispatchEvent(new CustomEvent('m3:theme-change', {
+        bubbles: true,
+        detail: {
+          mode: state.mode,
+          resolvedMode: resolveMode(state.mode, getDoc(target)),
+          scheme: state.scheme,
+          motion: state.motion,
+          material: state.material,
+          seedColor: state.seedColor,
+        },
+      }));
+    }
+  }
+  return material;
+}
+
+export const setMaterial = (material, target = typeof document !== 'undefined' ? document.documentElement : null) =>
+  applyMaterialInternal(material, target, true);
+
 function applySeedColorInternal(hex, target, persist) {
   const theme = generateThemeFromSeed(hex);
   if (!theme || !target) return null;
@@ -591,8 +619,8 @@ export function initTheme({
 } = {}) {
   if (!target) {
     return {
-      getState: () => ({ mode: 'system', resolvedMode: 'light', scheme: 'baseline', motion: 'expressive', seedColor: null }),
-      setTheme: () => null, setScheme: () => null, setMotion: () => null,
+      getState: () => ({ mode: 'system', resolvedMode: 'light', scheme: 'baseline', motion: 'expressive', material: 'glass', seedColor: null }),
+      setTheme: () => null, setScheme: () => null, setMotion: () => null, setMaterial: () => null,
       applySeedColor: () => null, clearSeedColor: () => {}, destroy: () => {},
     };
   }
@@ -605,12 +633,14 @@ export function initTheme({
   const initialMode = pick(VALID_MODES, saved?.mode, ['data-m3-theme-mode', 'data-m3-theme', 'data-theme-mode', 'data-theme'], 'system');
   const initialScheme = pick(VALID_SCHEMES, saved?.scheme, ['data-m3-scheme', 'data-scheme'], 'baseline');
   const initialMotion = pick(VALID_MOTIONS, saved?.motion, ['data-m3-motion', 'data-motion'], 'expressive');
+  const initialMaterial = pick(VALID_MATERIALS, saved?.material, ['data-m3-material', 'data-material'], 'glass');
   const initialSeed = normalizeHex(saved?.seedColor) ?? normalizeHex(target.getAttribute('data-m3-seed-color') || target.getAttribute('data-seed-color'));
   const resolvedScheme = initialScheme === 'custom' && !initialSeed ? 'baseline' : initialScheme;
 
-  Object.assign(state, { mode: initialMode, scheme: resolvedScheme, motion: initialMotion, seedColor: initialSeed });
+  Object.assign(state, { mode: initialMode, scheme: resolvedScheme, motion: initialMotion, material: initialMaterial, seedColor: initialSeed });
   applyThemeInternal(initialMode, target, false);
   applyMotionInternal(initialMotion, target, false);
+  applyMaterialInternal(initialMaterial, target, false);
   if (initialSeed && resolvedScheme === 'custom') applySeedColorInternal(initialSeed, target, false);
   else applySchemeInternal(resolvedScheme, target, false);
   savePrefs(state);
@@ -622,11 +652,13 @@ export function initTheme({
       resolvedMode: resolveMode(state.mode, getDoc(target)),
       scheme: state.scheme,
       motion: state.motion,
+      material: state.material,
       seedColor: state.seedColor,
     }),
     setTheme: (m) => setTheme(m, target),
     setScheme: (s) => setScheme(s, target),
     setMotion: (m) => setMotion(m, target),
+    setMaterial: (m) => setMaterial(m, target),
     applySeedColor: (h) => applySeedColor(h, target),
     clearSeedColor: () => clearSeedColor(target),
     destroy: release,

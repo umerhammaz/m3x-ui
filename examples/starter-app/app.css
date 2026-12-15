@@ -90,11 +90,6 @@
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.m3-app-bar[data-scrolled="true"],
-.m3-app-bar--scrolled {
-  --m3-badge-outline-color: var(--md-sys-color-surface-container);
-}
-
 .field-workspace {
   flex: 1 1 auto;
   inline-size: 100%;
@@ -210,6 +205,8 @@
 .field-discipline-chips {
   display: flex;
   flex-wrap: nowrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -509,7 +506,7 @@
   flex-direction: column;
   gap: var(--md-sys-spacing-2);
   padding-block-start: var(--md-sys-spacing-4);
-  border-block-start: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 48%, transparent);
+  border-block-start: 1px solid var(--md-sys-material-hairline);
 }
 
 .field-seed-row {
@@ -571,7 +568,7 @@
 .field-footer {
   margin-block-start: auto;
   padding-block-start: var(--md-sys-spacing-4);
-  border-block-start: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 55%, transparent);
+  border-block-start: 1px solid var(--md-sys-material-hairline);
   color: var(--md-sys-color-on-surface-variant);
 }
 
@@ -629,7 +626,7 @@ body:has(dialog[open], .m3-sheet:not([hidden])) .field-mobile-fab {
 
 @media (max-width: 720px) {
   .field-layout {
-    min-block-size: calc(100dvh - 80px - env(safe-area-inset-bottom, 0px));
+    min-block-size: 100dvh;
   }
 
   .field-rail-col,
@@ -639,15 +636,25 @@ body:has(dialog[open], .m3-sheet:not([hidden])) .field-mobile-fab {
 
   .field-mobile-nav {
     display: block;
-    position: sticky;
+    position: fixed;
+    inset-inline: 0;
     inset-block-end: 0;
+    padding-block-end: calc(10px + env(safe-area-inset-bottom, 0px));
+    background: transparent;
+    pointer-events: none;
     z-index: 20;
+  }
+
+  .field-mobile-nav > .m3-navigation-bar--floating {
+    pointer-events: auto;
+    inline-size: min(calc(100% - 24px), 640px);
+    margin-inline: auto;
   }
 
   .field-mobile-fab {
     display: inline-flex;
     position: fixed;
-    inset-block-end: calc(96px + env(safe-area-inset-bottom, 0px));
+    inset-block-end: calc(94px + env(safe-area-inset-bottom, 0px));
     inset-inline-end: var(--md-sys-spacing-4);
     z-index: 15;
     transition: opacity 150ms ease, visibility 150ms ease;
@@ -655,11 +662,11 @@ body:has(dialog[open], .m3-sheet:not([hidden])) .field-mobile-fab {
 
   .m3-snackbar-region,
   .m3-snackbar-region[popover] {
-    inset-block-end: calc(92px + env(safe-area-inset-bottom, 0px));
+    inset-block-end: calc(94px + env(safe-area-inset-bottom, 0px));
   }
 
   .field-workspace {
-    padding: var(--md-sys-spacing-4) var(--md-sys-spacing-4) calc(128px + env(safe-area-inset-bottom, 0px));
+    padding: var(--md-sys-spacing-4) var(--md-sys-spacing-4) calc(132px + env(safe-area-inset-bottom, 0px));
   }
 }
 

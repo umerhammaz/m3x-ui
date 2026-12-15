@@ -7,6 +7,7 @@
 
 @layer m3.components {
   .m3-icon-button {
+    --_ib-fe: var(--md-sys-motion-fast-effects);
     --_ib-height: 40px;
     --_ib-width: 40px;
     --_ib-width-narrow: 32px;
@@ -15,8 +16,8 @@
     --_ib-icon-size: 24px;
 
     --_ib-radius-round: calc(min(var(--_ib-width), var(--_ib-height)) / 2);
-    --_ib-radius-square: var(--md-sys-shape-corner-medium, 12px);
-    --_ib-radius-pressed: var(--md-sys-shape-corner-small, 8px);
+    --_ib-radius-square: var(--md-sys-shape-corner-medium);
+    --_ib-radius-pressed: var(--md-sys-shape-corner-small);
     --_ib-radius: var(--_ib-radius-round);
 
     --_ib-bg: transparent;
@@ -44,42 +45,48 @@
     -webkit-tap-highlight-color: transparent;
     transition:
       border-radius var(--md-sys-motion-fast-spatial),
-      background-color var(--md-sys-motion-fast-effects),
-      color var(--md-sys-motion-fast-effects),
-      border-color var(--md-sys-motion-fast-effects);
-  }
-
-  /* Guarantee 48x48 accessible touch target on XS/SM sizes */
-  .m3-icon-button::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: max(100%, var(--md-sys-touch-target, 48px));
-    height: max(100%, var(--md-sys-touch-target, 48px));
-    transform: translate(-50%, -50%);
-    z-index: -2;
-  }
-
-  /* M3 State Layer (GPU-composited opacity) */
-  .m3-icon-button::after {
-    content: "";
-    position: absolute;
-    inset: calc(var(--_ib-border-width) * -1);
-    border-radius: inherit;
-    pointer-events: none;
-    background-color: var(--_ib-color);
-    opacity: 0;
-    z-index: -1;
-    transition: opacity var(--md-sys-motion-fast-effects);
-  }
-
-  .m3-icon-button .m3-icon {
-    width: var(--_ib-icon-size);
-    height: var(--_ib-icon-size);
-    flex: none;
-    fill: currentColor;
-    display: block;
+      background-color var(--_ib-fe),
+      color var(--_ib-fe),
+      border-color var(--_ib-fe);
+    &::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--md-sys-touch-target));
+      height: max(100%, var(--md-sys-touch-target));
+      transform: translate(-50%, -50%);
+      z-index: -2;
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      inset: calc(var(--_ib-border-width) * -1);
+      border-radius: inherit;
+      pointer-events: none;
+      background-color: var(--_ib-color);
+      opacity: 0;
+      z-index: -1;
+      transition: opacity var(--_ib-fe);
+    }
+    & .m3-icon {
+      width: var(--_ib-icon-size);
+      height: var(--_ib-icon-size);
+      flex: none;
+      fill: currentColor;
+      display: block;
+    }
+    &:not(:disabled, [aria-disabled="true"]) {
+      &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+      &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
+      &:is(:active, [data-pressed-feedback="true"]) { border-radius: var(--_ib-radius-pressed); }
+      &:is(:active, [data-pressed-feedback="true"])::after { opacity: var(--md-sys-state-pressed-opacity); }
+    }
+    &:is(:disabled, [aria-disabled="true"]) {
+      cursor: not-allowed;
+      --_ib-bg: transparent;
+      --_ib-color: var(--md-sys-color-disabled-content);
+    }
   }
 
   /* Smooth dual-icon toggle crossfade */
@@ -87,7 +94,7 @@
   .m3-icon-button__icon--selected {
     position: absolute;
     pointer-events: none;
-    transition: opacity var(--md-sys-motion-fast-effects);
+    transition: opacity var(--_ib-fe);
   }
 
   .m3-icon-button__icon--selected,
@@ -99,9 +106,7 @@
     opacity: 1;
   }
 
-  /* ------------------------------------------------------------------------
-   * 5 Sizes x 3 Widths (XS, SM, MD, LG, XL)
-   * ------------------------------------------------------------------------ */
+  /* 5 Sizes x 3 Widths (XS, SM, MD, LG, XL) */
   .m3-icon-button--xs {
     --_ib-height: 32px;
     --_ib-width-narrow: 28px;
@@ -122,8 +127,8 @@
     --_ib-width-default: 56px;
     --_ib-width-wide: 72px;
     --_ib-width: var(--_ib-width-default);
-    --_ib-radius-square: var(--md-sys-shape-corner-large, 16px);
-    --_ib-radius-pressed: var(--md-sys-shape-corner-medium, 12px);
+    --_ib-radius-square: var(--md-sys-shape-corner-large);
+    --_ib-radius-pressed: var(--md-sys-shape-corner-medium);
   }
 
   .m3-icon-button--lg {
@@ -133,8 +138,8 @@
     --_ib-width-wide: 128px;
     --_ib-width: var(--_ib-width-default);
     --_ib-icon-size: 32px;
-    --_ib-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
-    --_ib-radius-pressed: var(--md-sys-shape-corner-large, 16px);
+    --_ib-radius-square: var(--md-sys-shape-corner-extra-large);
+    --_ib-radius-pressed: var(--md-sys-shape-corner-large);
   }
 
   .m3-icon-button--xl {
@@ -144,29 +149,17 @@
     --_ib-width-wide: 184px;
     --_ib-width: var(--_ib-width-default);
     --_ib-icon-size: 40px;
-    --_ib-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
-    --_ib-radius-pressed: var(--md-sys-shape-corner-large, 16px);
+    --_ib-radius-square: var(--md-sys-shape-corner-extra-large);
+    --_ib-radius-pressed: var(--md-sys-shape-corner-large);
   }
 
   /* Width Modifiers */
-  .m3-icon-button--narrow {
-    --_ib-width: var(--_ib-width-narrow);
-  }
+  .m3-icon-button--narrow { --_ib-width: var(--_ib-width-narrow); }
+  .m3-icon-button--default { --_ib-width: var(--_ib-width-default); }
+  .m3-icon-button--wide { --_ib-width: var(--_ib-width-wide); }
 
-  .m3-icon-button--default {
-    --_ib-width: var(--_ib-width-default);
-  }
-
-  .m3-icon-button--wide {
-    --_ib-width: var(--_ib-width-wide);
-  }
-
-  /* ------------------------------------------------------------------------
-   * Resting Shapes & Toggle Morphing (Round <-> Square)
-   * ------------------------------------------------------------------------ */
-  .m3-icon-button--round {
-    --_ib-radius: var(--_ib-radius-round);
-  }
+  /* Resting Shapes & Toggle Morphing (Round <-> Square) */
+  .m3-icon-button--round { --_ib-radius: var(--_ib-radius-round); }
 
   .m3-icon-button--square,
   .m3-icon-button[aria-pressed="true"] {
@@ -174,20 +167,21 @@
     --_ib-color: var(--md-sys-color-primary);
   }
 
-  .m3-icon-button--square[aria-pressed="true"] {
-    --_ib-radius: var(--_ib-radius-round);
+  .m3-icon-button--square[aria-pressed="true"] { --_ib-radius: var(--_ib-radius-round); }
+
+  @supports (corner-shape: squircle) {
+    .m3-icon-button--square:not([aria-pressed="true"]) {
+      corner-shape: var(--m3-corner-shape-surface);
+    }
   }
 
-  /* ------------------------------------------------------------------------
-   * 4 Color Variants (Standard, Filled, Tonal, Outlined)
-   * ------------------------------------------------------------------------ */
+  .m3-icon-button:where(.m3-glass--clear) { --_ib-color: currentColor; }
+
+  /* 4 Color Variants (Standard, Filled, Tonal, Outlined) */
   .m3-icon-button--standard {
     --_ib-bg: transparent;
     --_ib-color: var(--md-sys-color-on-surface-variant);
-  }
-
-  .m3-icon-button--standard[aria-pressed="true"] {
-    --_ib-color: var(--md-sys-color-primary);
+    &[aria-pressed="true"] { --_ib-color: var(--md-sys-color-primary); }
   }
 
   .m3-icon-button--filled,
@@ -204,11 +198,10 @@
   .m3-icon-button--tonal {
     --_ib-bg: var(--md-sys-color-secondary-container);
     --_ib-color: var(--md-sys-color-on-secondary-container);
-  }
-
-  .m3-icon-button--tonal[aria-pressed="true"] {
-    --_ib-bg: var(--md-sys-color-secondary);
-    --_ib-color: var(--md-sys-color-on-secondary);
+    &[aria-pressed="true"] {
+      --_ib-bg: var(--md-sys-color-secondary);
+      --_ib-color: var(--md-sys-color-on-secondary);
+    }
   }
 
   .m3-icon-button--outlined {
@@ -216,41 +209,15 @@
     --_ib-color: var(--md-sys-color-on-surface-variant);
     --_ib-border-width: 1px;
     --_ib-border-color: var(--md-sys-color-outline-variant);
+    &[aria-pressed="true"] {
+      --_ib-bg: var(--md-sys-color-inverse-surface);
+      --_ib-color: var(--md-sys-color-inverse-on-surface);
+      --_ib-border-color: transparent;
+    }
   }
 
-  .m3-icon-button--outlined[aria-pressed="true"] {
-    --_ib-bg: var(--md-sys-color-inverse-surface);
-    --_ib-color: var(--md-sys-color-inverse-on-surface);
-    --_ib-border-color: transparent;
-  }
-
-  /* ------------------------------------------------------------------------
-   * Interactive States (Hover, Focus-Visible, Active Press Morph)
-   * ------------------------------------------------------------------------ */
-  .m3-icon-button:not(:disabled, [aria-disabled="true"]):hover::after {
-    opacity: var(--md-sys-state-hover-opacity);
-  }
-
-  .m3-icon-button:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    opacity: var(--md-sys-state-focus-opacity);
-  }
-
-  .m3-icon-button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressed-feedback="true"]) {
-    border-radius: var(--_ib-radius-pressed);
-  }
-
-  .m3-icon-button:not(:disabled, [aria-disabled="true"]):is(:active, [data-pressed-feedback="true"])::after {
-    opacity: var(--md-sys-state-pressed-opacity);
-  }
-
-  /* ------------------------------------------------------------------------
-   * Disabled State
-   * ------------------------------------------------------------------------ */
-  .m3-icon-button:disabled,
-  .m3-icon-button[aria-disabled="true"] {
-    cursor: not-allowed;
-    --_ib-bg: transparent;
-    --_ib-color: var(--md-sys-color-disabled-content);
+  .m3-icon-button:not(.m3-icon-button--standard, .m3-icon-button--outlined, :disabled, [aria-disabled="true"]):is(:active, [data-pressed-feedback="true"]) {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / calc(var(--_m3-mat-spec) * 0.4));
   }
 
   :is(.m3-icon-button--filled, .m3-icon-button--tonal):is(:disabled, [aria-disabled="true"]) {
@@ -264,18 +231,15 @@
   @media (forced-colors: active) {
     .m3-icon-button {
       border: 1px solid ButtonBorder;
-    }
-
-    .m3-icon-button[aria-pressed="true"] {
-      background-color: Highlight;
-      color: HighlightText;
-      border-color: Highlight;
-    }
-
-    .m3-icon-button:disabled,
-    .m3-icon-button[aria-disabled="true"] {
-      border-color: GrayText;
-      color: GrayText;
+      &[aria-pressed="true"] {
+        background-color: Highlight;
+        color: HighlightText;
+        border-color: Highlight;
+      }
+      &:is(:disabled, [aria-disabled="true"]) {
+        border-color: GrayText;
+        color: GrayText;
+      }
     }
   }
 }

@@ -312,7 +312,7 @@
     inset: auto;
     z-index: 1200;
     margin: 0;
-    border: 0;
+    border: 1px solid var(--md-sys-material-chrome-border);
     padding-block: var(--md-sys-spacing-2);
     padding-inline: var(--md-sys-spacing-1);
     list-style: none;
@@ -321,9 +321,11 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     border-radius: var(--md-sys-shape-corner-medium);
-    background-color: var(--md-sys-color-surface-container);
+    background: var(--md-sys-material-chrome-bg-overlay) var(--md-sys-material-chrome-sheen);
     color: var(--md-sys-color-on-surface);
-    box-shadow: var(--md-sys-elevation-level2);
+    box-shadow: var(--md-sys-material-chrome-overlay-shadow);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
+    backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
     transform-origin: top center;
     opacity: 0;
     transform: scaleY(0.92) translateY(var(--_sel-drop-y)) translateZ(0);
@@ -332,6 +334,12 @@
       transform var(--md-sys-motion-fast-effects),
       display var(--md-sys-motion-fast-effects) allow-discrete,
       overlay var(--md-sys-motion-fast-effects) allow-discrete;
+  }
+
+  @supports (corner-shape: squircle) {
+    .m3-select__listbox {
+      corner-shape: var(--m3-corner-shape-surface);
+    }
   }
 
   .m3-select__listbox[data-placement^="top"] {

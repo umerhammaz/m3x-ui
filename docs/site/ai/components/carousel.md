@@ -7,7 +7,7 @@
 - **CDN CSS:** `https://m3x.umer.ai/cdn/v1/components/carousel.min.css`
 - **CDN JS:** `https://m3x.umer.ai/cdn/v1/components/carousel.min.js`
 - **CLI Install:** `npx m3x add carousel --registry https://m3x.umer.ai/registry`
-- **Core Dependencies:** `m3x.js`
+- **Core Dependencies:** `m3x.js`, `spring.js`
 
 ## When to Use
 

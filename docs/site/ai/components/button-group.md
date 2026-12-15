@@ -19,7 +19,7 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-button-group`
-- **Modifiers:** `.m3-button-group--connected`, `.m3-button-group--filled`, `.m3-button-group--lg`, `.m3-button-group--md`, `.m3-button-group--outlined`, `.m3-button-group--xl`, `.m3-button-group--xs`
+- **Modifiers:** `.m3-button-group--connected`, `.m3-button-group--filled`, `.m3-button-group--glass`, `.m3-button-group--lg`, `.m3-button-group--md`, `.m3-button-group--outlined`, `.m3-button-group--xl`, `.m3-button-group--xs`
 - **Elements:** `.m3-button-group__item`
 
 ## Attributes (`data-m3-*` & `data-*`)

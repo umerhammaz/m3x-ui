@@ -126,6 +126,10 @@
     translate: -35% -25%;
   }
 
+  :where(.m3-glass, .m3-dialog, .m3-sheet__panel, .m3-popover, .m3-navigation-drawer, .m3-menu, .m3-app-bar, .m3-navigation-bar, .m3-navigation-rail) .m3-badge-anchor > .m3-badge {
+    --m3-badge-outline-color: transparent;
+  }
+
   @media (forced-colors: active) {
     .m3-badge {
       background-color: Highlight;

@@ -19,7 +19,7 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-button`
-- **Modifiers:** `.m3-button--elevated`, `.m3-button--filled`, `.m3-button--lg`, `.m3-button--md`, `.m3-button--outlined`, `.m3-button--round`, `.m3-button--square`, `.m3-button--text`, `.m3-button--tonal`, `.m3-button--xl`, `.m3-button--xs`
+- **Modifiers:** `.m3-button--elevated`, `.m3-button--filled`, `.m3-button--lg`, `.m3-button--md`, `.m3-button--outlined`, `.m3-button--round`, `.m3-button--square`, `.m3-button--text`, `.m3-button--tonal`, `.m3-button--xl`, `.m3-button--xs`, `.m3-glass--clear`
 - **Elements:** `.m3-button__label`, `.m3-button__spinner`
 
 ## Attributes (`data-m3-*` & `data-*`)

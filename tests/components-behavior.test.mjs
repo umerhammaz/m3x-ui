@@ -8,9 +8,11 @@
  *   4. CLI Hardening & Remote Registry SHA-256 Integrity (cli/m3x.mjs)
  *   5. CDN Externalized Core, Payload Minification, Node Fallback & AI Docs Purity Gates
  *   6. Architecture, Performance & Conciseness Budgets
+ *   7. M3E × Apple HIG & Liquid Glass Gates
  */
 
 import { describe, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -36,8 +38,8 @@ import {
   setInstance,
   waitForAnimations,
 } from '../src/core/m3x.js';
-import { animateSpring, M3_SPRINGS } from '../src/core/spring.js';
-import { contrastRatio, generateThemeFromSeed, initTheme, M3_COLOR_ROLES } from '../src/core/theme.js';
+import { animateSpring, M3_SPRINGS, rubberBand } from '../src/core/spring.js';
+import { contrastRatio, generateThemeFromSeed, initTheme, M3_COLOR_ROLES, setMaterial } from '../src/core/theme.js';
 
 import { createButtonGroup } from '../src/components/button-group/button-group.js';
 import { createCheckbox } from '../src/components/checkbox/checkbox.js';
@@ -51,6 +53,7 @@ import { createSelect } from '../src/components/select/select.js';
 import { createSwitch } from '../src/components/switch/switch.js';
 import { createTable } from '../src/components/table/table.js';
 import { createTabs } from '../src/components/tabs/tabs.js';
+import { createThemeController } from '../src/components/theme-controller/theme-controller.js';
 
 import { buildCdn } from '../scripts/build-cdn.mjs';
 
@@ -1984,7 +1987,8 @@ describe('4. CDN Externalized Core, Payload Gates, Node Fallback & AI Docs Purit
     const cdnMinCss = readFileSync(cdnMinCssPath, 'utf8');
     expect(cdnMinCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
 
-    expect(Buffer.byteLength(m3xAllCss, 'utf8')).toBeLessThan(365000);
+    expect(Buffer.byteLength(m3xAllCss, 'utf8')).toBeLessThan(375000);
+    expect(Bun.gzipSync(Buffer.from(m3xAllCss, 'utf8')).byteLength).toBeLessThanOrEqual(50_000);
     expect(Buffer.byteLength(docsCss, 'utf8')).toBeLessThan(Buffer.byteLength(rawDocsCss, 'utf8'));
     expect(docsCss).not.toContain('\n  ');
     expect(Buffer.byteLength(appJs, 'utf8')).toBeLessThan(40000);
@@ -2000,7 +2004,8 @@ describe('4. CDN Externalized Core, Payload Gates, Node Fallback & AI Docs Purit
     expect(m3xCoreCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
     expect(m3xRestCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
     expect(m3xRestCss).not.toContain('--md-sys-color-primary:');
-    expect(Buffer.byteLength(m3xCoreCss, 'utf8')).toBeLessThan(165000);
+    expect(Buffer.byteLength(m3xCoreCss, 'utf8')).toBeLessThan(172000);
+    expect(Bun.gzipSync(Buffer.from(m3xCoreCss, 'utf8')).byteLength).toBeLessThanOrEqual(27_000);
     expect(Buffer.byteLength(m3xShellJs, 'utf8')).toBeLessThan(130000);
     expect(Buffer.byteLength(m3xShellJs, 'utf8') + Buffer.byteLength(appJs, 'utf8')).toBeLessThan(170000);
 
@@ -2183,8 +2188,26 @@ describe('5. Architecture, Performance & Conciseness Budgets', () => {
     expect(byteSize('src/core/spring.js')).toBeLessThan(7_200);
 
     expect(byteSize('dist/css/docs.css')).toBeLessThan(24_000);
-    expect(byteSize('dist/css/m3x-core.css')).toBeLessThan(165_000);
-    expect(byteSize('dist/css/m3x-all.css')).toBeLessThan(365_000);
+    expect(byteSize('dist/css/m3x-core.css')).toBeLessThan(172_000);
+    expect(byteSize('dist/css/m3x-all.css')).toBeLessThan(375_000);
+
+    const coreBuf = readFileSync(resolve(REPO_ROOT, 'dist/css/m3x-core.css'));
+    const allBuf = readFileSync(resolve(REPO_ROOT, 'dist/css/m3x-all.css'));
+    expect(Bun.gzipSync(coreBuf).byteLength).toBeLessThanOrEqual(27_000);
+    expect(Bun.gzipSync(allBuf).byteLength).toBeLessThanOrEqual(50_000);
+
+    const materialsMinPath = resolve(CDN_DIR, 'v1', 'tokens', 'materials.min.css');
+    expect(existsSync(materialsMinPath)).toBe(true);
+    const materialsMinBuf = readFileSync(materialsMinPath);
+    expect(materialsMinBuf.byteLength).toBeLessThanOrEqual(8_000);
+    expect(Bun.gzipSync(materialsMinBuf).byteLength).toBeLessThanOrEqual(2_200);
+
+    const cdnManifest = JSON.parse(readFileSync(resolve(CDN_DIR, 'manifest.json'), 'utf8'));
+    const materialsManifestEntry = cdnManifest.tokens?.['materials.min.css'];
+    expect(materialsManifestEntry).toBeDefined();
+    expect(materialsManifestEntry.integrity).toMatch(/^sha384-/);
+    const expectedSri = `sha384-${createHash('sha384').update(materialsMinBuf).digest('base64')}`;
+    expect(materialsManifestEntry.integrity).toBe(expectedSri);
 
     const shellBytes = byteSize('dist/js/m3x-shell.js');
     const appBytes = byteSize('dist/js/app.js');
@@ -2368,5 +2391,401 @@ describe('5. Architecture, Performance & Conciseness Budgets', () => {
     expect(existsSync(resolve(DIST_DIR, 'css', 'docs-views.css'))).toBe(true);
     const distAppJs = readFileSync(resolve(DIST_DIR, 'js', 'app.js'), 'utf8');
     expect(distAppJs).toContain('./css/docs-views.css?v=');
+  });
+});
+
+// ===========================================================================
+// 6. M3E × Apple HIG & Liquid Glass Gates
+// ===========================================================================
+describe('6. M3E × Apple HIG & Liquid Glass Gates', () => {
+  function stripCssCommentsPreserveLines(css) {
+    return css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+  }
+
+  function extractCssRules(css) {
+    const clean = stripCssCommentsPreserveLines(css);
+    const rules = [];
+    const stack = [];
+    let tokenStart = 0;
+
+    for (let i = 0; i < clean.length; i += 1) {
+      const ch = clean[i];
+      if (ch === '{') {
+        const header = clean.slice(tokenStart, i).trim().replace(/\s+/g, ' ');
+        stack.push({ header, bodyStart: i + 1, isAtRule: header.startsWith('@') });
+        tokenStart = i + 1;
+      } else if (ch === '}') {
+        const frame = stack.pop();
+        if (frame && !frame.isAtRule) {
+          rules.push({
+            selector: frame.header,
+            body: clean.slice(frame.bodyStart, i),
+          });
+        }
+        tokenStart = i + 1;
+      }
+    }
+    return rules;
+  }
+
+  function collectCssFiles(dir, out = []) {
+    if (!existsSync(dir)) return out;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) collectCssFiles(full, out);
+      else if (entry.name.endsWith('.css')) out.push(full);
+    }
+    return out;
+  }
+
+  test('enforces zero glass/backdrop-filter on content-layer components and starter-app content surfaces', () => {
+    const contentComponents = [
+      'card',
+      'list',
+      'table',
+      'accordion',
+      'text-field',
+      'banner',
+      'divider',
+      'badge',
+      'avatar',
+      'checkbox',
+      'radio',
+      'layout-grid',
+      'progress-indicator',
+      'loading-indicator',
+      'expressive-shapes',
+    ];
+
+    const violations = [];
+    let scannedFiles = 0;
+    for (const comp of contentComponents) {
+      const compDir = resolve(SRC_DIR, 'components', comp);
+      expect(existsSync(compDir), `Missing component dir: ${compDir}`).toBe(true);
+      const cssFiles = collectCssFiles(compDir);
+      expect(cssFiles.length, `No CSS files found for ${comp}`).toBeGreaterThan(0);
+      for (const filePath of cssFiles) {
+        scannedFiles += 1;
+        const clean = stripCssCommentsPreserveLines(readFileSync(filePath, 'utf8'));
+        if (/(?:-webkit-)?backdrop-filter\s*:/i.test(clean)) {
+          violations.push(filePath);
+        }
+      }
+    }
+    expect(scannedFiles).toBeGreaterThanOrEqual(contentComponents.length);
+    expect(violations).toEqual([]);
+
+    const starterCssPath = resolve(REPO_ROOT, 'examples', 'starter-app', 'app.css');
+    const starterHtmlPath = resolve(REPO_ROOT, 'examples', 'starter-app', 'index.html');
+    const starterCssRules = extractCssRules(readFileSync(starterCssPath, 'utf8'));
+    const starterHtml = readFileSync(starterHtmlPath, 'utf8');
+
+    const contentSelectors = [
+      '.field-summary-card',
+      '#entry-list',
+      '#insights-ledger-list',
+      '#discipline-breakdown',
+      '#field-shape-gallery',
+    ];
+
+    for (const sel of contentSelectors) {
+      for (const rule of starterCssRules) {
+        if (rule.selector.includes(sel)) {
+          expect(rule.body, `backdrop-filter on ${sel} in starter-app/app.css`).not.toMatch(/(?:-webkit-)?backdrop-filter/i);
+        }
+      }
+      const name = sel.slice(1);
+      const tagRe = sel.startsWith('.')
+        ? new RegExp(`<[^>]*\\bclass="[^"]*\\b${name}\\b[^"]*"[^>]*>`, 'gi')
+        : new RegExp(`<[^>]*\\bid="${name}"[^>]*>`, 'gi');
+      const tags = starterHtml.match(tagRe) || [];
+      expect(tags.length, `Expected ${sel} in starter-app/index.html`).toBeGreaterThan(0);
+      for (const tag of tags) {
+        expect(tag, `m3-glass class on ${sel}`).not.toMatch(/\bm3-glass(?:--[a-z0-9-]+)?\b/i);
+        expect(tag, `data-m3-glass attr on ${sel}`).not.toMatch(/\bdata-m3-glass\b/i);
+        expect(tag, `inline backdrop-filter on ${sel}`).not.toMatch(/backdrop-filter/i);
+      }
+    }
+
+    expect(stripCssCommentsPreserveLines(readFileSync(starterCssPath, 'utf8'))).not.toMatch(/(?:-webkit-)?backdrop-filter/i);
+    expect(starterHtml).not.toMatch(/\bm3-glass(?:--[a-z0-9-]+)?\b/i);
+  });
+
+  test('enforces optical, compositor, prefix-parity, fallback, and scrim anti-pattern lints across src/**/*.css', () => {
+    const cssFiles = collectCssFiles(SRC_DIR);
+    expect(cssFiles.length).toBeGreaterThan(40);
+
+    const violations = [];
+    let blurTokenCount = 0;
+    let backdropDeclCount = 0;
+
+    for (const filePath of cssFiles) {
+      const clean = stripCssCommentsPreserveLines(readFileSync(filePath, 'utf8'));
+      const rel = filePath.slice(REPO_ROOT.length + 1);
+
+      // Every --md-sys-material-blur-* token must be <= 18px
+      for (const m of clean.matchAll(/(--md-sys-material-blur-[a-z0-9-]+)\s*:\s*([^;{}]+)/gi)) {
+        blurTokenCount += 1;
+        const pxMatch = /^(\d+(?:\.\d+)?)px$/i.exec(m[2].trim());
+        if (!pxMatch || Number.parseFloat(pxMatch[1]) > 18) {
+          violations.push(`${rel}: invalid/excessive blur token ${m[1]}=${m[2].trim()}`);
+        }
+      }
+
+      // Inspect every backdrop-filter / -webkit-backdrop-filter declaration
+      for (const m of clean.matchAll(/(?:-webkit-)?backdrop-filter\s*:([^;{}]+)/gi)) {
+        const line = clean.slice(0, m.index).split('\n').length;
+        const val = m[1];
+        if (/url\s*\(/i.test(val)) {
+          violations.push(`${rel}:${line}: SVG url() inside backdrop-filter`);
+        }
+        for (const bm of val.matchAll(/blur\(\s*(\d+(?:\.\d+)?)px\s*\)/gi)) {
+          if (Number.parseFloat(bm[1]) > 18) {
+            violations.push(`${rel}:${line}: backdrop-filter blur(${bm[1]}px) > 18px`);
+          }
+        }
+      }
+
+      // Zero will-change / transition on backdrop-filter
+      if (/will-change\s*:[^;{}]*backdrop-filter/i.test(clean)) {
+        violations.push(`${rel}: will-change includes backdrop-filter`);
+      }
+      if (/transition(?:-property)?\s*:[^;{}]*backdrop-filter/i.test(clean)) {
+        violations.push(`${rel}: transition includes backdrop-filter`);
+      }
+
+      // File-level & rule-block parity between backdrop-filter and -webkit-backdrop-filter
+      const stdMatches = clean.match(/(?<!-webkit-)backdrop-filter\s*:/gi) || [];
+      const webkitMatches = clean.match(/-webkit-backdrop-filter\s*:/gi) || [];
+      backdropDeclCount += stdMatches.length;
+      if (stdMatches.length !== webkitMatches.length) {
+        violations.push(`${rel}: backdrop-filter parity mismatch (${stdMatches.length} vs ${webkitMatches.length} -webkit-)`);
+      }
+      for (const rule of extractCssRules(clean)) {
+        const rStd = (rule.body.match(/(?<!-webkit-)backdrop-filter\s*:/gi) || []).length;
+        const rWebkit = (rule.body.match(/-webkit-backdrop-filter\s*:/gi) || []).length;
+        if (rStd !== rWebkit) {
+          violations.push(`${rel}: rule "${rule.selector}" parity mismatch (${rStd} vs ${rWebkit} -webkit-)`);
+        }
+      }
+    }
+
+    expect(blurTokenCount).toBeGreaterThanOrEqual(3);
+    expect(backdropDeclCount).toBeGreaterThan(0);
+    expect(violations).toEqual([]);
+
+    // src/tokens/materials.css structural guardrails & fallbacks
+    const materialsCss = readFileSync(resolve(SRC_DIR, 'tokens', 'materials.css'), 'utf8');
+    const materialRules = extractCssRules(materialsCss);
+    const glassRules = materialRules.filter((r) => /\.m3-glass\b/.test(r.selector));
+    expect(glassRules.length).toBeGreaterThan(0);
+    for (const rule of glassRules) {
+      expect(rule.body, `contain: paint/strict inside ${rule.selector}`).not.toMatch(/contain\s*:[^;{}]*\b(?:paint|strict)\b/i);
+    }
+    expect(materialsCss).toMatch(/contain\s*:\s*layout\s+style\s*;/);
+
+    // Zero-nested-glass guardrail + :popover-open / :modal escape
+    expect(materialsCss).toMatch(/:where\(\.m3-glass[^)]*\)\s+:where\(\.m3-glass[^)]*\):where\(:not\(:popover-open,\s*:modal\)\)/);
+    expect(materialsCss).toMatch(/:where\(:popover-open,\s*:modal\)\s*\{[^}]*--_nf:\s*initial;/);
+
+    // All 4+1 (+ forced-colors) fallbacks present
+    expect(materialsCss).toContain('[data-m3-material="solid"]');
+    expect(materialsCss).toContain('[data-m3-reduced-transparency="true"]');
+    expect(materialsCss).toContain('@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))');
+    expect(materialsCss).toContain('@media (prefers-reduced-transparency: reduce)');
+    expect(materialsCss).toContain('@media (prefers-contrast: more)');
+    expect(materialsCss).toContain('@media (forced-colors: active)');
+
+    // Scrims must never carry backdrop-filter
+    for (const [comp, relFile, scrimSel] of [
+      ['sheet', 'src/components/sheet/sheet.css', '.m3-sheet__scrim'],
+      ['fab-menu', 'src/components/fab-menu/fab-menu.css', '.m3-fab-menu__scrim'],
+    ]) {
+      const scrimRules = extractCssRules(readFileSync(resolve(REPO_ROOT, relFile), 'utf8')).filter((r) =>
+        r.selector.includes(scrimSel),
+      );
+      expect(scrimRules.length, `Expected ${scrimSel} rule in ${comp}`).toBeGreaterThan(0);
+      for (const rule of scrimRules) {
+        expect(rule.body, `backdrop-filter on ${scrimSel}`).not.toMatch(/(?:-webkit-)?backdrop-filter/i);
+      }
+    }
+  });
+
+  test('verifies setMaterial() lifecycle, rubberBand() math invariants, and theme-controller material sync', () => {
+    // 1. spring.js rubberBand() analytical guarantees
+    expect(Object.is(rubberBand(0, 100), 0)).toBe(true);
+    expect(rubberBand(Number.NaN, 100)).toBe(0);
+    expect(rubberBand(Number.POSITIVE_INFINITY, 100)).toBe(0);
+    expect(rubberBand(Number.NEGATIVE_INFINITY, 100)).toBe(0);
+    expect(rubberBand(50, 0)).toBe(0);
+    expect(rubberBand(50, -10)).toBe(0);
+    expect(rubberBand(50, Number.NaN)).toBe(0);
+    expect(rubberBand(50, 100, 0)).toBe(rubberBand(50, 100, 0.55));
+    expect(rubberBand(50, 100, Number.NaN)).toBe(rubberBand(50, 100, 0.55));
+
+    let prev = 0;
+    for (const x of [1, 12.5, 50, 200, 1000, 1e6, 1e12]) {
+      const pos = rubberBand(x, 120);
+      const neg = rubberBand(-x, 120);
+      expect(neg).toBe(-pos);
+      expect(pos).toBeGreaterThan(prev);
+      expect(Math.abs(pos)).toBeLessThan(120);
+      prev = pos;
+    }
+
+    // 2. theme.js setMaterial() + theme-controller.js sync
+    const prevMO = globalThis.MutationObserver;
+    const observers = new Set();
+
+    class SyncMutationObserver {
+      constructor(cb) {
+        this.cb = cb;
+        this.target = null;
+        this.filter = null;
+      }
+      observe(target, opts = {}) {
+        this.target = target;
+        this.filter = opts.attributeFilter ? new Set(opts.attributeFilter) : null;
+        observers.add(this);
+      }
+      disconnect() {
+        observers.delete(this);
+      }
+      takeRecords() {
+        return [];
+      }
+    }
+
+    globalThis.MutationObserver = SyncMutationObserver;
+    try {
+      withFakeDom(({ doc, win, FakeEvent }) => {
+        doc.createElementNS = (_ns, tag) => new FakeElement(tag, doc);
+
+        const storageData = new Map();
+        win.localStorage = {
+          getItem: (k) => (storageData.has(k) ? storageData.get(k) : null),
+          setItem: (k, v) => { storageData.set(k, String(v)); },
+          removeItem: (k) => { storageData.delete(k); },
+        };
+
+        const root = doc.documentElement;
+        const origSetAttribute = root.setAttribute.bind(root);
+        root.setAttribute = (k, v) => {
+          const key = String(k).toLowerCase();
+          const prevVal = root.getAttribute(key);
+          origSetAttribute(k, v);
+          if (prevVal !== String(v)) {
+            for (const obs of observers) {
+              if (obs.target === root && (!obs.filter || obs.filter.has(key))) {
+                obs.cb([{ type: 'attributes', attributeName: key, target: root }]);
+              }
+            }
+          }
+        };
+
+        const themeEvents = [];
+        root.addEventListener('m3:theme-change', (ev) => {
+          themeEvents.push({ bubbles: ev.bubbles, detail: ev.detail });
+        });
+
+        const api = initTheme({ target: root, storageKey: 'm3x-theme-prefs' });
+        expect(api.getState().material).toBe('glass');
+        expect(root.getAttribute('data-m3-material')).toBe('glass');
+
+        // setMaterial('solid')
+        expect(setMaterial('solid', root)).toBe('solid');
+        expect(root.getAttribute('data-m3-material')).toBe('solid');
+        expect(api.getState().material).toBe('solid');
+        expect(JSON.parse(storageData.get('m3x-theme-prefs')).material).toBe('solid');
+        expect(themeEvents).toHaveLength(1);
+        expect(themeEvents[0].bubbles).toBe(true);
+        expect(themeEvents[0].detail.material).toBe('solid');
+
+        // setMaterial('glass')
+        expect(setMaterial('glass', root)).toBe('glass');
+        expect(root.getAttribute('data-m3-material')).toBe('glass');
+        expect(api.getState().material).toBe('glass');
+        expect(JSON.parse(storageData.get('m3x-theme-prefs')).material).toBe('glass');
+        expect(themeEvents).toHaveLength(2);
+        expect(themeEvents[1].detail.material).toBe('glass');
+
+        // Reject invalid global material values
+        for (const bad of ['matte', 'clear', '', null, undefined]) {
+          expect(setMaterial(bad, root)).toBeNull();
+        }
+        expect(themeEvents).toHaveLength(2);
+        expect(root.getAttribute('data-m3-material')).toBe('glass');
+        expect(api.getState().material).toBe('glass');
+        expect(JSON.parse(storageData.get('m3x-theme-prefs')).material).toBe('glass');
+
+        // theme-controller renders data-m3-set-material buttons and syncs aria-pressed
+        const host = doc.createElement('div');
+        host.className = 'm3-theme-controller';
+        doc.body.appendChild(host);
+        const ctrl = createThemeController(host, { target: root, storageKey: 'm3x-theme-prefs' });
+
+        const glassBtn = host.querySelector('[data-m3-set-material="glass"]');
+        const solidBtn = host.querySelector('[data-m3-set-material="solid"]');
+        expect(glassBtn).not.toBeNull();
+        expect(solidBtn).not.toBeNull();
+        expect(glassBtn.getAttribute('aria-pressed')).toBe('true');
+        expect(solidBtn.getAttribute('aria-pressed')).toBe('false');
+
+        // External setMaterial() syncs aria-pressed via MutationObserver
+        setMaterial('solid', root);
+        expect(glassBtn.getAttribute('aria-pressed')).toBe('false');
+        expect(solidBtn.getAttribute('aria-pressed')).toBe('true');
+
+        setMaterial('glass', root);
+        expect(glassBtn.getAttribute('aria-pressed')).toBe('true');
+        expect(solidBtn.getAttribute('aria-pressed')).toBe('false');
+
+        // User click on solid button updates state and emits controller change event
+        const ctrlEvents = [];
+        host.addEventListener('m3-theme-controller:change', (ev) => ctrlEvents.push(ev.detail));
+        solidBtn.dispatchEvent(new FakeEvent('click', { bubbles: true, cancelable: true }));
+        expect(root.getAttribute('data-m3-material')).toBe('solid');
+        expect(solidBtn.getAttribute('aria-pressed')).toBe('true');
+        expect(glassBtn.getAttribute('aria-pressed')).toBe('false');
+        expect(ctrlEvents).toHaveLength(1);
+        expect(ctrlEvents[0].kind).toBe('material');
+        expect(ctrlEvents[0].value).toBe('solid');
+
+        // Fresh initTheme() restores persisted 'solid'
+        const freshRoot = doc.createElement('html');
+        const freshApi = initTheme({ target: freshRoot, storageKey: 'm3x-theme-prefs' });
+        expect(freshApi.getState().material).toBe('solid');
+        expect(freshRoot.getAttribute('data-m3-material')).toBe('solid');
+
+        freshApi.destroy();
+        ctrl.destroy();
+        api.destroy();
+      });
+    } finally {
+      globalThis.MutationObserver = prevMO;
+      observers.clear();
+    }
+  });
+
+  test('verifies AI manifests document material tokens, htmlAttributes.material, and zero inline handlers', () => {
+    const manifestPaths = [
+      resolve(DOCS_SITE_DIR, 'ai', 'manifest.json'),
+      resolve(DIST_DIR, 'ai', 'manifest.json'),
+    ];
+
+    for (const mPath of manifestPaths) {
+      expect(existsSync(mPath)).toBe(true);
+      const raw = readFileSync(mPath, 'utf8');
+      const parsed = JSON.parse(raw);
+
+      expect(Array.isArray(parsed.tokens?.materials)).toBe(true);
+      expect(parsed.tokens.materials).toContain('--md-sys-material-blur-md');
+      expect(parsed.tokens.materials).toContain('--md-sys-material-chrome-bg');
+      expect(parsed.globalApi?.htmlAttributes?.material).toEqual(['glass', 'solid']);
+
+      expect(raw).not.toMatch(/onclick=/i);
+      expect(raw).not.toMatch(/onload=/i);
+      expect(raw).not.toMatch(/onerror=/i);
+    }
   });
 });

@@ -18,9 +18,9 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-badge`, `.m3-badge-anchor`
+- **Root / Containers:** `.m3-app-bar`, `.m3-badge`, `.m3-badge-anchor`, `.m3-dialog`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover`
 - **Modifiers:** `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--text`, `.m3-badge--tonal`, `.m3-badge--truncate`
-- **Elements:** None
+- **Elements:** `.m3-sheet__panel`
 
 ## Attributes (`data-m3-*` & `data-*`)
 

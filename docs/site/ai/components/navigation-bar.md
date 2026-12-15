@@ -19,7 +19,7 @@
 ## CSS Classes
 
 - **Root / Containers:** `.m3-navigation-bar`
-- **Modifiers:** `.m3-navigation-bar--adaptive`, `.m3-navigation-bar--horizontal`
+- **Modifiers:** `.m3-navigation-bar--adaptive`, `.m3-navigation-bar--floating`, `.m3-navigation-bar--horizontal`
 - **Elements:** `.m3-navigation-bar__badge`, `.m3-navigation-bar__entry`, `.m3-navigation-bar__icon-wrap`, `.m3-navigation-bar__item`, `.m3-navigation-bar__label`, `.m3-navigation-bar__list`
 - **State Classes:** `.is-active`
 

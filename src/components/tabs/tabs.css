@@ -40,52 +40,36 @@
     border: 0;
     background: transparent;
     color: var(--m3-tabs-fg);
-    font-family: var(--md-sys-typescale-title-small-font);
-    font-size: var(--md-sys-typescale-title-small-size);
-    line-height: var(--md-sys-typescale-title-small-line-height);
-    font-weight: var(--md-sys-typescale-title-small-weight);
+    font: var(--md-sys-typescale-title-small-weight) var(--md-sys-typescale-title-small-size)/var(--md-sys-typescale-title-small-line-height) var(--md-sys-typescale-title-small-font);
     letter-spacing: var(--md-sys-typescale-title-small-tracking);
     white-space: nowrap;
     cursor: pointer;
     touch-action: manipulation;
     --m3-state-color: var(--md-sys-color-primary);
     transition: color var(--md-sys-motion-fast-effects);
-  }
-
-  .m3-tabs__tab::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-color: var(--m3-state-color);
-    opacity: 0;
-    transition: opacity var(--md-sys-motion-fast-effects);
-  }
-
-  .m3-tabs__tab:not(:disabled, [aria-disabled="true"]):hover::after {
-    opacity: var(--md-sys-state-hover-opacity);
-  }
-
-  .m3-tabs__tab:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    opacity: var(--md-sys-state-focus-opacity);
-  }
-
-  .m3-tabs__tab:not(:disabled, [aria-disabled="true"]):active::after {
-    opacity: var(--md-sys-state-pressed-opacity);
-  }
-
-  .m3-tabs__tab:focus-visible {
-    outline-offset: -3px;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: inherit;
+      background-color: var(--m3-state-color);
+      opacity: 0;
+      transition: opacity var(--md-sys-motion-fast-effects);
+    }
+    &:not(:disabled, [aria-disabled="true"]) {
+      &:hover { color: var(--md-sys-color-on-surface); }
+      &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+      &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
+      &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
+    }
+    &:focus-visible { outline-offset: -3px; }
   }
 
   .m3-tabs--scrollable .m3-tabs__tab {
     flex: 0 0 auto;
     padding-inline: var(--md-sys-spacing-5);
-  }
-
-  .m3-tabs__tab:hover:not(:disabled, [aria-disabled="true"]) {
-    color: var(--md-sys-color-on-surface);
   }
 
   .m3-tabs__tab:disabled,
@@ -128,6 +112,7 @@
     border-start-start-radius: 3px;
     border-start-end-radius: 3px;
     background-color: var(--m3-tabs-indicator-color);
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / calc(var(--_m3-mat-spec) * 0.5));
     pointer-events: none;
     transform-origin: left center;
     transform: translateX(0) scaleX(0);
@@ -166,6 +151,31 @@
     border-radius: 0;
   }
 
+  .m3-tabs--pill .m3-tabs__tablist {
+    gap: 2px;
+    padding: 4px;
+    border: 1px solid var(--md-sys-material-chrome-border);
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-material-chrome-bg) var(--md-sys-material-chrome-sheen);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
+    backdrop-filter: var(--md-sys-material-chrome-filter);
+  }
+
+  .m3-tabs--pill .m3-tabs__tab {
+    z-index: 1;
+    min-block-size: 40px;
+    border-radius: var(--md-sys-shape-corner-full);
+  }
+
+  .m3-tabs--pill .m3-tabs__indicator {
+    inset-block: 4px;
+    block-size: auto;
+    border-radius: var(--md-sys-shape-corner-full);
+    background: var(--md-sys-material-chrome-bg-overlay) var(--md-sys-material-chrome-sheen);
+    box-shadow: var(--md-sys-material-chrome-shadow);
+    transform: translateX(0);
+  }
+
   /* Tab Panels */
   .m3-tabs__panels {
     padding-block: var(--md-sys-spacing-4);
@@ -173,9 +183,7 @@
 
   .m3-tabs__panel {
     color: var(--md-sys-color-on-surface);
-    font-family: var(--md-sys-typescale-body-medium-font);
-    font-size: var(--md-sys-typescale-body-medium-size);
-    line-height: var(--md-sys-typescale-body-medium-line-height);
+    font: var(--md-sys-typescale-body-medium-weight) var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--md-sys-typescale-body-medium-font);
     letter-spacing: var(--md-sys-typescale-body-medium-tracking);
   }
 

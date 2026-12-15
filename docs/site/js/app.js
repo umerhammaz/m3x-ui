@@ -28,7 +28,7 @@ const GETTING_STARTED_ITEMS = [
     keywords: 'cdn script link import esm module bundle sri integrity llms llms.txt ai prompt agent manifest matrix compare where to use',
   },
   { id: 'architecture', route: 'architecture', label: 'Architecture & Philosophy', keywords: 'light dom layer shadcn material-web springs' },
-  { id: 'tokens', route: 'tokens', label: 'Design Tokens & Theme Studio', keywords: 'color oklch contrast typography shape spring elevation' },
+  { id: 'tokens', route: 'tokens', label: 'Design Tokens & Theme Studio', keywords: 'color oklch contrast typography shape spring elevation material glass concentricity' },
 ];
 
 const HERO_SHAPES = [
@@ -54,6 +54,7 @@ const TOKEN_FAMILIES = [
   { id: 'type', label: 'Typography', match: (t) => t.startsWith('--md-sys-typescale-') || t.startsWith('--md-ref-typeface-') },
   { id: 'shape', label: 'Shape', match: (t) => t.startsWith('--md-sys-shape-') },
   { id: 'motion', label: 'Motion', match: (t) => t.startsWith('--md-sys-motion-') },
+  { id: 'material', label: 'Material & Glass', match: (t) => t.startsWith('--md-sys-material-') },
   { id: 'elevation', label: 'Elevation & State', match: (t) => t.startsWith('--md-sys-elevation-') || t.startsWith('--md-sys-state-') },
 ];
 
@@ -276,7 +277,7 @@ async function main() {
   const themeObserver = new MutationObserver(() => syncTopbarControls());
   themeObserver.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['data-m3-theme', 'data-m3-theme-mode', 'data-m3-scheme', 'data-m3-motion', 'data-m3-seed-color'],
+    attributeFilter: ['data-m3-theme', 'data-m3-theme-mode', 'data-m3-scheme', 'data-m3-motion', 'data-m3-material', 'data-m3-seed-color'],
   });
 
   async function ensureAppearanceController() {

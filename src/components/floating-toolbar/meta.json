@@ -6,7 +6,7 @@
   "expressiveFeatures": [
     "Pill-shaped floating container (64px height horizontal, 64px width vertical) at elevation level 3",
     "Standard (surface-container) and Vibrant (primary-container) color styles",
-    "Companion FAB layout wrapper (.m3-floating-toolbar-layout) pairing toolbar with .m3-fab",
+    "Companion FAB layout wrapper (.m3-floating-toolbar-layout) pairing toolbar with .m3-fab (plus .m3-floating-toolbar-layout--docked single-pass glass plate)",
     "Stateful active toggle buttons (aria-pressed) with pressed corner morphing",
     "Optional scroll hide/show behavior via [data-m3-scroll-target] with inert focus safety"
   ],

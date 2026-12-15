@@ -1,6 +1,6 @@
 # Theme Controller (`theme-controller`)
 
-> Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest), and Expressive vs Standard spring motion via core/theme.js.
+> Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest), Expressive vs Standard spring motion, and Glass vs Solid material surfaces via core/theme.js.
 
 - **Category:** Utilities
 - **Runtime:** Interactive (CSS + JS)
@@ -18,20 +18,20 @@
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-theme-controller`
+- **Root / Containers:** `.m3-glass`, `.m3-theme-controller`
 - **Modifiers:** `.m3-theme-controller--compact`, `.m3-theme-controller--flush`
 - **Elements:** `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__seed-row`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--ocean`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-clear-seed`, `data-m3-motion`, `data-m3-scheme`, `data-m3-seed-color`, `data-m3-set-motion`, `data-m3-set-scheme`, `data-m3-set-seed`, `data-m3-set-theme`, `data-m3-theme`, `data-m3-theme-controller`, `data-m3-theme-mode`
+- **`data-m3-*`:** `data-m3-clear-seed`, `data-m3-material`, `data-m3-motion`, `data-m3-scheme`, `data-m3-seed-color`, `data-m3-set-material`, `data-m3-set-motion`, `data-m3-set-scheme`, `data-m3-set-seed`, `data-m3-set-theme`, `data-m3-theme`, `data-m3-theme-controller`, `data-m3-theme-mode`
 - **Other `data-*`:** `data-default`
 
 ## JavaScript API & Events
 
 - **Exports:** `createThemeController(element, options = {})`, `initThemeController(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'theme-controller')`
-- **Controller Methods / Props:** `element`, `target`, `getState()`, `setTheme()`, `setScheme()`, `setMotion()`, `applySeedColor()`, `clearSeedColor()`, `sync()`, `destroy()`
+- **Controller Methods / Props:** `element`, `target`, `getState()`, `setTheme()`, `setScheme()`, `setMotion()`, `setMaterial()`, `applySeedColor()`, `clearSeedColor()`, `sync()`, `destroy()`
 - **Custom Events:** `m3-theme-controller:change` (`detail: { kind, value, state }`)
 
 ## Minimal Working HTML
@@ -95,16 +95,28 @@
       </button>
     </div>
   </div>
+
+  <div class="m3-theme-controller__section">
+    <p class="m3-theme-controller__label">Material Surface</p>
+    <div class="m3-theme-controller__group" role="group" aria-label="Material surface">
+      <button type="button" class="m3-theme-controller__btn" data-m3-set-material="glass" aria-pressed="true">
+        Glass
+      </button>
+      <button type="button" class="m3-theme-controller__btn" data-m3-set-material="solid" aria-pressed="false">
+        Solid
+      </button>
+    </div>
+  </div>
 </section>
 ```
 
 ## Accessibility
 
 - **Roles:** group; button
-- **Keyboard:** Tab moves across mode, scheme, and motion buttons; Enter or Space applies selection
-- **ARIA:** aria-pressed; data-m3-theme-controller; data-m3-set-theme; data-m3-set-scheme; data-m3-set-motion; data-m3-set-seed
-- **Notes:** Always provides an explicit System option so users can revert overrides back to OS preferences. Announces theme, scheme, and motion changes politely via m3x.js live regions.
+- **Keyboard:** Tab moves across mode, scheme, motion, and material buttons; Enter or Space applies selection
+- **ARIA:** aria-pressed; data-m3-theme-controller; data-m3-set-theme; data-m3-set-scheme; data-m3-set-motion; data-m3-set-material; data-m3-set-seed
+- **Notes:** Always provides an explicit System option so users can revert overrides back to OS preferences. Announces theme, scheme, motion, and material changes politely via m3x.js live regions.
 
 ## Design Tokens Used
 
-`--md-sys-color-surface-container-low`, `--md-sys-color-surface-container-high`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-outline-variant`, `--md-sys-shape-corner-large-increased`, `--md-sys-shape-corner-full`, `--md-sys-motion-fast-spatial`, `--md-sys-motion-fast-effects`, `--md-sys-state-hover-pct`
+`--md-sys-color-surface-container-low`, `--md-sys-color-surface-container-high`, `--md-sys-color-secondary-container`, `--md-sys-color-on-secondary-container`, `--md-sys-color-on-surface`, `--md-sys-color-on-surface-variant`, `--md-sys-color-outline-variant`, `--md-sys-shape-corner-large-increased`, `--md-sys-shape-corner-full`, `--md-sys-motion-fast-spatial`, `--md-sys-motion-fast-effects`, `--md-sys-state-hover-pct`, `--md-sys-material-chrome-bg`, `--m3-corner-shape-surface`

@@ -13,6 +13,28 @@ const FORBIDDEN_TAGS = new Set(['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', '
 const BLOCKED_ATTRS = new Set(['srcdoc']);
 const UNSAFE_URI_RE = /^(?:javascript:|vbscript:|data:text\/html\b)/i;
 const URI_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'poster', 'data', 'srcset']);
+const GLASS_ELIGIBLE_COMPONENTS = new Set([
+  'app-bar',
+  'navigation-bar',
+  'navigation-rail',
+  'navigation-drawer',
+  'floating-toolbar',
+  'fab',
+  'fab-menu',
+  'search-bar',
+  'dialog',
+  'sheet',
+  'menu',
+  'popover',
+  'tooltip',
+  'snackbar',
+  'slider',
+  'switch',
+  'tabs',
+  'button-group',
+  'split-button',
+  'theme-controller',
+]);
 
 /**
  * Cleanly destroys all initialized M3X component instances (via WeakRef registry)
@@ -94,8 +116,10 @@ export function mountTrustedDemoHtml(stageEl, demoHtml, { init = true } = {}) {
  */
 export function createPreviewWorkbench(component) {
   const demos = Array.isArray(component.demos) ? component.demos : [];
+  const isGlassEligible = GLASS_ELIGIBLE_COMPONENTS.has(component.name || '');
   let previewTheme = 'match';
   let previewViewport = 'full';
+  let previewMaterial = 'match';
 
   const stageEntries = [];
   const blockCleanups = [];
@@ -131,6 +155,28 @@ export function createPreviewWorkbench(component) {
     },
   );
 
+  const materialControl = isGlassEligible
+    ? (() => {
+        const seg = createSegGroup(
+          'Preview material surface',
+          [
+            { id: 'match', label: 'Match' },
+            { id: 'glass', label: 'Glass' },
+            { id: 'solid', label: 'Solid' },
+          ],
+          previewMaterial,
+          (mat) => {
+            previewMaterial = mat;
+            syncAllStagesMaterial();
+          },
+        );
+        return el('div', { class: 'docs-workbench__mat-control' }, [
+          el('span', { class: 'docs-workbench__label', 'aria-hidden': 'true' }, ['Material']),
+          seg.root,
+        ]);
+      })()
+    : null;
+
   const resetBtn = el(
     'button',
     {
@@ -150,7 +196,11 @@ export function createPreviewWorkbench(component) {
   });
 
   const toolbar = el('div', { class: 'docs-workbench__toolbar' }, [
-    el('div', { class: 'docs-workbench__controls' }, [themeSeg.root, viewportSeg.root]),
+    el('div', { class: 'docs-workbench__controls' }, [
+      themeSeg.root,
+      viewportSeg.root,
+      ...(materialControl ? [materialControl] : []),
+    ]),
     resetBtn,
   ]);
 
@@ -224,6 +274,17 @@ export function createPreviewWorkbench(component) {
     demosStack.appendChild(card);
   }
 
+  function syncAllStagesMaterial() {
+    if (!isGlassEligible) return;
+    for (const entry of stageEntries) {
+      if (previewMaterial === 'match') {
+        entry.stage.removeAttribute('data-m3-material');
+      } else {
+        entry.stage.setAttribute('data-m3-material', previewMaterial);
+      }
+    }
+  }
+
   function syncAllStagesTheme() {
     const siteScheme = document.documentElement.getAttribute('data-m3-scheme') || 'baseline';
     for (const entry of stageEntries) {
@@ -255,6 +316,7 @@ export function createPreviewWorkbench(component) {
   };
 
   syncAllStagesTheme();
+  syncAllStagesMaterial();
   root.append(toolbar, demosStack);
   return root;
 }

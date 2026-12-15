@@ -14,9 +14,7 @@
     align-items: center;
     gap: var(--md-sys-spacing-3);
     min-block-size: var(--md-sys-touch-target);
-    font-family: var(--md-sys-typescale-body-large-font);
-    font-size: var(--md-sys-typescale-body-large-size);
-    line-height: var(--md-sys-typescale-body-large-line-height);
+    font: var(--md-sys-typescale-body-large-weight) var(--md-sys-typescale-body-large-size)/var(--md-sys-typescale-body-large-line-height) var(--md-sys-typescale-body-large-font);
     color: var(--md-sys-color-on-surface);
     vertical-align: middle;
   }
@@ -110,10 +108,32 @@
     inset: 0;
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--_sw-thumb-bg);
+    opacity: var(--_sw-bo, 1);
     transform: scale(var(--_sw-thumb-scale));
     transition:
       transform var(--md-sys-motion-fast-spatial),
-      background-color var(--md-sys-motion-fast-effects);
+      background-color var(--md-sys-motion-fast-effects),
+      opacity var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-switch__thumb::after {
+    content: "";
+    position: absolute;
+    inset: 0 -4px;
+    border-radius: 9999px;
+    z-index: -1;
+    opacity: var(--_sw-lo, 0);
+    visibility: var(--_sw-lv, hidden);
+    transform: scale(var(--_sw-ls, 0.72));
+    pointer-events: none;
+    background: var(--md-sys-material-lens-bg);
+    -webkit-backdrop-filter: var(--md-sys-material-lens-filter);
+    backdrop-filter: var(--md-sys-material-lens-filter);
+    box-shadow: var(--md-sys-material-lens-shadow);
+    transition:
+      opacity var(--md-sys-motion-fast-spatial),
+      transform var(--md-sys-motion-fast-spatial),
+      visibility var(--md-sys-motion-fast-spatial);
   }
 
   /* Icons sit unscaled above ::before disc so SVG paths remain razor-sharp at every size */
@@ -182,6 +202,10 @@
   .m3-switch:not(.m3-switch--disabled)[data-pressed="true"] .m3-switch__track,
   .m3-switch__input:not(:disabled, [aria-disabled="true"]):active ~ .m3-switch__track {
     --_sw-thumb-scale: 0.9286;
+    --_sw-lo: 1;
+    --_sw-lv: visible;
+    --_sw-ls: 1;
+    --_sw-bo: 0.28;
   }
 
   .m3-switch[data-checked="true"]:not(.m3-switch--disabled)[data-pressed="true"] .m3-switch__track,
@@ -214,51 +238,27 @@
     --_sw-track-border: var(--md-sys-color-disabled-container);
     --_sw-thumb-bg: var(--md-sys-color-disabled-content);
     --_sw-icon-color: var(--md-sys-color-surface-container-highest);
-  }
-
-  .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))) :is(.m3-switch__input, .m3-switch__label) {
-    cursor: not-allowed;
-  }
-
-  .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))):is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) {
-    --_sw-track-bg: var(--md-sys-color-disabled-container);
-    --_sw-track-border: transparent;
-    --_sw-thumb-bg: var(--md-sys-color-surface);
-    --_sw-icon-color: var(--md-sys-color-disabled-content);
+    & :is(.m3-switch__input, .m3-switch__label) { cursor: not-allowed; }
+    &:is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) {
+      --_sw-track-bg: var(--md-sys-color-disabled-container);
+      --_sw-track-border: transparent;
+      --_sw-thumb-bg: var(--md-sys-color-surface);
+      --_sw-icon-color: var(--md-sys-color-disabled-content);
+    }
   }
 
   @media (forced-colors: active) {
-    .m3-switch__track {
-      border-color: CanvasText;
+    .m3-switch__track { border-color: CanvasText; }
+    .m3-switch__thumb::before { background-color: CanvasText; }
+    .m3-switch:is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) {
+      & .m3-switch__track { border-color: Highlight; background-color: Highlight; }
+      & .m3-switch__thumb::before { background-color: HighlightText; }
+      & .m3-switch__thumb { color: Highlight; }
     }
-
-    .m3-switch__thumb::before {
-      background-color: CanvasText;
+    .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))) {
+      & .m3-switch__track { border-color: GrayText; }
+      & .m3-switch__thumb::before { background-color: GrayText; }
     }
-
-    .m3-switch:is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) .m3-switch__track {
-      border-color: Highlight;
-      background-color: Highlight;
-    }
-
-    .m3-switch:is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) .m3-switch__thumb::before {
-      background-color: HighlightText;
-    }
-
-    .m3-switch:is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) .m3-switch__thumb {
-      color: Highlight;
-    }
-
-    .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))) .m3-switch__track {
-      border-color: GrayText;
-    }
-
-    .m3-switch:is(.m3-switch--disabled, :has(.m3-switch__input:is(:disabled, [aria-disabled="true"]))) .m3-switch__thumb::before {
-      background-color: GrayText;
-    }
-
-    .m3-switch__input:focus-visible ~ .m3-switch__track {
-      outline-color: Highlight;
-    }
+    .m3-switch__input:focus-visible ~ .m3-switch__track { outline-color: Highlight; }
   }
 }

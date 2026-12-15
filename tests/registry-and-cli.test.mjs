@@ -694,7 +694,7 @@ describe('2. Component Library & Registry Completeness', () => {
     // Verify CSS bundle contains tokens and all 43 component markers
     const bundleCss = readFileSync(bundleCssPath, 'utf8');
     expect(bundleCss).toContain('@layer m3.tokens, m3.base, m3.components, m3.utilities;');
-    for (const tokenFile of ['colors.css', 'typography.css', 'shapes.css', 'motion.css', 'elevation.css', 'state-layers.css', 'spacing.css']) {
+    for (const tokenFile of ['colors.css', 'typography.css', 'shapes.css', 'motion.css', 'elevation.css', 'state-layers.css', 'spacing.css', 'materials.css']) {
       expect(bundleCss).toContain(`src/tokens/${tokenFile}`);
     }
     for (const compName of componentDirs) {
@@ -1411,5 +1411,59 @@ describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
     } finally {
       globalThis.MutationObserver = prevMO;
     }
+  });
+
+  test('starter-app dist enforces cache-busted entry tags, single JS module hash identity, and fresh local m3x snapshot', () => {
+    const distStarterDir = resolve(REPO_ROOT, 'dist', 'examples', 'starter-app');
+    const distStarterHtml = readFileSync(resolve(distStarterDir, 'index.html'), 'utf8');
+    expect(distStarterHtml).toMatch(/href="\.\/m3x\/m3x\.css\?v=[0-9a-f]{8}"/);
+    expect(distStarterHtml).toMatch(/href="\.\/app\.css\?v=[0-9a-f]{8}"/);
+    expect(distStarterHtml).toMatch(/src="\.\/app\.js\?v=[0-9a-f]{8}"/);
+
+    // Every relative .js import across dist starter-app must share one identical composite hash
+    const transpiler = new Bun.Transpiler({ loader: 'js' });
+    const distJsFiles = [
+      resolve(distStarterDir, 'app.js'),
+      ...walkFiles(resolve(distStarterDir, 'm3x')).filter((f) => f.endsWith('.js')),
+    ];
+    expect(distJsFiles.length).toBeGreaterThanOrEqual(25);
+
+    const hashes = new Set();
+    let scannedImportCount = 0;
+    const unhashed = [];
+    for (const jsFile of distJsFiles) {
+      const scan = transpiler.scan(readFileSync(jsFile, 'utf8'));
+      for (const imp of scan.imports) {
+        if (/^\.\.?\/.*\.js(?:\?.*)?$/.test(imp.path)) {
+          scannedImportCount += 1;
+          const m = /\?v=([0-9a-f]{8})$/.exec(imp.path);
+          if (!m) unhashed.push(`${jsFile} -> ${imp.path}`);
+          else hashes.add(m[1]);
+        }
+      }
+    }
+    expect(scannedImportCount).toBeGreaterThan(0);
+    expect(unhashed).toEqual([]);
+    expect(hashes.size).toBe(1);
+
+    // Local examples/starter-app/m3x/ snapshot must match src/ byte-for-byte & embed materials.css
+    const localM3xDir = resolve(EXAMPLES_DIR, 'starter-app', 'm3x');
+    const localM3xCss = readFileSync(resolve(localM3xDir, 'm3x.css'), 'utf8');
+    expect(localM3xCss).toContain('--md-sys-material-chrome-bg');
+    expect(localM3xCss).toContain(readFileSync(resolve(localM3xDir, 'tokens', 'materials.css'), 'utf8').trim());
+
+    const mismatches = [];
+    for (const sub of ['tokens', 'core', 'components']) {
+      for (const localFile of walkFiles(resolve(localM3xDir, sub))) {
+        const relFromM3x = localFile.slice(localM3xDir.length + 1);
+        const srcFile = resolve(SRC_DIR, relFromM3x);
+        if (!existsSync(srcFile)) {
+          mismatches.push(`extra:${relFromM3x}`);
+        } else if (!readFileSync(localFile).equals(readFileSync(srcFile))) {
+          mismatches.push(`stale:${relFromM3x}`);
+        }
+      }
+    }
+    expect(mismatches).toEqual([]);
   });
 });

@@ -49,11 +49,14 @@
     inline-size: var(--md-sys-touch-target, 48px);
     block-size: var(--md-sys-touch-target, 48px);
     padding: 0;
-    border: 1px solid color-mix(in srgb, var(--md-sys-color-outline-variant) 75%, transparent);
+    border: 1px solid #ffffff4d;
     border-radius: var(--md-sys-shape-corner-full);
-    background-color: color-mix(in srgb, var(--md-sys-color-surface-container-high) 94%, transparent);
-    color: var(--md-sys-color-on-surface);
-    box-shadow: var(--md-sys-elevation-level2);
+    background: var(--md-sys-material-clear-scrim);
+    color: #fff;
+    text-shadow: var(--md-sys-material-clear-text-shadow);
+    box-shadow: inset 0 1px 0 #ffffff61, var(--md-sys-elevation-level2);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
+    backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
     cursor: pointer;
     pointer-events: auto;
     touch-action: manipulation;
@@ -140,6 +143,12 @@
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
+  }
+
+  @supports (corner-shape: squircle) {
+    .m3-carousel__slide {
+      corner-shape: var(--m3-corner-shape-surface);
+    }
   }
 
   /* Multi-browse M3 Expressive alternating cadence */

@@ -33,6 +33,12 @@
       "label": "Responsive Adaptive",
       "class": "m3-navigation-bar m3-navigation-bar--adaptive",
       "description": "Automatically switches between 80px vertical and 64px horizontal layout via container query at 600px."
+    },
+    {
+      "name": "floating",
+      "label": "Floating Capsule (64px)",
+      "class": "m3-navigation-bar m3-navigation-bar--floating",
+      "description": "Opt-in 64px rounded floating glass capsule (32px radius, 12px inline margin) with specular rim and shadow."
     }
   ],
   "states": [

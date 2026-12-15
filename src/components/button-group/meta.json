@@ -18,7 +18,7 @@
   },
   "variants": {
     "layout": ["standard", "connected"],
-    "emphasis": ["tonal", "filled", "outlined"],
+    "emphasis": ["tonal", "filled", "outlined", "glass"],
     "selection": ["single", "multi", "none"],
     "size": ["xs", "sm", "md", "lg", "xl"],
     "orientation": ["horizontal", "vertical"]

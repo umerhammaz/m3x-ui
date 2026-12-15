@@ -12,8 +12,9 @@
 
 - **ESM:** `https://m3x.umer.ai/cdn/v1/m3x.esm.min.js` | **Modular:** `https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css` + `components/<name>.min.{css,js}` (imports shared `../core/m3x.min.js`)
 - **CLI:** `npx m3x add <name> --registry https://m3x.umer.ai/registry`
-- **`window.M3X`:** `init(root?)`, `destroy(root?)`, `getInstance(el, name)`, `setTheme({ theme, scheme, seed, motion })`, `toast(opts)`, `openDialog(sel)`, `closeDialog(sel)`, `openSheet(sel)`, `closeSheet(sel)`, `applySeedColor('#hex')`
-- **Root Attrs:** `data-m3-theme`, `data-m3-scheme="baseline|berry|forest|ocean|custom"`, `data-m3-motion="expressive|standard"`, `data-m3-seed-color`
+- **`window.M3X`:** `init(root?)`, `destroy(root?)`, `getInstance(el, name)`, `setTheme({ theme, scheme, seed, motion, material })`, `setMaterial('glass'|'solid', target?)`, `toast(opts)`, `openDialog(sel)`, `closeDialog(sel)`, `openSheet(sel)`, `closeSheet(sel)`, `applySeedColor('#hex')`
+- **Root Attrs:** `data-m3-theme`, `data-m3-scheme="baseline|berry|forest|ocean|custom"`, `data-m3-motion="expressive|standard"`, `data-m3-material="glass|solid"` (default `glass`), `data-m3-seed-color`
+- **Glass Utilities (floating chrome/overlays only, never content surfaces or nested glass):** `data-m3-glass="regular|clear|solid"`, `.m3-glass`, `.m3-glass--clear`, `.m3-glass--tinted`, `.m3-glass-group`, `.m3-glass-group--docked`
 
 ## Where to Use What
 

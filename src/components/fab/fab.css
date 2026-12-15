@@ -8,42 +8,39 @@
   .m3-fab {
     --_fab-size: 56px;
     --_fab-icon-size: 24px;
-    --_fab-radius: var(--md-sys-shape-corner-large, 16px);
-    --_fab-radius-pressed: var(--md-sys-shape-corner-medium, 12px);
+    --_fab-radius: var(--md-sys-shape-corner-large);
+    --_fab-radius-pressed: var(--md-sys-shape-corner-medium);
 
-    --_fab-bg: var(--md-sys-color-primary-container);
+    --_fab-t: 56%;
+    --_fab-c: var(--md-sys-color-primary-container);
+    --_fab-bg: color-mix(in oklch, var(--_fab-c) var(--_fab-t), var(--md-sys-material-chrome-bg));
     --_fab-color: var(--md-sys-color-on-primary-container);
-    --_fab-shadow: var(--md-sys-elevation-level3);
-    --_fab-shadow-hover: var(--md-sys-elevation-level4);
-    --_fab-shadow-active: var(--md-sys-elevation-level3);
+    --_fab-rim: inset 0 1px 0 rgb(255 255 255 / calc(var(--_m3-mat-spec) * 0.65));
+    --_fab-shadow: var(--_fab-rim), var(--md-sys-elevation-level3);
+    --_fab-shadow-hover: var(--_fab-rim), var(--md-sys-elevation-level4);
+    --_fab-shadow-active: var(--_fab-shadow);
 
-    --_fab-font: var(--md-sys-typescale-title-medium-font);
-    --_fab-font-size: var(--md-sys-typescale-title-medium-size, 16px);
-    --_fab-line-height: var(--md-sys-typescale-title-medium-line-height, 24px);
-    --_fab-weight: var(--md-sys-typescale-title-medium-weight, 500);
-    --_fab-tracking: var(--md-sys-typescale-title-medium-tracking, 0.15px);
-
+    box-sizing: border-box;
     position: relative;
     isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--md-sys-spacing-2, 8px);
+    gap: var(--md-sys-spacing-2);
     width: var(--_fab-size);
     max-inline-size: 100%;
     height: var(--_fab-size);
     padding: 0;
     margin: 0;
-    border: 0;
+    border: 1px solid var(--md-sys-material-chrome-border);
     border-radius: var(--_fab-radius);
-    background-color: var(--_fab-bg);
+    background: var(--_fab-bg) var(--md-sys-material-chrome-sheen);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
+    backdrop-filter: var(--md-sys-material-chrome-filter);
     color: var(--_fab-color);
     box-shadow: var(--_fab-shadow);
-    font-family: var(--_fab-font);
-    font-size: var(--_fab-font-size);
-    line-height: var(--_fab-line-height);
-    font-weight: var(--_fab-weight);
-    letter-spacing: var(--_fab-tracking);
+    font: var(--md-sys-typescale-title-medium-weight) var(--md-sys-typescale-title-medium-size)/var(--md-sys-typescale-title-medium-line-height) var(--md-sys-typescale-title-medium-font);
+    letter-spacing: var(--md-sys-typescale-title-medium-tracking);
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
@@ -83,32 +80,26 @@
   .m3-fab--standard {
     --_fab-size: 56px;
     --_fab-icon-size: 24px;
-    --_fab-radius: var(--md-sys-shape-corner-large, 16px);
-    --_fab-radius-pressed: var(--md-sys-shape-corner-medium, 12px);
+    --_fab-radius: var(--md-sys-shape-corner-large);
+    --_fab-radius-pressed: var(--md-sys-shape-corner-medium);
   }
 
   .m3-fab--medium {
     --_fab-size: 80px;
     --_fab-icon-size: 28px;
-    --_fab-radius: var(--md-sys-shape-corner-large-increased, 20px);
-    --_fab-radius-pressed: var(--md-sys-shape-corner-large, 16px);
-    --_fab-font: var(--md-sys-typescale-title-large-font);
-    --_fab-font-size: var(--md-sys-typescale-title-large-size, 22px);
-    --_fab-line-height: var(--md-sys-typescale-title-large-line-height, 28px);
-    --_fab-weight: var(--md-sys-typescale-title-large-weight, 400);
-    --_fab-tracking: var(--md-sys-typescale-title-large-tracking, 0px);
+    --_fab-radius: var(--md-sys-shape-corner-large-increased);
+    --_fab-radius-pressed: var(--md-sys-shape-corner-large);
+    font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size)/var(--md-sys-typescale-title-large-line-height) var(--md-sys-typescale-title-large-font);
+    letter-spacing: var(--md-sys-typescale-title-large-tracking);
   }
 
   .m3-fab--large {
     --_fab-size: 96px;
     --_fab-icon-size: 36px;
-    --_fab-radius: var(--md-sys-shape-corner-extra-large, 28px);
-    --_fab-radius-pressed: var(--md-sys-shape-corner-large, 16px);
-    --_fab-font: var(--md-sys-typescale-headline-small-font);
-    --_fab-font-size: var(--md-sys-typescale-headline-small-size, 24px);
-    --_fab-line-height: var(--md-sys-typescale-headline-small-line-height, 32px);
-    --_fab-weight: var(--md-sys-typescale-headline-small-weight, 400);
-    --_fab-tracking: var(--md-sys-typescale-headline-small-tracking, 0px);
+    --_fab-radius: var(--md-sys-shape-corner-extra-large);
+    --_fab-radius-pressed: var(--md-sys-shape-corner-large);
+    font: var(--md-sys-typescale-headline-small-weight) var(--md-sys-typescale-headline-small-size)/var(--md-sys-typescale-headline-small-line-height) var(--md-sys-typescale-headline-small-font);
+    letter-spacing: var(--md-sys-typescale-headline-small-tracking);
   }
 
   .m3-fab--extended {
@@ -116,8 +107,8 @@
     min-width: 80px;
     min-height: var(--_fab-size);
     height: var(--_fab-size);
-    padding-inline: var(--md-sys-spacing-4, 16px) var(--md-sys-spacing-5, 20px);
-    gap: var(--md-sys-spacing-3, 12px);
+    padding-inline: var(--md-sys-spacing-4) var(--md-sys-spacing-5);
+    gap: var(--md-sys-spacing-3);
     overflow: hidden;
     transition:
       border-radius var(--md-sys-motion-fast-spatial),
@@ -146,13 +137,13 @@
   }
 
   .m3-fab--extended.m3-fab--medium {
-    padding-inline: var(--md-sys-spacing-6, 24px);
-    gap: var(--md-sys-spacing-4, 16px);
+    padding-inline: var(--md-sys-spacing-6);
+    gap: var(--md-sys-spacing-4);
   }
 
   .m3-fab--extended.m3-fab--large {
-    padding-inline: var(--md-sys-spacing-7, 28px);
-    gap: var(--md-sys-spacing-4, 16px);
+    padding-inline: var(--md-sys-spacing-7);
+    gap: var(--md-sys-spacing-4);
   }
 
   /* Smooth Extended FAB collapse -> square FAB (must follow --medium / --large) */
@@ -198,75 +189,75 @@
    * Color Container Variants
    * ------------------------------------------------------------------------ */
   .m3-fab--primary {
-    --_fab-bg: var(--md-sys-color-primary-container);
+    --_fab-t: 56%;
+    --_fab-c: var(--md-sys-color-primary-container);
     --_fab-color: var(--md-sys-color-on-primary-container);
   }
 
   .m3-fab--secondary {
-    --_fab-bg: var(--md-sys-color-secondary-container);
+    --_fab-t: 56%;
+    --_fab-c: var(--md-sys-color-secondary-container);
     --_fab-color: var(--md-sys-color-on-secondary-container);
   }
 
   .m3-fab--tertiary {
-    --_fab-bg: var(--md-sys-color-tertiary-container);
+    --_fab-t: 56%;
+    --_fab-c: var(--md-sys-color-tertiary-container);
     --_fab-color: var(--md-sys-color-on-tertiary-container);
   }
 
-  .m3-fab--surface {
-    --_fab-bg: var(--md-sys-color-surface-container-high);
-    --_fab-color: var(--md-sys-color-primary);
-  }
-
+  .m3-fab--surface,
   .m3-fab--surface.m3-fab--lowered {
-    --_fab-bg: var(--md-sys-color-surface-container-low);
+    --_fab-t: 0%;
+    --_fab-color: var(--md-sys-color-primary);
   }
 
   /* High-Contrast Vibrant Variants (M3 Expressive Saturated FABs) */
   .m3-fab--primary-vibrant {
-    --_fab-bg: var(--md-sys-color-primary);
+    --_fab-t: 78%;
+    --_fab-c: var(--md-sys-color-primary);
     --_fab-color: var(--md-sys-color-on-primary);
   }
 
   .m3-fab--secondary-vibrant {
-    --_fab-bg: var(--md-sys-color-secondary);
+    --_fab-t: 78%;
+    --_fab-c: var(--md-sys-color-secondary);
     --_fab-color: var(--md-sys-color-on-secondary);
   }
 
   .m3-fab--tertiary-vibrant {
-    --_fab-bg: var(--md-sys-color-tertiary);
+    --_fab-t: 78%;
+    --_fab-c: var(--md-sys-color-tertiary);
     --_fab-color: var(--md-sys-color-on-tertiary);
   }
 
   /* ------------------------------------------------------------------------
    * Interactive States
    * ------------------------------------------------------------------------ */
-  .m3-fab:not(:disabled, [aria-disabled="true"]):hover {
-    box-shadow: var(--_fab-shadow-hover);
-  }
-
-  .m3-fab:not(:disabled, [aria-disabled="true"]):hover::after {
-    opacity: var(--md-sys-state-hover-opacity);
-  }
-
-  .m3-fab:not(:disabled, [aria-disabled="true"]):focus-visible::after {
-    opacity: var(--md-sys-state-focus-opacity);
-  }
-
-  .m3-fab:not(:disabled, [aria-disabled="true"]):active {
-    border-radius: var(--_fab-radius-pressed);
-    box-shadow: var(--_fab-shadow-active);
-  }
-
-  .m3-fab:not(:disabled, [aria-disabled="true"]):active::after {
-    opacity: var(--md-sys-state-pressed-opacity);
+  .m3-fab:not(:disabled, [aria-disabled="true"]) {
+    &:hover { box-shadow: var(--_fab-shadow-hover); }
+    &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+    &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
+    &:active { border-radius: var(--_fab-radius-pressed); box-shadow: var(--_fab-shadow-active); }
+    &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
   }
 
   .m3-fab:disabled,
   .m3-fab[aria-disabled="true"] {
     cursor: not-allowed;
     box-shadow: none;
+    border-color: transparent;
+    background-image: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     --_fab-bg: var(--md-sys-color-disabled-container);
     --_fab-color: var(--md-sys-color-disabled-content);
+  }
+
+  @supports (corner-shape: squircle) {
+    .m3-fab {
+      corner-shape: var(--m3-corner-shape-surface);
+    }
   }
 
   @media (forced-colors: active) {

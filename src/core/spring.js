@@ -186,3 +186,11 @@ export function animateSpring(options = {}) {
     },
   };
 }
+
+/** Bounded C^infinity hyperbolic asymptote rubber-band resistance curve. */
+export function rubberBand(offset, limit, coeff = 0.55) {
+  if (!Number.isFinite(offset) || !Number.isFinite(limit) || limit <= 0 || offset === 0) return 0;
+  const c = Number.isFinite(coeff) && coeff > 0 ? coeff : 0.55;
+  const a = Math.abs(offset);
+  return Math.sign(offset) * ((c * a * limit) / (limit + c * a));
+}

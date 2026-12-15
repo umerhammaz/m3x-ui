@@ -33,6 +33,12 @@
       "label": "Scrollable Tabs",
       "class": "m3-tabs m3-tabs--scrollable",
       "description": "Horizontally scrollable tablist for larger collections of tab destinations."
+    },
+    {
+      "name": "pill",
+      "label": "Glass Pill Tabs",
+      "class": "m3-tabs m3-tabs--pill",
+      "description": "Opt-in segmented capsule tablist with a GPU-translated gliding glass indicator."
     }
   ],
   "states": [

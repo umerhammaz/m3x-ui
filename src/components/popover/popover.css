@@ -4,11 +4,13 @@
 
 @layer m3.components {
   .m3-popover {
-    --m3-popover-bg: var(--md-sys-color-surface-container-high);
+    --m3-popover-bg: var(--md-sys-material-chrome-bg-overlay);
     --m3-popover-fg: var(--md-sys-color-on-surface);
     --m3-popover-body-fg: var(--md-sys-color-on-surface-variant);
     --_pop-shift-x: 0px;
     --_pop-shift-y: -6px;
+    --_pf: var(--md-sys-motion-fast-effects);
+    --_ps: var(--md-sys-motion-fast-spatial);
 
     box-sizing: border-box;
     position: fixed;
@@ -16,11 +18,13 @@
     inset: auto;
     margin: 0;
     padding: var(--md-sys-spacing-4);
-    border: 0;
+    border: 1px solid var(--md-sys-material-chrome-border);
     border-radius: var(--md-sys-shape-corner-large-increased);
-    background-color: var(--m3-popover-bg);
+    background: var(--m3-popover-bg) var(--md-sys-material-chrome-sheen);
     color: var(--m3-popover-fg);
-    box-shadow: var(--md-sys-elevation-level3);
+    box-shadow: var(--md-sys-material-chrome-overlay-shadow);
+    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
+    backdrop-filter: var(--md-sys-material-chrome-filter-overlay);
     min-inline-size: min(240px, calc(100vw - 24px));
     max-inline-size: min(360px, calc(100vw - 24px));
     max-block-size: min(460px, calc(100dvh - 24px));
@@ -31,10 +35,10 @@
     opacity: 0;
     transform: translate3d(var(--_pop-shift-x), var(--_pop-shift-y), 0) scale(0.94);
     transition:
-      opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-effects),
-      display var(--md-sys-motion-fast-effects) allow-discrete,
-      overlay var(--md-sys-motion-fast-effects) allow-discrete;
+      opacity var(--_pf),
+      transform var(--_pf),
+      display var(--_pf) allow-discrete,
+      overlay var(--_pf) allow-discrete;
   }
 
   .m3-popover[hidden],
@@ -89,10 +93,10 @@
     pointer-events: auto;
     transform: translate3d(0, 0, 0) scale(1);
     transition:
-      opacity var(--md-sys-motion-fast-effects),
-      transform var(--md-sys-motion-fast-spatial),
-      display var(--md-sys-motion-fast-spatial) allow-discrete,
-      overlay var(--md-sys-motion-fast-spatial) allow-discrete;
+      opacity var(--_pf),
+      transform var(--_ps),
+      display var(--_ps) allow-discrete,
+      overlay var(--_ps) allow-discrete;
   }
 
   @starting-style {
@@ -109,8 +113,14 @@
     }
   }
 
+  @supports (corner-shape: squircle) {
+    .m3-popover {
+      corner-shape: var(--m3-corner-shape-surface);
+    }
+  }
+
   .m3-popover--vibrant {
-    --m3-popover-bg: var(--md-sys-color-secondary-container);
+    --m3-popover-bg: color-mix(in oklch, var(--md-sys-color-secondary-container) 34%, var(--md-sys-material-chrome-bg-overlay));
     --m3-popover-fg: var(--md-sys-color-on-secondary-container);
     --m3-popover-body-fg: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 82%, transparent);
   }
@@ -125,10 +135,7 @@
   .m3-popover__title {
     margin: 0;
     flex: 1 1 auto;
-    font-family: var(--md-sys-typescale-title-medium-font);
-    font-size: var(--md-sys-typescale-title-medium-size);
-    line-height: var(--md-sys-typescale-title-medium-line-height);
-    font-weight: var(--md-sys-typescale-title-medium-emphasized-weight);
+    font: var(--md-sys-typescale-title-medium-emphasized-weight) var(--md-sys-typescale-title-medium-size)/var(--md-sys-typescale-title-medium-line-height) var(--md-sys-typescale-title-medium-font);
     color: var(--m3-popover-fg);
   }
 
@@ -167,22 +174,13 @@
     pointer-events: none;
     background-color: var(--m3-state-color);
     opacity: 0;
-    transition: opacity var(--md-sys-motion-fast-effects);
+    transition: opacity var(--_pf);
   }
 
-  .m3-popover__close:hover::after,
-  .m3-popover__action:hover::after {
-    opacity: var(--md-sys-state-hover-opacity);
-  }
-
-  .m3-popover__close:focus-visible::after,
-  .m3-popover__action:focus-visible::after {
-    opacity: var(--md-sys-state-focus-opacity);
-  }
-
-  .m3-popover__close:active::after,
-  .m3-popover__action:active::after {
-    opacity: var(--md-sys-state-pressed-opacity);
+  :is(.m3-popover__close, .m3-popover__action) {
+    &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+    &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
+    &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
   }
 
   .m3-popover__close .m3-icon {
@@ -194,9 +192,7 @@
 
   .m3-popover__body {
     color: var(--m3-popover-body-fg);
-    font-family: var(--md-sys-typescale-body-medium-font);
-    font-size: var(--md-sys-typescale-body-medium-size);
-    line-height: var(--md-sys-typescale-body-medium-line-height);
+    font: var(--md-sys-typescale-body-medium-weight) var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--md-sys-typescale-body-medium-font);
     letter-spacing: var(--md-sys-typescale-body-medium-tracking);
   }
 
@@ -230,9 +226,7 @@
     border-radius: var(--md-sys-shape-corner-full);
     background: transparent;
     color: var(--md-sys-color-primary);
-    font-family: var(--md-sys-typescale-label-large-font);
-    font-size: var(--md-sys-typescale-label-large-size);
-    font-weight: var(--md-sys-typescale-label-large-emphasized-weight);
+    font: var(--md-sys-typescale-label-large-emphasized-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
     cursor: pointer;
   }
 

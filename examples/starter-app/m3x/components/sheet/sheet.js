@@ -20,7 +20,7 @@ import {
   supportsPopover,
   trapFocus,
 } from '../../core/m3x.js';
-import { animateSpring } from '../../core/spring.js';
+import { animateSpring, rubberBand } from '../../core/spring.js';
 
 const COMPONENT_NAME = 'sheet';
 const SHEET_SELECTOR = '.m3-sheet';
@@ -410,12 +410,13 @@ export function createSheet(el) {
   function applyDragCoord(coord) {
     const delta = (coord - startCoord) * cachedAxisSign;
     const rawProgress = delta / cachedExtentPx;
+    const maxOverPx = Math.min(48, cachedExtentPx * 0.14);
     const dampedProgress =
       rawProgress < 0
-        ? cachedPlacement === 'bottom'
-          ? Math.max(-0.06, rawProgress * 0.25)
-          : 0
-        : Math.min(1.1, rawProgress);
+        ? rubberBand(delta, maxOverPx, 0.55) / cachedExtentPx
+        : rawProgress > 1
+          ? 1 + rubberBand(delta - cachedExtentPx, 36, 0.45) / cachedExtentPx
+          : rawProgress;
     applyProgress(dampedProgress);
   }
 

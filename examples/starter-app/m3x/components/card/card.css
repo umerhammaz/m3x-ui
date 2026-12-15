@@ -28,8 +28,7 @@
     text-decoration: none;
     transition:
       transform var(--md-sys-motion-fast-spatial),
-      border-color var(--md-sys-motion-fast-effects),
-      background-color var(--md-sys-motion-fast-effects);
+      border-color var(--md-sys-motion-fast-effects);
   }
 
   .m3-card--elevated {
@@ -121,6 +120,18 @@
     border-start-start-radius: var(--m3-card-radius);
     border-start-end-radius: var(--m3-card-radius);
     background-color: var(--md-sys-color-surface-container);
+  }
+
+  .m3-card--outlined .m3-card__media {
+    border-start-start-radius: calc(var(--m3-card-radius, 12px) - 1px);
+    border-start-end-radius: calc(var(--m3-card-radius, 12px) - 1px);
+  }
+
+  @supports (corner-shape: squircle) {
+    .m3-card,
+    .m3-card__media {
+      corner-shape: var(--m3-corner-shape-surface);
+    }
   }
 
   .m3-card__media > img,

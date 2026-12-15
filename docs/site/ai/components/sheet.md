@@ -24,7 +24,7 @@
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-motion`, `data-m3-sheet-close`, `data-m3-sheet-open`
+- **`data-m3-*`:** `data-m3-material`, `data-m3-motion`, `data-m3-sheet-close`, `data-m3-sheet-open`
 - **Other `data-*`:** `data-at-top`, `data-modal`
 
 ## JavaScript API & Events

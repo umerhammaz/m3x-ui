@@ -712,6 +712,7 @@ async function handleInit(flags, cwd) {
       scheme: existingTheme.scheme || 'baseline',
       seedColor: existingTheme.seedColor || '#6750A4',
       motion: existingTheme.motion || 'expressive',
+      material: existingTheme.material || 'glass',
     },
   };
 

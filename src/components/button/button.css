@@ -7,29 +7,29 @@
 
 @layer m3.components {
   .m3-button {
+    --_btn-fe: var(--md-sys-motion-fast-effects);
+    --_btn-fs: var(--md-sys-motion-fast-spatial);
     --_btn-height: 40px;
-    --_btn-padding-inline: var(--md-sys-spacing-4, 16px);
-    --_btn-gap: var(--md-sys-spacing-2, 8px);
+    --_btn-padding-inline: var(--md-sys-spacing-4);
+    --_btn-gap: var(--md-sys-spacing-2);
     --_btn-icon-size: 20px;
 
     --_btn-radius-round: calc(var(--_btn-height) / 2);
-    --_btn-radius-square: var(--md-sys-shape-corner-medium, 12px);
-    --_btn-radius-pressed: var(--md-sys-shape-corner-small, 8px);
+    --_btn-radius-square: var(--md-sys-shape-corner-medium);
+    --_btn-radius-pressed: var(--md-sys-shape-corner-small);
     --_btn-radius: var(--_btn-radius-round);
 
     --_btn-bg: var(--md-sys-color-primary);
     --_btn-color: var(--md-sys-color-on-primary);
+    --_btn-bevel: inset 0 1px 0 rgb(255 255 255 / calc(var(--_m3-mat-spec) * 0.45));
     --_btn-border-color: transparent;
     --_btn-border-width: 0px;
-    --_btn-shadow: var(--md-sys-elevation-level0, none);
+    --_btn-shadow: var(--md-sys-elevation-level0);
     --_btn-shadow-hover: var(--md-sys-elevation-level1);
-    --_btn-shadow-active: var(--md-sys-elevation-level0, none);
+    --_btn-shadow-active: var(--md-sys-elevation-level0);
 
-    --_btn-font: var(--md-sys-typescale-label-large-font);
-    --_btn-size: var(--md-sys-typescale-label-large-size, 14px);
-    --_btn-line-height: var(--md-sys-typescale-label-large-line-height, 20px);
-    --_btn-weight: var(--md-sys-typescale-label-large-weight, 500);
-    --_btn-tracking: var(--md-sys-typescale-label-large-tracking, 0.1px);
+    --_btn-f: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
+    --_btn-tracking: var(--md-sys-typescale-label-large-tracking);
 
     position: relative;
     isolation: isolate;
@@ -38,18 +38,14 @@
     justify-content: center;
     gap: var(--_btn-gap);
     min-height: var(--_btn-height);
-    padding-block: 0;
-    padding-inline: var(--_btn-padding-inline);
+    padding: 0 var(--_btn-padding-inline);
     margin: 0;
     border: var(--_btn-border-width) solid var(--_btn-border-color);
     border-radius: var(--_btn-radius);
     background-color: var(--_btn-bg);
     color: var(--_btn-color);
     box-shadow: var(--_btn-shadow);
-    font-family: var(--_btn-font);
-    font-size: var(--_btn-size);
-    line-height: var(--_btn-line-height);
-    font-weight: var(--_btn-weight);
+    font: var(--_btn-f);
     letter-spacing: var(--_btn-tracking);
     text-decoration: none;
     white-space: nowrap;
@@ -58,43 +54,54 @@
     user-select: none;
     -webkit-tap-highlight-color: transparent;
     transition:
-      border-radius var(--md-sys-motion-fast-spatial),
-      background-color var(--md-sys-motion-fast-effects),
-      color var(--md-sys-motion-fast-effects),
-      border-color var(--md-sys-motion-fast-effects);
-  }
-
-  /* Guarantee at least a 48x48 accessible touch target on XS/SM buttons */
-  .m3-button::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: max(100%, var(--md-sys-touch-target, 48px));
-    height: max(100%, var(--md-sys-touch-target, 48px));
-    transform: translate(-50%, -50%);
-    z-index: -2;
-  }
-
-  /* M3 State Layer (GPU-composited opacity) */
-  .m3-button::after {
-    content: "";
-    position: absolute;
-    inset: calc(var(--_btn-border-width) * -1);
-    border-radius: inherit;
-    pointer-events: none;
-    background-color: var(--_btn-color);
-    opacity: 0;
-    z-index: -1;
-    transition: opacity var(--md-sys-motion-fast-effects);
-  }
-
-  .m3-button .m3-icon {
-    width: var(--_btn-icon-size);
-    height: var(--_btn-icon-size);
-    flex: none;
-    fill: currentColor;
-    display: block;
+      border-radius var(--_btn-fs),
+      background-color var(--_btn-fe),
+      color var(--_btn-fe),
+      border-color var(--_btn-fe);
+    &::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--md-sys-touch-target));
+      height: max(100%, var(--md-sys-touch-target));
+      transform: translate(-50%, -50%);
+      z-index: -2;
+    }
+    &::after {
+      content: "";
+      position: absolute;
+      inset: calc(var(--_btn-border-width) * -1);
+      border-radius: inherit;
+      pointer-events: none;
+      background-color: var(--_btn-color);
+      opacity: 0;
+      z-index: -1;
+      transition: opacity var(--_btn-fe);
+    }
+    & .m3-icon {
+      width: var(--_btn-icon-size);
+      height: var(--_btn-icon-size);
+      flex: none;
+      fill: currentColor;
+      display: block;
+    }
+    &:not(:disabled, [aria-disabled="true"], [data-loading="true"]) {
+      &:hover { box-shadow: var(--_btn-shadow-hover); }
+      &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+      &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
+      &:is(:active, [data-pressed-feedback="true"]) {
+        border-radius: var(--_btn-radius-pressed);
+        box-shadow: var(--_btn-shadow-active);
+      }
+      &:is(:active, [data-pressed-feedback="true"])::after { opacity: var(--md-sys-state-pressed-opacity); }
+    }
+    &:is(:disabled, [aria-disabled="true"]) {
+      cursor: not-allowed;
+      box-shadow: none;
+      --_btn-bg: var(--md-sys-color-disabled-container);
+      --_btn-color: var(--md-sys-color-disabled-content);
+    }
   }
 
   .m3-button__label {
@@ -102,55 +109,44 @@
     align-items: center;
   }
 
-  /* ------------------------------------------------------------------------
-   * 5 Exact M3 Expressive Sizes (XS, SM, MD, LG, XL)
-   * ------------------------------------------------------------------------ */
+  /* 5 Exact M3 Expressive Sizes (XS, SM, MD, LG, XL) */
   .m3-button--xs {
     --_btn-height: 32px;
-    --_btn-padding-inline: var(--md-sys-spacing-3, 12px);
-    --_btn-gap: var(--md-sys-spacing-1, 4px);
+    --_btn-padding-inline: var(--md-sys-spacing-3);
+    --_btn-gap: var(--md-sys-spacing-1);
   }
 
   .m3-button--md {
     --_btn-height: 56px;
-    --_btn-padding-inline: var(--md-sys-spacing-6, 24px);
+    --_btn-padding-inline: var(--md-sys-spacing-6);
     --_btn-icon-size: 24px;
-    --_btn-radius-square: var(--md-sys-shape-corner-large, 16px);
-    --_btn-radius-pressed: var(--md-sys-shape-corner-medium, 12px);
-    --_btn-font: var(--md-sys-typescale-title-medium-font);
-    --_btn-size: var(--md-sys-typescale-title-medium-size, 16px);
-    --_btn-line-height: var(--md-sys-typescale-title-medium-line-height, 24px);
-    --_btn-weight: var(--md-sys-typescale-title-medium-weight, 500);
-    --_btn-tracking: var(--md-sys-typescale-title-medium-tracking, 0.15px);
+    --_btn-radius-square: var(--md-sys-shape-corner-large);
+    --_btn-radius-pressed: var(--md-sys-shape-corner-medium);
+    --_btn-f: var(--md-sys-typescale-title-medium-weight) var(--md-sys-typescale-title-medium-size)/var(--md-sys-typescale-title-medium-line-height) var(--md-sys-typescale-title-medium-font);
+    --_btn-tracking: var(--md-sys-typescale-title-medium-tracking);
   }
 
   .m3-button--lg {
     --_btn-height: 96px;
-    --_btn-padding-inline: var(--md-sys-spacing-12, 48px);
-    --_btn-gap: var(--md-sys-spacing-3, 12px);
+    --_btn-padding-inline: var(--md-sys-spacing-12);
+    --_btn-gap: var(--md-sys-spacing-3);
     --_btn-icon-size: 32px;
-    --_btn-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
-    --_btn-radius-pressed: var(--md-sys-shape-corner-large, 16px);
-    --_btn-font: var(--md-sys-typescale-headline-small-font);
-    --_btn-size: var(--md-sys-typescale-headline-small-size, 24px);
-    --_btn-line-height: var(--md-sys-typescale-headline-small-line-height, 32px);
-    --_btn-weight: var(--md-sys-typescale-headline-small-weight, 400);
-    --_btn-tracking: var(--md-sys-typescale-headline-small-tracking, 0px);
+    --_btn-radius-square: var(--md-sys-shape-corner-extra-large);
+    --_btn-radius-pressed: var(--md-sys-shape-corner-large);
+    --_btn-f: var(--md-sys-typescale-headline-small-weight) var(--md-sys-typescale-headline-small-size)/var(--md-sys-typescale-headline-small-line-height) var(--md-sys-typescale-headline-small-font);
+    --_btn-tracking: var(--md-sys-typescale-headline-small-tracking);
     max-inline-size: 100%;
   }
 
   .m3-button--xl {
     --_btn-height: 136px;
-    --_btn-padding-inline: var(--md-sys-spacing-16, 64px);
-    --_btn-gap: var(--md-sys-spacing-4, 16px);
+    --_btn-padding-inline: var(--md-sys-spacing-16);
+    --_btn-gap: var(--md-sys-spacing-4);
     --_btn-icon-size: 40px;
-    --_btn-radius-square: var(--md-sys-shape-corner-extra-large, 28px);
-    --_btn-radius-pressed: var(--md-sys-shape-corner-large, 16px);
-    --_btn-font: var(--md-sys-typescale-headline-large-font);
-    --_btn-size: var(--md-sys-typescale-headline-large-size, 32px);
-    --_btn-line-height: var(--md-sys-typescale-headline-large-line-height, 40px);
-    --_btn-weight: var(--md-sys-typescale-headline-large-weight, 400);
-    --_btn-tracking: var(--md-sys-typescale-headline-large-tracking, 0px);
+    --_btn-radius-square: var(--md-sys-shape-corner-extra-large);
+    --_btn-radius-pressed: var(--md-sys-shape-corner-large);
+    --_btn-f: var(--md-sys-typescale-headline-large-weight) var(--md-sys-typescale-headline-large-size)/var(--md-sys-typescale-headline-large-line-height) var(--md-sys-typescale-headline-large-font);
+    --_btn-tracking: var(--md-sys-typescale-headline-large-tracking);
     max-inline-size: 100%;
   }
 
@@ -161,9 +157,7 @@
     text-overflow: ellipsis;
   }
 
-  /* ------------------------------------------------------------------------
-   * Resting Shapes & Toggle Morphing (Round <-> Square)
-   * ------------------------------------------------------------------------ */
+  /* Resting Shapes & Toggle Morphing (Round <-> Square) */
   .m3-button--round {
     --_btn-radius: var(--_btn-radius-round);
   }
@@ -177,14 +171,21 @@
     --_btn-radius: var(--_btn-radius-round);
   }
 
-  /* ------------------------------------------------------------------------
-   * 5 Color Variants (Filled, Tonal, Elevated, Outlined, Text)
-   * ------------------------------------------------------------------------ */
+  @supports (corner-shape: squircle) {
+    .m3-button--square:not([aria-pressed="true"]) {
+      corner-shape: var(--m3-corner-shape-surface);
+    }
+  }
+
+  .m3-button:where(.m3-glass--clear) {
+    --_btn-color: currentColor;
+  }
+
+  /* 5 Color Variants (Filled, Tonal, Elevated, Outlined, Text) */
   .m3-button--filled,
   .m3-button--filled[aria-pressed="true"] {
     --_btn-bg: var(--md-sys-color-primary);
     --_btn-color: var(--md-sys-color-on-primary);
-    --_btn-shadow-hover: var(--md-sys-elevation-level1);
   }
 
   .m3-button:not(.m3-button--outlined, .m3-button--text)[aria-pressed="false"] {
@@ -195,7 +196,6 @@
   .m3-button--tonal {
     --_btn-bg: var(--md-sys-color-secondary-container);
     --_btn-color: var(--md-sys-color-on-secondary-container);
-    --_btn-shadow-hover: var(--md-sys-elevation-level1);
   }
 
   .m3-button--tonal[aria-pressed="true"] {
@@ -206,9 +206,9 @@
   .m3-button--elevated {
     --_btn-bg: var(--md-sys-color-surface-container-low);
     --_btn-color: var(--md-sys-color-primary);
-    --_btn-shadow: var(--md-sys-elevation-level1);
-    --_btn-shadow-hover: var(--md-sys-elevation-level2);
-    --_btn-shadow-active: var(--md-sys-elevation-level1);
+    --_btn-shadow: var(--_btn-bevel), var(--md-sys-elevation-level1);
+    --_btn-shadow-hover: var(--_btn-bevel), var(--md-sys-elevation-level2);
+    --_btn-shadow-active: var(--_btn-bevel), var(--md-sys-elevation-level1);
   }
 
   .m3-button--elevated[aria-pressed="true"] {
@@ -238,54 +238,14 @@
     --_btn-shadow: none;
     --_btn-shadow-hover: none;
     --_btn-shadow-active: none;
-    --_btn-padding-inline: var(--md-sys-spacing-3, 12px);
+    --_btn-padding-inline: var(--md-sys-spacing-3);
+    &.m3-button--md { --_btn-padding-inline: var(--md-sys-spacing-4); }
+    &.m3-button--lg { --_btn-padding-inline: var(--md-sys-spacing-8); }
+    &.m3-button--xl { --_btn-padding-inline: var(--md-sys-spacing-12); }
   }
 
-  .m3-button--text.m3-button--md {
-    --_btn-padding-inline: var(--md-sys-spacing-4, 16px);
-  }
-
-  .m3-button--text.m3-button--lg {
-    --_btn-padding-inline: var(--md-sys-spacing-8, 32px);
-  }
-
-  .m3-button--text.m3-button--xl {
-    --_btn-padding-inline: var(--md-sys-spacing-12, 48px);
-  }
-
-  /* ------------------------------------------------------------------------
-   * Interactive States (Hover, Focus-Visible, Active Press Morph)
-   * ------------------------------------------------------------------------ */
-  .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"]):hover {
-    box-shadow: var(--_btn-shadow-hover);
-  }
-
-  .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"]):hover::after {
-    opacity: var(--md-sys-state-hover-opacity);
-  }
-
-  .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"]):focus-visible::after {
-    opacity: var(--md-sys-state-focus-opacity);
-  }
-
-  .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"]):is(:active, [data-pressed-feedback="true"]) {
-    border-radius: var(--_btn-radius-pressed);
-    box-shadow: var(--_btn-shadow-active);
-  }
-
-  .m3-button:not(:disabled, [aria-disabled="true"], [data-loading="true"]):is(:active, [data-pressed-feedback="true"])::after {
-    opacity: var(--md-sys-state-pressed-opacity);
-  }
-
-  /* ------------------------------------------------------------------------
-   * Disabled State
-   * ------------------------------------------------------------------------ */
-  .m3-button:disabled,
-  .m3-button[aria-disabled="true"] {
-    cursor: not-allowed;
-    box-shadow: none;
-    --_btn-bg: var(--md-sys-color-disabled-container);
-    --_btn-color: var(--md-sys-color-disabled-content);
+  .m3-button:not(.m3-button--text, .m3-button--outlined, :disabled, [aria-disabled="true"], [data-loading="true"]):is(:active, [data-pressed-feedback="true"]) {
+    box-shadow: var(--_btn-bevel), var(--_btn-shadow-active);
   }
 
   .m3-button--outlined:is(:disabled, [aria-disabled="true"]) {
@@ -297,11 +257,15 @@
     --_btn-bg: transparent;
   }
 
-  /* ------------------------------------------------------------------------
-   * Optional Loading Indicator State
-   * ------------------------------------------------------------------------ */
+  /* Optional Loading Indicator State */
   .m3-button[data-loading="true"] {
     cursor: progress;
+    & .m3-button__spinner {
+      display: block;
+      animation: m3-button-spin 700ms linear infinite;
+    }
+    & .m3-icon:has(~ .m3-button__label),
+    & .m3-button__spinner + .m3-icon { display: none; }
   }
 
   .m3-button__spinner {
@@ -309,30 +273,15 @@
     width: var(--_btn-icon-size);
     height: var(--_btn-icon-size);
     flex: none;
-    border-radius: var(--md-sys-shape-corner-full, 9999px);
+    border-radius: var(--md-sys-shape-corner-full);
     border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
     border-top-color: currentColor;
   }
 
-  .m3-button[data-loading="true"] .m3-button__spinner {
-    display: block;
-    animation: m3-button-spin 700ms linear infinite;
-  }
-
-  .m3-button[data-loading="true"] .m3-icon:has(~ .m3-button__label),
-  .m3-button[data-loading="true"] .m3-button__spinner + .m3-icon {
-    display: none;
-  }
-
   @keyframes m3-button-spin {
-    to {
-      transform: rotate(360deg);
-    }
+    to { transform: rotate(360deg); }
   }
 
-  /* ------------------------------------------------------------------------
-   * Accessibility: Reduced Motion & High Contrast
-   * ------------------------------------------------------------------------ */
   @media (prefers-reduced-motion: reduce) {
     .m3-button[data-loading="true"] .m3-button__spinner {
       animation-play-state: paused;
@@ -343,18 +292,15 @@
   @media (forced-colors: active) {
     .m3-button {
       border: 1px solid ButtonBorder;
-    }
-
-    .m3-button[aria-pressed="true"] {
-      background-color: Highlight;
-      color: HighlightText;
-      border-color: Highlight;
-    }
-
-    .m3-button:disabled,
-    .m3-button[aria-disabled="true"] {
-      border-color: GrayText;
-      color: GrayText;
+      &[aria-pressed="true"] {
+        background-color: Highlight;
+        color: HighlightText;
+        border-color: Highlight;
+      }
+      &:is(:disabled, [aria-disabled="true"]) {
+        border-color: GrayText;
+        color: GrayText;
+      }
     }
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "m3x-ui",
   "version": "1.0.0",
-  "generatedAt": "2026-12-14T04:11:33.655Z",
+  "generatedAt": "2026-12-15T01:29:42.570Z",
   "baseUrl": "https://m3x.umer.ai",
   "cdnBaseUrl": "https://m3x.umer.ai/cdn/v1",
   "llmsTxtUrl": "https://m3x.umer.ai/llms.txt",
@@ -27,12 +27,12 @@
     "tokensCss": "https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css",
     "coreJs": "https://m3x.umer.ai/cdn/v1/core/m3x.min.js",
     "sizes": {
-      "cssBytes": 355380,
-      "cssGzipBytes": 45119,
-      "jsClassicBytes": 245322,
-      "jsClassicGzipBytes": 75238,
-      "jsEsmBytes": 247813,
-      "jsEsmGzipBytes": 75931
+      "cssBytes": 367540,
+      "cssGzipBytes": 48783,
+      "jsClassicBytes": 247370,
+      "jsClassicGzipBytes": 75844,
+      "jsEsmBytes": 249896,
+      "jsEsmGzipBytes": 76546
     }
   },
   "globalApi": {
@@ -48,6 +48,7 @@
       "M3X.setTheme(modeOrOptions, target?)",
       "M3X.setScheme(scheme, target?)",
       "M3X.setMotion(motion, target?)",
+      "M3X.setMaterial(material, target?)",
       "M3X.applySeedColor(hex, target?)",
       "M3X.applyThemeFromSeed(hex, target?)",
       "M3X.clearSeedColor(target?)",
@@ -111,11 +112,13 @@
         "setTheme",
         "setScheme",
         "setMotion",
+        "setMaterial",
         "applySeedColor"
       ],
       "spring": [
         "solveSpringDisplacement(tSeconds, config = {})",
         "animateSpring(options = {})",
+        "rubberBand(offset, limit, coeff = 0.55)",
         "M3_SPRINGS"
       ],
       "springPresets": [
@@ -186,6 +189,16 @@
       "motion": [
         "expressive",
         "standard"
+      ],
+      "material": [
+        "glass",
+        "solid"
+      ],
+      "defaultMaterial": "glass",
+      "glass": [
+        "regular",
+        "clear",
+        "solid"
       ],
       "seedColor": "#RRGGBB"
     }
@@ -342,6 +355,36 @@
         "value": "38%"
       }
     ],
+    "materials": [
+      "--md-sys-material-blur-sm",
+      "--md-sys-material-blur-md",
+      "--md-sys-material-blur-lg",
+      "--md-sys-material-hairline",
+      "--md-sys-material-clear-scrim",
+      "--md-sys-material-clear-text-shadow",
+      "--md-sys-material-chrome-bg",
+      "--md-sys-material-chrome-bg-overlay",
+      "--md-sys-material-chrome-bg-smoked",
+      "--md-sys-material-chrome-filter",
+      "--md-sys-material-chrome-filter-overlay",
+      "--md-sys-material-chrome-filter-smoked",
+      "--md-sys-material-chrome-border",
+      "--md-sys-material-chrome-sheen",
+      "--md-sys-material-chrome-shadow",
+      "--md-sys-material-chrome-overlay-shadow",
+      "--md-sys-material-chrome-fg-muted",
+      "--md-sys-material-chrome-text-shadow",
+      "--md-sys-material-lens-bg",
+      "--md-sys-material-lens-filter",
+      "--md-sys-material-lens-shadow"
+    ],
+    "materialUtilities": [
+      ".m3-glass",
+      ".m3-glass--clear",
+      ".m3-glass--tinted",
+      ".m3-glass-group",
+      ".m3-glass-group--docked"
+    ],
     "utilityClasses": [
       ".m3-body-large",
       ".m3-body-large-emphasized",
@@ -349,6 +392,8 @@
       ".m3-body-medium-emphasized",
       ".m3-body-small",
       ".m3-body-small-emphasized",
+      ".m3-concentric",
+      ".m3-concentric__inner",
       ".m3-display-large",
       ".m3-display-large-emphasized",
       ".m3-display-medium",
@@ -367,6 +412,11 @@
       ".m3-elevation-tint-3",
       ".m3-elevation-tint-4",
       ".m3-elevation-tint-5",
+      ".m3-glass",
+      ".m3-glass--clear",
+      ".m3-glass--tinted",
+      ".m3-glass-group",
+      ".m3-glass-group--docked",
       ".m3-headline-large",
       ".m3-headline-large-emphasized",
       ".m3-headline-medium",
@@ -751,7 +801,7 @@
       "dont": "Do not ship icon-only buttons without an accessible name."
     },
     {
-      "do": "Set `data-m3-theme=\"light|dark\"`, `data-m3-scheme=\"baseline|berry|ocean|forest|custom\"`, and `data-m3-motion=\"expressive|standard\"` on `<html>` (or call `M3X.initTheme()`), and style custom layouts using `var(--md-sys-color-*)` and `var(--md-sys-spacing-*)`.",
+      "do": "Set `data-m3-theme=\"light|dark\"`, `data-m3-scheme=\"baseline|berry|ocean|forest|custom\"`, `data-m3-motion=\"expressive|standard\"`, and `data-m3-material=\"glass|solid\"` (default `glass`) on `<html>` (or call `M3X.initTheme()`), and style custom layouts using `var(--md-sys-color-*)` and `var(--md-sys-spacing-*)`.",
       "dont": "Do not hardcode `#fff` / `#000` backgrounds or hex colors — hardcoded values break dark mode and custom OKLCH seed themes."
     },
     {
@@ -763,8 +813,12 @@
       "dont": "Do not load a single component CSS without loading M3X design tokens first (`m3x.min.css` already bundles everything)."
     },
     {
+      "do": "**Tonal Earth / Liquid Sky:** Apply Liquid Glass (`.m3-glass`, `.m3-glass--clear`, `.m3-glass--tinted`, `.m3-glass-group`, `.m3-glass-group--docked`, `data-m3-glass=\"regular|clear|solid\"`) only to floating chrome, overlays, and transient active controls; switch app-wide via `data-m3-material=\"glass|solid\"` (default `glass`) or `M3X.setMaterial()`.",
+      "dont": "Never apply glass to content surfaces (`card`, `list`, `table`, `accordion`, `text-field`, `banner`), never nest glass-on-glass, never use SVG `backdrop-filter: url(...)`, and never use blur radii `> 18px`."
+    },
+    {
       "do": "Use `addEventListener` and `M3X.el()` / `textContent` when building dynamic UI.",
-      "dont": "Do not emit inline `onclick=\"...\"` handlers or unescaped `innerHTML` strings."
+      "dont": "Do not emit inline `on*` event handler attributes or unescaped `innerHTML` strings."
     },
     {
       "do": "Leverage CSS cascade layers (`@layer m3.tokens, m3.base, m3.components, m3.utilities;`) — normal unlayered custom CSS cleanly overrides M3X defaults without `!important`.",
@@ -1115,8 +1169,16 @@
       "registrationKey": null,
       "classes": {
         "blocks": [
+          ".m3-app-bar",
           ".m3-badge",
-          ".m3-badge-anchor"
+          ".m3-badge-anchor",
+          ".m3-dialog",
+          ".m3-glass",
+          ".m3-menu",
+          ".m3-navigation-bar",
+          ".m3-navigation-drawer",
+          ".m3-navigation-rail",
+          ".m3-popover"
         ],
         "modifiers": [
           ".m3-badge--large",
@@ -1128,7 +1190,9 @@
           ".m3-badge--tonal",
           ".m3-badge--truncate"
         ],
-        "elements": [],
+        "elements": [
+          ".m3-sheet__panel"
+        ],
         "states": []
       },
       "dataAttributes": {
@@ -1432,7 +1496,8 @@
           ".m3-button--text",
           ".m3-button--tonal",
           ".m3-button--xl",
-          ".m3-button--xs"
+          ".m3-button--xs",
+          ".m3-glass--clear"
         ],
         "elements": [
           ".m3-button__label",
@@ -1559,6 +1624,7 @@
         "modifiers": [
           ".m3-button-group--connected",
           ".m3-button-group--filled",
+          ".m3-button-group--glass",
           ".m3-button-group--lg",
           ".m3-button-group--md",
           ".m3-button-group--outlined",
@@ -1767,7 +1833,8 @@
       ],
       "registryDependencies": [],
       "coreDependencies": [
-        "m3x.js"
+        "m3x.js",
+        "spring.js"
       ],
       "cdnCss": "https://m3x.umer.ai/cdn/v1/components/carousel.min.css",
       "cdnJs": "https://m3x.umer.ai/cdn/v1/components/carousel.min.js",
@@ -2246,14 +2313,24 @@
       "registrationKey": null,
       "classes": {
         "blocks": [
-          ".m3-divider"
+          ".m3-app-bar",
+          ".m3-dialog",
+          ".m3-divider",
+          ".m3-glass",
+          ".m3-menu",
+          ".m3-navigation-bar",
+          ".m3-navigation-drawer",
+          ".m3-navigation-rail",
+          ".m3-popover"
         ],
         "modifiers": [
           ".m3-divider--inset",
           ".m3-divider--middle-inset",
           ".m3-divider--vertical"
         ],
-        "elements": [],
+        "elements": [
+          ".m3-sheet__panel"
+        ],
         "states": []
       },
       "dataAttributes": {
@@ -2682,6 +2759,7 @@
           ".m3-floating-toolbar--vertical",
           ".m3-floating-toolbar--vibrant",
           ".m3-floating-toolbar-layout--contained",
+          ".m3-floating-toolbar-layout--docked",
           ".m3-floating-toolbar-layout--vertical"
         ],
         "elements": [
@@ -2879,6 +2957,7 @@
           ".m3-icon-button"
         ],
         "modifiers": [
+          ".m3-glass--clear",
           ".m3-icon-button--default",
           ".m3-icon-button--filled",
           ".m3-icon-button--lg",
@@ -3476,6 +3555,7 @@
         ],
         "modifiers": [
           ".m3-navigation-bar--adaptive",
+          ".m3-navigation-bar--floating",
           ".m3-navigation-bar--horizontal"
         ],
         "elements": [
@@ -3609,7 +3689,8 @@
         "m3": [
           "data-m3-drawer-close",
           "data-m3-drawer-dismissible",
-          "data-m3-drawer-open"
+          "data-m3-drawer-open",
+          "data-m3-material"
         ],
         "other": [
           "data-open",
@@ -4514,6 +4595,7 @@
       },
       "dataAttributes": {
         "m3": [
+          "data-m3-material",
           "data-m3-motion",
           "data-m3-sheet-close",
           "data-m3-sheet-open"
@@ -5243,6 +5325,7 @@
           ".m3-tabs"
         ],
         "modifiers": [
+          ".m3-tabs--pill",
           ".m3-tabs--scrollable",
           ".m3-tabs--secondary"
         ],
@@ -5445,7 +5528,7 @@
       "title": "Theme Controller",
       "category": "Utilities",
       "interactive": true,
-      "description": "Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest), and Expressive vs Standard spring motion via core/theme.js.",
+      "description": "Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest), Expressive vs Standard spring motion, and Glass vs Solid material surfaces via core/theme.js.",
       "oneLiner": "Drop-in Light/Dark, scheme, motion, and seed color switcher UI.",
       "useWhen": "Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`), Expressive/Standard springs, or seed hex.",
       "avoidWhen": "You only need programmatic theming without a UI panel (call `M3X.setTheme()` / `M3X.applySeedColor()` directly).",
@@ -5470,6 +5553,7 @@
       "registrationKey": "theme-controller",
       "classes": {
         "blocks": [
+          ".m3-glass",
           ".m3-theme-controller"
         ],
         "modifiers": [
@@ -5493,9 +5577,11 @@
       "dataAttributes": {
         "m3": [
           "data-m3-clear-seed",
+          "data-m3-material",
           "data-m3-motion",
           "data-m3-scheme",
           "data-m3-seed-color",
+          "data-m3-set-material",
           "data-m3-set-motion",
           "data-m3-set-scheme",
           "data-m3-set-seed",
@@ -5519,6 +5605,7 @@
         "setTheme()",
         "setScheme()",
         "setMotion()",
+        "setMaterial()",
         "applySeedColor()",
         "clearSeedColor()",
         "sync()",
@@ -5536,7 +5623,7 @@
           "button"
         ],
         "keyboard": [
-          "Tab moves across mode, scheme, and motion buttons; Enter or Space applies selection"
+          "Tab moves across mode, scheme, motion, and material buttons; Enter or Space applies selection"
         ],
         "aria": [
           "aria-pressed",
@@ -5544,11 +5631,12 @@
           "data-m3-set-theme",
           "data-m3-set-scheme",
           "data-m3-set-motion",
+          "data-m3-set-material",
           "data-m3-set-seed"
         ],
         "notes": [
           "Always provides an explicit System option so users can revert overrides back to OS preferences.",
-          "Announces theme, scheme, and motion changes politely via m3x.js live regions."
+          "Announces theme, scheme, motion, and material changes politely via m3x.js live regions."
         ]
       },
       "tokens": [
@@ -5563,7 +5651,9 @@
         "--md-sys-shape-corner-full",
         "--md-sys-motion-fast-spatial",
         "--md-sys-motion-fast-effects",
-        "--md-sys-state-hover-pct"
+        "--md-sys-state-hover-pct",
+        "--md-sys-material-chrome-bg",
+        "--m3-corner-shape-surface"
       ]
     },
     {

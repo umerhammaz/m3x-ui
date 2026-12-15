@@ -18,6 +18,7 @@
     --m3-chip-icon-color: var(--md-sys-color-primary);
     --m3-chip-radius: var(--md-sys-shape-corner-small);
     --m3-state-color: var(--m3-chip-fg);
+    --_c-bev: inset 0 1px 0 rgb(255 255 255 / calc(var(--_m3-mat-spec) * 0.45));
 
     position: relative;
     display: inline-flex;
@@ -89,11 +90,11 @@
   .m3-chip--elevated {
     --m3-chip-bg: var(--md-sys-color-surface-container-low);
     --m3-chip-border: transparent;
-    box-shadow: var(--md-sys-elevation-level1);
+    box-shadow: var(--_c-bev), var(--md-sys-elevation-level1);
   }
 
   .m3-chip--elevated:where(:not(:disabled, [aria-disabled="true"])):hover {
-    box-shadow: var(--md-sys-elevation-level2);
+    box-shadow: var(--_c-bev), var(--md-sys-elevation-level2);
   }
 
   /* Hover fallback ONLY for chips not already using .m3-state-layer */
@@ -117,6 +118,10 @@
     --m3-chip-border: transparent;
     --m3-chip-icon-color: var(--md-sys-color-on-secondary-container);
     --m3-chip-radius: 16px;
+  }
+
+  :where(.m3-chip--filter, .m3-chip--input):is([aria-pressed="true"], [aria-selected="true"], .is-selected, .m3-chip--selected):not(:disabled, [aria-disabled="true"]) {
+    box-shadow: var(--_c-bev);
   }
 
   /* Compositor-only Icons & Checkmark Reveal */

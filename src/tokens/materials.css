@@ -1,0 +1,129 @@
+@layer m3.tokens {
+  :root, [data-m3-theme="light"] {
+    --md-sys-material-blur-sm: 10px;
+    --md-sys-material-blur-md: 12px;
+    --md-sys-material-blur-lg: 16px;
+    --_s: 1.55; --_r: 1.04; --_p: 85%; --_t: 5%; --_a: 74%; --_o: 82%; --_c: 30%; --_m3-mat-spec: 0.78;
+    --_l: 0.99; --_k: 0.015; --_f: 0.88; --_h: #ffffffdb;
+    --_e: color-mix(in oklch, var(--md-sys-color-outline-variant) 42%, #ffffff8c);
+    --_i: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, #0000);
+    --_1: 8%; --_2: 14%; --_3: 12%; --_4: 22%;
+  }
+  [data-m3-theme="dark"] {
+    --_s: 1.65; --_r: 0.88; --_p: 18%; --_t: 7%; --_a: 76%; --_o: 84%; --_c: 34%; --_m3-mat-spec: 0.28;
+    --_l: 0.92; --_k: 0.04; --_f: 0.22; --_h: #ffffff33; --_e: #ffffff24; --_i: #ffffff24;
+    --_1: 32%; --_2: 46%; --_3: 40%; --_4: 58%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-m3-theme="light"]) {
+      --_s: 1.65; --_r: 0.88; --_p: 18%; --_t: 7%; --_a: 76%; --_o: 84%; --_c: 34%; --_m3-mat-spec: 0.28;
+      --_l: 0.92; --_k: 0.04; --_f: 0.22; --_h: #ffffff33; --_e: #ffffff24; --_i: #ffffff24;
+      --_1: 32%; --_2: 46%; --_3: 40%; --_4: 58%;
+    }
+  }
+  @supports (color: oklch(from white l min(c, 0.04) h / 0.5)) {
+    :root, [data-m3-theme], [data-m3-scheme] {
+      --_h: oklch(from var(--md-sys-color-primary) var(--_l) min(c, var(--_k)) h / var(--_f));
+    }
+  }
+  :root, [data-m3-theme], [data-m3-scheme], [data-m3-material], [data-m3-reduced-transparency], [data-m3-glass], [data-m3-glass-host] {
+    --_w: var(--md-sys-color-surface-container);
+    --_x: var(--md-sys-color-surface-container-high);
+    --_y: var(--md-sys-color-secondary-container);
+    --_v: var(--md-sys-color-on-surface-variant);
+    --_q: var(--md-sys-color-shadow);
+    --_j: var(--md-sys-color-scrim);
+    --_z: var(--md-sys-elevation-level1);
+    --_b: color-mix(in oklch, var(--md-sys-color-surface-bright) var(--_p), var(--md-sys-color-surface-container-low));
+    --_n: color-mix(in oklch, var(--_b), var(--md-sys-color-surface-tint) var(--_t));
+    --_u: color-mix(in srgb, var(--_n) var(--_a), #0000);
+    --_g: color-mix(in srgb, var(--_b) var(--_c), #0000);
+    --_d: blur(var(--md-sys-material-blur-sm)) saturate(1.75);
+    --_0: inset 0 1px 0 0 var(--_h), inset 0 -1px 0 0 rgb(255 255 255/calc(var(--_m3-mat-spec) * 0.28));
+    --_5: 0 1px 2px color-mix(in srgb, var(--_j) 45%, #0000);
+    --_6: blur(var(--md-sys-material-blur-md)) saturate(var(--_s)) brightness(var(--_r));
+    --_7: linear-gradient(155deg, rgb(255 255 255/calc(var(--_m3-mat-spec) * 0.34)), #0000 46%, rgb(255 255 255/calc(var(--_m3-mat-spec) * 0.1)));
+    --_8: var(--_0), 0 2px 6px color-mix(in srgb, var(--_q) var(--_1), #0000), 0 8px 24px -6px color-mix(in srgb, var(--_q) var(--_2), #0000);
+    --md-sys-material-hairline: var(--_i);
+    --md-sys-material-clear-scrim: color-mix(in srgb, var(--_j) 28%, #0000);
+    --md-sys-material-clear-text-shadow: var(--_5);
+    --md-sys-material-chrome-bg: var(--_mb, var(--_nb, var(--_gb, var(--_u))));
+    --md-sys-material-chrome-bg-overlay: var(--_mo, color-mix(in srgb, var(--_n) var(--_o), #0000));
+    --md-sys-material-chrome-bg-smoked: var(--_ms, color-mix(in srgb, var(--md-sys-color-inverse-surface) 88%, #0000));
+    --md-sys-material-chrome-filter: var(--_mf, var(--_nf, var(--_gf, var(--_6))));
+    --md-sys-material-chrome-filter-overlay: var(--_mfo, var(--_no, blur(var(--md-sys-material-blur-lg)) saturate(var(--_s)) brightness(var(--_r))));
+    --md-sys-material-chrome-filter-smoked: var(--_mfs, var(--_ns, blur(var(--md-sys-material-blur-sm)) saturate(1.5)));
+    --md-sys-material-chrome-border: var(--_md, var(--_e));
+    --md-sys-material-chrome-sheen: var(--_mh, var(--_nh, var(--_7)));
+    --md-sys-material-chrome-shadow: var(--_me, var(--_ne, var(--_8)));
+    --md-sys-material-chrome-overlay-shadow: var(--_meo, var(--_0), 0 4px 12px color-mix(in srgb, var(--_q) var(--_3), #0000), 0 18px 40px -10px color-mix(in srgb, var(--_q) var(--_4), #0000));
+    --md-sys-material-chrome-fg-muted: var(--_mg, color-mix(in oklch, var(--_v) 78%, var(--md-sys-color-on-surface)));
+    --md-sys-material-chrome-text-shadow: var(--_mt, var(--_gs, none));
+    --md-sys-material-lens-bg: var(--_mj, color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 28%, #0000));
+    --md-sys-material-lens-filter: var(--_mk, var(--_nl, blur(2.5px) contrast(1.12) saturate(1.75) brightness(1.06)));
+    --md-sys-material-lens-shadow: var(--_mp, inset 0 1px 1px #ffffffd9, inset 0 -1.5px 2px #00000029, inset 0 0 0 1px #ffffff5c, var(--md-sys-elevation-level2));
+  }
+  [data-m3-glass="clear"]:where(:not(.m3-card, .m3-table, .m3-list, .m3-text-field, .m3-accordion, .m3-banner)) {
+    --_gb: var(--_g); --_gf: var(--_d); --_gs: var(--_5);
+  }
+  [data-m3-material="solid"],
+  [data-m3-reduced-transparency="true"],
+  :is([data-m3-material="solid"], [data-m3-reduced-transparency="true"]) :where([data-m3-theme], [data-m3-scheme]),
+  [data-m3-glass="solid"]:where(:not(.m3-card, .m3-table, .m3-list, .m3-text-field, .m3-accordion, .m3-banner)) {
+    --_mb: var(--_w); --_mo: var(--_x); --_ms: var(--md-sys-color-inverse-surface);
+    --_mf: none; --_mfo: none; --_mfs: none; --_md: var(--md-sys-color-outline-variant);
+    --_mh: none; --_me: var(--_z); --_meo: var(--md-sys-elevation-level3);
+    --_mg: var(--_v); --_mt: none; --_mj: var(--_y); --_mk: none; --_mp: var(--_z);
+  }
+  @keyframes m3-scroll-edge-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes m3-scroll-edge-out { from { opacity: 1; } to { opacity: 0; } }
+}
+
+@layer m3.utilities {
+  :where(.m3-glass, [data-m3-glass]):where(:not(.m3-card, .m3-table, .m3-list, .m3-text-field, .m3-accordion, .m3-banner)),
+  :where(.m3-glass-group--docked)::before {
+    contain: layout style;
+    background: var(--_mb, var(--_nb, var(--_gb, var(--_u)))) var(--_mh, var(--_nh, var(--_7)));
+    border: 1px solid var(--_md, var(--_e));
+    box-shadow: var(--_me, var(--_ne, var(--_8)));
+    -webkit-backdrop-filter: var(--_mf, var(--_nf, var(--_gf, var(--_6))));
+    backdrop-filter: var(--_mf, var(--_nf, var(--_gf, var(--_6))));
+    color: var(--_mc, var(--md-sys-color-on-surface));
+    text-shadow: var(--_mt, var(--_gs, none));
+  }
+  :where(.m3-glass--clear) { --_gb: var(--_g); --_gf: var(--_d); --_gs: var(--_5); }
+  :where(.m3-glass--tinted) { --_gb: color-mix(in oklch, var(--md-sys-color-primary-container) 34%, var(--_u)); }
+  :where(.m3-glass-group) { position: relative; }
+  :where(.m3-glass-group--docked) { position: relative; isolation: isolate; }
+  :where(.m3-glass-group--docked)::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; }
+  :where(.m3-glass-group--docked > *) { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+  :where(.m3-glass, [data-m3-glass-host], .m3-dialog, .m3-sheet__panel, .m3-popover, .m3-navigation-drawer, .m3-menu) :where(.m3-glass, [data-m3-glass], [data-m3-glass-host]):where(:not(:popover-open, :modal)) {
+    --_nb: var(--md-sys-color-surface-container-highest);
+    --_nf: none; --_no: none; --_ns: none; --_nl: none; --_nh: none; --_ne: none;
+  }
+  :where(.m3-glass, [data-m3-glass-host], .m3-dialog, .m3-sheet__panel, .m3-popover, .m3-navigation-drawer, .m3-menu) :where(:popover-open, :modal) {
+    --_nb: initial; --_nf: initial; --_no: initial; --_ns: initial; --_nh: initial; --_ne: initial; --_nl: initial;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
+      --_mb: var(--_w); --_mo: var(--_x); --_mf: none; --_mfo: none; --_mfs: none; --_mh: none; --_mt: none; --_mj: var(--_y); --_mk: none;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
+      --_mb: var(--_w); --_mo: var(--_x); --_mf: none; --_mfo: none; --_mfs: none; --_mh: none; --_mt: none; --_mj: var(--_y); --_mk: none;
+    }
+  }
+  @media (prefers-contrast: more) {
+    :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
+      --_mb: var(--_x); --_mo: var(--_x); --_mf: none; --_mfo: none; --_mfs: none; --_md: var(--md-sys-color-outline); --_mh: none; --_mt: none; --_mj: var(--_y); --_mk: none;
+    }
+  }
+  @media (forced-colors: active) {
+    :where(:root, [data-m3-theme], [data-m3-scheme], [data-m3-material="glass"]) {
+      --_mb: Canvas; --_mo: Canvas; --_ms: Canvas; --_mf: none; --_mfo: none; --_mfs: none;
+      --_md: CanvasText; --_mh: none; --_me: none; --_meo: none; --_mg: CanvasText; --_mc: CanvasText; --_mt: none;
+      --_mj: Canvas; --_mk: none; --_mp: none;
+    }
+  }
+}

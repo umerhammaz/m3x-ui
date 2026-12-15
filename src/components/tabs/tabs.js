@@ -68,6 +68,7 @@ export function createTabs(el, opts = {}) {
   }
 
   const isSecondary = el.classList.contains('m3-tabs--secondary');
+  const isPill = el.classList.contains('m3-tabs--pill');
   const untilFoundPanels = new WeakSet();
   const managedTabindexPanels = new Set();
 
@@ -124,28 +125,29 @@ export function createTabs(el, opts = {}) {
       // Fallback for synthetic DOMs without getBoundingClientRect dimensions
       const tabWidth = activeTab.offsetWidth;
       if (tabWidth <= 0) return null;
-      const contentEl = !isSecondary ? activeTab.querySelector('.m3-tabs__content') : null;
+      const contentEl = !isSecondary && !isPill ? activeTab.querySelector('.m3-tabs__content') : null;
       const rawContentWidth = contentEl ? contentEl.offsetWidth : tabWidth;
-      const width = isSecondary ? tabWidth : Math.max(24, Math.min(tabWidth, rawContentWidth));
+      const width = isSecondary || isPill ? tabWidth : Math.max(24, Math.min(tabWidth, rawContentWidth));
       const x = isRtl(tablist)
         ? -(tablist.scrollWidth - activeTab.offsetLeft - tabWidth + (tabWidth - width) / 2)
         : activeTab.offsetLeft + (tabWidth - width) / 2;
       return { x, width };
     }
 
-    const contentEl = !isSecondary ? activeTab.querySelector('.m3-tabs__content') : null;
+    const contentEl = !isSecondary && !isPill ? activeTab.querySelector('.m3-tabs__content') : null;
     const targetRect = contentEl ? contentEl.getBoundingClientRect() : tabRect;
     const rawContentWidth = targetRect.width > 0 ? targetRect.width : tabRect.width;
-    const width = isSecondary ? tabRect.width : Math.max(24, Math.min(tabRect.width, rawContentWidth));
+    const width = isSecondary || isPill ? tabRect.width : Math.max(24, Math.min(tabRect.width, rawContentWidth));
+    const borderOffset = isPill ? tablist.clientLeft || 0 : 0;
 
     if (isRtl(tablist)) {
       const targetStart = targetRect.right - (targetRect.width - width) / 2;
-      const listContentStart = listRect.right - tablist.scrollLeft;
+      const listContentStart = listRect.right - borderOffset - tablist.scrollLeft;
       return { x: targetStart - listContentStart, width };
     }
 
     const targetStart = targetRect.left + (targetRect.width - width) / 2;
-    const listContentStart = listRect.left - tablist.scrollLeft;
+    const listContentStart = listRect.left + borderOffset - tablist.scrollLeft;
     return { x: targetStart - listContentStart, width };
   }
 
@@ -157,8 +159,13 @@ export function createTabs(el, opts = {}) {
       indicator.classList.remove('is-ready');
     }
 
-    const scale = metrics.width / INDICATOR_BASE_WIDTH;
-    indicator.style.transform = `translateX(${metrics.x.toFixed(2)}px) scaleX(${scale.toFixed(4)})`;
+    if (isPill) {
+      indicator.style.inlineSize = `${metrics.width.toFixed(2)}px`;
+      indicator.style.transform = `translateX(${metrics.x.toFixed(2)}px)`;
+    } else {
+      const scale = metrics.width / INDICATOR_BASE_WIDTH;
+      indicator.style.transform = `translateX(${metrics.x.toFixed(2)}px) scaleX(${scale.toFixed(4)})`;
+    }
     indicator.classList.add('is-positioned');
 
     if (!animate && wasReady) {
