@@ -40,7 +40,12 @@ export {
   uid,
   el,
   prefersReducedMotion,
+  safeFocus,
+  openTopLayer,
+  closeTopLayer,
+  createNotchOutline,
   observeVisibility,
+  observeResize,
   addRafTask,
 } from '../../../src/core/m3x.js';
 

@@ -327,4 +327,83 @@ describe('Spacing, Safe-Cascade, Zero-Ghost & Monochromatic Ergonomics', () => {
     expect(llmsFull).toContain('m3-badge--text m3-badge--primary">Q4 Goal');
     expect(llmsFull).toContain('data-m3-stroke="true"');
   });
+
+  test('enforces Light/Dark optical parity & WCAG contrast across all 5 schemes plus Search/App-Bar sizing rails', () => {
+    const colorsCss = readFileSync(resolve(SRC_DIR, 'tokens', 'colors.css'), 'utf8');
+    const parseHexVars = (block) => {
+      const m = new Map();
+      for (const hit of block.matchAll(/--md-sys-color-([a-z-]+)\s*:\s*(#[0-9a-fA-F]{6})/g)) {
+        m.set(hit[1], hit[2]);
+      }
+      return m;
+    };
+
+    const rootLight = parseHexVars(/:root,\s*\[data-m3-theme="light"\]\s*\{([^}]*)\}/.exec(colorsCss)[1]);
+    const rootDark = parseHexVars(/\n\s*\[data-m3-theme="dark"\]\s*\{([^}]*)\}/.exec(colorsCss)[1]);
+    const rootMediaDark = parseHexVars(
+      /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root:not\(\[data-m3-theme="light"\]\)\s*\{([^}]*)\}/.exec(colorsCss)[1],
+    );
+    expect([...rootDark.entries()]).toEqual([...rootMediaDark.entries()]);
+
+    for (const scheme of ['baseline', 'berry', 'ocean', 'forest', 'monochrome']) {
+      let light;
+      let dark;
+      if (scheme === 'baseline') {
+        light = rootLight;
+        dark = new Map([...rootLight, ...rootDark]);
+      } else {
+        const b = extractSchemeBlocks(colorsCss, scheme);
+        expect(b.light).toBeDefined();
+        expect(b.dark).toBeDefined();
+        expect(b.mediaDark).toBeDefined();
+        expect([...b.dark.entries()]).toEqual([...b.mediaDark.entries()]);
+        const getColorVars = (map) => {
+          const out = new Map();
+          for (const [k, v] of map.entries()) out.set(k, v);
+          return out;
+        };
+        light = new Map([...rootLight, ...getColorVars(b.light)]);
+        dark = new Map([...light, ...getColorVars(b.dark)]);
+      }
+
+      for (const [label, palette] of [[`${scheme}-light`, light], [`${scheme}-dark`, dark]]) {
+        for (const [bg, fg, min] of [
+          ['surface', 'on-surface', 4.5],
+          ['primary', 'on-primary', 4.5],
+          ['secondary-container', 'on-secondary-container', 4.5],
+          ['surface-container', 'on-surface-variant', 4.5],
+          ['surface', 'outline', 3.0],
+        ]) {
+          expect(contrastRatio(palette.get(bg), palette.get(fg)), `${label} ${fg} on ${bg}`).toBeGreaterThanOrEqual(min);
+        }
+      }
+    }
+
+    const materialsCss = readFileSync(resolve(SRC_DIR, 'tokens', 'materials.css'), 'utf8');
+    expect(materialsCss).toContain('--md-sys-material-chrome-bevel');
+    expect(materialsCss).toContain('--_m3-lens-on: var(--_S, 1) var(--_T, 0);');
+    expect(materialsCss).toMatch(/\[data-m3-material="solid"\][\s\S]*?--_T:\s*initial;\s*--_S:\s*;/);
+
+    const searchCss = readFileSync(resolve(COMPONENTS_DIR, 'search-bar', 'search-bar.css'), 'utf8');
+    expect(searchCss).toContain('--m3-search-bar-height:');
+    expect(searchCss).toContain('720px');
+    expect(searchCss).toContain('.m3-search-bar--inline');
+    expect(searchCss).toContain(':where(.m3-app-bar) .m3-search-bar');
+    expect(searchCss).toContain(':where(.m3-toolbar, .m3-page-header__actions) .m3-search-bar');
+    expect(searchCss).toContain('48px');
+
+    const appBarCss = readFileSync(resolve(COMPONENTS_DIR, 'app-bar', 'app-bar.css'), 'utf8');
+    expect(appBarCss).toContain('.m3-app-bar__search');
+    expect(appBarCss).toContain('.m3-app-bar__account');
+    expect(appBarCss).toContain('.m3-app-bar__leading + .m3-app-bar__trailing');
+
+    const gridCss = readFileSync(resolve(COMPONENTS_DIR, 'layout-grid', 'layout-grid.css'), 'utf8');
+    for (const cls of ['.m3-shell', '.m3-page-header', '.m3-toolbar']) {
+      expect(gridCss).toContain(cls);
+    }
+    expect(readFileSync(resolve(COMPONENTS_DIR, 'navigation-drawer', 'navigation-drawer.css'), 'utf8')).toContain('.m3-navigation-drawer__footer');
+    const railCss = readFileSync(resolve(COMPONENTS_DIR, 'navigation-rail', 'navigation-rail.css'), 'utf8');
+    expect(railCss).toContain('.m3-navigation-rail__footer');
+    expect(railCss).toContain('overflow: hidden auto');
+  });
 });

@@ -16,6 +16,13 @@
 - **Alternatives:** `loading-indicator`, `banner`
 - **Pairs well with:** `card`, `button`, `dialog`, `snackbar`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `page-header`, `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-search`, `nav-footer`, `account-menu`
+- **Sizing:** Linear 4–10px bar spanning container width; circular 40–48px indicator.
+- **Anti-Patterns:** Use loading-indicator for unmeasured waits <5s; use progress-indicator for measurable 0–100% progress.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-progress`

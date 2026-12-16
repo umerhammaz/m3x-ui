@@ -1,6 +1,6 @@
 # Button Group (`button-group`)
 
-> Material 3 Expressive standard and connected button groups with single/multi-select, roving arrow-key navigation, spring press width expansion, and selected pill corner morphing.
+> Material 3 Expressive standard and connected button groups with single/multi-select, roving arrow-key navigation, spatial corner-radius press morphing, and selected pill morphing.
 
 - **Category:** Actions
 - **Runtime:** Interactive (CSS + JS)
@@ -16,11 +16,20 @@
 - **Alternatives:** `tabs`, `chip`, `radio`, `floating-toolbar`
 - **Pairs well with:** `card`, `table`, `list`, `app-bar`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `page-header`, `content-toolbar`, `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu`
+- **Sizing:** 2–5 compact segments; matches button height (32–48px) within toolbars or cards.
+- **Max Per Region:** `content-toolbar`: max 2, `page-header`: max 1
+- **Anti-Patterns:** Never place segmented button groups inside .m3-app-bar. Never use button-group as top-level app navigation.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-button-group`
 - **Modifiers:** `.m3-button-group--connected`, `.m3-button-group--filled`, `.m3-button-group--full`, `.m3-button-group--glass`, `.m3-button-group--lg`, `.m3-button-group--md`, `.m3-button-group--outlined`, `.m3-button-group--wrap`, `.m3-button-group--xl`, `.m3-button-group--xs`
 - **Elements:** `.m3-button-group__item`
+- **State Classes:** `.is-selected`
 
 ## Attributes (`data-m3-*` & `data-*`)
 

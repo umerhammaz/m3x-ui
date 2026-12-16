@@ -7,6 +7,7 @@ import {
   isDisabledElement,
   queryElements,
   registerComponent,
+  safeFocus,
   setInstance,
 } from '../../core/m3x.js';
 
@@ -175,7 +176,7 @@ export function createNavigationRail(el, opts = {}) {
     else if (event.key === 'End') nextIdx = enabled.length - 1;
     else return;
     event.preventDefault();
-    enabled[nextIdx]?.focus();
+    safeFocus(enabled[nextIdx]);
   });
 
   syncExpandedState({ emit: false, announceChange: false });

@@ -18,14 +18,43 @@
     --md-sys-state-disabled-container-pct: 12%;
     --md-sys-state-disabled-content-pct: 38%;
 
+    --m3-ripple-opacity: 0.10;
+
     --md-sys-color-disabled-container: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
     --md-sys-color-disabled-content: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
   }
 
+  [data-m3-theme="light"] {
+    --m3-ripple-opacity: 0.10;
+  }
+
+  [data-m3-theme="dark"] {
+    --m3-ripple-opacity: 0.14;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-m3-theme="light"]) {
+      --m3-ripple-opacity: 0.14;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    :root,
+    [data-m3-theme],
+    [data-m3-scheme] {
+      --md-sys-state-disabled-container-opacity: 0.16;
+      --md-sys-state-disabled-content-opacity: 0.50;
+      --md-sys-state-disabled-container-pct: 16%;
+      --md-sys-state-disabled-content-pct: 50%;
+      --md-sys-color-disabled-container: color-mix(in srgb, var(--md-sys-color-on-surface) 16%, transparent);
+      --md-sys-color-disabled-content: color-mix(in srgb, var(--md-sys-color-on-surface) 50%, transparent);
+    }
+  }
+
   [data-m3-theme],
   [data-m3-scheme] {
-    --md-sys-color-disabled-container: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
-    --md-sys-color-disabled-content: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+    --md-sys-color-disabled-container: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-container-pct), transparent);
+    --md-sys-color-disabled-content: color-mix(in srgb, var(--md-sys-color-on-surface) var(--md-sys-state-disabled-content-pct), transparent);
   }
 }
 
@@ -37,7 +66,7 @@
 .m3-state-layer::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: var(--m3-state-inset, 0);
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;

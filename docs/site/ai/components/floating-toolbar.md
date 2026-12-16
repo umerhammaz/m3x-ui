@@ -17,15 +17,23 @@
 - **Alternatives:** `button-group`, `app-bar`, `fab-menu`, `navigation-bar`
 - **Pairs well with:** `fab`, `tooltip`, `menu`, `snackbar`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `account-menu`
+- **Sizing:** 56px–64px floating pill bar housing 3–6 editor or bulk-selection tools.
+- **Max Per Region:** `main-content`: max 1, `overlay`: max 1
+- **Anti-Patterns:** Never use as global app navigation (use navigation-bar/rail). Never overlap bottom .m3-navigation-bar on mobile without clearance.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-button`, `.m3-fab`, `.m3-floating-toolbar`, `.m3-floating-toolbar-layout`, `.m3-icon-button`
-- **Modifiers:** `.m3-floating-toolbar--contained`, `.m3-floating-toolbar--docked`, `.m3-floating-toolbar--fixed`, `.m3-floating-toolbar--standard`, `.m3-floating-toolbar--vertical`, `.m3-floating-toolbar--vibrant`, `.m3-floating-toolbar-layout--contained`, `.m3-floating-toolbar-layout--docked`, `.m3-floating-toolbar-layout--vertical`
+- **Modifiers:** `.m3-floating-toolbar--contained`, `.m3-floating-toolbar--docked`, `.m3-floating-toolbar--fixed`, `.m3-floating-toolbar--standard`, `.m3-floating-toolbar--vertical`, `.m3-floating-toolbar--vibrant`, `.m3-floating-toolbar-layout--contained`, `.m3-floating-toolbar-layout--docked`, `.m3-floating-toolbar-layout--fixed`, `.m3-floating-toolbar-layout--vertical`
 - **Elements:** `.m3-floating-toolbar__button`, `.m3-floating-toolbar__button--labeled`, `.m3-floating-toolbar__divider`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-scroll-target`, `data-m3-toggle`
+- **`data-m3-*`:** `data-m3-scroll-target`, `data-m3-theme`, `data-m3-toggle`
 - **Other `data-*`:** `data-hidden`, `data-selection`, `data-value`
 
 ## JavaScript API & Events

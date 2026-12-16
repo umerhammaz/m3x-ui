@@ -16,6 +16,13 @@
 - **Alternatives:** `select`, `button-group`, `checkbox`, `chip`
 - **Pairs well with:** `card`, `button`, `dialog`, `text-field`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu`
+- **Sizing:** 20px circle inside 48px touch target; 2–5 options per radiogroup.
+- **Anti-Patterns:** Never use radio for 6+ options (use select) or toolbar view toggles (use button-group).
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-radio`, `.m3-radio-group`

@@ -16,11 +16,19 @@
 - **Alternatives:** `tabs`, `breadcrumbs`, `floating-toolbar`
 - **Pairs well with:** `navigation-rail`, `navigation-drawer`, `icon-button`, `search-bar`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`
+- **Forbidden Regions:** `nav-primary`, `nav-footer`, `content-toolbar`, `main-content`, `account-menu`, `overlay`
+- **Sizing:** 64px small/center sticky height (112px medium / 152px large collapsible); max 3 trailing utility items.
+- **Max Per Region:** `app-bar-leading`: max 1, `app-bar-search`: max 1, `app-bar-trailing`: max 1
+- **Anti-Patterns:** Never cram 4+ trailing actions, theme-controller panels, or filter chips into .m3-app-bar__trailing. Never nest an app-bar inside .m3-card or .m3-toolbar.
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-app-bar`, `.m3-button`, `.m3-icon-button`
+- **Root / Containers:** `.m3-app-bar`, `.m3-badge-anchor`, `.m3-button`, `.m3-icon-button`
 - **Modifiers:** `.m3-app-bar--center`, `.m3-app-bar--collapsible`, `.m3-app-bar--large`, `.m3-app-bar--medium`, `.m3-app-bar--scrolled`, `.m3-app-bar--sticky`
-- **Elements:** `.m3-app-bar__action`, `.m3-app-bar__headline`, `.m3-app-bar__headline-wrap`, `.m3-app-bar__leading`, `.m3-app-bar__row`, `.m3-app-bar__subtitle`, `.m3-app-bar__title`, `.m3-app-bar__title-group`, `.m3-app-bar__trailing`
+- **Elements:** `.m3-app-bar__account`, `.m3-app-bar__action`, `.m3-app-bar__headline`, `.m3-app-bar__headline-wrap`, `.m3-app-bar__leading`, `.m3-app-bar__row`, `.m3-app-bar__search`, `.m3-app-bar__subtitle`, `.m3-app-bar__title`, `.m3-app-bar__title-group`, `.m3-app-bar__trailing`
 
 ## Attributes (`data-m3-*` & `data-*`)
 

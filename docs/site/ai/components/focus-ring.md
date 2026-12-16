@@ -15,6 +15,13 @@
 - **Alternatives:** `ripple`
 - **Pairs well with:** `card`, `list`, `button`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `app-bar-leading`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`, `account-menu`, `overlay`
+- **Forbidden Regions:** None
+- **Sizing:** 3px solid outline (--inward, --within, --inverse) matching host border-radius.
+- **Anti-Patterns:** Prefer native :focus-visible on standard buttons/links; add .m3-focus-ring only for custom composite surfaces.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-focus-ring`
@@ -72,4 +79,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-focus-ring-width`, `--md-sys-focus-ring-offset`, `--md-sys-color-secondary`, `--md-sys-color-primary`, `--md-sys-color-tertiary`, `--md-sys-color-inverse-primary`
+`--md-sys-focus-ring-width`, `--md-sys-focus-ring-offset`, `--m3-focus-ring-radius`, `--md-sys-color-surface`, `--md-sys-color-secondary`, `--md-sys-color-primary`, `--md-sys-color-tertiary`, `--md-sys-color-inverse-primary`

@@ -16,11 +16,19 @@
 - **Alternatives:** `navigation-rail`, `navigation-bar`, `sheet`
 - **Pairs well with:** `app-bar`, `icon-button`, `divider`, `badge`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `nav-primary`, `nav-footer`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `page-header`, `content-toolbar`, `main-content`, `account-menu`
+- **Sizing:** 280px persistent side rail inside .m3-shell__nav or min(360px,85dvw) --modal <dialog> overlay.
+- **Max Per Region:** `nav-primary`: max 1, `overlay`: max 1
+- **Anti-Patterns:** Never use navigation-drawer for non-navigation inspectors/filters (use sheet --side). Never duplicate .m3-navigation-drawer__account if .m3-app-bar__account already exists.
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-navigation-drawer`
+- **Root / Containers:** `.m3-navigation-drawer`, `.m3-state-layer`
 - **Modifiers:** `.m3-navigation-drawer--contained`, `.m3-navigation-drawer--modal`
-- **Elements:** `.m3-navigation-drawer__badge`, `.m3-navigation-drawer__close`, `.m3-navigation-drawer__divider`, `.m3-navigation-drawer__header`, `.m3-navigation-drawer__item`, `.m3-navigation-drawer__item-label`, `.m3-navigation-drawer__list`, `.m3-navigation-drawer__section`, `.m3-navigation-drawer__section-header`, `.m3-navigation-drawer__title`, `.m3-navigation-drawer__trigger`
+- **Elements:** `.m3-navigation-drawer__account`, `.m3-navigation-drawer__badge`, `.m3-navigation-drawer__body`, `.m3-navigation-drawer__close`, `.m3-navigation-drawer__divider`, `.m3-navigation-drawer__footer`, `.m3-navigation-drawer__header`, `.m3-navigation-drawer__item`, `.m3-navigation-drawer__item-label`, `.m3-navigation-drawer__list`, `.m3-navigation-drawer__section`, `.m3-navigation-drawer__section-header`, `.m3-navigation-drawer__title`, `.m3-navigation-drawer__trigger`
 - **State Classes:** `.is-active`
 
 ## Attributes (`data-m3-*` & `data-*`)

@@ -16,6 +16,13 @@
 - **Alternatives:** `search-bar`, `select`, `slider`
 - **Pairs well with:** `button`, `select`, `checkbox`, `dialog`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu`
+- **Sizing:** 56px single-line height (48px compact); fluid width within form container.
+- **Anti-Patterns:** Never use text-field as app bar search (use search-bar). Never omit placeholder=" " or place <label> before <input>.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-text-field`
@@ -25,7 +32,7 @@
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-clear`, `data-m3-count`, `data-m3-text-field`
-- **Other `data-*`:** `data-disabled`, `data-has-error-text`, `data-has-label`, `data-has-leading`, `data-has-trailing`, `data-maxlength`, `data-readonly`
+- **Other `data-*`:** `data-disabled`, `data-maxlength`, `data-readonly`
 
 ## JavaScript API & Events
 

@@ -1,5 +1,5 @@
 /* ==========================================================================
- * Material 3 Expressive Layout Grid & Canonical Multi-Pane Layouts
+ * Material 3 Expressive Layout Grid & Canonical Multi-Pane / Shell Layouts
  * Window Size Classes: Compact (<600px), Medium (600-839px),
  * Expanded (840-1199px), Large (1200-1599px), Extra-Large (>=1600px)
  * Supports both viewport @media and container-query (.m3-layout-container) modes
@@ -24,119 +24,112 @@
   inline-size: 100%;
   max-inline-size: var(--m3-grid-max-width);
   margin-inline: auto;
-  padding-inline: var(--m3-grid-margin);
+  padding-left: max(var(--m3-grid-margin), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--m3-grid-margin), env(safe-area-inset-right, 0px));
 }
 
 .m3-layout-grid--fluid {
   --m3-grid-max-width: none;
 }
 
-.m3-layout-grid > * {
+.m3-layout-grid > *,
+.m3-pane-layout > *,
+.m3-pane,
+.m3-shell__content {
   min-inline-size: 0;
-  --_col: initial;
-  --_base-md: initial;
-  --_base-lg: initial;
-  --_col-md: initial;
-  --_col-lg: initial;
-  --_col-xl: initial;
-  grid-column: var(--_col, auto);
 }
 
-.m3-col-span-1 { --_col: span 1; }
-.m3-col-span-2 { --_col: span 2; }
-.m3-col-span-3 { --_col: span 3; }
-.m3-col-span-4 { --_col: span 4; }
-.m3-col-span-5 { --_col: 1 / -1; --_base-md: span 5; }
-.m3-col-span-6 { --_col: 1 / -1; --_base-md: span 6; }
-.m3-col-span-7 { --_col: 1 / -1; --_base-md: span 7; }
-.m3-col-span-8 { --_col: 1 / -1; --_base-md: span 8; }
-.m3-col-span-9 { --_col: 1 / -1; --_base-lg: span 9; }
-.m3-col-span-10 { --_col: 1 / -1; --_base-lg: span 10; }
-.m3-col-span-11 { --_col: 1 / -1; --_base-lg: span 11; }
-.m3-col-span-12 { --_col: 1 / -1; --_base-lg: span 12; }
-.m3-col-span-full { --_col: 1 / -1; }
+.m3-layout-grid > * {
+  --_c: initial;
+  --_bm: initial;
+  --_bl: initial;
+  --_cm: initial;
+  --_cl: initial;
+  --_cx: initial;
+  grid-column: var(--_c, auto);
+}
 
-.m3-col-span-md-1 { --_col-md: span 1; }
-.m3-col-span-md-2 { --_col-md: span 2; }
-.m3-col-span-md-3 { --_col-md: span 3; }
-.m3-col-span-md-4 { --_col-md: span 4; }
-.m3-col-span-md-5 { --_col-md: span 5; }
-.m3-col-span-md-6 { --_col-md: span 6; }
-.m3-col-span-md-7 { --_col-md: span 7; }
-.m3-col-span-md-8 { --_col-md: span 8; }
+.m3-col-span-1 { --_c: span 1; }
+.m3-col-span-2 { --_c: span 2; }
+.m3-col-span-3 { --_c: span 3; }
+.m3-col-span-4 { --_c: span 4; }
+.m3-col-span-5 { --_c: 1 / -1; --_bm: span 5; }
+.m3-col-span-6 { --_c: 1 / -1; --_bm: span 6; }
+.m3-col-span-7 { --_c: 1 / -1; --_bm: span 7; }
+.m3-col-span-8 { --_c: 1 / -1; --_bm: span 8; }
+.m3-col-span-9 { --_c: 1 / -1; --_bl: span 9; }
+.m3-col-span-10 { --_c: 1 / -1; --_bl: span 10; }
+.m3-col-span-11 { --_c: 1 / -1; --_bl: span 11; }
+.m3-col-span-12 { --_c: 1 / -1; --_bl: span 12; }
+.m3-col-span-full { --_c: 1 / -1; }
 
-.m3-col-span-lg-1 { --_col-lg: span 1; }
-.m3-col-span-lg-2 { --_col-lg: span 2; }
-.m3-col-span-lg-3 { --_col-lg: span 3; }
-.m3-col-span-lg-4 { --_col-lg: span 4; }
-.m3-col-span-lg-5 { --_col-lg: span 5; }
-.m3-col-span-lg-6 { --_col-lg: span 6; }
-.m3-col-span-lg-7 { --_col-lg: span 7; }
-.m3-col-span-lg-8 { --_col-lg: span 8; }
-.m3-col-span-lg-9 { --_col-lg: span 9; }
-.m3-col-span-lg-10 { --_col-lg: span 10; }
-.m3-col-span-lg-11 { --_col-lg: span 11; }
-.m3-col-span-lg-12 { --_col-lg: span 12; }
+.m3-col-span-md-1 { --_cm: span 1; }
+.m3-col-span-md-2 { --_cm: span 2; }
+.m3-col-span-md-3 { --_cm: span 3; }
+.m3-col-span-md-4 { --_cm: span 4; }
+.m3-col-span-md-5 { --_cm: span 5; }
+.m3-col-span-md-6 { --_cm: span 6; }
+.m3-col-span-md-7 { --_cm: span 7; }
+.m3-col-span-md-8 { --_cm: span 8; }
 
-.m3-col-span-xl-1 { --_col-xl: span 1; }
-.m3-col-span-xl-2 { --_col-xl: span 2; }
-.m3-col-span-xl-3 { --_col-xl: span 3; }
-.m3-col-span-xl-4 { --_col-xl: span 4; }
-.m3-col-span-xl-5 { --_col-xl: span 5; }
-.m3-col-span-xl-6 { --_col-xl: span 6; }
-.m3-col-span-xl-7 { --_col-xl: span 7; }
-.m3-col-span-xl-8 { --_col-xl: span 8; }
-.m3-col-span-xl-9 { --_col-xl: span 9; }
-.m3-col-span-xl-10 { --_col-xl: span 10; }
-.m3-col-span-xl-11 { --_col-xl: span 11; }
-.m3-col-span-xl-12 { --_col-xl: span 12; }
+.m3-col-span-lg-1 { --_cl: span 1; }
+.m3-col-span-lg-2 { --_cl: span 2; }
+.m3-col-span-lg-3 { --_cl: span 3; }
+.m3-col-span-lg-4 { --_cl: span 4; }
+.m3-col-span-lg-5 { --_cl: span 5; }
+.m3-col-span-lg-6 { --_cl: span 6; }
+.m3-col-span-lg-7 { --_cl: span 7; }
+.m3-col-span-lg-8 { --_cl: span 8; }
+.m3-col-span-lg-9 { --_cl: span 9; }
+.m3-col-span-lg-10 { --_cl: span 10; }
+.m3-col-span-lg-11 { --_cl: span 11; }
+.m3-col-span-lg-12 { --_cl: span 12; }
+
+.m3-col-span-xl-1 { --_cx: span 1; }
+.m3-col-span-xl-2 { --_cx: span 2; }
+.m3-col-span-xl-3 { --_cx: span 3; }
+.m3-col-span-xl-4 { --_cx: span 4; }
+.m3-col-span-xl-5 { --_cx: span 5; }
+.m3-col-span-xl-6 { --_cx: span 6; }
+.m3-col-span-xl-7 { --_cx: span 7; }
+.m3-col-span-xl-8 { --_cx: span 8; }
+.m3-col-span-xl-9 { --_cx: span 9; }
+.m3-col-span-xl-10 { --_cx: span 10; }
+.m3-col-span-xl-11 { --_cx: span 11; }
+.m3-col-span-xl-12 { --_cx: span 12; }
 
 /* Viewport-Driven Window Size Classes (default .m3-layout-grid) */
 @media (min-width: 600px) {
   .m3-layout-grid:not(.m3-layout-grid--container) {
     --m3-grid-columns: 8;
     --m3-grid-margin: var(--md-sys-spacing-6);
-    --m3-grid-gutter: var(--md-sys-spacing-4);
-  }
-
-  .m3-layout-grid:not(.m3-layout-grid--container) > * {
-    grid-column: var(--_col-md, var(--_base-md, var(--_col, auto)));
+    & > * { grid-column: var(--_cm, var(--_bm, var(--_c, auto))); }
   }
 }
 
 @media (min-width: 840px) {
   .m3-layout-grid:not(.m3-layout-grid--container) {
     --m3-grid-columns: 12;
-    --m3-grid-margin: var(--md-sys-spacing-6);
     --m3-grid-gutter: var(--md-sys-spacing-6);
-  }
-
-  .m3-layout-grid:not(.m3-layout-grid--container) > * {
-    grid-column: var(--_col-lg, var(--_col-md, var(--_base-lg, var(--_base-md, var(--_col, auto)))));
+    & > * { grid-column: var(--_cl, var(--_cm, var(--_bl, var(--_bm, var(--_c, auto))))); }
   }
 }
 
 @media (min-width: 1200px) {
   .m3-layout-grid:not(.m3-layout-grid--container) {
-    --m3-grid-columns: 12;
     --m3-grid-margin: var(--md-sys-spacing-8);
-    --m3-grid-gutter: var(--md-sys-spacing-6);
-  }
-
-  .m3-layout-grid:not(.m3-layout-grid--container) > * {
-    grid-column: var(--_col-xl, var(--_col-lg, var(--_col-md, var(--_base-lg, var(--_base-md, var(--_col, auto))))));
+    & > * { grid-column: var(--_cx, var(--_cl, var(--_cm, var(--_bl, var(--_bm, var(--_c, auto)))))); }
   }
 }
 
 @media (min-width: 1600px) {
-  .m3-layout-grid:not(.m3-layout-grid--container) {
+  .m3-layout-grid:not(.m3-layout-grid--container, .m3-layout-grid--fluid) {
     --m3-grid-max-width: 1600px;
   }
 }
 
 /* Container-Query Responsive Grid Mode (must live inside .m3-layout-container) */
 .m3-layout-grid--container {
-  --m3-grid-columns: 4;
   --m3-grid-gutter: var(--md-sys-spacing-3);
   --m3-grid-margin: 0px;
 }
@@ -145,31 +138,21 @@
   .m3-layout-grid--container {
     --m3-grid-columns: 8;
     --m3-grid-gutter: var(--md-sys-spacing-4);
-  }
-
-  .m3-layout-grid--container > * {
-    grid-column: var(--_col-md, var(--_base-md, var(--_col, auto)));
+    & > * { grid-column: var(--_cm, var(--_bm, var(--_c, auto))); }
   }
 }
 
 @container m3-grid (width >= 840px) {
   .m3-layout-grid--container {
     --m3-grid-columns: 12;
-    --m3-grid-gutter: var(--md-sys-spacing-4);
-  }
-
-  .m3-layout-grid--container > * {
-    grid-column: var(--_col-lg, var(--_col-md, var(--_base-lg, var(--_base-md, var(--_col, auto)))));
+    & > * { grid-column: var(--_cl, var(--_cm, var(--_bl, var(--_bm, var(--_c, auto))))); }
   }
 }
 
 @container m3-grid (width >= 1200px) {
   .m3-layout-grid--container {
     --m3-grid-gutter: var(--md-sys-spacing-6);
-  }
-
-  .m3-layout-grid--container > * {
-    grid-column: var(--_col-xl, var(--_col-lg, var(--_col-md, var(--_base-lg, var(--_base-md, var(--_col, auto))))));
+    & > * { grid-column: var(--_cx, var(--_cl, var(--_cm, var(--_bl, var(--_bm, var(--_c, auto)))))); }
   }
 }
 
@@ -180,10 +163,6 @@
   gap: var(--md-sys-spacing-4);
   inline-size: 100%;
   align-items: stretch;
-}
-
-.m3-pane-layout > * {
-  min-inline-size: 0;
 }
 
 @media (min-width: 840px) {
@@ -236,7 +215,6 @@
 
 /* Expressive Surface Pane Containers */
 .m3-pane {
-  min-inline-size: 0;
   padding: var(--md-sys-space-inset);
   border-radius: var(--md-sys-shape-corner-large);
   background-color: var(--md-sys-color-surface-container-low);
@@ -245,7 +223,8 @@
 }
 
 .m3-pane--elevated {
-  background-color: var(--md-sys-color-surface-container-lowest);
+  box-shadow: var(--md-sys-elevation-level1);
+  border-color: color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
 }
 
 .m3-pane--tonal {
@@ -257,4 +236,108 @@
   .m3-pane {
     border: 1px solid CanvasText;
   }
+}
+
+/* Canonical Application Shell, Page Header & Toolbar Primitives */
+.m3-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-block-size: 100dvh;
+  inline-size: 100%;
+}
+
+.m3-shell__nav {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  position: sticky;
+  inset-block-start: 0;
+  max-block-size: 100dvh;
+  min-block-size: 0;
+  z-index: 25;
+}
+
+.m3-shell__main {
+  grid-column: 1;
+  grid-row: 1;
+  min-block-size: 0;
+}
+
+.m3-shell__main,
+.m3-page-header__copy {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.m3-shell__content {
+  flex: 1 1 auto;
+  padding-block: var(--md-sys-space-section) calc(var(--md-sys-space-section) + env(safe-area-inset-bottom, 0px));
+}
+
+.m3-shell__bottom-nav {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 30;
+}
+
+@media (max-width: 599.98px) {
+  .m3-shell:has(> .m3-shell__bottom-nav) > .m3-shell__nav {
+    display: none;
+  }
+}
+
+@media (min-width: 600px) {
+  .m3-shell:has(> .m3-shell__nav) {
+    grid-template-columns: auto minmax(0, 1fr);
+    & > .m3-shell__main { grid-column: 2; }
+  }
+  .m3-shell__bottom-nav {
+    display: none;
+  }
+}
+
+.m3-page-header {
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--md-sys-space-stack);
+  margin-block-end: var(--md-sys-space-section);
+}
+
+.m3-page-header__copy {
+  gap: var(--md-sys-spacing-1);
+  flex: 1 1 260px;
+}
+
+:where(.m3-page-header__copy > :is(h1, h2, h3, p)) {
+  margin: 0;
+}
+
+.m3-page-header,
+.m3-page-header__actions,
+.m3-toolbar,
+.m3-toolbar__start,
+.m3-toolbar__end {
+  display: flex;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.m3-page-header__actions,
+.m3-toolbar,
+.m3-toolbar__start,
+.m3-toolbar__end {
+  align-items: center;
+  gap: var(--md-sys-space-inline);
+}
+
+.m3-toolbar {
+  justify-content: space-between;
+  gap: var(--md-sys-space-inline) var(--md-sys-space-stack);
+}
+
+.m3-toolbar__end {
+  margin-inline-start: auto;
 }

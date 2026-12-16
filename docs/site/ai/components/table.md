@@ -16,6 +16,13 @@
 - **Alternatives:** `list`, `card`
 - **Pairs well with:** `search-bar`, `chip`, `split-button`, `checkbox`, `snackbar`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `account-menu`, `overlay`
+- **Sizing:** Full pane/grid width inside .m3-table-container with sticky header and horizontal scroll safety.
+- **Anti-Patterns:** Never put table filter search/chips inside <thead>; place them in .m3-toolbar above .m3-table-container.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-table`, `.m3-table-card`, `.m3-table-container`, `.m3-table-search`, `.m3-table-toolbar`

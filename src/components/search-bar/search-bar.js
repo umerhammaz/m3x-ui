@@ -5,9 +5,11 @@ import {
   emit,
   escapeStack,
   getInstance,
+  observeResize,
   positionFloating,
   queryElements,
   registerComponent,
+  safeFocus,
   setInstance,
   supportsPopover,
   uid,
@@ -42,11 +44,13 @@ export function createSearchBar(rootEl, opts = {}) {
 
   const scope = createScope();
   const doc = rootEl.ownerDocument || document;
+  const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
   const openOnFocus = opts.openOnFocus ?? rootEl.dataset.openOnFocus !== 'false';
   const canPopover = Boolean(view && supportsPopover(view));
   let addedPopover = false;
   let floatingHandle = null;
-  let barRo = null;
+  let stopResizeObs = null;
+  let openScope = null;
   let isOpen = false;
   let pointerInWidget = false;
   let suppressFocusOpen = false;
@@ -95,7 +99,7 @@ export function createSearchBar(rootEl, opts = {}) {
     for (const item of items) {
       const text = getItemText(item).toLowerCase();
       const matches = query === '' || text.includes(query);
-      const listItem = item.closest('[role="listitem"]');
+      const listItem = item.closest('[role="option"], [role="listitem"]');
       if (listItem && view?.contains(listItem)) {
         listItem.hidden = !matches;
       }
@@ -142,20 +146,49 @@ export function createSearchBar(rootEl, opts = {}) {
     syncPopoverGeometry();
     floatingHandle?.destroy();
     floatingHandle = positionFloating(barEl, view, { placement: 'bottom-start', offset: 0, padding: 8, autoUpdate: true });
-    if (typeof ResizeObserver === 'function' && !barRo) {
-      barRo = new ResizeObserver(syncPopoverGeometry);
-      barRo.observe(barEl);
+    if (!stopResizeObs) {
+      stopResizeObs = observeResize(barEl, syncPopoverGeometry);
     }
   }
 
   function unmountPopoverView() {
     floatingHandle?.destroy();
     floatingHandle = null;
-    barRo?.disconnect();
-    barRo = null;
+    stopResizeObs?.();
+    stopResizeObs = null;
     if (view && canPopover && view.hasAttribute('popover')) {
       try { if (view.matches(':popover-open')) view.hidePopover(); } catch { /* ignore */ }
       view.style.inlineSize = '';
+    }
+  }
+
+  function bindOpenListeners() {
+    openScope?.cleanup();
+    openScope = createScope();
+    openScope.on(doc, 'pointerup', () => { pointerInWidget = false; }, true);
+    openScope.on(doc, 'pointercancel', () => { pointerInWidget = false; }, true);
+    openScope.on(doc, 'pointerdown', (event) => {
+      if (isOpen && !rootEl.contains(event.target) && !view?.contains(event.target)) {
+        close({ restoreFocus: false });
+      }
+    });
+    if (win) {
+      let scrollRaf = 0;
+      openScope.on(win, 'scroll', () => {
+        if (scrollRaf || typeof requestAnimationFrame !== 'function') return;
+        scrollRaf = requestAnimationFrame(() => {
+          scrollRaf = 0;
+          if (!isOpen) return;
+          const r = barEl.getBoundingClientRect?.();
+          if (!r || (!r.width && !r.height)) return;
+          const vw = doc.documentElement?.clientWidth || win.innerWidth || 0;
+          const vh = doc.documentElement?.clientHeight || win.innerHeight || 0;
+          if ((vh > 0 && (r.bottom <= 0 || r.top >= vh)) || (vw > 0 && (r.right <= 0 || r.left >= vw))) {
+            close({ restoreFocus: false, immediate: true });
+          }
+        });
+      }, { capture: true, passive: true });
+      openScope.add(() => { if (scrollRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(scrollRaf); });
     }
   }
 
@@ -177,6 +210,7 @@ export function createSearchBar(rootEl, opts = {}) {
     rootEl.dataset.open = 'true';
     view.hidden = false;
     mountPopoverView();
+    bindOpenListeners();
     input.setAttribute('aria-expanded', 'true');
     if (leadingBtn) leadingBtn.setAttribute('aria-label', 'Close search');
     filterItems({ announceMatches: false, emitEvents: false });
@@ -188,6 +222,9 @@ export function createSearchBar(rootEl, opts = {}) {
     if (!isOpen && !immediate) return;
     const token = ++closeToken;
     isOpen = false;
+    pointerInWidget = false;
+    openScope?.cleanup();
+    openScope = null;
     rootEl.dataset.open = 'false';
     input.setAttribute('aria-expanded', 'false');
     if (leadingBtn) leadingBtn.setAttribute('aria-label', 'Search');
@@ -196,7 +233,8 @@ export function createSearchBar(rootEl, opts = {}) {
 
     if (restoreFocus && input.isConnected && doc.activeElement !== input) {
       suppressFocusOpen = true;
-      input.focus({ preventScroll: true });
+      safeFocus(input, { preventScroll: true });
+      queueMicrotask(() => { suppressFocusOpen = false; });
     }
 
     if (!view) return;
@@ -254,6 +292,7 @@ export function createSearchBar(rootEl, opts = {}) {
   if (leadingBtn) leadingBtn.setAttribute('aria-label', isOpen ? 'Close search' : 'Search');
   if (isOpen) {
     mountPopoverView();
+    bindOpenListeners();
     pushEscapeHandler();
   }
 
@@ -364,19 +403,11 @@ export function createSearchBar(rootEl, opts = {}) {
   }
 
   scope.on(rootEl, 'pointerdown', () => { pointerInWidget = true; }, true);
-  scope.on(doc, 'pointerup', () => { pointerInWidget = false; }, true);
-  scope.on(doc, 'pointercancel', () => { pointerInWidget = false; }, true);
 
   scope.on(rootEl, 'focusout', (event) => {
     if (!isOpen) return;
     const next = event.relatedTarget;
     if (next === null ? !pointerInWidget : !rootEl.contains(next)) {
-      close({ restoreFocus: false });
-    }
-  });
-
-  scope.on(doc, 'pointerdown', (event) => {
-    if (isOpen && !rootEl.contains(event.target)) {
       close({ restoreFocus: false });
     }
   });
@@ -393,6 +424,8 @@ export function createSearchBar(rootEl, opts = {}) {
 
   scope.add(() => {
     clearTimeout(announceTimer);
+    openScope?.cleanup();
+    openScope = null;
     removeEscape?.();
     unmountPopoverView();
     if (view) {

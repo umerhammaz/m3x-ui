@@ -28,6 +28,7 @@ button.m3-shape {
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: var(--md-sys-shape-corner-medium);
   background: transparent;
   cursor: pointer;
   touch-action: manipulation;
@@ -64,6 +65,10 @@ button.m3-shape {
   --m3-shape-stroke: var(--md-sys-color-primary);
   --m3-shape-stroke-width: 3;
   --m3-shape-color: var(--md-sys-color-primary);
+}
+
+.m3-shape--xs.m3-shape--outlined {
+  --m3-shape-stroke-width: 2;
 }
 
 .m3-shape__svg {
@@ -117,7 +122,15 @@ button.m3-shape {
 
 :is(button.m3-shape, .m3-shape--interactive):is(:disabled, [aria-disabled="true"]) {
   cursor: not-allowed;
-  opacity: var(--md-sys-state-disabled-content-opacity);
+  --m3-shape-fill: var(--md-sys-color-disabled-container);
+  --m3-shape-color: var(--md-sys-color-disabled-content);
+  &.m3-shape--outlined {
+    --m3-shape-fill: transparent;
+    --m3-shape-stroke: var(--md-sys-color-disabled-container);
+  }
+  & > img {
+    opacity: var(--md-sys-state-disabled-content-opacity);
+  }
 }
 
 @media (pointer: coarse) {

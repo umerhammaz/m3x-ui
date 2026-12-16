@@ -16,6 +16,14 @@
 - **Alternatives:** `app-bar`, `tabs`, `navigation-drawer`
 - **Pairs well with:** `app-bar`, `layout-grid`, `card`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `page-header`, `main-content`
+- **Forbidden Regions:** `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu`, `overlay`
+- **Sizing:** Single compact line above H1 inside .m3-page-header__copy; collapses middle segments into popover.
+- **Max Per Region:** `page-header`: max 1
+- **Anti-Patterns:** Never place breadcrumbs inside .m3-app-bar__trailing or on flat <=2-level apps.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-breadcrumbs`

@@ -16,10 +16,18 @@
 - **Alternatives:** `icon-button`, `fab`, `split-button`, `button-group`
 - **Pairs well with:** `dialog`, `card`, `text-field`, `snackbar`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `page-header`, `content-toolbar`, `main-content`, `overlay`, `nav-footer`, `app-bar-trailing`
+- **Forbidden Regions:** `app-bar-search`, `account-menu`
+- **Sizing:** 40px default (--sm); 32px --xs, 48px --md, 56px --lg, 72px --xl with 48px touch expansion.
+- **Max Per Region:** `app-bar-trailing`: max 1, `page-header`: max 2
+- **Anti-Patterns:** Never stack 3+ full buttons in .m3-app-bar__trailing; move route actions to .m3-page-header__actions.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-button`
-- **Modifiers:** `.m3-button--elevated`, `.m3-button--filled`, `.m3-button--lg`, `.m3-button--md`, `.m3-button--outlined`, `.m3-button--round`, `.m3-button--square`, `.m3-button--text`, `.m3-button--tonal`, `.m3-button--xl`, `.m3-button--xs`, `.m3-glass--clear`
+- **Modifiers:** `.m3-button--elevated`, `.m3-button--filled`, `.m3-button--lg`, `.m3-button--md`, `.m3-button--outlined`, `.m3-button--round`, `.m3-button--square`, `.m3-button--text`, `.m3-button--tonal`, `.m3-button--xl`, `.m3-button--xs`
 - **Elements:** `.m3-button__label`, `.m3-button__spinner`
 
 ## Attributes (`data-m3-*` & `data-*`)

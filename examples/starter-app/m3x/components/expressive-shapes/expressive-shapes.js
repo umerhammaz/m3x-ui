@@ -2,6 +2,7 @@ import {
   createScope,
   deleteInstance,
   getInstance,
+  observeResize,
   observeVisibility,
   prefersReducedMotion,
   queryElements,
@@ -18,10 +19,6 @@ const K = 0.55228475;
 const MORPH_POINTS = 72;
 const UNSAFE_URI_RE = /^(?:javascript:|vbscript:|data:(?:text\/html|application\/xhtml\+xml)\b)/i;
 
-let sharedImgRo = null;
-const imgClipTargets = new WeakMap();
-let imgObservedCount = 0;
-
 function applyImgClipTransform(clipPathNode, w, h) {
   if (!clipPathNode) return;
   if (w > 0 && h > 0 && Math.abs(w - h) > 1) {
@@ -36,27 +33,11 @@ function applyImgClipTransform(clipPathNode, w, h) {
   }
 }
 
-function observeImgClip(img, clipPathNode, scope) {
-  applyImgClipTransform(clipPathNode, img.clientWidth || img.width || 0, img.clientHeight || img.height || 0);
-  if (typeof ResizeObserver !== 'function') return;
-  sharedImgRo ??= new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      const node = imgClipTargets.get(entry.target);
-      if (node) applyImgClipTransform(node, entry.contentRect.width, entry.contentRect.height);
-    }
-  });
-  imgClipTargets.set(img, clipPathNode);
-  sharedImgRo.observe(img);
-  imgObservedCount += 1;
-  scope.add(() => {
-    imgClipTargets.delete(img);
-    sharedImgRo?.unobserve(img);
-    imgObservedCount = Math.max(0, imgObservedCount - 1);
-    if (imgObservedCount === 0 && sharedImgRo) {
-      sharedImgRo.disconnect();
-      sharedImgRo = null;
-    }
-  });
+function observeImgClip(img, clipPathNode, scope, w, h) {
+  applyImgClipTransform(clipPathNode, w, h);
+  scope.add(observeResize(img, (entry) => {
+    applyImgClipTransform(clipPathNode, entry.contentRect.width, entry.contentRect.height);
+  }));
 }
 
 const f = (n) => Number(n.toFixed(1));
@@ -460,6 +441,8 @@ export function createExpressiveShapes(element, options = {}) {
       renderedSvg?.remove();
       renderedSvg = null;
       if (!clipSvg) {
+        const initW = childImg.clientWidth || childImg.width || 0;
+        const initH = childImg.clientHeight || childImg.height || 0;
         clipSvg = doc.createElementNS(SVG_NS, 'svg');
         clipSvg.setAttribute('class', 'm3-shape__clip-defs');
         clipSvg.setAttribute('width', '0');
@@ -475,10 +458,10 @@ export function createExpressiveShapes(element, options = {}) {
         clipPath.appendChild(imgClipPathNode);
         defs.appendChild(clipPath);
         clipSvg.appendChild(defs);
+        observeImgClip(childImg, imgClipPathNode, scope, initW, initH);
         element.appendChild(clipSvg);
         clippedImg = childImg;
         clippedImg.style.clipPath = `url(#${clipId})`;
-        observeImgClip(clippedImg, imgClipPathNode, scope);
       } else if (imgClipPathNode) {
         if (animateSwap && changed) morphToPath(imgClipPathNode, prevShape, def);
         else { cancelMorph(); activeContour = null; imgClipPathNode.setAttribute('d', def.path); }

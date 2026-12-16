@@ -4,22 +4,25 @@
 
 @layer m3.tokens {
   :root {
+    --_el-k: 14%;
+    --_el-a: 8%;
+
     --md-sys-elevation-level0: none;
     --md-sys-elevation-level1:
-      0 1px 2px 0 color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent),
-      0 1px 3px 1px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent);
+      0 1px 2px 0 color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-k), transparent),
+      0 1px 3px 1px color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-a), transparent);
     --md-sys-elevation-level2:
-      0 1px 2px 0 color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent),
-      0 2px 6px 2px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent);
+      0 1px 2px 0 color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-k), transparent),
+      0 2px 6px 2px color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-a), transparent);
     --md-sys-elevation-level3:
-      0 4px 8px 3px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent),
-      0 1px 3px 0 color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent);
+      0 4px 8px 3px color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-a), transparent),
+      0 1px 3px 0 color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-k), transparent);
     --md-sys-elevation-level4:
-      0 6px 10px 4px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent),
-      0 2px 3px 0 color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent);
+      0 6px 10px 4px color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-a), transparent),
+      0 2px 3px 0 color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-k), transparent);
     --md-sys-elevation-level5:
-      0 8px 12px 6px color-mix(in srgb, var(--md-sys-color-shadow) 15%, transparent),
-      0 4px 4px 0 color-mix(in srgb, var(--md-sys-color-shadow) 30%, transparent);
+      0 8px 12px 6px color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-a), transparent),
+      0 4px 4px 0 color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-k), transparent);
 
     --md-sys-elevation-tint-level0: 0%;
     --md-sys-elevation-tint-level1: 5%;
@@ -27,6 +30,33 @@
     --md-sys-elevation-tint-level3: 11%;
     --md-sys-elevation-tint-level4: 12%;
     --md-sys-elevation-tint-level5: 14%;
+  }
+
+  [data-m3-theme="light"] {
+    --_el-k: 14%;
+    --_el-a: 8%;
+  }
+
+  [data-m3-theme="dark"] {
+    --_el-k: 44%;
+    --_el-a: 26%;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-m3-theme="light"]) {
+      --_el-k: 44%;
+      --_el-a: 26%;
+    }
+  }
+
+  [data-m3-theme] {
+    --_ek: color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-k), #0000);
+    --_ea: color-mix(in srgb, var(--md-sys-color-shadow) var(--_el-a), #0000);
+    --md-sys-elevation-level1: 0 1px 2px 0 var(--_ek), 0 1px 3px 1px var(--_ea);
+    --md-sys-elevation-level2: 0 1px 2px 0 var(--_ek), 0 2px 6px 2px var(--_ea);
+    --md-sys-elevation-level3: 0 4px 8px 3px var(--_ea), 0 1px 3px 0 var(--_ek);
+    --md-sys-elevation-level4: 0 6px 10px 4px var(--_ea), 0 2px 3px 0 var(--_ek);
+    --md-sys-elevation-level5: 0 8px 12px 6px var(--_ea), 0 4px 4px 0 var(--_ek);
   }
 }
 

@@ -5,7 +5,7 @@
   "description": "Material 3 Expressive 6px dot, 16px numeric pill, and inline text tag badges with 999+ overflow truncation, logical corner anchoring via .m3-badge-anchor, and parameterized --m3-badge-outline-color cutout ring.",
   "expressiveFeatures": [
     "Exact 6px small dot and 16px large numeric pill geometry with tabular-nums, plus .m3-badge--text for inline tags",
-    "Logical RTL-aware corner anchoring via .m3-badge-anchor:dir(rtl) with parameterized --m3-badge-outline-color cutout ring",
+    "Logical RTL-aware corner anchoring via .m3-badge-anchor with parameterized --m3-badge-outline-color cutout ring and glass-host shadow fallback",
     "Supports 999+ truncation utility and primary/secondary/tertiary/tonal color roles"
   ],
   "registryDependencies": [
@@ -72,10 +72,10 @@
     "--md-sys-color-primary",
     "--md-sys-color-on-primary",
     "--md-sys-color-surface",
+    "--md-sys-color-shadow",
     "--md-sys-shape-corner-full",
-    "--md-sys-typescale-label-small-size",
-    "--md-sys-motion-fast-spatial",
-    "--md-sys-motion-fast-effects"
+    "--md-sys-type-label-small",
+    "--md-sys-typescale-label-small-tracking"
   ],
   "demos": [
     {

@@ -1,4 +1,5 @@
 import {
+  acquireScrollLock,
   createScope,
   deleteInstance,
   emit,
@@ -8,6 +9,7 @@ import {
   prefersReducedMotion,
   queryElements,
   registerComponent,
+  safeFocus,
   setInstance,
   waitForAnimations,
 } from '../../core/m3x.js';
@@ -58,6 +60,7 @@ export function createNavigationDrawer(el, opts = {}) {
   const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
   const scope = createScope();
   const isDialog = el.tagName === 'DIALOG';
+  const isModal = isDialog || el.classList.contains('m3-navigation-drawer--modal');
   const isDismissibleNonDialog =
     !isDialog &&
     (el.classList.contains('m3-navigation-drawer--modal') ||
@@ -66,6 +69,7 @@ export function createNavigationDrawer(el, opts = {}) {
 
   let activeTrigger = null;
   let removeEscapeHandler = null;
+  let releaseLock = null;
   let pressedOutside = false;
   let isClosing = false;
   let closeFrame = 0;
@@ -97,21 +101,19 @@ export function createNavigationDrawer(el, opts = {}) {
       typeof activeTrigger.focus === 'function' &&
       doc?.activeElement !== activeTrigger
     ) {
-      try {
-        activeTrigger.focus({ preventScroll: true });
-      } catch {
-        activeTrigger.focus();
-      }
+      safeFocus(activeTrigger, { preventScroll: true });
     }
     activeTrigger = null;
   }
 
   function open(trigger = null) {
     if (isDisabledElement(el) || (trigger && isDisabledElement(trigger))) return;
-    if (trigger && trigger.nodeType === 1) {
-      activeTrigger = trigger;
-    } else if (doc?.activeElement && doc.activeElement !== doc.body) {
-      activeTrigger = doc.activeElement;
+    if (!isOpen()) {
+      if (trigger && trigger.nodeType === 1) {
+        activeTrigger = trigger;
+      } else if (!isClosing && doc?.activeElement && doc.activeElement !== doc.body) {
+        activeTrigger = doc.activeElement;
+      }
     }
 
     if (closeFrame && typeof cancelAnimationFrame === 'function') {
@@ -120,6 +122,10 @@ export function createNavigationDrawer(el, opts = {}) {
     }
     isClosing = false;
     el.removeAttribute('data-closing');
+
+    if (isModal && !releaseLock && doc) {
+      releaseLock = acquireScrollLock(doc);
+    }
 
     if (isDialog) {
       if (!el.open) {
@@ -213,6 +219,8 @@ export function createNavigationDrawer(el, opts = {}) {
     }
     isClosing = false;
     el.removeAttribute('data-closing');
+    releaseLock?.();
+    releaseLock = null;
     if (isDialog && 'returnValue' in el) {
       el.returnValue = '';
     }
@@ -300,6 +308,24 @@ export function createNavigationDrawer(el, opts = {}) {
     }
   });
 
+  scope.on(el, 'keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const item = event.target?.closest?.('.m3-navigation-drawer__item');
+    if (!item || !el.contains(item)) return;
+    const enabled = getItems().filter((entry) => !isDisabledElement(entry));
+    if (!enabled.length) return;
+    const idx = enabled.indexOf(item);
+    if (idx === -1) return;
+    let nextIdx = -1;
+    if (event.key === 'ArrowDown') nextIdx = (idx + 1) % enabled.length;
+    else if (event.key === 'ArrowUp') nextIdx = (idx - 1 + enabled.length) % enabled.length;
+    else if (event.key === 'Home') nextIdx = 0;
+    else if (event.key === 'End') nextIdx = enabled.length - 1;
+    else return;
+    event.preventDefault();
+    safeFocus(enabled[nextIdx]);
+  });
+
   if (isDialog) {
     scope.on(el, 'close', handleCloseCleanup);
 
@@ -338,6 +364,8 @@ export function createNavigationDrawer(el, opts = {}) {
       cancelAnimationFrame(closeFrame);
       closeFrame = 0;
     }
+    releaseLock?.();
+    releaseLock = null;
     removeEscapeHandler?.();
     removeEscapeHandler = null;
   });

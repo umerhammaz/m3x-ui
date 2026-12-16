@@ -40,7 +40,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-m3-ripple-ready]:not([data-m3-ripple="false"], :disabled, [aria-disabled="true"]).m3-state-layer:active::after {
+  [data-m3-ripple-ready]:not([data-m3-ripple="false"], :disabled, [aria-disabled="true"]):is(.m3-state-layer, .m3-button, .m3-icon-button, .m3-fab):active::after {
     opacity: 0;
     background-color: transparent;
   }

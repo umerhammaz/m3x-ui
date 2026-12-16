@@ -16,11 +16,19 @@
 - **Alternatives:** `navigation-bar`, `navigation-drawer`, `tabs`
 - **Pairs well with:** `app-bar`, `navigation-bar`, `layout-grid`, `badge`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `nav-primary`, `nav-footer`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `page-header`, `content-toolbar`, `main-content`, `account-menu`, `overlay`
+- **Sizing:** 80px collapsed / 220px expanded width inside .m3-shell__nav for 3–7 routes at >=600px.
+- **Max Per Region:** `nav-primary`: max 1
+- **Anti-Patterns:** Never show navigation-rail on <600px mobile without .m3-shell__nav or .m3-hide-compact. Never use rail for 10+ grouped items (use navigation-drawer).
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-navigation-rail`
+- **Root / Containers:** `.m3-navigation-rail`, `.m3-state-layer`
 - **Modifiers:** `.m3-navigation-rail--expanded`
-- **Elements:** `.m3-navigation-rail__badge`, `.m3-navigation-rail__fab`, `.m3-navigation-rail__fab-label`, `.m3-navigation-rail__fab-wrap`, `.m3-navigation-rail__header`, `.m3-navigation-rail__item`, `.m3-navigation-rail__label`, `.m3-navigation-rail__list`, `.m3-navigation-rail__pill`, `.m3-navigation-rail__toggle`
+- **Elements:** `.m3-navigation-rail__badge`, `.m3-navigation-rail__fab`, `.m3-navigation-rail__fab-label`, `.m3-navigation-rail__fab-wrap`, `.m3-navigation-rail__footer`, `.m3-navigation-rail__header`, `.m3-navigation-rail__item`, `.m3-navigation-rail__label`, `.m3-navigation-rail__list`, `.m3-navigation-rail__pill`, `.m3-navigation-rail__toggle`
 - **State Classes:** `.is-active`
 
 ## Attributes (`data-m3-*` & `data-*`)

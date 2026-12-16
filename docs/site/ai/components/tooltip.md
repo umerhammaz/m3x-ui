@@ -16,9 +16,17 @@
 - **Alternatives:** `popover`, `menu`, `banner`
 - **Pairs well with:** `icon-button`, `button`, `floating-toolbar`, `badge`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`, `account-menu`
+- **Sizing:** Plain 1-line label or <=320px --rich hint anchored to hover/focus triggers.
+- **Max Per Region:** `overlay`: max 1
+- **Anti-Patterns:** Never put interactive controls or required field error text inside tooltip (use popover or text-field error).
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-tooltip`
+- **Root / Containers:** `.m3-state-layer`, `.m3-tooltip`
 - **Modifiers:** `.m3-tooltip--open`, `.m3-tooltip--rich`
 - **Elements:** `.m3-tooltip__action`, `.m3-tooltip__actions`, `.m3-tooltip__body`, `.m3-tooltip__title`
 

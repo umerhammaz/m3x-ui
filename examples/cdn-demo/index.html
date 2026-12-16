@@ -267,7 +267,11 @@ document.addEventListener('DOMContentLoaded', function () {
     seedIn.addEventListener('input', function () {
       pending = seedIn.value.toUpperCase();
       if (raf) return;
-      raf = requestAnimationFrame(function () { raf = 0; if (pending) M3X.setTheme({ seed: pending }); });
+      raf = requestAnimationFrame(function () { raf = 0; if (pending) M3X.applySeedColor(pending, doc, { persist: false }); });
+    });
+    seedIn.addEventListener('change', function () {
+      var val = seedIn.value.toUpperCase();
+      if (val) M3X.applySeedColor(val, doc, { persist: true });
     });
   }
   motionSel?.addEventListener('m3:change', function (e) { if (e.detail?.value) M3X.setTheme({ motion: e.detail.value }); });

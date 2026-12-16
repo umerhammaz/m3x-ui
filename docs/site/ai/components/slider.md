@@ -16,6 +16,13 @@
 - **Alternatives:** `text-field`, `radio`, `button-group`
 - **Pairs well with:** `card`, `switch`, `dialog`, `sheet`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu`
+- **Sizing:** 44px track height with 48px touch target; inline width >=160px.
+- **Anti-Patterns:** Never place sliders inside top app bars or narrow nav rails.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-slider`
@@ -25,7 +32,7 @@
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-slider`
-- **Other `data-*`:** `data-discrete`, `data-inset-hidden`, `data-max`, `data-min`, `data-prefix`, `data-step`, `data-thumb`, `data-unit`, `data-value`, `data-value-end`, `data-value-start`
+- **Other `data-*`:** `data-discrete`, `data-max`, `data-min`, `data-prefix`, `data-step`, `data-thumb`, `data-unit`, `data-value`, `data-value-end`, `data-value-start`
 
 ## JavaScript API & Events
 

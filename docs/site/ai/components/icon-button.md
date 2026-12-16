@@ -16,10 +16,18 @@
 - **Alternatives:** `button`, `fab`, `floating-toolbar`
 - **Pairs well with:** `app-bar`, `tooltip`, `badge`, `menu`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `app-bar-leading`, `app-bar-trailing`, `page-header`, `content-toolbar`, `main-content`, `overlay`, `nav-footer`
+- **Forbidden Regions:** `app-bar-search`, `account-menu`
+- **Sizing:** 40px visual container inside immutable 48x48px touch target (standard/narrow/wide).
+- **Max Per Region:** `app-bar-leading`: max 2, `app-bar-trailing`: max 3
+- **Anti-Patterns:** Never omit aria-label on icon-only controls. Never pack 4+ icon buttons into .m3-app-bar__trailing.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-icon-button`
-- **Modifiers:** `.m3-glass--clear`, `.m3-icon-button--default`, `.m3-icon-button--filled`, `.m3-icon-button--lg`, `.m3-icon-button--md`, `.m3-icon-button--narrow`, `.m3-icon-button--outlined`, `.m3-icon-button--round`, `.m3-icon-button--sm`, `.m3-icon-button--square`, `.m3-icon-button--standard`, `.m3-icon-button--tonal`, `.m3-icon-button--wide`, `.m3-icon-button--xl`, `.m3-icon-button--xs`
+- **Modifiers:** `.m3-icon-button--default`, `.m3-icon-button--filled`, `.m3-icon-button--lg`, `.m3-icon-button--md`, `.m3-icon-button--narrow`, `.m3-icon-button--outlined`, `.m3-icon-button--round`, `.m3-icon-button--sm`, `.m3-icon-button--square`, `.m3-icon-button--standard`, `.m3-icon-button--tonal`, `.m3-icon-button--wide`, `.m3-icon-button--xl`, `.m3-icon-button--xs`
 - **Elements:** `.m3-icon-button__icon--selected`, `.m3-icon-button__icon--unselected`
 
 ## Attributes (`data-m3-*` & `data-*`)

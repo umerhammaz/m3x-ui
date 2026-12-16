@@ -17,9 +17,17 @@
 - **Alternatives:** `snackbar`, `dialog`, `card`
 - **Pairs well with:** `app-bar`, `button`, `layout-grid`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `page-header`, `main-content`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu`, `overlay`
+- **Sizing:** Full-width inline alert strip pinned at top of .m3-shell__content or section.
+- **Max Per Region:** `page-header`: max 1, `main-content`: max 2
+- **Anti-Patterns:** Never place banner inside .m3-app-bar__row or use it for brief transient toasts (use snackbar).
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-banner`, `.m3-button`
+- **Root / Containers:** `.m3-banner`, `.m3-button`, `.m3-state-layer`
 - **Modifiers:** `.m3-banner--closing`, `.m3-banner--error`, `.m3-banner--opening`, `.m3-banner--tonal`, `.m3-button--text`
 - **Elements:** `.m3-banner__action`, `.m3-banner__actions`, `.m3-banner__content`, `.m3-banner__inner`, `.m3-banner__leading`, `.m3-banner__message`, `.m3-banner__title`
 

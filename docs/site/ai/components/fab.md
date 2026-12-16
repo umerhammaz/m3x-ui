@@ -15,6 +15,14 @@
 - **Alternatives:** `fab-menu`, `button`, `floating-toolbar`
 - **Pairs well with:** `navigation-rail`, `navigation-bar`, `dialog`, `sheet`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `nav-primary`, `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `page-header`, `content-toolbar`, `account-menu`
+- **Sizing:** 56px (--standard), 80px (--medium), 96px (--large), or auto-width 56px (--extended).
+- **Max Per Region:** `nav-primary`: max 1, `main-content`: max 1, `overlay`: max 1
+- **Anti-Patterns:** Never render more than 1 FAB per screen. Never place a FAB inside .m3-app-bar or for destructive actions.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-fab`

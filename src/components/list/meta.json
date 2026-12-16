@@ -2,10 +2,10 @@
   "name": "list",
   "title": "List",
   "category": "Data Display",
-  "description": "Material 3 Expressive 1-line (56px), 2-line (72px), and 3-line (88px) lists plus the signature M3 Expressive Segmented List with 3px gaps, 20px outer / 4px inner corners, and 28px pill morphing on selection.",
+  "description": "Material 3 Expressive 1-line (56px), 2-line (72px), and 3-line (88px) lists plus the signature M3 Expressive Segmented List with 2px gaps, 20px outer / 4px inner corners, and 28px pill morphing on selection.",
   "expressiveFeatures": [
     "Canonical 1-line (56px), 2-line (72px), and 3-line (88px) vertical density tiers",
-    "M3 Expressive Segmented List (.m3-list--segmented) with 3px item gap, 20px outer corners, and 4px inner corners",
+    "M3 Expressive Segmented List (.m3-list--segmented) with 2px item gap, 20px outer corners, and 4px inner corners",
     "Active selected item morphs smoothly to 28px pill radius with secondary-container fill",
     "Leading avatar/icon/checkbox and trailing metadata/icon/control slots"
   ],
@@ -26,7 +26,7 @@
     {
       "name": "Segmented List",
       "class": "m3-list m3-list--segmented",
-      "description": "M3 Expressive card-like segmented items with 3px gaps and pill morphing when selected."
+      "description": "M3 Expressive card-like segmented items with 2px gaps and pill morphing when selected."
     },
     {
       "name": "1-Line / 2-Line / 3-Line",

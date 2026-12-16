@@ -25,8 +25,7 @@
   contain: layout style paint;
 }
 
-.m3-progress:dir(rtl),
-[dir="rtl"] .m3-progress {
+.m3-progress:dir(rtl) {
   --_m3-dir: -1;
 }
 
@@ -49,7 +48,7 @@
   min-block-size: var(--m3-progress-wave-height);
 }
 
-.m3-progress--wavy:not(.m3-progress--circular) .m3-progress__linear {
+.m3-progress--wavy .m3-progress__linear {
   block-size: var(--m3-progress-wave-height);
 }
 
@@ -71,8 +70,7 @@
     opacity var(--md-sys-motion-fast-effects);
 }
 
-.m3-progress:dir(rtl) .m3-progress__track,
-[dir="rtl"] .m3-progress .m3-progress__track {
+.m3-progress:dir(rtl) .m3-progress__track {
   clip-path: inset(
     0 calc(var(--_m3-progress-pct, 0) * 1% + var(--_m3-progress-gap-offset)) 0 0
     round var(--md-sys-shape-corner-full)
@@ -100,9 +98,7 @@
 }
 
 .m3-progress:dir(rtl) .m3-progress__active,
-[dir="rtl"] .m3-progress .m3-progress__active,
-.m3-progress:dir(rtl) .m3-progress__active-secondary,
-[dir="rtl"] .m3-progress .m3-progress__active-secondary {
+.m3-progress:dir(rtl) .m3-progress__active-secondary {
   transform-origin: right center;
 }
 
@@ -135,7 +131,7 @@
   display: none;
 }
 
-.m3-progress--wavy:not(.m3-progress--circular):not(.m3-progress--indeterminate) .m3-progress__active {
+.m3-progress--wavy:not(.m3-progress--indeterminate) .m3-progress__active {
   block-size: var(--m3-progress-wave-height);
   background-color: transparent;
   border-radius: 0;
@@ -147,12 +143,11 @@
     opacity var(--md-sys-motion-fast-effects);
 }
 
-.m3-progress--wavy:not(.m3-progress--circular):not(.m3-progress--indeterminate):dir(rtl) .m3-progress__active,
-[dir="rtl"] .m3-progress--wavy:not(.m3-progress--circular):not(.m3-progress--indeterminate) .m3-progress__active {
+.m3-progress--wavy:not(.m3-progress--indeterminate):dir(rtl) .m3-progress__active {
   clip-path: inset(0 0 0 calc((100 - var(--_m3-progress-pct, 0)) * 1%));
 }
 
-.m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg {
+.m3-progress--wavy .m3-progress__wave-svg {
   position: relative;
   inset-inline-start: -40px;
   display: block;
@@ -168,12 +163,12 @@
   stroke-linejoin: round;
 }
 
-.m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg[data-m3-wave-prepared="true"] {
+.m3-progress--wavy .m3-progress__wave-svg[data-m3-wave-prepared="true"] {
   inline-size: calc(100% + 40px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .m3-progress--wavy:not(.m3-progress--circular) .m3-progress__wave-svg {
+  .m3-progress--wavy .m3-progress__wave-svg {
     animation: m3-progress-wave-flow 1.15s linear infinite;
   }
 
@@ -192,15 +187,15 @@
 /* ------------------------------------------------------------------------
  * Linear Indeterminate (Flat & Wavy with Synchronized Track Gap)
  * ------------------------------------------------------------------------ */
-.m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__track {
+.m3-progress--indeterminate .m3-progress__track {
   clip-path: none;
   opacity: 1;
   overflow: hidden;
   background-color: transparent;
 }
 
-.m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__track::before,
-.m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__track::after {
+.m3-progress--indeterminate .m3-progress__track::before,
+.m3-progress--indeterminate .m3-progress__track::after {
   content: "";
   position: absolute;
   inset-block: 0;
@@ -210,8 +205,8 @@
   background-color: var(--m3-progress-track-color);
 }
 
-.m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__active,
-.m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__active-secondary {
+.m3-progress--indeterminate .m3-progress__active,
+.m3-progress--indeterminate .m3-progress__active-secondary {
   position: absolute;
   inset-block-start: 50%;
   inset-inline-start: 0;
@@ -234,24 +229,24 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .m3-progress--indeterminate:not(.m3-progress--circular):not(.m3-progress--wavy) .m3-progress__active {
+  .m3-progress--indeterminate:not(.m3-progress--wavy) .m3-progress__active {
     animation: m3-progress-indeterminate-primary 2s cubic-bezier(0.2, 0, 0.4, 1) infinite;
   }
 
-  .m3-progress--indeterminate:not(.m3-progress--circular):not(.m3-progress--wavy) .m3-progress__active-secondary {
+  .m3-progress--indeterminate:not(.m3-progress--wavy) .m3-progress__active-secondary {
     animation: m3-progress-indeterminate-secondary 2s cubic-bezier(0.2, 0, 0.4, 1) infinite;
   }
 
-  .m3-progress--indeterminate:not(.m3-progress--circular):not(.m3-progress--wavy) .m3-progress__track::before {
+  .m3-progress--indeterminate:not(.m3-progress--wavy) .m3-progress__track::before {
     animation: m3-progress-flat-gap-lead 2s cubic-bezier(0.2, 0, 0.4, 1) infinite;
   }
 
-  .m3-progress--indeterminate:not(.m3-progress--circular):not(.m3-progress--wavy) .m3-progress__track::after {
+  .m3-progress--indeterminate:not(.m3-progress--wavy) .m3-progress__track::after {
     animation: m3-progress-flat-gap-trail 2s cubic-bezier(0.2, 0, 0.4, 1) infinite;
   }
 }
 
-.m3-progress--indeterminate.m3-progress--wavy:not(.m3-progress--circular) .m3-progress__active {
+.m3-progress--indeterminate:where(.m3-progress--wavy) .m3-progress__active {
   display: block;
   inline-size: 55%;
   block-size: var(--m3-progress-wave-height);
@@ -261,20 +256,20 @@
   transform: translateY(-50%);
 }
 
-.m3-progress--indeterminate.m3-progress--wavy:not(.m3-progress--circular) .m3-progress__active-secondary {
+.m3-progress--indeterminate.m3-progress--wavy .m3-progress__active-secondary {
   display: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .m3-progress--indeterminate.m3-progress--wavy:not(.m3-progress--circular) .m3-progress__active {
+  .m3-progress--indeterminate.m3-progress--wavy .m3-progress__active {
     animation: m3-progress-wavy-shuttle 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
-  .m3-progress--indeterminate.m3-progress--wavy:not(.m3-progress--circular) .m3-progress__track::before {
+  .m3-progress--indeterminate.m3-progress--wavy .m3-progress__track::before {
     animation: m3-progress-wavy-gap-lead 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
-  .m3-progress--indeterminate.m3-progress--wavy:not(.m3-progress--circular) .m3-progress__track::after {
+  .m3-progress--indeterminate.m3-progress--wavy .m3-progress__track::after {
     animation: m3-progress-wavy-gap-trail 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 }
@@ -376,22 +371,22 @@
  * Reduced Motion Static Fallbacks
  * ------------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
-  .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__active {
+  .m3-progress--indeterminate .m3-progress__active {
     inline-size: 45%;
     inset-inline-start: 27.5%;
     transform: translateY(-50%);
     opacity: 0.9;
   }
 
-  .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__active-secondary {
+  .m3-progress--indeterminate .m3-progress__active-secondary {
     display: none;
   }
 
-  .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__track::before {
+  .m3-progress--indeterminate .m3-progress__track::before {
     transform: translateX(calc(var(--_m3-dir) * (-72.5% - var(--m3-progress-gap, 4px))));
   }
 
-  .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__track::after {
+  .m3-progress--indeterminate .m3-progress__track::after {
     transform: translateX(calc(var(--_m3-dir) * (72.5% + var(--m3-progress-gap, 4px))));
   }
 
@@ -402,28 +397,9 @@
 }
 
 @media (forced-colors: active) {
-  .m3-progress__active,
-  .m3-progress__active-secondary,
-  .m3-progress__stop {
-    background-color: Highlight;
-  }
-
-  .m3-progress__track,
-  .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__track::before,
-  .m3-progress--indeterminate:not(.m3-progress--circular) .m3-progress__track::after {
-    background-color: CanvasText;
-    opacity: 0.3;
-  }
-
-  .m3-progress__wave-svg,
-  .m3-progress__circle-active,
-  .m3-progress__circle-wavy {
-    stroke: Highlight;
-    color: Highlight;
-  }
-
-  .m3-progress__circle-track {
-    stroke: GrayText;
+  .m3-progress {
+    --m3-progress-color: Highlight;
+    --m3-progress-track-color: GrayText;
   }
 }
 

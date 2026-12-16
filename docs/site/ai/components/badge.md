@@ -16,10 +16,18 @@
 - **Alternatives:** `chip`, `avatar`, `banner`
 - **Pairs well with:** `icon-button`, `navigation-bar`, `navigation-rail`, `card`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `app-bar-trailing`, `nav-primary`, `page-header`, `content-toolbar`, `main-content`, `account-menu`
+- **Forbidden Regions:** `app-bar-search`
+- **Sizing:** 6px dot (--small), 16px numeric counter (--large) in .m3-badge-anchor, or inline --text status pill.
+- **Max Per Region:** `app-bar-trailing`: max 2
+- **Anti-Patterns:** Never put multi-word sentences in .m3-badge--large (use .m3-badge--text) or clickable filters in badges (use chip).
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-app-bar`, `.m3-badge`, `.m3-badge-anchor`, `.m3-dialog`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover`
-- **Modifiers:** `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--text`, `.m3-badge--tonal`, `.m3-badge--truncate`, `.m3-icon-button--lg`, `.m3-icon-button--xl`
+- **Root / Containers:** `.m3-app-bar`, `.m3-badge`, `.m3-badge-anchor`, `.m3-button`, `.m3-chip`, `.m3-dialog`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover`
+- **Modifiers:** `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--text`, `.m3-badge--tonal`, `.m3-badge--truncate`, `.m3-icon-button--lg`, `.m3-icon-button--xl`, `.m3-icon-button--xs`
 - **Elements:** `.m3-sheet__panel`
 
 ## Attributes (`data-m3-*` & `data-*`)
@@ -79,4 +87,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-color-error`, `--md-sys-color-on-error`, `--md-sys-color-error-container`, `--md-sys-color-on-error-container`, `--md-sys-color-primary`, `--md-sys-color-on-primary`, `--md-sys-color-surface`, `--md-sys-shape-corner-full`, `--md-sys-typescale-label-small-size`, `--md-sys-motion-fast-spatial`, `--md-sys-motion-fast-effects`
+`--md-sys-color-error`, `--md-sys-color-on-error`, `--md-sys-color-error-container`, `--md-sys-color-on-error-container`, `--md-sys-color-primary`, `--md-sys-color-on-primary`, `--md-sys-color-surface`, `--md-sys-color-shadow`, `--md-sys-shape-corner-full`, `--md-sys-type-label-small`, `--md-sys-typescale-label-small-tracking`

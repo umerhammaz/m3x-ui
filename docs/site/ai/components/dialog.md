@@ -16,9 +16,17 @@
 - **Alternatives:** `sheet`, `popover`, `banner`, `snackbar`
 - **Pairs well with:** `button`, `text-field`, `select`, `snackbar`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`, `account-menu`
+- **Sizing:** Native <dialog> top-layer modal: 280–560px width (--centered/default) or 100dvw (--fullscreen).
+- **Max Per Region:** `overlay`: max 1
+- **Anti-Patterns:** Never stack dialogs or use <div class="m3-dialog"> instead of native <dialog>. Never use dialog for non-blocking inspectors (use sheet).
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-dialog`
+- **Root / Containers:** `.m3-dialog`, `.m3-state-layer`
 - **Modifiers:** `.m3-dialog--centered`, `.m3-dialog--fullscreen`, `.m3-dialog--scrollable`
 - **Elements:** `.m3-dialog__action`, `.m3-dialog__action--filled`, `.m3-dialog__action--tonal`, `.m3-dialog__actions`, `.m3-dialog__close`, `.m3-dialog__content`, `.m3-dialog__header`, `.m3-dialog__icon`, `.m3-dialog__title`, `.m3-dialog__topbar`
 

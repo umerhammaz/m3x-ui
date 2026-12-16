@@ -16,9 +16,17 @@
 - **Alternatives:** `menu`, `button`, `button-group`, `select`
 - **Pairs well with:** `app-bar`, `card`, `snackbar`, `table`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `page-header`, `content-toolbar`, `main-content`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `nav-primary`, `nav-footer`, `account-menu`
+- **Sizing:** 40–48px pill action + attached chevron menu trigger.
+- **Max Per Region:** `page-header`: max 1, `content-toolbar`: max 1
+- **Anti-Patterns:** Never use split-button for form field values (use select). Prefer placing primary page split-buttons in .m3-page-header__actions.
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-split-button`
+- **Root / Containers:** `.m3-badge`, `.m3-split-button`
 - **Modifiers:** `.m3-split-button--elevated`, `.m3-split-button--filled`, `.m3-split-button--lg`, `.m3-split-button--md`, `.m3-split-button--outlined`, `.m3-split-button--tonal`, `.m3-split-button--xl`, `.m3-split-button--xs`
 - **Elements:** `.m3-split-button__action`, `.m3-split-button__chevron`, `.m3-split-button__label`, `.m3-split-button__menu`, `.m3-split-button__menuitem`, `.m3-split-button__trigger`
 

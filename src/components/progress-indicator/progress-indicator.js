@@ -87,7 +87,7 @@ function ensureLinearWaveSvg(svgEl) {
   path.setAttribute('d', getLinearWaveTilePath());
   path.setAttribute('fill', 'none');
   path.setAttribute('stroke', 'var(--m3-progress-color, currentColor)');
-  path.setAttribute('stroke-width', '4');
+  path.setAttribute('stroke-width', 'var(--m3-progress-thickness, 4)');
   path.setAttribute('stroke-linecap', 'round');
   path.setAttribute('stroke-linejoin', 'round');
 

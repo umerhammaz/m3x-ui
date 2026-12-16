@@ -14,7 +14,39 @@
 - **CLI:** `npx m3x add <name> --registry https://m3x.umer.ai/registry`
 - **`window.M3X`:** `init(root?)`, `destroy(root?)`, `getInstance(el, name)`, `setTheme({ theme, scheme, seed, motion, material })`, `setMaterial('glass'|'solid', target?)`, `toast(opts)`, `openDialog(sel)`, `closeDialog(sel)`, `openSheet(sel)`, `closeSheet(sel)`, `applySeedColor('#hex')`
 - **Root Attrs:** `data-m3-theme`, `data-m3-scheme="baseline|berry|forest|monochrome|ocean|custom"`, `data-m3-motion="expressive|standard"`, `data-m3-material="glass|solid"` (default `glass`), `data-m3-seed-color`
-- **Glass Utilities (floating chrome/overlays only, never content surfaces or nested glass):** `data-m3-glass="regular|clear|solid"`, `.m3-glass`, `.m3-glass--clear`, `.m3-glass--tinted`, `.m3-glass-group`, `.m3-glass-group--docked`
+- **Glass (floating chrome/overlays only, never cards/lists/tables or nested glass):** `data-m3-glass="regular|clear|solid"`, `.m3-glass`, `.m3-glass--clear`, `.m3-glass--tinted`, `.m3-glass-group`, `.m3-glass-group--docked`
+
+## Layout & IA Placement Law (Hard Invariants)
+
+1. **Shell:** Wrap apps in `.m3-shell` (`.m3-shell__nav` + `.m3-shell__bottom-nav`; auto-switches at `600px`).
+2. **Header Budget:** Keep `.m3-app-bar__trailing` `<=3` items; move route CTAs to `.m3-page-header__actions` & filters/bulk actions to `.m3-toolbar`.
+3. **Single Account Trigger:** Render 1 `.m3-avatar` in `.m3-app-bar__account` OR `.m3-navigation-drawer__footer` (never both); omit `.m3-search-bar__avatar` in headers.
+4. **Search Sizing:** Global `.m3-app-bar__search` `48px` (`clamp(220px,34vw,520px)`); Scoped `.m3-search-bar--inline` `40px` (`<=360px`); Hero `56px` (`<=720px`).
+5. **Settings & Theme:** `Settings` is parent (`Profile`, `Security`, `Appearance` w/ `.m3-theme-controller--flush`, `Notifications`); never nest Settings in Profile or dump `.m3-theme-controller` in `.m3-app-bar`. Account menu: `Identity+Role -> Profile / Settings / Quick Theme -> Sign Out`.
+
+## Feature-to-Region Matrix
+
+| Feature | Region / Slot | Component |
+| :--- | :--- | :--- |
+| **Brand / Title** | `.m3-app-bar__leading` + `__title` | `app-bar` |
+| **Global / Scoped Search** | `.m3-app-bar__search` (`48px`) / `.m3-toolbar` (`40px --inline`) | `search-bar` |
+| **Create CTA / Page Actions** | `.m3-navigation-rail__fab` (1 `.m3-fab`) / `.m3-page-header__actions` | `fab`, `button`, `split-button` |
+| **Filters / Bulk Actions** | `.m3-toolbar__start` / `.m3-toolbar__end` | `chip`, `button-group` |
+| **Account & Sign Out** | `.m3-app-bar__account` or `__drawer__footer` -> `.m3-menu--grouped` | `avatar`, `menu`, `popover` |
+| **Settings & Theme** | `nav-footer` -> `Settings > Appearance` / `.m3-sheet--side` | `tabs`, `theme-controller`, `sheet` |
+
+## Canonical Shell Skeleton
+
+```html
+<div class="m3-shell">
+  <aside class="m3-shell__nav"><!-- .m3-navigation-rail or .m3-navigation-drawer --></aside>
+  <div class="m3-shell__main">
+    <header class="m3-app-bar m3-app-bar--sticky"><div class="m3-app-bar__row"><span class="m3-app-bar__title">App</span><div class="m3-app-bar__search"><!-- 48px --></div><div class="m3-app-bar__trailing"><!-- <=3 items --></div></div></header>
+    <main class="m3-shell__content"><div class="m3-layout-grid"><div class="m3-col-span-full m3-page-header"><!-- __copy + __actions --></div><div class="m3-col-span-full m3-toolbar"><!-- __start + __end --></div></div></main>
+  </div>
+  <nav class="m3-navigation-bar m3-navigation-bar--adaptive m3-shell__bottom-nav" aria-label="Mobile"></nav>
+</div>
+```
 
 ## Where to Use What
 
@@ -32,8 +64,8 @@
 
 ## Docs & Indexes
 
-- [Complete Single-URL AI Reference](https://m3x.umer.ai/llms-full.txt): Full CDN/CLI, tokens, decision trees, 5 recipes, pitfalls, and all 43 specs.
-- [AI Manifest JSON](https://m3x.umer.ai/ai/manifest.json): Machine-readable classes, `data-m3-*`, exports, events, and tokens.
+- [Complete Single-URL AI Reference](https://m3x.umer.ai/llms-full.txt): Full CDN/CLI, IA grammar, tokens, decision trees, 4 shell blueprints + modal recipe, pitfalls, and all 43 specs.
+- [AI Manifest JSON](https://m3x.umer.ai/ai/manifest.json): Machine-readable `layoutGrammar`, per-component `placement`, classes, `data-m3-*`, exports, events, and tokens.
 - [CDN Manifest](https://m3x.umer.ai/cdn/manifest.json) | [CLI Registry](https://m3x.umer.ai/registry/registry.json)
 
 ## Components (43)

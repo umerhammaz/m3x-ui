@@ -2,9 +2,9 @@
   "name": "button-group",
   "title": "Button Group",
   "category": "Actions",
-  "description": "Material 3 Expressive standard and connected button groups with single/multi-select, roving arrow-key navigation, spring press width expansion, and selected pill corner morphing.",
+  "description": "Material 3 Expressive standard and connected button groups with single/multi-select, roving arrow-key navigation, spatial corner-radius press morphing, and selected pill morphing.",
   "expressiveFeatures": [
-    "Standard group: separated buttons with dynamic spring width expansion + neighbor compression on press",
+    "Standard group: separated buttons with fast-spatial corner-radius press morphing",
     "Connected group: tight 2px gap, outer full-pill corners, inner small corners, and full-pill selected morph",
     "Single-select (radiogroup) and multi-select (toggle group) modes",
     "5 exact height tiers (XS 32px to XL 136px) and horizontal/vertical orientations",
@@ -48,7 +48,7 @@
     "default",
     "hover",
     "focus-visible",
-    "active (spring expand / corner morph)",
+    "active (corner morph)",
     "selected (aria-checked / aria-pressed)",
     "disabled"
   ],
@@ -95,7 +95,7 @@
     {
       "id": "standard-single",
       "title": "Standard Single-Select Button Group",
-      "description": "Pressing an item expands it with fast spatial spring physics while subtly compressing adjacent items.",
+      "description": "Pressing an item morphs its corner radius with fast spatial spring physics.",
       "html": "<div class=\"m3-button-group\" role=\"radiogroup\" aria-label=\"Time range\" data-selection=\"single\"><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"true\" data-value=\"day\">Day</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\" data-value=\"week\">Week</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\" data-value=\"month\">Month</button><button type=\"button\" class=\"m3-button-group__item\" role=\"radio\" aria-checked=\"false\" data-value=\"year\">Year</button></div>"
     },
     {

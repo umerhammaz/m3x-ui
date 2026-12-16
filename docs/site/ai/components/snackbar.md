@@ -16,6 +16,14 @@
 - **Alternatives:** `banner`, `dialog`, `popover`
 - **Pairs well with:** `button`, `dialog`, `list`, `table`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`, `account-menu`
+- **Sizing:** Fixed bottom viewport toast (344–600px max width) via M3X.toast() singleton queue.
+- **Max Per Region:** `overlay`: max 1
+- **Anti-Patterns:** Never use snackbar for persistent errors requiring resolution (use banner or dialog).
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-snackbar`, `.m3-snackbar-region`

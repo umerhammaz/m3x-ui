@@ -6,8 +6,10 @@ import {
   getInstance,
   isDisabledElement,
   isRtl,
+  observeResize,
   queryElements,
   registerComponent,
+  safeFocus,
   setInstance,
   uid,
 } from '../../core/m3x.js';
@@ -133,8 +135,7 @@ export function createSlider(rootEl, opts = {}) {
   let values = [...initialValues];
 
   let cachedTrackWidth = 0;
-  function measureTrackWidth() {
-    const w = trackWrap.getBoundingClientRect().width;
+  function applyTrackWidth(w) {
     if (w > 0 && w !== cachedTrackWidth) {
       const firstReady = !rootEl.hasAttribute('data-m3-ready');
       cachedTrackWidth = w;
@@ -154,18 +155,25 @@ export function createSlider(rootEl, opts = {}) {
     return cachedTrackWidth;
   }
 
-  measureTrackWidth();
+  function measureTrackWidth() {
+    return applyTrackWidth(trackWrap.getBoundingClientRect().width);
+  }
 
   if (typeof ResizeObserver === 'function') {
-    const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect?.width ?? trackWrap.getBoundingClientRect().width;
+    scope.add(observeResize(trackWrap, (entry) => {
+      const w = entry?.contentRect?.width ?? trackWrap.getBoundingClientRect().width;
       if (w > 0 && w !== cachedTrackWidth) {
-        measureTrackWidth();
+        applyTrackWidth(w);
         syncVisuals();
       }
+    }));
+  } else if (typeof requestAnimationFrame === 'function') {
+    const initRaf = requestAnimationFrame(() => {
+      if (!scope.aborted && measureTrackWidth() > 0) syncVisuals();
     });
-    ro.observe(trackWrap);
-    scope.add(() => ro.disconnect());
+    scope.add(() => {
+      if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(initRaf);
+    });
   }
 
   // Build discrete stop dots + continuous M3 Expressive 4dp end stop dot(s).
@@ -542,7 +550,7 @@ export function createSlider(rootEl, opts = {}) {
       thumbNodes.forEach((t, idx) => {
         t.dataset.active = idx === activeThumbIdx ? 'true' : 'false';
       });
-      thumbNodes[activeThumbIdx]?.focus({ preventScroll: true });
+      safeFocus(thumbNodes[activeThumbIdx]);
 
       try {
         control.setPointerCapture(event.pointerId);

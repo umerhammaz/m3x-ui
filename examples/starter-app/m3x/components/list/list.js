@@ -44,11 +44,15 @@ export function createList(element, options = {}) {
   if (existing) return existing;
 
   const scope = createScope();
+  const hasExplicitHint =
+    element.getAttribute('aria-multiselectable') === 'true' ||
+    element.getAttribute('role') === 'listbox' ||
+    Boolean(element.querySelector('.m3-list-item__action:is([aria-pressed], [aria-selected])'));
   const selectionMode =
     options.selection ||
     element.dataset.m3Selection ||
     (element.getAttribute('aria-multiselectable') === 'true' ||
-    element.querySelector('input[type="checkbox"]:not([role="switch"])')
+    (hasExplicitHint && element.querySelector('input[type="checkbox"]:not([role="switch"])'))
       ? 'multiple'
       : element.getAttribute('role') === 'listbox' || element.querySelector('input[type="radio"]')
         ? 'single'
@@ -60,10 +64,11 @@ export function createList(element, options = {}) {
 
   let rovingController = null;
   if (useRoving) {
-    rovingController = createRovingTabindex(element, '.m3-list-item__action', {
-      orientation: 'vertical',
-      wrap: true,
-    });
+    rovingController = createRovingTabindex(
+      element,
+      '.m3-list-item__action:not(label), label.m3-list-item__action :is(input, button)',
+      { orientation: 'vertical', wrap: true },
+    );
     scope.add(() => rovingController.destroy());
   }
 
@@ -149,8 +154,9 @@ export function createList(element, options = {}) {
     if (!action || !element.contains(action)) return;
     if (action.tagName === 'LABEL') return; // Handled cleanly by native input change event
 
-    // Avoid interfering when user clicks a nested trailing input directly
-    if (event.target?.closest?.('input, select, textarea')) return;
+    // Avoid interfering when user clicks a nested trailing/inline interactive control directly
+    const nested = event.target?.closest?.('input, select, textarea, button, a');
+    if (nested && nested !== action && action.contains(nested)) return;
 
     const item = action.closest('.m3-list-item');
     if (!item || isDisabledItem(item)) {

@@ -36,12 +36,17 @@
     inset: 0;
     z-index: -1;
     background: var(--m3-app-bar-bg-scrolled) var(--md-sys-material-chrome-sheen);
-    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
-    backdrop-filter: var(--md-sys-material-chrome-filter);
+    -webkit-backdrop-filter: var(--_ab-filter, none);
+    backdrop-filter: var(--_ab-filter, none);
+  }
+
+  .m3-app-bar--collapsible .m3-app-bar__row::before,
+  .m3-app-bar--collapsible .m3-app-bar__row::after {
+    inset-inline: calc(-1 * var(--_ab-px));
   }
 
   .m3-app-bar--collapsible .m3-app-bar__row::before {
-    inset-inline: calc(-1 * var(--_ab-px));
+    inset-block-start: calc(-1 * env(safe-area-inset-top, 0px));
   }
 
   .m3-app-bar:not(.m3-app-bar--collapsible)::after,
@@ -52,10 +57,6 @@
     background-color: var(--md-sys-material-hairline);
   }
 
-  .m3-app-bar--collapsible .m3-app-bar__row::after {
-    inset-inline: calc(-1 * var(--_ab-px));
-  }
-
   .m3-app-bar--sticky {
     position: sticky;
     inset-block-start: 0;
@@ -63,23 +64,22 @@
     padding-block-start: env(safe-area-inset-top, 0px);
   }
 
-  :is(.m3-app-bar--scrolled, .m3-app-bar[data-scrolled="true"]):not(.m3-app-bar--collapsible)::before,
-  .m3-app-bar--collapsible:is(.m3-app-bar--scrolled, [data-scrolled="true"]) .m3-app-bar__row::before,
-  :is(.m3-app-bar--scrolled, .m3-app-bar[data-scrolled="true"]):not(.m3-app-bar--collapsible)::after,
-  .m3-app-bar--collapsible:is(.m3-app-bar--scrolled, [data-scrolled="true"]) .m3-app-bar__row::after {
-    opacity: 1;
+  :is(.m3-app-bar--scrolled, .m3-app-bar[data-scrolled="true"]) {
+    --_ab-filter: var(--md-sys-material-chrome-filter);
+    &:not(.m3-app-bar--collapsible)::before,
+    &:not(.m3-app-bar--collapsible)::after,
+    &.m3-app-bar--collapsible .m3-app-bar__row::before,
+    &.m3-app-bar--collapsible .m3-app-bar__row::after {
+      opacity: 1;
+    }
   }
 
   .m3-app-bar__row {
     display: flex;
     align-items: center;
     gap: var(--md-sys-spacing-1);
-    min-block-size: 64px;
+    min-block-size: var(--m3-app-bar-height, 64px);
     inline-size: 100%;
-  }
-
-  .m3-app-bar:not(.m3-app-bar--collapsible) .m3-app-bar__row {
-    background-color: transparent;
   }
 
   .m3-app-bar__leading,
@@ -88,28 +88,52 @@
     align-items: center;
     gap: var(--md-sys-spacing-1);
     flex-shrink: 0;
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
-  .m3-app-bar__trailing:has(> .m3-icon-button, > .m3-button) {
+  .m3-app-bar__leading:has(> .m3-icon-button, > .m3-button) {
+    gap: var(--md-sys-spacing-2);
+    padding-inline-start: var(--md-sys-spacing-2);
+  }
+
+  .m3-app-bar__trailing:has(> .m3-icon-button, > .m3-button, > .m3-app-bar__account, > .m3-badge-anchor) {
     gap: var(--md-sys-spacing-2);
     padding-inline-end: var(--md-sys-spacing-2);
+  }
+
+  .m3-app-bar__leading + .m3-app-bar__trailing {
+    margin-inline-start: auto;
+  }
+
+  .m3-app-bar__search {
+    flex: 1 1 260px;
+    min-inline-size: 0;
+    max-inline-size: 520px;
+    margin-inline: auto;
+    padding-inline: var(--md-sys-spacing-2);
+  }
+
+  .m3-app-bar__row:has(> .m3-app-bar__search) > :is(.m3-app-bar__title, .m3-app-bar__title-group) {
+    flex: 0 1 auto;
+  }
+
+  .m3-app-bar__title-group,
+  .m3-app-bar__title {
+    min-inline-size: 0;
+    flex: 1 1 80px;
+    padding-inline: var(--md-sys-spacing-3);
   }
 
   .m3-app-bar__title-group {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-inline-size: 0;
-    flex: 1 1 auto;
-    padding-inline: var(--md-sys-spacing-3);
   }
 
   .m3-app-bar__title {
     margin: 0;
-    min-inline-size: 0;
-    flex: 1 1 auto;
-    padding-inline: var(--md-sys-spacing-3);
-    font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size)/var(--md-sys-typescale-title-large-line-height) var(--md-sys-typescale-title-large-font);
+    font: var(--md-sys-type-title-large);
     letter-spacing: var(--md-sys-typescale-title-large-tracking);
     color: var(--m3-app-bar-fg);
     overflow: hidden;
@@ -133,11 +157,13 @@
     white-space: nowrap;
   }
 
-  .m3-app-bar__action {
+  .m3-app-bar__action,
+  .m3-app-bar__account {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     inline-size: var(--md-sys-touch-target);
     block-size: var(--md-sys-touch-target);
     margin: 0;
@@ -149,10 +175,10 @@
     cursor: pointer;
     text-decoration: none;
     --m3-state-color: var(--md-sys-color-on-surface-variant);
+    --m3-state-inset: 4px;
     transition:
       color var(--md-sys-motion-fast-effects),
       transform var(--md-sys-motion-fast-spatial);
-    &::after { inset: 4px; }
     &:not(:disabled, [aria-disabled="true"]) {
       &:hover { color: var(--m3-app-bar-fg); }
       &:active { transform: scale(0.95); }
@@ -189,9 +215,9 @@
     --m3-app-bar-collapse-range: 88px;
   }
 
-  .m3-app-bar--medium .m3-app-bar__row,
-  .m3-app-bar--large .m3-app-bar__row {
+  :is(.m3-app-bar--medium, .m3-app-bar--large) .m3-app-bar__row {
     justify-content: space-between;
+    min-block-size: 64px;
   }
 
   .m3-app-bar__headline-wrap {
@@ -207,23 +233,24 @@
     padding-block-end: var(--md-sys-spacing-6);
   }
 
-  .m3-app-bar--medium .m3-app-bar__headline {
+  .m3-app-bar__headline {
     margin: 0;
-    font: var(--md-sys-typescale-headline-small-emphasized-weight) var(--md-sys-typescale-headline-small-size)/var(--md-sys-typescale-headline-small-line-height) var(--md-sys-typescale-headline-small-font);
-    letter-spacing: var(--md-sys-typescale-headline-small-emphasized-tracking);
     color: var(--m3-app-bar-fg);
   }
 
+  .m3-app-bar--medium .m3-app-bar__headline {
+    font: var(--md-sys-type-headline-small-emphasized);
+    letter-spacing: var(--md-sys-typescale-headline-small-emphasized-tracking);
+  }
+
   .m3-app-bar--large .m3-app-bar__headline {
-    margin: 0;
-    font: var(--md-sys-typescale-headline-large-emphasized-weight) var(--md-sys-typescale-headline-large-size)/var(--md-sys-typescale-headline-large-line-height) var(--md-sys-typescale-headline-large-font);
+    font: var(--md-sys-type-headline-large-emphasized);
     letter-spacing: var(--md-sys-typescale-headline-large-emphasized-tracking);
-    color: var(--m3-app-bar-fg);
   }
 
   .m3-app-bar__subtitle {
     margin: var(--md-sys-spacing-1) 0 0;
-    font: var(--md-sys-typescale-body-medium-weight) var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--md-sys-typescale-body-medium-font);
+    font: var(--md-sys-type-body-medium);
     letter-spacing: var(--md-sys-typescale-body-medium-tracking);
     color: var(--m3-app-bar-icon-fg);
   }
@@ -234,7 +261,7 @@
     inset-block-start: calc(-1 * var(--m3-app-bar-collapse-range, 88px));
     z-index: 20;
     padding-block-start: env(safe-area-inset-top, 0px);
-    & .m3-app-bar__row { position: sticky; inset-block-start: 0; z-index: 2; }
+    & .m3-app-bar__row { position: sticky; inset-block-start: env(safe-area-inset-top, 0px); z-index: 2; }
     & .m3-app-bar__title {
       opacity: clamp(0, calc((var(--m3-app-bar-progress, 0) - 0.45) * 2), 1);
       transform: translateY(calc((1 - var(--m3-app-bar-progress, 0)) * 6px));
@@ -268,7 +295,11 @@
 
   @media (prefers-reduced-motion: no-preference) {
     @supports ((animation-timeline: scroll()) and (animation-range: 0px 24px)) {
-      .m3-app-bar:not([data-m3-app-bar-static="true"], [data-m3-app-bar-scroll], [data-m3-app-bar-sentinel], .m3-app-bar--scrolled, [data-scrolled="true"]) {
+      .m3-app-bar:not([data-m3-app-bar-js], [data-m3-app-bar-static="true"], [data-m3-app-bar-scroll], [data-m3-app-bar-sentinel], .m3-app-bar--scrolled, [data-scrolled="true"]) {
+        &:not(.m3-app-bar--collapsible)::before,
+        &.m3-app-bar--collapsible .m3-app-bar__row::before {
+          --_ab-filter: var(--md-sys-material-chrome-filter);
+        }
         &:not(.m3-app-bar--collapsible)::before,
         &:not(.m3-app-bar--collapsible)::after,
         &.m3-app-bar--collapsible .m3-app-bar__row::before,
@@ -282,7 +313,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .m3-app-bar__action:active,
+    :is(.m3-app-bar__action, .m3-app-bar__account):active,
     .m3-app-bar--collapsible .m3-app-bar__title,
     .m3-app-bar--collapsible .m3-app-bar__headline-wrap {
       transform: none;

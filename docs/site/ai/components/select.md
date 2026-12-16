@@ -16,6 +16,14 @@
 - **Alternatives:** `radio`, `menu`, `chip`, `button-group`
 - **Pairs well with:** `text-field`, `button`, `dialog`, `card`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`, `content-toolbar`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu`
+- **Sizing:** 56px combobox trigger (or compact inside toolbar); anchored listbox <=280px height.
+- **Max Per Region:** `content-toolbar`: max 2
+- **Anti-Patterns:** Never use menu for form field selection, and never use select for executable commands (use menu).
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-select`
@@ -25,13 +33,13 @@
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-select`
-- **Other `data-*`:** `data-has-error-text`, `data-has-leading`, `data-name`, `data-open`, `data-placement`, `data-required`, `data-value`
+- **Other `data-*`:** `data-disabled`, `data-name`, `data-open`, `data-placement`, `data-required`, `data-value`
 
 ## JavaScript API & Events
 
 - **Exports:** `createSelect(rootEl, opts = {})`, `initSelect(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'select')`
-- **Controller Methods / Props:** `element`, `trigger`, `listbox`, `get value`, `set value`, `open()`, `close()`, `setError()`, `setDisabled()`, `destroy()`
+- **Controller Methods / Props:** `element`, `trigger`, `listbox`, `get value`, `set value`, `open()`, `close()`, `refresh()`, `setLabel()`, `setError()`, `setDisabled()`, `destroy()`
 - **Custom Events:** `m3:change` (`detail: { value: nextVal, label: nextLabel, option }`)
 
 ## Minimal Working HTML

@@ -33,13 +33,14 @@ import {
   initAll,
   isDisabledElement,
   isRtl,
+  prefersReducedMotion,
   registerComponent,
   releaseScrollLock,
   setInstance,
   waitForAnimations,
 } from '../src/core/m3x.js';
 import { animateSpring, M3_SPRINGS, rubberBand } from '../src/core/spring.js';
-import { contrastRatio, generateThemeFromSeed, initTheme, M3_COLOR_ROLES, setMaterial } from '../src/core/theme.js';
+import { applySeedColor, contrastRatio, generateThemeFromSeed, initTheme, M3_COLOR_ROLES, setMaterial, setTheme } from '../src/core/theme.js';
 
 import { createButtonGroup } from '../src/components/button-group/button-group.js';
 import { createCheckbox } from '../src/components/checkbox/checkbox.js';
@@ -49,6 +50,7 @@ import { createLoadingIndicator, SHAPE_NAMES, STATIC_SOFT_BURST_PATH } from '../
 import { createMenu } from '../src/components/menu/menu.js';
 import { createNavigationBar } from '../src/components/navigation-bar/navigation-bar.js';
 import { createPopover } from '../src/components/popover/popover.js';
+import { createSearchBar } from '../src/components/search-bar/search-bar.js';
 import { createSelect } from '../src/components/select/select.js';
 import { createSwitch } from '../src/components/switch/switch.js';
 import { createTable } from '../src/components/table/table.js';
@@ -1987,8 +1989,8 @@ describe('4. CDN Externalized Core, Payload Gates, Node Fallback & AI Docs Purit
     const cdnMinCss = readFileSync(cdnMinCssPath, 'utf8');
     expect(cdnMinCss).not.toMatch(/(?:^|[;{}])@\s+[a-z-]/i);
 
-    expect(Buffer.byteLength(m3xAllCss, 'utf8')).toBeLessThan(392000);
-    expect(Bun.gzipSync(Buffer.from(m3xAllCss, 'utf8')).byteLength).toBeLessThanOrEqual(53_200);
+    expect(Buffer.byteLength(m3xAllCss, 'utf8')).toBeLessThan(374_000);
+    expect(Bun.gzipSync(Buffer.from(m3xAllCss, 'utf8')).byteLength).toBeLessThanOrEqual(52_600);
     expect(Buffer.byteLength(docsCss, 'utf8')).toBeLessThan(Buffer.byteLength(rawDocsCss, 'utf8'));
     expect(docsCss).not.toContain('\n  ');
     expect(Buffer.byteLength(appJs, 'utf8')).toBeLessThan(40000);
@@ -2200,18 +2202,26 @@ describe('5. Architecture, Performance & Conciseness Budgets', () => {
 
     expect(byteSize('dist/css/docs.css')).toBeLessThan(24_000);
     expect(byteSize('dist/css/m3x-core.css')).toBeLessThan(180_000);
-    expect(byteSize('dist/css/m3x-all.css')).toBeLessThan(392_000);
+    expect(byteSize('dist/css/m3x-all.css')).toBeLessThan(374_000);
 
     const coreBuf = readFileSync(resolve(REPO_ROOT, 'dist/css/m3x-core.css'));
     const allBuf = readFileSync(resolve(REPO_ROOT, 'dist/css/m3x-all.css'));
     expect(Bun.gzipSync(coreBuf).byteLength).toBeLessThanOrEqual(27_000);
-    expect(Bun.gzipSync(allBuf).byteLength).toBeLessThanOrEqual(53_200);
+    expect(Bun.gzipSync(allBuf).byteLength).toBeLessThanOrEqual(52_600);
 
     const materialsMinPath = resolve(CDN_DIR, 'v1', 'tokens', 'materials.min.css');
     expect(existsSync(materialsMinPath)).toBe(true);
     const materialsMinBuf = readFileSync(materialsMinPath);
-    expect(materialsMinBuf.byteLength).toBeLessThanOrEqual(8_000);
-    expect(Bun.gzipSync(materialsMinBuf).byteLength).toBeLessThanOrEqual(2_200);
+    expect(materialsMinBuf.byteLength).toBeLessThanOrEqual(7_850);
+    expect(Bun.gzipSync(materialsMinBuf).byteLength).toBeLessThanOrEqual(2_120);
+
+    const tokensMinBuf = readFileSync(resolve(CDN_DIR, 'v1', 'tokens', 'tokens.min.css'));
+    expect(tokensMinBuf.byteLength).toBeLessThanOrEqual(72_000);
+    expect(Bun.gzipSync(tokensMinBuf).byteLength).toBeLessThanOrEqual(10_500);
+
+    const m3xMinJsBuf = readFileSync(resolve(CDN_DIR, 'v1', 'm3x.min.js'));
+    expect(m3xMinJsBuf.byteLength).toBeLessThanOrEqual(252_000);
+    expect(Bun.gzipSync(m3xMinJsBuf).byteLength).toBeLessThanOrEqual(80_000);
 
     const cdnManifest = JSON.parse(readFileSync(resolve(CDN_DIR, 'manifest.json'), 'utf8'));
     const materialsManifestEntry = cdnManifest.tokens?.['materials.min.css'];
@@ -2257,21 +2267,8 @@ describe('5. Architecture, Performance & Conciseness Budgets', () => {
 
     const ALLOWLIST = new Map([
       ['accordion.css', new Set(['block-size'])],
-      ['banner.css', new Set(['grid-template-rows', 'padding-block'])],
       ['chip.css', new Set(['inline-size', 'margin-inline-end'])],
       ['fab.css', new Set(['grid-template-columns'])],
-      [
-        'navigation-rail.css',
-        new Set([
-          'inline-size',
-          'padding-inline',
-          'min-block-size',
-          'grid-template-columns',
-          'column-gap',
-          'padding-inline-end',
-          'block-size',
-        ]),
-      ],
       ['slider.css', new Set(['inset-inline-start'])],
     ]);
 
@@ -2402,6 +2399,112 @@ describe('5. Architecture, Performance & Conciseness Budgets', () => {
     expect(existsSync(resolve(DIST_DIR, 'css', 'docs-views.css'))).toBe(true);
     const distAppJs = readFileSync(resolve(DIST_DIR, 'js', 'app.js'), 'utf8');
     expect(distAppJs).toContain('./css/docs-views.css?v=');
+  });
+
+  test('enforces zero idle backdrop-filter, cached prefersReducedMotion, 1-frame theme switch, closed search-bar listeners, and bundler consolidation', () => {
+    const buildCdnSrc = readFileSync(resolve(REPO_ROOT, 'scripts', 'build-cdn.mjs'), 'utf8');
+    const buildRegSrc = readFileSync(resolve(REPO_ROOT, 'scripts', 'build-registry.mjs'), 'utf8');
+    expect(buildCdnSrc).toContain('./lib/css-bundle.mjs');
+    expect(buildRegSrc).toContain('./lib/css-bundle.mjs');
+
+    const stripNestedBlocks = (body) => {
+      let out = '';
+      let depth = 0;
+      for (let i = 0; i < body.length; i += 1) {
+        const ch = body[i];
+        if (ch === '{') depth += 1;
+        else if (ch === '}') depth = Math.max(0, depth - 1);
+        else if (depth === 0) out += ch;
+      }
+      return out;
+    };
+
+    const extractRules = (css) => {
+      const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+      const rules = [];
+      const stack = [];
+      let start = 0;
+      for (let i = 0; i < clean.length; i += 1) {
+        const ch = clean[i];
+        if (ch === '{') {
+          const header = clean.slice(start, i).split(';').pop().trim().replace(/\s+/g, ' ');
+          stack.push({ header, bodyStart: i + 1, isAt: header.startsWith('@') });
+          start = i + 1;
+        } else if (ch === '}') {
+          const frame = stack.pop();
+          if (frame && !frame.isAt) {
+            rules.push({ sel: frame.header, body: stripNestedBlocks(clean.slice(frame.bodyStart, i)) });
+          }
+          start = i + 1;
+        }
+      }
+      return rules;
+    };
+
+    const CLOSED_DISPLAY_NONE_OVERLAYS = new Set([
+      '.m3-breadcrumbs__overflow',
+      '.m3-popover',
+      '.m3-search-bar__view',
+      '.m3-select__listbox',
+      '.m3-snackbar',
+      '.m3-split-button__menu',
+      '.m3-tooltip',
+    ]);
+
+    const idleBlurHits = [];
+    for (const entry of readdirSync(resolve(SRC_DIR, 'components'), { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const cssFile = resolve(SRC_DIR, 'components', entry.name, `${entry.name}.css`);
+      if (!existsSync(cssFile)) continue;
+      for (const rule of extractRules(readFileSync(cssFile, 'utf8'))) {
+        if (CLOSED_DISPLAY_NONE_OVERLAYS.has(rule.sel)) continue;
+        const hasHidden = /(?:^|[;\s{])opacity\s*:\s*0(?:\.0+)?\s*(?:;|$)|visibility\s*:\s*hidden\b/i.test(rule.body);
+        const hasActiveBlur = /backdrop-filter\s*:\s*(?!none\b)[^;{}]+/i.test(rule.body);
+        if (hasHidden && hasActiveBlur && !/data-open="true"/.test(rule.sel)) {
+          idleBlurHits.push(`${entry.name}: ${rule.sel}`);
+        }
+      }
+    }
+    expect(idleBlurHits).toEqual([]);
+
+    withFakeDom(({ doc, win }) => {
+      let mmCalls = 0;
+      win.matchMedia = () => { mmCalls += 1; return { matches: false }; };
+      for (let i = 0; i < 10; i += 1) expect(prefersReducedMotion()).toBe(false);
+      expect(mmCalls).toBe(1);
+      win.matchMedia = () => ({ matches: true });
+      expect(prefersReducedMotion()).toBe(true);
+
+      let setCalls = 0;
+      win.localStorage = { getItem: () => null, setItem: () => { setCalls += 1; }, removeItem: () => {} };
+      const origSetAttr = doc.documentElement.setAttribute.bind(doc.documentElement);
+      let sawSwitching = false;
+      doc.documentElement.setAttribute = (k, v) => {
+        if (String(k).toLowerCase() === 'data-m3-switching') sawSwitching = true;
+        origSetAttr(k, v);
+      };
+      setTheme('dark', doc.documentElement);
+      expect(sawSwitching).toBe(true);
+      setCalls = 0;
+      applySeedColor('#006874', doc.documentElement, { persist: false });
+      expect(setCalls).toBe(0);
+
+      let docPointerAdds = 0;
+      const origDocAdd = doc.addEventListener.bind(doc);
+      doc.addEventListener = (type, fn, opts) => {
+        if (String(type).startsWith('pointer')) docPointerAdds += 1;
+        return origDocAdd(type, fn, opts);
+      };
+      const sb = new FakeElement('div', doc);
+      sb.className = 'm3-search-bar';
+      const sbInput = new FakeElement('input', doc);
+      sbInput.className = 'm3-search-bar__input';
+      sb.appendChild(sbInput);
+      doc.body.appendChild(sb);
+      const ctrl = createSearchBar(sb);
+      expect(docPointerAdds).toBe(0);
+      ctrl?.destroy();
+    });
   });
 });
 

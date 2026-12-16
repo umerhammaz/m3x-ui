@@ -33,25 +33,23 @@ import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
+import {
+  LAYER_ORDER_HEADER,
+  LAYER_ORDER_STMT_RE,
+  LAYER_PRELUDE_RE,
+  TOKEN_INLINE_ORDER,
+  buildBundledCss,
+  parseTopLevelCssNodes,
+  skipBalancedGroup,
+  skipComment,
+  skipQuoted,
+} from './lib/css-bundle.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_ROOT_DIR = resolve(__dirname, '..');
 const DEFAULT_CDN_BASE_URL = 'https://m3x.umer.ai/cdn';
 
-const TOKEN_INLINE_ORDER = Object.freeze([
-  'colors.css',
-  'typography.css',
-  'shapes.css',
-  'motion.css',
-  'elevation.css',
-  'state-layers.css',
-  'spacing.css',
-  'materials.css',
-]);
-
 const CORE_FILES_ORDER = Object.freeze(['m3x.js', 'spring.js', 'theme.js']);
-
-const LAYER_ORDER_HEADER = '@layer m3.tokens, m3.base;';
 
 const REGEX_PRECEDING_KEYWORDS = new Set([
   'return',
@@ -151,58 +149,18 @@ function measureAsset(content, relPath, version, major, baseUrl) {
 const RESTRICTED_ASI_KEYWORDS = new Set(['return', 'throw', 'break', 'continue', 'yield']);
 const SAFE_CONTINUATION_NEXT = new Set([')', ']', '}', ',', ';', ':', '?', '.']);
 const MATH_FN_START_RE = /^(?:calc|min|max|clamp)\(/i;
-const PROTECTED_FN_START_RE = /^(?:linear|var)\(/i;
+const PROTECTED_FN_START_RE = /^(?:linear|var|env)\(/i;
+const COLOR_FN_START_RE =
+  /^(?:color-mix|linear-gradient|radial-gradient|conic-gradient|repeating-linear-gradient|repeating-radial-gradient|repeating-conic-gradient|drop-shadow)\(/i;
 const KEYFRAMES_PRELUDE_RE = /^@(?:-webkit-)?keyframes\b/i;
-const LAYER_PRELUDE_RE = /^@layer\s+([A-Za-z0-9_.-]+)$/;
 const MEDIA_PRELUDE_RE = /^@media(?:\s|\()/i;
 const ZERO_PX_SAFE_PROP_RE =
-  /^(?:(?:scroll-)?(?:margin|padding)(?:-(?:top|right|bottom|left|inline|inline-start|inline-end|block|block-start|block-end))?|(?:row-|column-)?gap|inset(?:-(?:inline|inline-start|inline-end|block|block-start|block-end))?|top|right|bottom|left|border(?:-(?:top|right|bottom|left|inline|inline-start|inline-end|block|block-start|block-end))?(?:-width)?|border-(?:top-left|top-right|bottom-right|bottom-left|start-start|start-end|end-start|end-end)-radius|border-radius|border-spacing|letter-spacing|outline-offset|stroke-dashoffset|background-position)$/;
-const ZERO_PX_TOKEN_RE = /^0px(?![A-Za-z0-9_%-])/i;
+  /^(?:(?:scroll-)?(?:margin|padding)(?:-(?:top|right|bottom|left|inline|inline-start|inline-end|block|block-start|block-end))?|(?:row-|column-)?gap|inset(?:-(?:inline|inline-start|inline-end|block|block-start|block-end))?|top|right|bottom|left|(?:min-|max-)?(?:width|height|inline-size|block-size)|flex-basis|border(?:-(?:top|right|bottom|left|inline|inline-start|inline-end|block|block-start|block-end))?(?:-width)?|border-(?:top-left|top-right|bottom-right|bottom-left|start-start|start-end|end-start|end-end)-radius|border-radius|border-spacing|letter-spacing|outline(?:-width|-offset)?|stroke-dashoffset|background-position(?:-[xy])?|background-size|object-position|box-shadow|text-shadow|transform|translate|text-underline-offset|text-decoration-thickness)$/;
+const ZERO_PX_TOKEN_RE = /^0(?:px|rem|em)(?![A-Za-z0-9_%-])/i;
+const TRANSPARENT_COLOR_PROP_RE =
+  /^(?:background(?:-color)?|border(?:-(?:top|right|bottom|left|block|block-start|block-end|inline|inline-start|inline-end))?(?:-color)?|outline(?:-color)?|color|caret-color|fill|stroke|stop-color|flood-color|lighting-color|box-shadow|text-shadow|text-decoration-color|column-rule-color|-webkit-tap-highlight-color)$/;
 const ATTR_IDENT_RE = /^\[\s*([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(["'])([A-Za-z_][A-Za-z0-9_-]*)\2(\s+[iIsS])?\s*\]/;
 const HEX6_SHORTEN_RE = /^#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3(?![0-9a-fA-F])/;
-
-function skipQuoted(text, startIdx) {
-  const quote = text[startIdx];
-  let i = startIdx + 1;
-  while (i < text.length) {
-    const ch = text[i];
-    if (ch === '\\') {
-      i += 2;
-      continue;
-    }
-    if (ch === quote) return i + 1;
-    i += 1;
-  }
-  return text.length;
-}
-
-function skipComment(text, startIdx) {
-  const end = text.indexOf('*/', startIdx + 2);
-  return end === -1 ? text.length : end + 2;
-}
-
-function skipBalancedGroup(text, startIdx, openCh, closeCh) {
-  let depth = 0;
-  let i = startIdx;
-  while (i < text.length) {
-    const ch = text[i];
-    if (ch === '"' || ch === "'") {
-      i = skipQuoted(text, i);
-      continue;
-    }
-    if (ch === '/' && text[i + 1] === '*') {
-      i = skipComment(text, i);
-      continue;
-    }
-    if (ch === openCh) depth += 1;
-    else if (ch === closeCh) {
-      depth -= 1;
-      if (depth === 0) return i + 1;
-    }
-    i += 1;
-  }
-  return text.length;
-}
 
 function classifyCssSegment(css, startIdx) {
   let i = startIdx;
@@ -245,8 +203,10 @@ function applyCssMicroPasses(css) {
   let currentDeclProp = '';
   let inDeclValue = false;
   let parenDepth = 0;
+  let bracketDepth = 0;
   const mathParenStack = [];
   const protectedFnParenStack = [];
+  const colorFnParenStack = [];
   const blockKindStack = [];
   let keyframesDepth = 0;
 
@@ -295,8 +255,11 @@ function applyCssMicroPasses(css) {
       segHeader = '';
       currentDeclProp = '';
       inDeclValue = false;
+      parenDepth = 0;
+      bracketDepth = 0;
       mathParenStack.length = 0;
       protectedFnParenStack.length = 0;
+      colorFnParenStack.length = 0;
       continue;
     }
 
@@ -311,8 +274,11 @@ function applyCssMicroPasses(css) {
       segHeader = '';
       currentDeclProp = '';
       inDeclValue = false;
+      parenDepth = 0;
+      bracketDepth = 0;
       mathParenStack.length = 0;
       protectedFnParenStack.length = 0;
+      colorFnParenStack.length = 0;
       continue;
     }
 
@@ -323,8 +289,11 @@ function applyCssMicroPasses(css) {
       segHeader = '';
       currentDeclProp = '';
       inDeclValue = false;
+      parenDepth = 0;
+      bracketDepth = 0;
       mathParenStack.length = 0;
       protectedFnParenStack.length = 0;
+      colorFnParenStack.length = 0;
       continue;
     }
 
@@ -341,27 +310,44 @@ function applyCssMicroPasses(css) {
     }
 
     // Unquote safe single-word attribute selectors: [attr="ident"] -> [attr=ident]
-    if (ch === '[' && (segKind === 'selector' || segKind === 'at-block')) {
-      const attrMatch = ATTR_IDENT_RE.exec(css.slice(i));
-      if (attrMatch) {
-        const mod = attrMatch[4] ? ` ${attrMatch[4].trim().toLowerCase()}` : '';
-        out.push(`[${attrMatch[1]}=${attrMatch[3]}${mod}]`);
-        i += attrMatch[0].length;
-        continue;
+    if (ch === '[') {
+      if (segKind === 'selector' || segKind === 'at-block') {
+        const attrMatch = ATTR_IDENT_RE.exec(css.slice(i));
+        if (attrMatch) {
+          const mod = attrMatch[4] ? ` ${attrMatch[4].trim().toLowerCase()}` : '';
+          out.push(`[${attrMatch[1]}=${attrMatch[3]}${mod}]`);
+          i += attrMatch[0].length;
+          continue;
+        }
       }
+      bracketDepth += 1;
+      out.push('[');
+      i += 1;
+      continue;
     }
 
-    // Track math functions calc()/min()/max()/clamp() and protected functions linear()/var()
-    if (
-      (segKind === 'decl' && inDeclValue) ||
-      segKind === 'at-block'
-    ) {
+    if (ch === ']') {
+      bracketDepth = Math.max(0, bracketDepth - 1);
+      out.push(']');
+      i += 1;
+      continue;
+    }
+
+    // Track math functions calc()/min()/max()/clamp(), protected functions linear()/var()/env(),
+    // and color functions color-mix()/linear-gradient()/radial-gradient()/conic-gradient()/drop-shadow()
+    if ((segKind === 'decl' && inDeclValue) || segKind === 'at-block') {
       const lowerCh = ch.toLowerCase();
       if (
-        (lowerCh === 'c' || lowerCh === 'm' || lowerCh === 'l' || lowerCh === 'v') &&
+        (lowerCh === 'c' ||
+          lowerCh === 'm' ||
+          lowerCh === 'l' ||
+          lowerCh === 'v' ||
+          lowerCh === 'e' ||
+          lowerCh === 'r' ||
+          lowerCh === 'd') &&
         (i === 0 || !/[A-Za-z0-9_-]/.test(css[i - 1]))
       ) {
-        const head = css.slice(i, i + 10);
+        const head = css.slice(i, i + 28);
         const mathMatch = MATH_FN_START_RE.exec(head);
         if (mathMatch) {
           out.push(mathMatch[0]);
@@ -377,6 +363,14 @@ function applyCssMicroPasses(css) {
           parenDepth += 1;
           protectedFnParenStack.push(parenDepth);
           i += protMatch[0].length;
+          continue;
+        }
+        const colorMatch = COLOR_FN_START_RE.exec(head);
+        if (colorMatch) {
+          out.push(colorMatch[0]);
+          parenDepth += 1;
+          colorFnParenStack.push(parenDepth);
+          i += colorMatch[0].length;
           continue;
         }
       }
@@ -399,30 +393,81 @@ function applyCssMicroPasses(css) {
       ) {
         protectedFnParenStack.pop();
       }
+      if (
+        colorFnParenStack.length > 0 &&
+        colorFnParenStack[colorFnParenStack.length - 1] === parenDepth
+      ) {
+        colorFnParenStack.pop();
+      }
       parenDepth = Math.max(0, parenDepth - 1);
       out.push(')');
       i += 1;
       continue;
     }
 
-    // Trim spaces around * and / inside calc()/min()/max()/clamp() (NEVER around + or -)
-    if (ch === ' ' && mathParenStack.length > 0) {
+    // Trim spaces around top-level selector `+` combinator (outside parens/brackets/declarations)
+    if (
+      ch === ' ' &&
+      segKind === 'selector' &&
+      !inDeclValue &&
+      parenDepth === 0 &&
+      bracketDepth === 0
+    ) {
       const prevChunk = out[out.length - 1];
       const prevChar = prevChunk ? prevChunk[prevChunk.length - 1] : '';
       const nextChar = css[i + 1] || '';
-      if (
-        (nextChar === '*' && prevChar !== '/') ||
-        nextChar === '/' ||
-        prevChar === '*' ||
-        (prevChar === '/' && nextChar !== '*')
-      ) {
+      if (nextChar === '+' || (prevChar === '+' && !prevChunk.endsWith('*/'))) {
         i += 1;
         continue;
       }
     }
 
-    // Safely compact redundant 0px -> 0 in allowlisted spacing/border/margin/padding/inset/radius
-    // properties strictly outside calc/min/max/clamp/linear/var, @keyframes, and custom properties (--*).
+    // Trim spaces around `/` in declaration values & at-conditions (plus `*` inside math fns; NEVER `+` or `-`)
+    if (ch === ' ' && ((segKind === 'decl' && inDeclValue) || segKind === 'at-block')) {
+      const prevChunk = out[out.length - 1];
+      const prevChar = prevChunk ? prevChunk[prevChunk.length - 1] : '';
+      const nextChar = css[i + 1] || '';
+      const safeBeforeSlash =
+        nextChar === '/' && css[i + 2] !== '*' && prevChar !== '/' && prevChar !== '*';
+      const safeAfterSlash =
+        prevChar === '/' &&
+        !prevChunk.endsWith('*/') &&
+        nextChar !== '*' &&
+        nextChar !== '/';
+      const safeAroundMul =
+        mathParenStack.length > 0 &&
+        ((nextChar === '*' && prevChar !== '/') || (prevChar === '*' && nextChar !== '/'));
+      if (safeBeforeSlash || safeAfterSlash || safeAroundMul) {
+        i += 1;
+        continue;
+      }
+    }
+
+    // Compact `transparent` -> `#0000` inside color functions and standard color properties (never `--*`)
+    if (
+      (ch === 't' || ch === 'T') &&
+      segKind === 'decl' &&
+      inDeclValue &&
+      (colorFnParenStack.length > 0 ||
+        (currentDeclProp &&
+          !currentDeclProp.startsWith('--') &&
+          TRANSPARENT_COLOR_PROP_RE.test(currentDeclProp)))
+    ) {
+      const prevChunk = out[out.length - 1];
+      const prevChar = prevChunk ? prevChunk[prevChunk.length - 1] : '';
+      if (
+        (!prevChar || !/[A-Za-z0-9_-]/.test(prevChar)) &&
+        css.slice(i, i + 11).toLowerCase() === 'transparent' &&
+        !/[A-Za-z0-9_-]/.test(css[i + 11] || '')
+      ) {
+        out.push('#0000');
+        i += 11;
+        continue;
+      }
+    }
+
+    // Safely compact redundant 0px/0rem/0em -> 0 on allowlisted length properties
+    // strictly outside calc/min/max/clamp/linear/var/env, @keyframes, and custom properties (--*).
     if (
       ch === '0' &&
       segKind === 'decl' &&
@@ -436,7 +481,7 @@ function applyCssMicroPasses(css) {
       const prevChunk = out[out.length - 1];
       const prevChar = prevChunk ? prevChunk[prevChunk.length - 1] : '';
       if (!/[0-9A-Za-z_.]/.test(prevChar)) {
-        const zeroPxMatch = ZERO_PX_TOKEN_RE.exec(css.slice(i, i + 5));
+        const zeroPxMatch = ZERO_PX_TOKEN_RE.exec(css.slice(i, i + 6));
         if (zeroPxMatch) {
           out.push('0');
           i += zeroPxMatch[0].length;
@@ -488,7 +533,6 @@ const SAFE_COALESCE_MEDIA_KEYS = new Set([
   '@supports(corner-shape:squircle)',
 ]);
 const COALESCE_AT_PRELUDE_RE = /^@(?:media|supports)(?:\s|\()/i;
-const LAYER_ORDER_STMT_RE = /^@layer\s+([A-Za-z0-9_.,\s-]+);$/;
 const COMPACT_AT_PAREN_RE = /(?:^|[^A-Za-z0-9_\\-])@(?:media|supports|container)$/i;
 
 function endsWithCompactableAtRule(out) {
@@ -496,60 +540,6 @@ function endsWithCompactableAtRule(out) {
   let tail = '';
   for (let i = start; i < out.length; i++) tail += out[i];
   return COMPACT_AT_PAREN_RE.test(tail);
-}
-
-function parseTopLevelCssNodes(css) {
-  const nodes = [];
-  let stmtStart = 0;
-  let i = 0;
-  const len = css.length;
-
-  while (i < len) {
-    const ch = css[i];
-    if (ch === '"' || ch === "'") {
-      i = skipQuoted(css, i);
-      continue;
-    }
-    if (ch === '/' && css[i + 1] === '*') {
-      const end = skipComment(css, i);
-      if (stmtStart === i) {
-        nodes.push({ kind: 'comment', raw: css.slice(i, end) });
-        stmtStart = end;
-      }
-      i = end;
-      continue;
-    }
-    if (ch === ';') {
-      nodes.push({ kind: 'stmt', raw: css.slice(stmtStart, i + 1) });
-      i += 1;
-      stmtStart = i;
-      continue;
-    }
-    if (ch === '{') {
-      const closeAfter = skipBalancedGroup(css, i, '{', '}');
-      if (css[closeAfter - 1] !== '}') {
-        nodes.push({ kind: 'raw', raw: css.slice(stmtStart, closeAfter) });
-      } else {
-        const preludeRaw = css.slice(stmtStart, i);
-        nodes.push({
-          kind: 'block',
-          raw: css.slice(stmtStart, closeAfter),
-          preludeRaw,
-          prelude: preludeRaw.trim(),
-          body: css.slice(i + 1, closeAfter - 1),
-        });
-      }
-      i = closeAfter;
-      stmtStart = i;
-      continue;
-    }
-    i += 1;
-  }
-
-  if (stmtStart < len) {
-    nodes.push({ kind: 'raw', raw: css.slice(stmtStart) });
-  }
-  return nodes;
 }
 
 function coalesceNamedLayers(css) {
@@ -617,14 +607,92 @@ function coalesceNamedLayers(css) {
     .join('');
 }
 
+function stripNegationPseudo(selector) {
+  let out = '';
+  let i = 0;
+  const len = selector.length;
+  while (i < len) {
+    const ch = selector[i];
+    if (ch === '"' || ch === "'") {
+      const end = skipQuoted(selector, i);
+      out += selector.slice(i, end);
+      i = end;
+      continue;
+    }
+    if (ch === '/' && selector[i + 1] === '*') {
+      i = skipComment(selector, i);
+      continue;
+    }
+    if (ch === ':' && selector.slice(i, i + 5).toLowerCase() === ':not(') {
+      i = skipBalancedGroup(selector, i + 4, '(', ')');
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
 function extractBemRoots(selector) {
-  const matches = selector.match(/\.m3-[a-z0-9-]+/g);
+  const cleanSelector = stripNegationPseudo(selector);
+  const matches = cleanSelector.match(/\.m3-[a-z0-9-]+/g);
   if (!matches) return [];
   const roots = new Set();
   for (const m of matches) {
     roots.add(m.split('__')[0].split('--')[0]);
   }
   return Array.from(roots);
+}
+
+const PROP_ALIAS_GROUPS = new Map([
+  ['top', 'inset'],
+  ['right', 'inset'],
+  ['bottom', 'inset'],
+  ['left', 'inset'],
+  ['inset', 'inset'],
+  ['width', 'size'],
+  ['height', 'size'],
+  ['min-width', 'size'],
+  ['min-height', 'size'],
+  ['max-width', 'size'],
+  ['max-height', 'size'],
+  ['inline-size', 'size'],
+  ['block-size', 'size'],
+  ['min-inline-size', 'size'],
+  ['min-block-size', 'size'],
+  ['max-inline-size', 'size'],
+  ['max-block-size', 'size'],
+  ['row-gap', 'gap'],
+  ['column-gap', 'gap'],
+  ['gap', 'gap'],
+  ['place-items', 'align'],
+  ['place-content', 'align'],
+  ['place-self', 'align'],
+  ['align-items', 'align'],
+  ['align-content', 'align'],
+  ['align-self', 'align'],
+  ['justify-items', 'align'],
+  ['justify-content', 'align'],
+  ['justify-self', 'align'],
+  ['grid-template', 'grid'],
+  ['grid-auto', 'grid'],
+  ['flex-flow', 'flex'],
+  ['flex-direction', 'flex'],
+  ['flex-wrap', 'flex'],
+  ['flex-grow', 'flex'],
+  ['flex-shrink', 'flex'],
+  ['flex-basis', 'flex'],
+  ['scroll-margin', 'margin'],
+  ['scroll-padding', 'padding'],
+]);
+
+function normalizePropGroup(raw) {
+  if (raw.startsWith('--')) return raw;
+  if (raw === 'all') return '*';
+  const unprefixed = raw.replace(/^-(?:webkit|moz|ms|o)-/, '');
+  if (PROP_ALIAS_GROUPS.has(unprefixed)) return PROP_ALIAS_GROUPS.get(unprefixed);
+  const head = unprefixed.split('-')[0];
+  return PROP_ALIAS_GROUPS.get(head) || head;
 }
 
 function extractDeclPropGroups(declBody) {
@@ -639,9 +707,7 @@ function extractDeclPropGroups(declBody) {
     if (colon <= 0) return;
     const raw = seg.slice(0, colon).trim().toLowerCase();
     if (!raw) return;
-    if (raw.startsWith('--')) props.add(raw);
-    else if (raw === 'all') props.add('*');
-    else props.add(raw.split('-')[0]);
+    props.add(normalizePropGroup(raw));
   };
 
   while (i < len) {
@@ -654,9 +720,20 @@ function extractDeclPropGroups(declBody) {
       i = skipComment(declBody, i);
       continue;
     }
+    if (
+      (ch === 'u' || ch === 'U') &&
+      declBody.slice(i, i + 4).toLowerCase() === 'url(' &&
+      (i === 0 || !/[A-Za-z0-9_-]/.test(declBody[i - 1]))
+    ) {
+      i = skipBalancedGroup(declBody, i + 3, '(', ')');
+      continue;
+    }
     if (ch === '(') parenDepth += 1;
     else if (ch === ')' && parenDepth > 0) parenDepth -= 1;
-    else if (ch === ';' && parenDepth === 0) {
+    else if (ch === '{' && parenDepth === 0) {
+      // Nested rule prelude (`&:hover { ... }`) is not a declaration
+      start = i + 1;
+    } else if ((ch === ';' || ch === '}') && parenDepth === 0) {
       record(declBody.slice(start, i));
       start = i + 1;
     }
@@ -672,6 +749,7 @@ function getSafeMediaRuleInfo(mediaBody) {
   const props = new Set();
 
   for (const child of children) {
+    if (child.kind === 'ws') continue;
     if (child.kind !== 'block' || child.prelude.startsWith('@')) return null;
     const childRoots = extractBemRoots(child.prelude);
     if (childRoots.length === 0) return null;
@@ -699,13 +777,55 @@ function collectEffectiveStyleRules(node, acc) {
 function coalesceComponentMediaBlocks(innerCss) {
   const nodes = parseTopLevelCssNodes(innerCss);
   const effectiveAfter = new Array(nodes.length);
+  const candidateKeys = new Array(nodes.length).fill(null);
+  const candidateInfos = new Array(nodes.length).fill(null);
+
   for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
     const acc = [];
-    collectEffectiveStyleRules(nodes[i], acc);
+    collectEffectiveStyleRules(node, acc);
     effectiveAfter[i] = acc.map((r) => ({
       roots: extractBemRoots(r.prelude),
       props: extractDeclPropGroups(r.body),
     }));
+    if (node.kind === 'block' && COALESCE_AT_PRELUDE_RE.test(node.prelude)) {
+      const key = node.prelude.replace(/\s+/g, '').toLowerCase();
+      if (SAFE_COALESCE_MEDIA_KEYS.has(key)) {
+        candidateKeys[i] = key;
+        candidateInfos[i] = getSafeMediaRuleInfo(node.body);
+      }
+    }
+  }
+
+  // Resolve hoistability right-to-left so a candidate only skips later same-key blocks
+  // when those later blocks are themselves guaranteed to move into the same hoisted bucket.
+  const willHoist = new Array(nodes.length).fill(false);
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const key = candidateKeys[i];
+    const info = candidateInfos[i];
+    if (!key || !info) continue;
+    let safe = true;
+    for (let k = i + 1; k < nodes.length && safe; k++) {
+      const later = nodes[k];
+      if (later.kind !== 'block') continue;
+      if (candidateKeys[k] === key && willHoist[k]) continue;
+      for (const lr of effectiveAfter[k]) {
+        const rootOverlap = lr.roots.length === 0 || lr.roots.some((r) => info.roots.has(r));
+        if (!rootOverlap) continue;
+        if (lr.props.has('*')) {
+          safe = false;
+          break;
+        }
+        for (const p of info.props) {
+          if (lr.props.has(p)) {
+            safe = false;
+            break;
+          }
+        }
+        if (!safe) break;
+      }
+    }
+    willHoist[i] = safe;
   }
 
   const out = [];
@@ -713,55 +833,22 @@ function coalesceComponentMediaBlocks(innerCss) {
 
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i];
-    if (node.kind === 'block' && COALESCE_AT_PRELUDE_RE.test(node.prelude)) {
-      const key = node.prelude.replace(/\s+/g, '').toLowerCase();
-      if (SAFE_COALESCE_MEDIA_KEYS.has(key)) {
-        const info = getSafeMediaRuleInfo(node.body);
-        if (info) {
-          let safe = true;
-          for (let k = i + 1; k < nodes.length && safe; k++) {
-            const later = nodes[k];
-            if (later.kind !== 'block') continue;
-            if (
-              COALESCE_AT_PRELUDE_RE.test(later.prelude) &&
-              later.prelude.replace(/\s+/g, '').toLowerCase() === key
-            ) {
-              continue;
-            }
-            for (const lr of effectiveAfter[k]) {
-              const rootOverlap = lr.roots.length === 0 || lr.roots.some((r) => info.roots.has(r));
-              if (!rootOverlap) continue;
-              if (lr.props.has('*')) {
-                safe = false;
-                break;
-              }
-              for (const p of info.props) {
-                if (lr.props.has(p)) {
-                  safe = false;
-                  break;
-                }
-              }
-              if (!safe) break;
-            }
-          }
-          if (safe) {
-            const trimmed = node.body.trim();
-            let bucket = hoisted.get(key);
-            if (!bucket) {
-              bucket = { prelude: node.prelude, parts: [] };
-              hoisted.set(key, bucket);
-            }
-            if (
-              trimmed &&
-              (bucket.parts.length === 0 || /[};]$/.test(bucket.parts[bucket.parts.length - 1]))
-            ) {
-              bucket.parts.push(trimmed);
-              continue;
-            }
-            if (!trimmed) continue;
-          }
-        }
+    if (willHoist[i]) {
+      const key = candidateKeys[i];
+      const trimmed = node.body.trim();
+      let bucket = hoisted.get(key);
+      if (!bucket) {
+        bucket = { prelude: node.prelude, parts: [] };
+        hoisted.set(key, bucket);
       }
+      if (
+        trimmed &&
+        (bucket.parts.length === 0 || /[};]$/.test(bucket.parts[bucket.parts.length - 1]))
+      ) {
+        bucket.parts.push(trimmed);
+        continue;
+      }
+      if (!trimmed) continue;
     }
     out.push(node.raw);
   }
@@ -773,6 +860,262 @@ function coalesceComponentMediaBlocks(innerCss) {
   }
 
   return out.join('');
+}
+
+const SHARED_MIXIN_ROOTS = new Set([
+  '.m3-state-layer',
+  '.m3-glass',
+  '.m3-glass-group',
+  '.m3-ripple',
+  '.m3-icon',
+  '.m3-concentric',
+  '.m3-stack',
+  '.m3-row',
+  '.m3-grid',
+  '.m3-prose',
+  '.m3-focus-ring',
+  '.m3-pane',
+]);
+const COOCCURRING_ROOT_MAP = new Map([
+  ['.m3-fab', new Set(['.m3-fab-menu'])],
+  ['.m3-fab-menu', new Set(['.m3-fab'])],
+  ['.m3-button', new Set(['.m3-banner', '.m3-card', '.m3-dialog', '.m3-snackbar'])],
+  ['.m3-banner', new Set(['.m3-button'])],
+  ['.m3-card', new Set(['.m3-button'])],
+  ['.m3-dialog', new Set(['.m3-button'])],
+  ['.m3-snackbar', new Set(['.m3-button'])],
+]);
+const UNSAFE_GROUP_SELECTOR_RE =
+  /::?(?:-webkit-|-moz-|-ms-|details-content|picker|scroll-|popover-open|user-invalid|modal)/i;
+const GROUP_AT_CONTAINER_RE = /^@(?:layer|media|supports|container|starting-style)(?:\s|\(|\{|$)/i;
+
+function isMixinRoot(root) {
+  return (
+    SHARED_MIXIN_ROOTS.has(root) ||
+    root.startsWith('.m3-col-span') ||
+    root.startsWith('.m3-elevation') ||
+    root.startsWith('.m3-shape')
+  );
+}
+
+function propsOverlap(aProps, bProps) {
+  if (aProps.has('*') || bProps.has('*')) return true;
+  for (const p of aProps) {
+    if (bProps.has(p)) return true;
+  }
+  return false;
+}
+
+function rootsOverlap(aRoots, bRoots) {
+  if (aRoots.length === 0 || bRoots.length === 0) return true;
+  for (const r of aRoots) {
+    if (isMixinRoot(r)) return true;
+  }
+  for (const r of bRoots) {
+    if (isMixinRoot(r)) return true;
+  }
+  const bSet = new Set(bRoots);
+  for (const r of aRoots) {
+    if (bSet.has(r)) return true;
+    const co = COOCCURRING_ROOT_MAP.get(r);
+    if (co) {
+      for (const br of bRoots) {
+        if (co.has(br)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function splitTopLevelSelectorList(selector) {
+  const arms = [];
+  let start = 0;
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i];
+    if (ch === '"' || ch === "'") {
+      i = skipQuoted(selector, i) - 1;
+      continue;
+    }
+    if (ch === '/' && selector[i + 1] === '*') {
+      i = skipComment(selector, i) - 1;
+      continue;
+    }
+    if (ch === '(') parenDepth += 1;
+    else if (ch === ')' && parenDepth > 0) parenDepth -= 1;
+    else if (ch === '[') bracketDepth += 1;
+    else if (ch === ']' && bracketDepth > 0) bracketDepth -= 1;
+    else if (ch === ',' && parenDepth === 0 && bracketDepth === 0) {
+      const arm = selector.slice(start, i).trim();
+      if (arm) arms.push(arm);
+      start = i + 1;
+    }
+  }
+  const tail = selector.slice(start).trim();
+  if (tail) arms.push(tail);
+  return arms;
+}
+
+function mergeSelectorLists(selA, selB) {
+  const armsA = splitTopLevelSelectorList(selA);
+  const armsB = splitTopLevelSelectorList(selB);
+  const seen = new Set(armsA);
+  const merged = [...armsA];
+  for (const arm of armsB) {
+    if (!seen.has(arm)) {
+      seen.add(arm);
+      merged.push(arm);
+    }
+  }
+  return merged.join(',');
+}
+
+function groupNodeList(nodes) {
+  // Bottom-up: optimize bodies of container at-rules (@layer/@media/@supports/@container/@starting-style)
+  const working = nodes.map((node) => {
+    if (node.kind === 'block' && GROUP_AT_CONTAINER_RE.test(node.prelude)) {
+      const innerNodes = parseTopLevelCssNodes(node.body);
+      const groupedBody = groupNodeList(innerNodes);
+      if (groupedBody !== node.body) {
+        return {
+          ...node,
+          body: groupedBody,
+          raw: `${node.preludeRaw}{${groupedBody}}`,
+        };
+      }
+    }
+    return node;
+  });
+
+  const info = working.map((node) => {
+    if (node.kind === 'ws') {
+      return { kind: 'ws', mergeable: false, rules: [] };
+    }
+    if (node.kind !== 'block') {
+      return { kind: 'barrier', mergeable: false, rules: [{ roots: [], props: new Set(['*']) }] };
+    }
+    if (node.prelude.startsWith('@')) {
+      const acc = [];
+      collectEffectiveStyleRules(node, acc);
+      return {
+        kind: 'at',
+        mergeable: false,
+        rules: acc.map((r) => ({
+          roots: extractBemRoots(r.prelude),
+          props: extractDeclPropGroups(r.body),
+        })),
+      };
+    }
+    const roots = extractBemRoots(node.prelude);
+    const props = extractDeclPropGroups(node.body);
+    const mergeable =
+      !node.body.includes('{') &&
+      node.body.length > 0 &&
+      !UNSAFE_GROUP_SELECTOR_RE.test(node.prelude);
+    const leadingWs = node.preludeRaw.slice(
+      0,
+      node.preludeRaw.length - node.preludeRaw.trimStart().length,
+    );
+    return {
+      kind: 'rule',
+      mergeable,
+      roots,
+      props,
+      rules: [{ roots, props }],
+      body: node.body,
+      leadingWs,
+    };
+  });
+
+  const removed = new Array(working.length).fill(false);
+  const preludes = working.map((n) => (n.kind === 'block' ? n.prelude : ''));
+  const mergedRoots = info.map((x) => (x.kind === 'rule' ? [...x.roots] : []));
+  const byBody = new Map();
+
+  const conflicts = (ruleRoots, ruleProps, targetIdx) => {
+    const tInfo = info[targetIdx];
+    if (tInfo.kind === 'ws') return false;
+    const tRules =
+      tInfo.kind === 'rule' ? [{ roots: mergedRoots[targetIdx], props: tInfo.props }] : tInfo.rules;
+    for (const tr of tRules) {
+      if (propsOverlap(ruleProps, tr.props) && rootsOverlap(ruleRoots, tr.roots)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  for (let b = 0; b < working.length; b++) {
+    const bInfo = info[b];
+    if (!bInfo.mergeable) continue;
+    let candidates = byBody.get(bInfo.body);
+    if (!candidates) {
+      candidates = [];
+      byBody.set(bInfo.body, candidates);
+    }
+
+    let bRemoved = false;
+    for (let c = candidates.length - 1; c >= 0; c--) {
+      const a = candidates[c];
+      if (removed[a]) continue;
+
+      // Forward merge: move `b` earlier into `a` if no intervening rule conflicts with `b`.
+      let fwdOk = true;
+      for (let m = a + 1; m < b; m++) {
+        if (removed[m]) continue;
+        if (conflicts(bInfo.roots, bInfo.props, m)) {
+          fwdOk = false;
+          break;
+        }
+      }
+      if (fwdOk) {
+        preludes[a] = mergeSelectorLists(preludes[a], preludes[b]);
+        for (const r of bInfo.roots) {
+          if (!mergedRoots[a].includes(r)) mergedRoots[a].push(r);
+        }
+        removed[b] = true;
+        bRemoved = true;
+        break;
+      }
+
+      // Backward merge: move `a` later into `b` if no intervening rule conflicts with `a`.
+      let bwdOk = true;
+      for (let m = a + 1; m < b; m++) {
+        if (removed[m]) continue;
+        if (conflicts(mergedRoots[a], info[a].props, m)) {
+          bwdOk = false;
+          break;
+        }
+      }
+      if (bwdOk) {
+        preludes[b] = mergeSelectorLists(preludes[a], preludes[b]);
+        for (const r of mergedRoots[a]) {
+          if (!mergedRoots[b].includes(r)) mergedRoots[b].push(r);
+        }
+        removed[a] = true;
+      }
+    }
+
+    if (!bRemoved) {
+      candidates.push(b);
+    }
+  }
+
+  const out = [];
+  for (let i = 0; i < working.length; i++) {
+    if (removed[i]) continue;
+    if (info[i].kind === 'rule') {
+      out.push(`${info[i].leadingWs}${preludes[i]}{${info[i].body}}`);
+    } else {
+      out.push(working[i].raw);
+    }
+  }
+  return out.join('');
+}
+
+function groupIdenticalBodyRules(css) {
+  return groupNodeList(parseTopLevelCssNodes(css));
 }
 
 function mergeAdjacentMediaBlocks(css) {
@@ -829,36 +1172,17 @@ function mergeAdjacentMediaBlocks(css) {
   return out.join('');
 }
 
-function splitTokenLayeredCss(cssText) {
-  const nodes = parseTopLevelCssNodes(cssText);
-  const layered = [];
-  const utilities = [];
-  for (const node of nodes) {
-    if (node.kind === 'block') {
-      const m = LAYER_PRELUDE_RE.exec(node.prelude);
-      if (m && (m[1] === 'm3.tokens' || m[1] === 'm3.base')) {
-        layered.push(node.raw.trim());
-      } else {
-        utilities.push(node.raw.trim());
-      }
-    } else if (node.kind === 'stmt') {
-      const trimmed = node.raw.trim();
-      if (trimmed.startsWith('@import ') || LAYER_ORDER_STMT_RE.test(trimmed)) continue;
-      utilities.push(trimmed);
-    }
-  }
-  return { layered: layered.join('\n\n'), utilities: utilities.join('\n\n') };
-}
-
 /**
  * Grammar-safe finite-state CSS minifier.
  * Preserves quoted strings verbatim, spaces around +/- inside calc()/min()/max()/clamp(),
  * linear(...) spring stop pairs, `@supports not (...)`, descendant pseudo-selectors
  * (`.host :focus-visible`), and empty custom property declarations (`--x: ;`).
- * Safely applies micro-passes: comment stripping, adjacent identical `@layer` and `@media`
- * block merging, safe `0px -> 0` compaction on allowlisted layout properties outside math/var/linear/
- * `@keyframes`/custom properties, `0.x -> .x`, `#RRGGBB -> #RGB` in declaration values,
- * calc `*`/`/` space trimming, and unquoting safe single-word `[attr="ident"]` selectors.
+ * Safely applies micro-passes: comment stripping, `@layer` / `@media` / `@supports` coalescing,
+ * conflict-safe identical-body selector grouping, safe `0px/0rem/0em -> 0` compaction on allowlisted
+ * length properties outside math/var/env/linear/`@keyframes`/custom properties, `transparent -> #0000`
+ * inside color functions and standard color properties, `0.x -> .x`, `#RRGGBB -> #RGB` in declaration
+ * values, selector `+` combinator space trimming, `/` space trimming in declaration values & at-conditions,
+ * calc `*` space trimming, and unquoting safe single-word `[attr="ident"]` selectors.
  *
  * @param {string} cssText
  * @param {{ label?: string }} [opts]
@@ -1036,11 +1360,13 @@ export function minifyCss(cssText, opts = {}) {
     out.push(ch);
   }
 
-  // Pass 3, Pass 4 & Pass 5: Token-aware micro-passes, declared @layer coalescing,
-  // and safe @media coalescing inside @layer m3.components (plus adjacent merging everywhere).
-  const compacted = coalesceComponentMediaBlocks(
-    mergeAdjacentMediaBlocks(
-      coalesceNamedLayers(applyCssMicroPasses(out.join('').trim())),
+  // Pass 3, Pass 4, Pass 5 & Pass 6: Token-aware micro-passes, declared @layer coalescing,
+  // safe @media/@supports coalescing, and conflict-safe identical-body selector grouping.
+  const compacted = groupIdenticalBodyRules(
+    coalesceComponentMediaBlocks(
+      mergeAdjacentMediaBlocks(
+        coalesceNamedLayers(applyCssMicroPasses(out.join('').trim())),
+      ),
     ),
   );
   validateCssInvariants(compacted, label);
@@ -1539,90 +1865,18 @@ function collectSources(rootDir) {
 // ============================================================================
 
 function buildTokensStandaloneCss(tokenFiles, version) {
-  const chunks = [
-    `/*! M3X UI Design Tokens v${version} | MIT License | https://m3x.umer.ai */`,
-    LAYER_ORDER_HEADER,
-    '',
-  ];
-  const utilityChunks = [];
-
-  for (const fileName of TOKEN_INLINE_ORDER) {
-    const { layered, utilities } = splitTokenLayeredCss(tokenFiles[fileName]);
-    if (layered) {
-      chunks.push(`/* --- src/tokens/${fileName} --- */`);
-      chunks.push(layered);
-      chunks.push('');
-    }
-    if (utilities) {
-      utilityChunks.push(`/* --- Utilities: src/tokens/${fileName} --- */`);
-      utilityChunks.push(utilities);
-      utilityChunks.push('');
-    }
-  }
-
-  const { layered: idxLayered, utilities: idxUtilities } = splitTokenLayeredCss(tokenFiles['index.css']);
-  if (idxLayered) {
-    chunks.push('/* --- Base Layer: src/tokens/index.css --- */');
-    chunks.push(idxLayered);
-    chunks.push('');
-  }
-  if (idxUtilities) {
-    chunks.push('/* --- Base Armor: src/tokens/index.css --- */');
-    chunks.push(idxUtilities);
-    chunks.push('');
-  }
-  if (utilityChunks.length) {
-    chunks.push(...utilityChunks);
-  }
-
-  return `${chunks.join('\n')}\n`;
+  return buildBundledCss(tokenFiles, [], {
+    includeTokens: true,
+    banner: `/*! M3X UI Design Tokens v${version} | MIT License | https://m3x.umer.ai */`,
+    tokenMarkerPrefix: '',
+  });
 }
 
 function buildAllInOneCss(tokenFiles, components, version) {
-  const chunks = [
-    `/*! M3X UI v${version} Complete Stylesheet (Tokens + Base + ${components.length} Components) | MIT License | https://m3x.umer.ai */`,
-    LAYER_ORDER_HEADER,
-    '',
-  ];
-  const utilityChunks = [];
-
-  for (const fileName of TOKEN_INLINE_ORDER) {
-    const { layered, utilities } = splitTokenLayeredCss(tokenFiles[fileName]);
-    if (layered) {
-      chunks.push(`/* --- Tokens: src/tokens/${fileName} --- */`);
-      chunks.push(layered);
-      chunks.push('');
-    }
-    if (utilities) {
-      utilityChunks.push(`/* --- Utilities: src/tokens/${fileName} --- */`);
-      utilityChunks.push(utilities);
-      utilityChunks.push('');
-    }
-  }
-
-  const { layered: idxLayered, utilities: idxUtilities } = splitTokenLayeredCss(tokenFiles['index.css']);
-  if (idxLayered) {
-    chunks.push('/* --- Base Layer: src/tokens/index.css --- */');
-    chunks.push(idxLayered);
-    chunks.push('');
-  }
-  if (idxUtilities) {
-    chunks.push('/* --- Base Armor: src/tokens/index.css --- */');
-    chunks.push(idxUtilities);
-    chunks.push('');
-  }
-
-  for (const comp of components) {
-    chunks.push(`/* === Component: ${comp.name} (${comp.category}) === */`);
-    chunks.push(comp.cssContent.trimEnd());
-    chunks.push('');
-  }
-
-  if (utilityChunks.length) {
-    chunks.push(...utilityChunks);
-  }
-
-  return `${chunks.join('\n')}\n`;
+  return buildBundledCss(tokenFiles, components, {
+    includeTokens: true,
+    banner: `/*! M3X UI v${version} Complete Stylesheet (Tokens + Base + ${components.length} Components) | MIT License | https://m3x.umer.ai */`,
+  });
 }
 
 function adaptTokenIndexCssForCdn(indexCss) {

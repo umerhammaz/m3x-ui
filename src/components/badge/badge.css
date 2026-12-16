@@ -5,28 +5,26 @@
 
 .m3-badge-anchor {
     position: relative;
+    vertical-align: middle;
+  }
+
+  .m3-badge-anchor,
+  .m3-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    vertical-align: middle;
   }
 
   .m3-badge {
     --m3-badge-bg: var(--md-sys-color-error);
     --m3-badge-fg: var(--md-sys-color-on-error);
 
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
     box-sizing: border-box;
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--m3-badge-bg);
     color: var(--m3-badge-fg);
-    font-family: var(--md-sys-typescale-label-small-font);
-    font-size: var(--md-sys-typescale-label-small-size);
-    font-weight: var(--md-sys-typescale-label-small-weight);
-    line-height: var(--md-sys-typescale-label-small-line-height);
+    font: var(--md-sys-type-label-small);
     letter-spacing: var(--md-sys-typescale-label-small-tracking);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -53,11 +51,17 @@
     letter-spacing: 0;
   }
 
+  :is(.m3-badge--text, .m3-badge--truncate),
+  .m3-badge-anchor > .m3-badge--large {
+    display: inline-block;
+    text-align: center;
+    vertical-align: middle;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   /* Standalone Inline Text Pill Badge */
   .m3-badge--text {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     gap: var(--md-sys-spacing-1);
     inline-size: auto;
     min-inline-size: 22px;
@@ -65,21 +69,24 @@
     min-block-size: 22px;
     block-size: auto;
     padding: var(--md-sys-spacing-0-5) var(--md-sys-spacing-2-5);
-    line-height: var(--md-sys-typescale-label-small-line-height);
-    text-align: center;
-    vertical-align: middle;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    line-height: 18px;
+  }
+
+  .m3-badge--text:has(> :is(.m3-icon, svg)) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   /* 999+ Truncation Utility */
-  .m3-badge--truncate {
-    display: inline-block;
+  .m3-badge--truncate,
+  .m3-badge-anchor > .m3-badge--large {
     max-inline-size: 44px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    text-align: center;
-    vertical-align: middle;
+  }
+
+  .m3-badge--large.m3-badge--truncate,
+  .m3-badge-anchor > .m3-badge--large {
+    line-height: 16px;
   }
 
   /* Color Role Variants */
@@ -109,42 +116,54 @@
     z-index: 1;
     pointer-events: none;
     outline: 2px solid var(--m3-badge-outline-color, var(--m3-badge-ring-color, var(--md-sys-color-surface)));
+    inset-block-start: var(--_bt, var(--_bo));
+    inset-inline-end: var(--_be, var(--_bo));
   }
 
   .m3-badge-anchor > .m3-badge--small {
-    --m3-badge-offset: 4px;
-    inset-block-start: var(--m3-badge-offset);
-    inset-inline-end: var(--m3-badge-offset);
+    --_bo: 4px;
   }
 
   .m3-badge-anchor:has(> .m3-icon) > .m3-badge--small {
-    --m3-badge-offset: 0px;
+    --_bo: 0px;
+  }
+
+  .m3-badge-anchor:has(> :is(.m3-chip, .m3-button, .m3-icon-button--xs)) > .m3-badge--small {
+    --_bo: 1px;
   }
 
   .m3-badge-anchor:has(> .m3-icon-button--lg) > .m3-badge--small {
-    --m3-badge-offset: 12px;
+    --_bo: 12px;
   }
 
   .m3-badge-anchor:has(> .m3-icon-button--xl) > .m3-badge--small {
-    --m3-badge-offset: 18px;
+    --_bo: 18px;
   }
 
   .m3-badge-anchor > .m3-badge--large {
-    inset-block-start: -4px;
-    inset-inline-end: -6px;
-    max-inline-size: 44px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    --_bt: -4px;
+    --_be: -6px;
     translate: none;
   }
 
   .m3-badge-anchor > .m3-badge--text {
-    inset-block-start: -6px;
-    inset-inline-end: -6px;
+    --_bt: -6px;
+    --_be: -6px;
+  }
+
+  .m3-badge-anchor:has(> .m3-icon-button--lg) > :is(.m3-badge--large, .m3-badge--text) {
+    --_bt: 6px;
+    --_be: 4px;
+  }
+
+  .m3-badge-anchor:has(> .m3-icon-button--xl) > :is(.m3-badge--large, .m3-badge--text) {
+    --_bt: 12px;
+    --_be: 10px;
   }
 
   :where(.m3-glass, .m3-dialog, .m3-sheet__panel, .m3-popover, .m3-navigation-drawer, .m3-menu, .m3-app-bar, .m3-navigation-bar, .m3-navigation-rail) .m3-badge-anchor > .m3-badge {
     --m3-badge-outline-color: transparent;
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--md-sys-color-shadow) 24%, transparent);
   }
 
   @media (forced-colors: active) {

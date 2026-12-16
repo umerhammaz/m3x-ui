@@ -6,23 +6,28 @@
  */
 
 import {
-  registerComponent,
-  getInstance,
-  setInstance,
-  deleteInstance,
-  createScope,
-  createRovingTabindex,
-  emit,
-  positionFloating,
-  queryElements,
-  escapeStack,
-  supportsPopover,
-  uid,
   announce,
-  isDisabledElement,
-  waitForAnimations,
+  closeTopLayer,
+  createRovingTabindex,
+  createScope,
   createTypeahead,
+  deleteInstance,
+  emit,
+  escapeStack,
+  getInstance,
+  isDisabledElement,
+  openTopLayer,
+  positionFloating,
+  preassignPlacement,
   prefersReducedMotion,
+  queryElements,
+  registerComponent,
+  safeFocus,
+  setInstance,
+  supportsPopover,
+  supportsTopLayerExit,
+  uid,
+  waitForAnimations,
 } from '../../core/m3x.js';
 
 const COMPONENT_NAME = 'split-button';
@@ -68,10 +73,7 @@ export function createSplitButton(el, opts = {}) {
     foreignTrigger.destroy?.();
     deleteInstance(triggerBtn, 'menu');
   }
-  const foreignMenu = getInstance(menu, 'menu');
-  if (foreignMenu) {
-    foreignMenu.destroy?.();
-  }
+  getInstance(menu, 'menu')?.destroy?.();
   setInstance(triggerBtn, 'menu', { managedBy: COMPONENT_NAME, destroy() {} });
 
   const placement = opts.placement ?? el.dataset.placement ?? 'bottom-end';
@@ -89,11 +91,9 @@ export function createSplitButton(el, opts = {}) {
     menu.setAttribute('aria-labelledby', triggerBtn.id);
   }
 
-  // Promote to top-layer via manual popover when supported so menus never clip inside cards.
   const canPopover = supportsPopover(menu);
-  if (canPopover && !menu.hasAttribute('popover')) {
-    menu.setAttribute('popover', 'manual');
-  }
+  const addedPopover = canPopover && !menu.hasAttribute('popover');
+  if (addedPopover) menu.setAttribute('popover', 'manual');
 
   menu.hidden = true;
   delete menu.dataset.open;
@@ -106,9 +106,8 @@ export function createSplitButton(el, opts = {}) {
   let rovingCtrl = null;
   let removeEscape = null;
 
-  function getEnabledItems() {
-    return Array.from(menu.querySelectorAll(MENUITEM_SELECTOR)).filter((item) => !isDisabledElement(item));
-  }
+  const getEnabledItems = () =>
+    Array.from(menu.querySelectorAll(MENUITEM_SELECTOR)).filter((item) => !isDisabledElement(item));
 
   const typeahead = createTypeahead({
     getItems: getEnabledItems,
@@ -119,9 +118,7 @@ export function createSplitButton(el, opts = {}) {
       const active = doc.activeElement?.closest?.(MENUITEM_SELECTOR);
       return active ? items.indexOf(active) : -1;
     },
-    onMatch: (candidate) => {
-      rovingCtrl?.setActive(candidate, { focus: true });
-    },
+    onMatch: (candidate) => rovingCtrl?.setActive(candidate, { focus: true }),
     timeoutMs: 500,
   });
 
@@ -129,15 +126,7 @@ export function createSplitButton(el, opts = {}) {
     delete menu.dataset.closing;
     menu.removeAttribute('inert');
     menu.removeAttribute('aria-hidden');
-    if (canPopover && typeof menu.hidePopover === 'function' && menu.hasAttribute('popover')) {
-      try {
-        if (menu.matches(':popover-open')) {
-          menu.hidePopover();
-        }
-      } catch {
-        // Ignore fallback close error.
-      }
-    }
+    closeTopLayer(menu);
     menu.hidden = true;
   }
 
@@ -165,13 +154,7 @@ export function createSplitButton(el, opts = {}) {
     openScope?.cleanup();
     openScope = null;
 
-    if (restoreFocus && triggerBtn.isConnected && typeof triggerBtn.focus === 'function') {
-      try {
-        triggerBtn.focus({ preventScroll: true });
-      } catch {
-        triggerBtn.focus();
-      }
-    }
+    if (restoreFocus && triggerBtn.isConnected) safeFocus(triggerBtn);
 
     if (immediate || prefersReducedMotion() || !menu.isConnected) {
       finalizeClose();
@@ -179,6 +162,9 @@ export function createSplitButton(el, opts = {}) {
       menu.setAttribute('aria-hidden', 'true');
       menu.setAttribute('inert', '');
       menu.dataset.closing = 'true';
+      if (canPopover && menu.hasAttribute('popover') && supportsTopLayerExit()) {
+        closeTopLayer(menu);
+      }
       waitForAnimations(menu, 180).then(() => {
         if (closeSeq !== seq || isOpen) return;
         finalizeClose();
@@ -209,17 +195,9 @@ export function createSplitButton(el, opts = {}) {
     menu.hidden = false;
     triggerBtn.setAttribute('aria-expanded', 'true');
 
-    if (canPopover && typeof menu.showPopover === 'function' && menu.hasAttribute('popover')) {
-      try {
-        if (!menu.matches(':popover-open')) {
-          menu.showPopover();
-        }
-      } catch {
-        // Fallback to fixed overlay CSS.
-      }
-    }
+    preassignPlacement(triggerBtn, menu, { placement, offset, padding: 12 });
+    openTopLayer(menu);
 
-    // Measure and position BEFORE adding data-open animation so getBoundingClientRect is exact 1.0x.
     floatingCtrl = positionFloating(triggerBtn, menu, {
       placement,
       offset,
@@ -236,22 +214,20 @@ export function createSplitButton(el, opts = {}) {
     openScope = createScope();
     const doc = el.ownerDocument || document;
 
-    openScope.on(doc, 'pointerdown', (event) => {
-      const target = event.target;
-      if (!target || menu.contains(target) || triggerBtn.contains(target)) return;
-      close({ restoreFocus: false });
-    }, true);
+    openScope.on(
+      doc,
+      'pointerdown',
+      (event) => {
+        const target = event.target;
+        if (!target || menu.contains(target) || triggerBtn.contains(target)) return;
+        close({ restoreFocus: false });
+      },
+      true,
+    );
 
     openScope.on(menu, 'keydown', (event) => {
       if (event.key === 'Tab') {
-        // Restore focus to trigger before making menu inert/hidden so Tab advances cleanly without dropping to <body>.
-        if (triggerBtn.isConnected && typeof triggerBtn.focus === 'function') {
-          try {
-            triggerBtn.focus({ preventScroll: true });
-          } catch {
-            triggerBtn.focus();
-          }
-        }
+        if (triggerBtn.isConnected) safeFocus(triggerBtn);
         close({ restoreFocus: false });
         return;
       }
@@ -263,7 +239,7 @@ export function createSplitButton(el, opts = {}) {
             event.preventDefault();
             return;
           }
-          if (event.key === ' ' || (item.tagName !== 'A' || !item.hasAttribute('href'))) {
+          if (event.key === ' ' || item.tagName !== 'A' || !item.hasAttribute('href')) {
             event.preventDefault();
             if (!event.repeat) item.click();
             return;
@@ -271,16 +247,8 @@ export function createSplitButton(el, opts = {}) {
         }
       }
 
-      if (
-        event.key.length === 1 &&
-        event.key !== ' ' &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey
-      ) {
-        if (typeahead.handleKey(event.key)) {
-          event.preventDefault();
-        }
+      if (event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        if (typeahead.handleKey(event.key)) event.preventDefault();
       }
     });
 
@@ -309,45 +277,34 @@ export function createSplitButton(el, opts = {}) {
 
   function updateActionLabel(label) {
     if (!actionBtn) return;
-    const actionLabel = actionBtn.querySelector('.m3-split-button__label, span:not(.m3-icon)');
+    const actionLabel = actionBtn.querySelector('.m3-split-button__label, span:not(.m3-icon, .m3-badge)');
     if (actionLabel) {
       actionLabel.textContent = label;
       return;
     }
     const textNodes = Array.from(actionBtn.childNodes).filter((n) => n.nodeType === 3);
     const targetText = textNodes.find((n) => n.textContent.trim().length > 0) || textNodes[textNodes.length - 1];
-    if (targetText) {
-      targetText.textContent = label;
-    } else {
-      actionBtn.append((el.ownerDocument || document).createTextNode(label));
-    }
+    if (targetText) targetText.textContent = label;
+    else actionBtn.append((el.ownerDocument || document).createTextNode(label));
   }
 
   function selectItem(item) {
     if (!item || !menu.contains(item) || isDisabledElement(item)) return;
-
     const label = getItemLabel(item);
     const value = item.dataset.value ?? item.getAttribute('value') ?? label;
 
-    if (syncLabel) {
-      updateActionLabel(label);
-    }
+    if (syncLabel) updateActionLabel(label);
 
     const detail = { item, value, label };
-    if (typeof opts.onSelect === 'function') {
-      opts.onSelect(detail);
-    }
+    if (typeof opts.onSelect === 'function') opts.onSelect(detail);
     emit(el, 'm3:select', detail);
     announce(`${label} selected`);
     close({ restoreFocus: true });
   }
 
   function toggle() {
-    if (isOpen) {
-      close({ restoreFocus: false });
-    } else {
-      open({ focusTarget: null });
-    }
+    if (isOpen) close({ restoreFocus: false });
+    else open({ focusTarget: null });
   }
 
   if (actionBtn) {
@@ -357,10 +314,8 @@ export function createSplitButton(el, opts = {}) {
         event.stopImmediatePropagation();
         return;
       }
-      if (typeof opts.onAction === 'function') {
-        opts.onAction(actionBtn);
-      }
-    emit(el, 'm3:action', { target: el, action: actionBtn });
+      if (typeof opts.onAction === 'function') opts.onAction(actionBtn);
+      emit(el, 'm3:action', { target: el, action: actionBtn });
     });
   }
 
@@ -371,11 +326,8 @@ export function createSplitButton(el, opts = {}) {
       return;
     }
     const isKeyboardActivation = event.detail === 0;
-    if (isOpen) {
-      close({ restoreFocus: isKeyboardActivation });
-    } else {
-      open({ focusTarget: isKeyboardActivation ? 'first' : null });
-    }
+    if (isOpen) close({ restoreFocus: isKeyboardActivation });
+    else open({ focusTarget: isKeyboardActivation ? 'first' : null });
   });
 
   scope.on(triggerBtn, 'keydown', (event) => {
@@ -402,6 +354,7 @@ export function createSplitButton(el, opts = {}) {
 
   scope.add(() => {
     close({ restoreFocus: false, immediate: true });
+    if (addedPopover) menu.removeAttribute('popover');
     if (getInstance(triggerBtn, 'menu')?.managedBy === COMPONENT_NAME) {
       deleteInstance(triggerBtn, 'menu');
     }

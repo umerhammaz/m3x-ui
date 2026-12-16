@@ -13,7 +13,7 @@
     align-items: flex-start;
     gap: var(--md-sys-spacing-3);
     min-block-size: var(--md-sys-touch-target);
-    font: var(--md-sys-typescale-body-large-weight) var(--md-sys-typescale-body-large-size)/var(--md-sys-typescale-body-large-line-height) var(--md-sys-typescale-body-large-font);
+    font: var(--md-sys-type-body-large);
     letter-spacing: var(--md-sys-typescale-body-large-tracking);
     color: var(--md-sys-color-on-surface);
     vertical-align: middle;
@@ -56,6 +56,7 @@
     border: 2px solid var(--_sw-track-border);
     border-radius: var(--md-sys-shape-corner-full);
     background-color: var(--_sw-track-bg);
+    background-clip: padding-box;
     pointer-events: none;
     transition:
       background-color var(--md-sys-motion-fast-effects),
@@ -91,6 +92,7 @@
   /* Fixed 28x28 container so layout geometry NEVER changes; ::before disc scales cleanly on GPU */
   .m3-switch__thumb {
     position: relative;
+    isolation: isolate;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -123,18 +125,18 @@
     inset: 0 -4px;
     border-radius: 9999px;
     z-index: -1;
-    opacity: var(--_sw-lo, 0);
+    opacity: calc(var(--_sw-lo, 0) * var(--_m3-lens-on, 1));
     visibility: var(--_sw-lv, hidden);
     transform: scale(var(--_sw-ls, 0.72));
     pointer-events: none;
     background: var(--md-sys-material-lens-bg);
-    -webkit-backdrop-filter: var(--md-sys-material-lens-filter);
-    backdrop-filter: var(--md-sys-material-lens-filter);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
     box-shadow: var(--md-sys-material-lens-shadow);
     transition:
-      opacity var(--md-sys-motion-fast-spatial),
+      opacity var(--md-sys-motion-fast-effects),
       transform var(--md-sys-motion-fast-spatial),
-      visibility var(--md-sys-motion-fast-spatial);
+      visibility var(--md-sys-motion-fast-effects);
   }
 
   /* Icons sit unscaled above ::before disc so SVG paths remain razor-sharp at every size */
@@ -213,7 +215,13 @@
     --_sw-lo: 1;
     --_sw-lv: visible;
     --_sw-ls: 1;
-    --_sw-bo: 0.28;
+    --_sw-bo: calc(1 - var(--_m3-lens-on, 1) * 0.42);
+  }
+
+  .m3-switch:not(.m3-switch--disabled)[data-pressed="true"] .m3-switch__thumb::after,
+  .m3-switch__input:not(:disabled, [aria-disabled="true"]):active ~ .m3-switch__track .m3-switch__thumb::after {
+    -webkit-backdrop-filter: var(--md-sys-material-lens-filter);
+    backdrop-filter: var(--md-sys-material-lens-filter);
   }
 
   .m3-switch[data-checked="true"]:not(.m3-switch--disabled)[data-pressed="true"] .m3-switch__track,
@@ -234,7 +242,7 @@
 
   .m3-switch__label {
     cursor: pointer;
-    padding-block: var(--md-sys-spacing-1);
+    padding-block: var(--md-sys-spacing-3);
     padding-inline-end: var(--md-sys-spacing-2);
     user-select: none;
   }
@@ -251,7 +259,7 @@
     &:is([data-checked="true"], :has(.m3-switch__input:is(:checked, [aria-checked="true"]))) {
       --_sw-track-bg: var(--md-sys-color-disabled-container);
       --_sw-track-border: transparent;
-      --_sw-thumb-bg: var(--md-sys-color-surface);
+      --_sw-thumb-bg: var(--md-sys-color-surface-bright);
       --_sw-icon-color: var(--md-sys-color-disabled-content);
     }
   }

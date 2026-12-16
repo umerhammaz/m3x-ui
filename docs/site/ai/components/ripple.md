@@ -16,9 +16,16 @@
 - **Alternatives:** `focus-ring`
 - **Pairs well with:** `chip`, `list`, `card`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `page-header`, `content-toolbar`, `main-content`, `overlay`, `nav-primary`, `nav-footer`
+- **Forbidden Regions:** `app-bar-search`
+- **Sizing:** Behavioral data-m3-ripple attribute bound to interactive host bounds.
+- **Anti-Patterns:** Never attach data-m3-ripple to static non-interactive containers.
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-ripple-surface`, `.m3-state-layer`
+- **Root / Containers:** `.m3-button`, `.m3-fab`, `.m3-icon-button`, `.m3-ripple-surface`, `.m3-state-layer`
 - **Modifiers:** None
 - **Elements:** `.m3-ripple__surface`, `.m3-ripple__wave`
 

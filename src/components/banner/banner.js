@@ -15,6 +15,7 @@ import {
   queryElements,
   registerComponent,
   runLinkedCleanups,
+  safeFocus,
   setInstance,
   uid,
   waitForAnimations,
@@ -29,9 +30,7 @@ const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), selec
 const isVisible = (node) => Boolean(node && !node.closest('[hidden], [inert]'));
 
 function restoreFocus(el, lastInvoker, doc) {
-  const focus = (node) => {
-    try { node.focus({ preventScroll: true }); } catch { node.focus(); }
-  };
+  const focus = (node) => safeFocus(node, { preventScroll: true });
   if (lastInvoker?.isConnected && isVisible(lastInvoker)) return focus(lastInvoker);
   if (doc) {
     const cands = Array.from(doc.querySelectorAll(FOCUSABLE)).filter((n) => !el.contains(n) && isVisible(n));
@@ -75,15 +74,6 @@ export function createBanner(el) {
   } else if (el.getAttribute('role') === 'region' && !el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
     if (titleNode) ensureLabelledBy();
     else el.setAttribute('aria-label', 'Banner notification');
-  }
-
-  let innerEl = Array.from(el.children).find((c) => c.classList?.contains('m3-banner__inner'));
-  const createdInner = !innerEl;
-  if (!innerEl && doc) {
-    innerEl = doc.createElement('div');
-    innerEl.className = 'm3-banner__inner';
-    while (el.firstChild) innerEl.appendChild(el.firstChild);
-    el.appendChild(innerEl);
   }
 
   let animSeq = 0;
@@ -142,10 +132,6 @@ export function createBanner(el) {
   scope.add(() => {
     animSeq += 1;
     el.classList.remove('m3-banner--closing', 'm3-banner--opening');
-    if (createdInner && innerEl?.parentNode === el) {
-      while (innerEl.firstChild) el.insertBefore(innerEl.firstChild, innerEl);
-      innerEl.remove();
-    }
   });
 
   return setInstance(el, COMPONENT_NAME, {

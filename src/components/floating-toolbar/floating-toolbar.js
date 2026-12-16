@@ -22,7 +22,7 @@ import {
 
 const COMPONENT_NAME = 'floating-toolbar';
 const SELECTOR = '.m3-floating-toolbar';
-const BUTTON_SELECTOR = '.m3-floating-toolbar__button';
+const BUTTON_SELECTOR = '.m3-floating-toolbar__button, .m3-icon-button, .m3-button';
 const isToggleBtn = (btn) => btn.hasAttribute('aria-pressed') || btn.hasAttribute('data-m3-toggle');
 
 /**

@@ -16,6 +16,13 @@
 - **Alternatives:** `switch`, `radio`, `chip`
 - **Pairs well with:** `button`, `list`, `table`, `card`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`, `content-toolbar`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`
+- **Sizing:** 18px box inside 40–48px touch wrapper.
+- **Anti-Patterns:** Never use checkbox for instant Settings toggles without Save (use switch).
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-checkbox`, `.m3-checkbox-group`

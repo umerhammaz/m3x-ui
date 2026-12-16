@@ -37,6 +37,8 @@
       display var(--_df),
       overlay var(--_df);
     transition-behavior: allow-discrete;
+    &:modal { overscroll-behavior: contain; }
+    &[open] { display: flex; }
   }
 
   dialog.m3-dialog:not(.m3-dialog--fullscreen) {
@@ -52,14 +54,6 @@
     dialog.m3-dialog:not(.m3-dialog--fullscreen) {
       corner-shape: var(--m3-corner-shape-surface);
     }
-  }
-
-  dialog.m3-dialog:modal {
-    overscroll-behavior: contain;
-  }
-
-  dialog.m3-dialog[open] {
-    display: flex;
   }
 
   :is(dialog.m3-dialog[open]):where(:not([data-closing])) {
@@ -101,13 +95,6 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    dialog.m3-dialog,
-    :is(dialog.m3-dialog[open]):where(:not([data-closing])) {
-      transform: none;
-    }
-  }
-
   /* ------------------------------------------------------------------------
    * Dialog Anatomy
    * ------------------------------------------------------------------------ */
@@ -117,12 +104,7 @@
     justify-content: center;
     margin: 0 auto var(--md-sys-spacing-4);
     color: var(--m3-dialog-icon-fg);
-  }
-
-  .m3-dialog__icon .m3-icon {
-    display: block;
-    inline-size: 24px;
-    block-size: 24px;
+    & .m3-icon { display: block; inline-size: 24px; block-size: 24px; }
   }
 
   .m3-dialog__header {
@@ -131,15 +113,12 @@
     flex-direction: column;
     gap: var(--md-sys-spacing-4);
     flex-shrink: 0;
-  }
-
-  .m3-dialog__header .m3-dialog__icon {
-    margin-block-end: 0;
+    & .m3-dialog__icon { margin-block-end: 0; }
   }
 
   .m3-dialog__title {
     margin: 0;
-    font: var(--md-sys-typescale-headline-small-weight) var(--md-sys-typescale-headline-small-size)/var(--md-sys-typescale-headline-small-line-height) var(--md-sys-typescale-headline-small-font);
+    font: var(--md-sys-type-headline-small);
     letter-spacing: var(--md-sys-typescale-headline-small-tracking);
     color: var(--m3-dialog-fg);
   }
@@ -151,25 +130,19 @@
 
   .m3-dialog__content {
     flex: 1 1 auto;
+    min-block-size: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     margin-block-start: var(--md-sys-spacing-2);
     padding-block-start: var(--md-sys-spacing-2);
     color: var(--m3-dialog-body-fg);
-    font: var(--md-sys-typescale-body-medium-weight) var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--md-sys-typescale-body-medium-font);
+    font: var(--md-sys-type-body-medium);
     letter-spacing: var(--md-sys-typescale-body-medium-tracking);
-  }
-
-  .m3-dialog__content > :first-child {
-    margin-block-start: 0;
-  }
-
-  .m3-dialog__content > :last-child {
-    margin-block-end: 0;
+    & > :first-child { margin-block-start: 0; }
+    & > :last-child { margin-block-end: 0; }
   }
 
   .m3-dialog--scrollable .m3-dialog__content {
-    max-block-size: min(320px, 50dvh);
     margin-inline: calc(var(--m3-dialog-padding) * -1);
     padding-inline: var(--m3-dialog-padding);
     padding-block: var(--md-sys-spacing-4);
@@ -188,9 +161,8 @@
     flex-shrink: 0;
   }
 
-  .m3-dialog__action {
-    --m3-state-color: var(--md-sys-color-primary);
-
+  .m3-dialog__action,
+  .m3-dialog__close {
     position: relative;
     isolation: isolate;
     display: inline-flex;
@@ -198,19 +170,46 @@
     justify-content: center;
     min-block-size: 40px;
     margin: 0;
-    padding-block: 0;
-    padding-inline: var(--md-sys-spacing-3);
+    padding: 0;
     border: 0;
     border-radius: var(--md-sys-shape-corner-full);
     background: transparent;
-    color: var(--md-sys-color-primary);
-    font: var(--md-sys-typescale-label-large-emphasized-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
-    letter-spacing: var(--md-sys-typescale-label-large-emphasized-tracking);
     cursor: pointer;
+    &::before { content: ""; position: absolute; inset-block: -4px; }
+    &:where(:not(.m3-state-layer)) {
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        pointer-events: none;
+        background-color: var(--m3-state-color);
+        opacity: 0;
+        transition: opacity var(--_df);
+      }
+      &:not(:disabled, [aria-disabled="true"]) {
+        &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
+        &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
+        &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
+      }
+    }
+    &:is(:disabled, [aria-disabled="true"]) {
+      color: var(--md-sys-color-disabled-content);
+      cursor: not-allowed;
+    }
   }
 
-  .m3-dialog__action:not(.m3-dialog__action--filled, .m3-dialog__action--tonal):last-child {
-    margin-inline-end: calc(var(--md-sys-spacing-3) * -1);
+  .m3-dialog__action {
+    --m3-state-color: var(--md-sys-color-primary);
+    padding-inline: var(--md-sys-spacing-3);
+    color: var(--md-sys-color-primary);
+    font: var(--md-sys-type-label-large-emphasized);
+    letter-spacing: var(--md-sys-typescale-label-large-emphasized-tracking);
+    &::before { inset-inline: 0; }
+    &:not(.m3-dialog__action--filled, .m3-dialog__action--tonal):last-child {
+      margin-inline-end: calc(var(--md-sys-spacing-3) * -1);
+    }
   }
 
   .m3-dialog__action--filled {
@@ -227,44 +226,6 @@
     padding-inline: var(--md-sys-spacing-5);
   }
 
-  .m3-dialog__action::before {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    inset-block: -4px;
-  }
-
-  .m3-dialog__close::before {
-    content: "";
-    position: absolute;
-    inset: -4px;
-  }
-
-  .m3-dialog__action::after,
-  .m3-dialog__close::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background-color: var(--m3-state-color);
-    opacity: 0;
-    transition: opacity var(--_df);
-  }
-
-  :is(.m3-dialog__action, .m3-dialog__close):not(:disabled, [aria-disabled="true"]) {
-    &:hover::after { opacity: var(--md-sys-state-hover-opacity); }
-    &:focus-visible::after { opacity: var(--md-sys-state-focus-opacity); }
-    &:active::after { opacity: var(--md-sys-state-pressed-opacity); }
-  }
-
-  .m3-dialog__action:is(:disabled, [aria-disabled="true"]),
-  .m3-dialog__close:is(:disabled, [aria-disabled="true"]) {
-    color: var(--md-sys-color-disabled-content);
-    cursor: not-allowed;
-  }
-
   :is(.m3-dialog__action--filled, .m3-dialog__action--tonal):is(:disabled, [aria-disabled="true"]) {
     background-color: var(--md-sys-color-disabled-container);
   }
@@ -272,8 +233,7 @@
   /* ------------------------------------------------------------------------
    * Fullscreen Variant (.m3-dialog--fullscreen)
    * ------------------------------------------------------------------------ */
-  dialog.m3-dialog--fullscreen,
-  dialog.m3-dialog--fullscreen[open] {
+  dialog.m3-dialog--fullscreen {
     --m3-dialog-bg: var(--md-sys-color-surface);
     position: fixed;
     inset: 0;
@@ -287,14 +247,8 @@
     border-radius: var(--md-sys-shape-corner-none);
     box-shadow: none;
     overscroll-behavior: contain;
-  }
-
-  :is(dialog.m3-dialog--fullscreen[open]):where(:not([data-closing]))::backdrop {
-    background-color: var(--m3-dialog-bg);
-  }
-
-  dialog.m3-dialog--fullscreen {
     transform: translateY(12px);
+    &::backdrop { background-color: var(--m3-dialog-bg); }
   }
 
   :is(dialog.m3-dialog--fullscreen[open]):where(:not([data-closing])) {
@@ -314,54 +268,44 @@
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    dialog.m3-dialog--fullscreen,
-    :is(dialog.m3-dialog--fullscreen[open]):where(:not([data-closing])) {
-      transform: none;
-    }
-  }
-
   .m3-dialog__topbar {
     position: relative;
     isolation: isolate;
     display: flex;
     align-items: center;
     gap: var(--md-sys-spacing-2);
-    min-block-size: 56px;
+    min-block-size: calc(56px + env(safe-area-inset-top, 0px));
     padding-block-start: env(safe-area-inset-top, 0px);
-    padding-inline: var(--md-sys-spacing-2);
+    padding-left: max(var(--md-sys-spacing-2), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--md-sys-spacing-2), env(safe-area-inset-right, 0px));
     background: transparent;
     border-block-end: 1px solid var(--md-sys-material-hairline);
     flex-shrink: 0;
-  }
-
-  .m3-dialog__topbar::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: var(--md-sys-material-chrome-bg) var(--md-sys-material-chrome-sheen);
-    -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
-    backdrop-filter: var(--md-sys-material-chrome-filter);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: var(--md-sys-material-chrome-bg) var(--md-sys-material-chrome-sheen);
+      -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
+      backdrop-filter: var(--md-sys-material-chrome-filter);
+    }
+    & .m3-dialog__title {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font: var(--md-sys-type-title-large);
+    }
   }
 
   @supports (timeline-scope: --m3-dialog-scroll) {
-    dialog.m3-dialog {
-      timeline-scope: --m3-dialog-scroll;
-    }
-
-    .m3-dialog__content {
-      scroll-timeline-name: --m3-dialog-scroll;
-    }
-
-    .m3-dialog--scrollable .m3-dialog__content {
-      border-block-color: transparent;
-    }
-
-    .m3-dialog__topbar {
-      border-block-end-color: transparent;
-    }
+    dialog.m3-dialog { timeline-scope: --m3-dialog-scroll; }
+    .m3-dialog__content { scroll-timeline-name: --m3-dialog-scroll; }
+    .m3-dialog--scrollable .m3-dialog__content { border-block-color: transparent; }
+    .m3-dialog__topbar { border-block-end-color: transparent; }
 
     :is(.m3-dialog__header, .m3-dialog__topbar)::after,
     .m3-dialog--scrollable .m3-dialog__actions::before {
@@ -371,12 +315,12 @@
       block-size: 1px;
       background: var(--md-sys-material-hairline);
       pointer-events: none;
+      opacity: 0;
       animation-timeline: --m3-dialog-scroll;
     }
 
     :is(.m3-dialog__header, .m3-dialog__topbar)::after {
       inset-block-end: 0;
-      opacity: 0;
       animation: m3-scroll-edge-in linear both;
       animation-range: 0 24px;
     }
@@ -394,47 +338,32 @@
     }
   }
 
-  .m3-dialog__topbar .m3-dialog__title {
-    flex: 1 1 auto;
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size)/var(--md-sys-typescale-title-large-line-height) var(--md-sys-typescale-title-large-font);
-  }
-
   .m3-dialog__close {
     --m3-state-color: var(--md-sys-color-on-surface);
-
-    position: relative;
-    isolation: isolate;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
     inline-size: 40px;
-    block-size: 40px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: var(--md-sys-shape-corner-full);
-    background: transparent;
     color: var(--md-sys-color-on-surface);
-    cursor: pointer;
-  }
-
-  .m3-dialog__close .m3-icon {
-    display: block;
-    inline-size: 24px;
-    block-size: 24px;
+    &::before { inset-inline: -4px; }
+    & .m3-icon { display: block; inline-size: 24px; block-size: 24px; }
   }
 
   .m3-dialog--fullscreen .m3-dialog__content {
     margin-block-start: 0;
-    padding: var(--md-sys-spacing-6) var(--md-sys-spacing-6) calc(var(--md-sys-spacing-6) + env(safe-area-inset-bottom, 0px));
+    padding:
+      var(--md-sys-spacing-6)
+      max(var(--md-sys-spacing-6), env(safe-area-inset-right, 0px))
+      calc(var(--md-sys-spacing-6) + env(safe-area-inset-bottom, 0px))
+      max(var(--md-sys-spacing-6), env(safe-area-inset-left, 0px));
   }
 
   @media (forced-colors: active) {
     dialog.m3-dialog {
       border: 1px solid CanvasText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog.m3-dialog,
+    :is(dialog.m3-dialog[open], dialog.m3-dialog--fullscreen[open]):where(:not([data-closing])) {
+      transform: none;
     }
   }

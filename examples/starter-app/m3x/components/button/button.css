@@ -23,14 +23,13 @@
 
     --_btn-bg: var(--md-sys-color-primary);
     --_btn-color: var(--md-sys-color-on-primary);
-    --_btn-bevel: inset 0 1px 0 rgb(255 255 255 / calc(var(--_m3-mat-spec) * 0.45));
     --_btn-border-color: transparent;
     --_btn-border-width: 0px;
     --_btn-shadow: var(--md-sys-elevation-level0);
     --_btn-shadow-hover: var(--md-sys-elevation-level1);
     --_btn-shadow-active: var(--md-sys-elevation-level0);
 
-    --_btn-f: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
+    --_btn-f: var(--md-sys-type-label-large);
     --_btn-tracking: var(--md-sys-typescale-label-large-tracking);
 
     box-sizing: border-box;
@@ -64,19 +63,10 @@
       border-radius var(--_btn-fs),
       background-color var(--_btn-fe),
       color var(--_btn-fe),
-      border-color var(--_btn-fe);
+      border-color var(--_btn-fe),
+      box-shadow var(--_btn-fe);
     &:has(> .m3-icon:first-child:not(:last-child)) { --_btn-pad-start: var(--_btn-pad-icon); }
     &:has(> .m3-icon:last-child:not(:first-child)) { --_btn-pad-end: var(--_btn-pad-icon); }
-    &::before {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: max(100%, var(--md-sys-touch-target));
-      height: max(100%, var(--md-sys-touch-target));
-      transform: translate(-50%, -50%);
-      z-index: -2;
-    }
     &::after {
       content: "";
       position: absolute;
@@ -119,10 +109,16 @@
     text-overflow: ellipsis;
   }
 
-  @media (hover: hover) and (pointer: fine) {
+  @media (pointer: coarse) {
     .m3-button::before {
-      width: min(max(100%, var(--md-sys-touch-target)), calc(100% + 8px));
-      height: min(max(100%, var(--md-sys-touch-target)), calc(100% + 8px));
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--md-sys-touch-target));
+      height: max(100%, var(--md-sys-touch-target));
+      transform: translate(-50%, -50%);
+      z-index: -2;
     }
   }
 
@@ -142,7 +138,7 @@
     --_btn-icon-size: 24px;
     --_btn-radius-square: var(--md-sys-shape-corner-large);
     --_btn-radius-pressed: var(--md-sys-shape-corner-medium);
-    --_btn-f: var(--md-sys-typescale-title-medium-weight) var(--md-sys-typescale-title-medium-size)/var(--md-sys-typescale-title-medium-line-height) var(--md-sys-typescale-title-medium-font);
+    --_btn-f: var(--md-sys-type-title-medium);
     --_btn-tracking: var(--md-sys-typescale-title-medium-tracking);
   }
 
@@ -154,7 +150,7 @@
     --_btn-icon-size: 32px;
     --_btn-radius-square: var(--md-sys-shape-corner-extra-large);
     --_btn-radius-pressed: var(--md-sys-shape-corner-large);
-    --_btn-f: var(--md-sys-typescale-headline-small-weight) var(--md-sys-typescale-headline-small-size)/var(--md-sys-typescale-headline-small-line-height) var(--md-sys-typescale-headline-small-font);
+    --_btn-f: var(--md-sys-type-headline-small);
     --_btn-tracking: var(--md-sys-typescale-headline-small-tracking);
   }
 
@@ -166,7 +162,7 @@
     --_btn-icon-size: 40px;
     --_btn-radius-square: var(--md-sys-shape-corner-extra-large);
     --_btn-radius-pressed: var(--md-sys-shape-corner-large);
-    --_btn-f: var(--md-sys-typescale-headline-large-weight) var(--md-sys-typescale-headline-large-size)/var(--md-sys-typescale-headline-large-line-height) var(--md-sys-typescale-headline-large-font);
+    --_btn-f: var(--md-sys-type-headline-large);
     --_btn-tracking: var(--md-sys-typescale-headline-large-tracking);
   }
 
@@ -185,13 +181,10 @@
   }
 
   @supports (corner-shape: squircle) {
-    .m3-button--square:not([aria-pressed="true"]) {
+    .m3-button--square:not([aria-pressed="true"]),
+    .m3-button[aria-pressed="true"]:not(.m3-button--square) {
       corner-shape: var(--m3-corner-shape-surface);
     }
-  }
-
-  .m3-button:where(.m3-glass--clear) {
-    --_btn-color: currentColor;
   }
 
   /* 5 Color Variants (Filled, Tonal, Elevated, Outlined, Text) */
@@ -219,9 +212,9 @@
   .m3-button--elevated {
     --_btn-bg: var(--md-sys-color-surface-container-low);
     --_btn-color: var(--md-sys-color-primary);
-    --_btn-shadow: var(--_btn-bevel), var(--md-sys-elevation-level1);
-    --_btn-shadow-hover: var(--_btn-bevel), var(--md-sys-elevation-level2);
-    --_btn-shadow-active: var(--_btn-bevel), var(--md-sys-elevation-level1);
+    --_btn-shadow: var(--md-sys-elevation-level1), inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+    --_btn-shadow-hover: var(--md-sys-elevation-level2), inset 0 0 0 1px color-mix(in srgb, var(--md-sys-color-outline-variant) 42%, transparent);
+    --_btn-shadow-active: var(--_btn-shadow);
   }
 
   .m3-button--elevated[aria-pressed="true"] {
@@ -233,7 +226,7 @@
     --_btn-bg: transparent;
     --_btn-color: var(--md-sys-color-on-surface-variant);
     --_btn-border-width: 1px;
-    --_btn-border-color: var(--md-sys-color-outline-variant);
+    --_btn-border-color: var(--md-sys-color-outline);
     --_btn-shadow: none;
     --_btn-shadow-hover: none;
     --_btn-shadow-active: none;
@@ -257,10 +250,6 @@
     &.m3-button--md { --_btn-pad-text: var(--md-sys-spacing-4); --_btn-pad-icon: var(--md-sys-spacing-3); }
     &.m3-button--lg { --_btn-pad-text: var(--md-sys-spacing-8); --_btn-pad-icon: var(--md-sys-spacing-6); }
     &.m3-button--xl { --_btn-pad-text: var(--md-sys-spacing-12); --_btn-pad-icon: var(--md-sys-spacing-10); }
-  }
-
-  .m3-button:not(.m3-button--text, .m3-button--outlined, :disabled, [aria-disabled="true"], [data-loading="true"]):is(:active, [data-pressed-feedback="true"]) {
-    box-shadow: var(--_btn-bevel), var(--_btn-shadow-active);
   }
 
   .m3-button--outlined:is(:disabled, [aria-disabled="true"]) {

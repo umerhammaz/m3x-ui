@@ -6,6 +6,7 @@ import {
   getInstance,
   isDisabledElement,
   isRtl,
+  observeResize,
   prefersReducedMotion,
   queryElements,
   registerComponent,
@@ -180,6 +181,7 @@ export function createTabs(el, opts = {}) {
 
   function enableIndicatorTransitionsAfterPaint() {
     if (!indicator || typeof requestAnimationFrame !== 'function') {
+      updateIndicator(getActiveTab(), { animate: false });
       indicator?.classList.add('is-ready');
       return;
     }
@@ -236,7 +238,7 @@ export function createTabs(el, opts = {}) {
 
   let roving = null;
 
-  function activateTab(tab, { emit: shouldEmit = true, focus = false, animate = true } = {}) {
+  function activateTab(tab, { emit: shouldEmit = true, focus = false, animate = true, deferIndicator = false } = {}) {
     const tabs = getTabs();
     if (!tab || !tabs.includes(tab) || isDisabledElement(tab)) {
       return null;
@@ -256,11 +258,13 @@ export function createTabs(el, opts = {}) {
     }
 
     roving?.setActive(tab, { focus, preventScroll: true });
-    // Read all layout metrics before writing indicator styles or scrolling (zero forced sync layout)
-    const indicatorMetrics = indicator && !destroyed ? computeIndicatorMetrics(tab) : null;
-    const scrollTarget = computeScrollTarget(tab);
-    applyIndicatorMetrics(indicatorMetrics, { animate });
-    scrollToTarget(scrollTarget, { instant: !animate });
+    if (!deferIndicator) {
+      // Read all layout metrics before writing indicator styles or scrolling (zero forced sync layout)
+      const indicatorMetrics = indicator && !destroyed ? computeIndicatorMetrics(tab) : null;
+      const scrollTarget = computeScrollTarget(tab);
+      applyIndicatorMetrics(indicatorMetrics, { animate });
+      scrollToTarget(scrollTarget, { instant: !animate });
+    }
 
     const index = tabs.indexOf(tab);
     if (shouldEmit) {
@@ -295,14 +299,11 @@ export function createTabs(el, opts = {}) {
     }
   });
 
-  if (typeof ResizeObserver === 'function') {
-    const ro = new ResizeObserver(() => {
-      if (!destroyed) scheduleRaf(() => updateIndicator(getActiveTab(), { animate: false }));
-    });
-    ro.observe(tablist);
-    for (const tab of getTabs()) ro.observe(tab);
-    scope.add(() => ro.disconnect());
-  }
+  const onResize = () => {
+    if (!destroyed) scheduleRaf(() => updateIndicator(getActiveTab(), { animate: false }));
+  };
+  scope.add(observeResize(tablist, onResize));
+  for (const tab of getTabs()) scope.add(observeResize(tab, onResize));
 
   if (doc?.fonts?.ready && typeof doc.fonts.ready.then === 'function') {
     doc.fonts.ready.then(() => {
@@ -319,7 +320,7 @@ export function createTabs(el, opts = {}) {
 
   const initialTab = getActiveTab();
   if (initialTab) {
-    activateTab(initialTab, { emit: false, focus: false, animate: false });
+    activateTab(initialTab, { emit: false, focus: false, animate: false, deferIndicator: true });
     enableIndicatorTransitionsAfterPaint();
   }
 

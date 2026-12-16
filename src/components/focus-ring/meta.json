@@ -6,8 +6,8 @@
   "expressiveFeatures": [
     "3px solid :focus-visible indicator with 2px outward offset",
     "Spring-settled outward expansion animation guarded by prefers-reduced-motion",
-    "Parent :has(:focus-visible) wrapper mode for clipped or masked children",
-    "Inward offset variant for edge-flush interactive regions",
+    "Parent :has(:focus-visible) wrapper mode with parameterized --m3-focus-ring-radius for clipped or masked children",
+    "Inward offset variant with 1px contrasting surface halo for edge-flush interactive regions",
     "Forced Colors Mode Highlight system color fallback"
   ],
   "registryDependencies": [],
@@ -72,6 +72,8 @@
   "tokens": [
     "--md-sys-focus-ring-width",
     "--md-sys-focus-ring-offset",
+    "--m3-focus-ring-radius",
+    "--md-sys-color-surface",
     "--md-sys-color-secondary",
     "--md-sys-color-primary",
     "--md-sys-color-tertiary",

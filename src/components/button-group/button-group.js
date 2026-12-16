@@ -50,7 +50,11 @@ export function createButtonGroup(el, opts = {}) {
   const selectionMode =
     rawSelection === 'single' || rawSelection === 'multi' || rawSelection === 'none'
       ? rawSelection
-      : role === 'radiogroup' ? 'single' : 'multi';
+      : role === 'radiogroup'
+        ? 'single'
+        : el.querySelector(`${ITEM_SELECTOR}[aria-pressed], ${ITEM_SELECTOR}[aria-checked]`)
+          ? 'multi'
+          : 'none';
   const orientation = opts.orientation ?? (el.dataset.orientation === 'vertical' ? 'vertical' : 'horizontal');
   const allowDeselect = opts.allowDeselect ?? el.dataset.allowDeselect === 'true';
 

@@ -1,4 +1,6 @@
 import {
+  closeTopLayer,
+  createNotchOutline,
   createRovingTabindex,
   createScope,
   createTypeahead,
@@ -8,10 +10,13 @@ import {
   escapeStack,
   getInstance,
   isDisabledElement,
+  observeResize,
+  openTopLayer,
   positionFloating,
   preassignPlacement,
   queryElements,
   registerComponent,
+  safeFocus,
   setInstance,
   supportsPopover,
   supportsTopLayerExit,
@@ -33,19 +38,6 @@ function createCheckIcon(doc) {
   path.setAttribute('d', CHECK_PATH);
   svg.appendChild(path);
   return el('span', { class: 'm3-select__check', 'aria-hidden': 'true' }, svg);
-}
-
-function buildOutlineDom(labelText) {
-  const spacer = el('span', { class: 'm3-select__outline-spacer', 'aria-hidden': 'true' }, labelText);
-  const leading = el('span', { class: 'm3-select__outline-leading' });
-  const notch = el('span', { class: 'm3-select__outline-notch' }, spacer);
-  const trailing = el('span', { class: 'm3-select__outline-trailing' });
-  const outline = el('div', { class: 'm3-select__outline', 'aria-hidden': 'true' }, [
-    leading,
-    notch,
-    trailing,
-  ]);
-  return { outline, spacer };
 }
 
 /**
@@ -136,38 +128,34 @@ export function createSelect(rootEl, opts = {}) {
     }
   }
 
-  function getOptions() {
-    return Array.from(listbox.querySelectorAll('[role="option"], .m3-select__option'));
-  }
+  const getOptions = () => Array.from(listbox.querySelectorAll('[role="option"], .m3-select__option'));
+  const getEnabledOptions = () => getOptions().filter((opt) => !isDisabledElement(opt));
+  const getOptionValue = (opt) =>
+    opt?.dataset?.value ?? opt?.getAttribute('data-value') ?? opt?.textContent?.trim() ?? '';
+  const getOptionLabel = (opt) =>
+    (opt.querySelector('.m3-select__option-text')?.textContent ?? opt.textContent).trim();
 
-  function getEnabledOptions() {
-    return getOptions().filter((opt) => !isDisabledElement(opt));
-  }
-
-  function getOptionValue(opt) {
-    return opt?.dataset?.value ?? opt?.getAttribute('data-value') ?? opt?.textContent?.trim() ?? '';
-  }
-
-  function getOptionLabel(opt) {
-    const textNode = opt.querySelector('.m3-select__option-text');
-    return (textNode ? textNode.textContent : opt.textContent).trim();
-  }
-
-  for (const opt of getOptions()) {
-    opt.setAttribute('role', 'option');
-    if (!opt.hasAttribute('aria-selected')) {
-      opt.setAttribute('aria-selected', 'false');
-    }
-    if (!opt.querySelector('.m3-select__check')) {
-      const check = createCheckIcon(doc);
-      opt.appendChild(check);
-      injectedChecks.push(check);
+  function syncOptionDom() {
+    for (const opt of getOptions()) {
+      opt.setAttribute('role', 'option');
+      if (!opt.hasAttribute('aria-selected')) opt.setAttribute('aria-selected', 'false');
+      if (!opt.querySelector('.m3-select__check')) {
+        const check = createCheckIcon(doc);
+        opt.appendChild(check);
+        injectedChecks.push(check);
+      }
     }
   }
+  syncOptionDom();
 
-  if (rootEl.classList.contains('m3-select--outlined') && !trigger.querySelector('.m3-select__outline')) {
-    outlineDom = buildOutlineDom(labelEl ? labelEl.textContent.trim() : '');
-    trigger.prepend(outlineDom.outline);
+  if (rootEl.classList.contains('m3-select--outlined')) {
+    const existingOutline = trigger.querySelector('.m3-select__outline');
+    if (existingOutline) {
+      outlineDom = { outline: existingOutline, spacer: trigger.querySelector('.m3-select__outline-spacer') };
+    } else {
+      outlineDom = createNotchOutline('m3-select', labelEl ? labelEl.textContent.trim() : '');
+      trigger.prepend(outlineDom.outline);
+    }
     trigger.setAttribute('data-m3-notched', 'true');
   }
 
@@ -176,13 +164,10 @@ export function createSelect(rootEl, opts = {}) {
     wrap: true,
   });
 
-  function isDisabled() {
-    return (
-      rootEl.classList.contains('m3-select--disabled') ||
-      Boolean(trigger.disabled) ||
-      isDisabledElement(trigger)
-    );
-  }
+  const isDisabled = () =>
+    rootEl.classList.contains('m3-select--disabled') ||
+    Boolean(trigger.disabled) ||
+    isDisabledElement(trigger);
 
   function syncListboxWidth() {
     const width = Math.round(trigger.getBoundingClientRect().width);
@@ -247,11 +232,7 @@ export function createSelect(rootEl, opts = {}) {
     if (shouldEmit && changed) {
       rootEl.dataset.interacted = 'true';
       emit(rootEl, 'm3:change', { value: nextVal, label: nextLabel, option });
-      if (hiddenInput) {
-        hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
-      } else {
-        rootEl.dispatchEvent(new Event('change', { bubbles: true }));
-      }
+      (hiddenInput || rootEl).dispatchEvent(new Event('change', { bubbles: true }));
     }
   }
 
@@ -276,20 +257,8 @@ export function createSelect(rootEl, opts = {}) {
     },
   });
 
-  function hideTopLayer() {
-    if (canPopover && typeof listbox.hidePopover === 'function' && listbox.hasAttribute('popover')) {
-      try {
-        if (listbox.matches(':popover-open')) {
-          listbox.hidePopover();
-        }
-      } catch {
-        // Ignore fallback close error.
-      }
-    }
-  }
-
   function finishClose() {
-    hideTopLayer();
+    closeTopLayer(listbox);
     listbox.hidden = true;
     delete listbox.dataset.closing;
     floatingCtrl?.destroy();
@@ -311,13 +280,7 @@ export function createSelect(rootEl, opts = {}) {
     removeEscape?.();
     removeEscape = null;
 
-    if (restoreFocus && trigger.isConnected) {
-      try {
-        trigger.focus({ preventScroll: true });
-      } catch {
-        trigger.focus();
-      }
-    }
+    if (restoreFocus && trigger.isConnected) safeFocus(trigger);
 
     if (immediate) {
       finishClose();
@@ -325,10 +288,8 @@ export function createSelect(rootEl, opts = {}) {
     }
 
     listbox.dataset.closing = 'true';
-    const topLayerTransitions =
-      canPopover && listbox.hasAttribute('popover') && supportsTopLayerExit();
-    if (topLayerTransitions) {
-      hideTopLayer();
+    if (canPopover && listbox.hasAttribute('popover') && supportsTopLayerExit()) {
+      closeTopLayer(listbox);
     }
 
     await waitForAnimations(listbox, 250);
@@ -356,16 +317,7 @@ export function createSelect(rootEl, opts = {}) {
     delete listbox.dataset.open;
 
     preassignPlacement(trigger, listbox, { placement: 'bottom-start', offset: 4, padding: 8 });
-
-    if (canPopover && typeof listbox.showPopover === 'function' && listbox.hasAttribute('popover')) {
-      try {
-        if (!listbox.matches(':popover-open')) {
-          listbox.showPopover();
-        }
-      } catch {
-        // Fallback to fixed overlay CSS.
-      }
-    }
+    openTopLayer(listbox);
 
     floatingCtrl?.destroy();
     floatingCtrl = positionFloating(trigger, listbox, {
@@ -378,16 +330,13 @@ export function createSelect(rootEl, opts = {}) {
 
     openScope?.cleanup();
     openScope = createScope();
-
-    if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(() => {
+    openScope.add(
+      observeResize(trigger, () => {
         if (!isOpen) return;
         syncListboxWidth();
         floatingCtrl?.update();
-      });
-      ro.observe(trigger);
-      openScope.add(() => ro.disconnect());
-    }
+      }),
+    );
 
     openScope.on(
       doc,
@@ -413,24 +362,42 @@ export function createSelect(rootEl, opts = {}) {
     });
 
     const enabled = getEnabledOptions();
-    let targetOption = null;
-    if (focusMode === 'first') {
-      targetOption = enabled[0] || null;
-    } else if (focusMode === 'last') {
-      targetOption = enabled[enabled.length - 1] || null;
-    } else {
-      targetOption =
-        enabled.find((opt) => opt.getAttribute('aria-selected') === 'true') || enabled[0] || null;
-    }
+    const targetOption =
+      focusMode === 'first'
+        ? enabled[0] || null
+        : focusMode === 'last'
+          ? enabled[enabled.length - 1] || null
+          : enabled.find((opt) => opt.getAttribute('aria-selected') === 'true') || enabled[0] || null;
     if (targetOption) {
       roving.setActive(targetOption, { focus: true });
       targetOption.scrollIntoView?.({ block: 'nearest' });
     }
   }
 
+  function syncDisabled() {
+    const disabled = isDisabled();
+    rootEl.dataset.disabled = disabled ? 'true' : 'false';
+    rootEl.classList.toggle('m3-select--disabled', disabled);
+    return disabled;
+  }
+
+  function refresh() {
+    syncOptionDom();
+    roving.refresh();
+    rootEl.dataset.hasLeading = trigger.querySelector('.m3-select__leading') ? 'true' : 'false';
+    rootEl.dataset.hasErrorText = errorEl ? 'true' : 'false';
+    syncDisabled();
+    const match = getOptions().find((opt) => getOptionValue(opt) === currentValue) || null;
+    if (match) applySelection(match, false);
+    if (isOpen) {
+      syncListboxWidth();
+      floatingCtrl?.update();
+    }
+  }
+
   applySelection(initialOption, false);
   rootEl.dataset.open = 'false';
-  rootEl.classList.toggle('m3-select--disabled', isDisabled());
+  syncDisabled();
   const startInvalid = explicitError || initialMarkupError;
   if (!trigger.hasAttribute('aria-invalid')) {
     trigger.setAttribute('aria-invalid', startInvalid ? 'true' : 'false');
@@ -496,13 +463,7 @@ export function createSelect(rootEl, opts = {}) {
       return;
     }
     if (event.key === 'Tab') {
-      if (trigger.isConnected) {
-        try {
-          trigger.focus({ preventScroll: true });
-        } catch {
-          trigger.focus();
-        }
-      }
+      if (trigger.isConnected) safeFocus(trigger);
       close({ restoreFocus: false, immediate: true });
       return;
     }
@@ -531,17 +492,14 @@ export function createSelect(rootEl, opts = {}) {
     triggerTypeahead.reset();
     listboxTypeahead.reset();
     roving.destroy();
-    for (const check of injectedChecks) {
-      check.remove();
-    }
-    if (addedPopover) {
-      listbox.removeAttribute('popover');
-    }
+    for (const check of injectedChecks) check.remove();
+    if (addedPopover) listbox.removeAttribute('popover');
     listbox.style.minWidth = '';
     if (outlineDom?.outline && outlineDom.outline.parentNode === trigger) {
       outlineDom.outline.remove();
       trigger.removeAttribute('data-m3-notched');
     }
+    delete rootEl.dataset.disabled;
     delete rootEl.dataset.hasLeading;
     delete rootEl.dataset.hasErrorText;
   });
@@ -556,11 +514,18 @@ export function createSelect(rootEl, opts = {}) {
     set value(next) {
       const targetVal = next == null ? '' : String(next);
       const match = getOptions().find((opt) => getOptionValue(opt) === targetVal) || null;
+      if (targetVal !== '' && !match) return;
       if (match && isDisabledElement(match)) return;
       applySelection(match, false);
     },
     open,
     close,
+    refresh,
+    setLabel(text) {
+      const next = text == null ? '' : String(text);
+      if (labelEl) labelEl.textContent = next;
+      if (outlineDom?.spacer) outlineDom.spacer.textContent = next;
+    },
     setError(flag, message) {
       explicitError = Boolean(flag);
       initialMarkupError = false;
@@ -572,7 +537,7 @@ export function createSelect(rootEl, opts = {}) {
     setDisabled(flag) {
       const disabled = Boolean(flag);
       trigger.disabled = disabled;
-      rootEl.classList.toggle('m3-select--disabled', disabled);
+      syncDisabled();
       if (disabled) close({ restoreFocus: false, immediate: true });
     },
     destroy() {

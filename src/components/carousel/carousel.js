@@ -5,9 +5,11 @@ import {
   emit,
   getInstance,
   isRtl,
+  observeResize,
   prefersReducedMotion,
   queryElements,
   registerComponent,
+  safeFocus,
   setInstance,
 } from '../../core/m3x.js';
 import { animateSpring, rubberBand } from '../../core/spring.js';
@@ -92,7 +94,7 @@ export function createCarousel(el, opts = {}) {
     });
   }
 
-  let cachedRtl = isRtl(track);
+  let cachedRtl = false;
   let cachedMaxScroll = 0;
   let cachedTrackWidth = 0;
   let cachedSlides = Array.from(track.querySelectorAll('.m3-carousel__slide'));
@@ -198,14 +200,14 @@ export function createCarousel(el, opts = {}) {
 
     if (prevBtn) {
       if (disablePrev && focusedEl === prevBtn && nextBtn && !disableNext) {
-        nextBtn.focus();
+        safeFocus(nextBtn);
       }
       prevBtn.disabled = disablePrev;
     }
 
     if (nextBtn) {
       if (disableNext && focusedEl === nextBtn && prevBtn && !disablePrev) {
-        prevBtn.focus();
+        safeFocus(prevBtn);
       }
       nextBtn.disabled = disableNext;
     }
@@ -383,7 +385,7 @@ export function createCarousel(el, opts = {}) {
         ? ((targetIdx % total) + total) % total
         : Math.max(0, Math.min(total - 1, targetIdx));
       scrollToSlide(resolved);
-      markers[resolved]?.focus();
+      safeFocus(markers[resolved]);
     });
   }
 
@@ -444,22 +446,18 @@ export function createCarousel(el, opts = {}) {
     scope.on(track, 'scrollend', () => handleScrollSettled());
   }
 
-  if (typeof ResizeObserver === 'function') {
-    const ro = new ResizeObserver(() => {
-      const run = () => {
-        roRafId = 0;
-        refreshMetrics();
-        if (pendingTargetIndex === null) syncControlButtons(currentIndex);
-      };
-      if (typeof requestAnimationFrame === 'function') {
-        if (!roRafId) roRafId = requestAnimationFrame(run);
-      } else {
-        run();
-      }
-    });
-    ro.observe(track);
-    scope.add(() => ro.disconnect());
-  }
+  scope.add(observeResize(track, () => {
+    const run = () => {
+      roRafId = 0;
+      refreshMetrics();
+      if (pendingTargetIndex === null) syncControlButtons(currentIndex);
+    };
+    if (typeof requestAnimationFrame === 'function') {
+      if (!roRafId) roRafId = requestAnimationFrame(run);
+    } else {
+      run();
+    }
+  }));
 
   scope.add(() => {
     if (rafId && typeof cancelAnimationFrame === 'function') {
@@ -477,9 +475,9 @@ export function createCarousel(el, opts = {}) {
     track.style.transform = '';
   });
 
+  refreshMetrics();
   syncSlideLabels();
   buildMarkersIfEmpty();
-  refreshMetrics();
   syncMarkers(0);
   syncSlidesActiveClass(0);
   syncControlButtons(0);

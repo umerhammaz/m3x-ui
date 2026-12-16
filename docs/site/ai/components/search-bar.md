@@ -16,11 +16,19 @@
 - **Alternatives:** `text-field`, `select`, `chip`
 - **Pairs well with:** `app-bar`, `chip`, `list`, `table`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `app-bar-search`, `content-toolbar`, `page-header`, `main-content`
+- **Forbidden Regions:** `app-bar-leading`, `nav-primary`, `nav-footer`, `account-menu`
+- **Sizing:** Global (.m3-app-bar__search): 48px x clamp(220px,34vw,520px); Scoped (.m3-search-bar--inline in .m3-toolbar/.m3-pane): 40px x <=360px; Hero: 56px x <=720px.
+- **Max Per Region:** `app-bar-search`: max 1, `content-toolbar`: max 1, `page-header`: max 1
+- **Anti-Patterns:** Never include .m3-search-bar__avatar when header/drawer already renders an account trigger. Always add .m3-search-bar--inline (40px) inside .m3-toolbar or .m3-pane.
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-search-bar`
-- **Modifiers:** `.m3-search-bar--disabled`
-- **Elements:** `.m3-search-bar__avatar`, `.m3-search-bar__bar`, `.m3-search-bar__clear`, `.m3-search-bar__empty`, `.m3-search-bar__icon-back`, `.m3-search-bar__icon-search`, `.m3-search-bar__input`, `.m3-search-bar__item`, `.m3-search-bar__item-body`, `.m3-search-bar__item-icon`, `.m3-search-bar__item-subtitle`, `.m3-search-bar__item-title`, `.m3-search-bar__leading`, `.m3-search-bar__list`, `.m3-search-bar__trailing`, `.m3-search-bar__view`
+- **Root / Containers:** `.m3-app-bar`, `.m3-pane`, `.m3-search-bar`, `.m3-toolbar`
+- **Modifiers:** `.m3-search-bar--disabled`, `.m3-search-bar--full`, `.m3-search-bar--inline`
+- **Elements:** `.m3-app-bar__search`, `.m3-app-bar__trailing`, `.m3-page-header__actions`, `.m3-search-bar__avatar`, `.m3-search-bar__bar`, `.m3-search-bar__clear`, `.m3-search-bar__empty`, `.m3-search-bar__icon-back`, `.m3-search-bar__icon-search`, `.m3-search-bar__input`, `.m3-search-bar__item`, `.m3-search-bar__item-body`, `.m3-search-bar__item-icon`, `.m3-search-bar__item-subtitle`, `.m3-search-bar__item-title`, `.m3-search-bar__leading`, `.m3-search-bar__list`, `.m3-search-bar__trailing`, `.m3-search-bar__view`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
@@ -69,66 +77,57 @@
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
       </svg>
     </button>
-
-    <button class="m3-search-bar__trailing" type="button" aria-label="Account profile">
-      <span class="m3-search-bar__avatar" aria-hidden="true">M3</span>
-    </button>
   </div>
 
   <div class="m3-search-bar__view" data-m3-search-view hidden>
-    <div class="m3-search-bar__list" role="list">
-      <div role="listitem">
-        <button type="button" class="m3-search-bar__item" data-m3-search-item data-value="Text Field">
-          <span class="m3-search-bar__item-icon" aria-hidden="true">
-            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
-            </svg>
-          </span>
-          <span class="m3-search-bar__item-body">
-            <span class="m3-search-bar__item-title">Text Field</span>
-            <span class="m3-search-bar__item-subtitle">Filled and outlined inputs</span>
-          </span>
-        </button>
-      </div>
+    <div class="m3-search-bar__list" role="listbox" aria-label="Search suggestions">
+      <button type="button" class="m3-search-bar__item" role="option" data-m3-search-item data-value="Text Field">
+        <span class="m3-search-bar__item-icon" aria-hidden="true">
+          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
+          </svg>
+        </span>
+        <span class="m3-search-bar__item-body">
+          <span class="m3-search-bar__item-title">Text Field</span>
+          <span class="m3-search-bar__item-subtitle">Filled and outlined inputs</span>
+        </span>
+      </button>
 
-      <div role="listitem">
-        <button type="button" class="m3-search-bar__item" data-m3-search-item data-value="Expressive Slider">
-          <span class="m3-search-bar__item-icon" aria-hidden="true">
-            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
-            </svg>
-          </span>
-          <span class="m3-search-bar__item-body">
-            <span class="m3-search-bar__item-title">Expressive Slider</span>
-            <span class="m3-search-bar__item-subtitle">16px &amp; 44px track with handle gap</span>
-          </span>
-        </button>
-      </div>
+      <button type="button" class="m3-search-bar__item" role="option" data-m3-search-item data-value="Expressive Slider">
+        <span class="m3-search-bar__item-icon" aria-hidden="true">
+          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+          </svg>
+        </span>
+        <span class="m3-search-bar__item-body">
+          <span class="m3-search-bar__item-title">Expressive Slider</span>
+          <span class="m3-search-bar__item-subtitle">16px &amp; 44px track with handle gap</span>
+        </span>
+      </button>
 
-      <div role="listitem">
-        <button type="button" class="m3-search-bar__item" data-m3-search-item data-value="Color Tokens">
-          <span class="m3-search-bar__item-icon" aria-hidden="true">
-            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/>
-            </svg>
-          </span>
-          <span class="m3-search-bar__item-body">
-            <span class="m3-search-bar__item-title">Color Tokens</span>
-            <span class="m3-search-bar__item-subtitle">Baseline light, dark &amp; OKLCH seeds</span>
-          </span>
-        </button>
-      </div>
+      <button type="button" class="m3-search-bar__item" role="option" data-m3-search-item data-value="Color Tokens">
+        <span class="m3-search-bar__item-icon" aria-hidden="true">
+          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/>
+          </svg>
+        </span>
+        <span class="m3-search-bar__item-body">
+          <span class="m3-search-bar__item-title">Color Tokens</span>
+          <span class="m3-search-bar__item-subtitle">Baseline light, dark &amp; OKLCH seeds</span>
+        </span>
+      </button>
     </div>
     <div class="m3-search-bar__empty" data-m3-search-empty hidden>No matching results found.</div>
   </div>
 </search>
+<!-- Desktop-safe search bar without .m3-search-bar__avatar (only use __avatar in standalone mobile bars with no header account trigger). Add .m3-search-bar--inline (40px) inside .m3-toolbar or .m3-pane. -->
 ```
 
 ## Accessibility
 
 - **Roles:** search landmark
 - **Keyboard:** Tab; Shift+Tab; ArrowDown; ArrowUp; Home; End; Enter; Escape
-- **ARIA:** Semantic <search> landmark container; aria-controls, role="combobox", and aria-expanded linking input to expandable search view; Debounced polite live region announcements for result counts
+- **ARIA:** Semantic <search> landmark container; aria-controls, role="combobox", and aria-expanded linking input to role="listbox" / role="option" search view; Debounced polite live region announcements for result counts
 
 ## Design Tokens Used
 

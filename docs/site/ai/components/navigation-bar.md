@@ -16,10 +16,18 @@
 - **Alternatives:** `navigation-rail`, `navigation-drawer`, `tabs`
 - **Pairs well with:** `app-bar`, `navigation-rail`, `badge`, `fab`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `nav-primary`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `page-header`, `content-toolbar`, `main-content`, `account-menu`, `overlay`
+- **Sizing:** 64–80px sticky bottom bar (.m3-shell__bottom-nav) for 3–5 routes on <600px viewports.
+- **Max Per Region:** `nav-primary`: max 1
+- **Anti-Patterns:** Never render navigation-bar alongside desktop rail/drawer at >=600px (use .m3-shell__bottom-nav or .m3-only-compact). Never exceed 5 bottom destinations.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-navigation-bar`
-- **Modifiers:** `.m3-navigation-bar--adaptive`, `.m3-navigation-bar--floating`, `.m3-navigation-bar--horizontal`
+- **Modifiers:** `.m3-navigation-bar--adaptive`, `.m3-navigation-bar--fixed`, `.m3-navigation-bar--floating`, `.m3-navigation-bar--horizontal`
 - **Elements:** `.m3-navigation-bar__badge`, `.m3-navigation-bar__entry`, `.m3-navigation-bar__icon-wrap`, `.m3-navigation-bar__item`, `.m3-navigation-bar__label`, `.m3-navigation-bar__list`
 - **State Classes:** `.is-active`
 

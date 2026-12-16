@@ -11,20 +11,28 @@
 
 ## When to Use
 
-- **Use when:** Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`/`monochrome`), Expressive/Standard springs, or seed hex.
-- **Avoid when:** You only need programmatic theming without a UI panel (call `M3X.setTheme()` / `M3X.applySeedColor()` directly).
+- **Use when:** Settings > Appearance views (full panel or `--flush`), trailing `.m3-sheet--side` preferences panels, or standalone utility bars (`--compact` defaults to 3-way Light/Dark/System unless `data-m3-sections` adds scheme/motion/material).
+- **Avoid when:** Dumping inside a crowded `.m3-app-bar` header (open a `.m3-sheet--side` or navigate to Settings > Appearance instead), or when only programmatic theming is needed (`M3X.setTheme()` / `M3X.applySeedColor()`).
 - **Alternatives:** `button-group`, `switch`
-- **Pairs well with:** `sheet`, `popover`, `card`, `app-bar`
+- **Pairs well with:** `sheet`, `popover`, `card`, `list`
+
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`, `account-menu`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `page-header`, `content-toolbar`
+- **Sizing:** Full panel (<=460px or --flush inside Settings > Appearance / --side sheet); --compact defaults to 3-way Light/Dark/System unless data-m3-sections specifies more.
+- **Max Per Region:** `account-menu`: max 1, `overlay`: max 1
+- **Anti-Patterns:** NEVER dump full .m3-theme-controller inside a crowded .m3-app-bar — place it in Settings > Appearance or a trailing .m3-sheet--side. Remember --compact renders only Theme Mode (Light/Dark/System) unless data-m3-sections overrides it.
 
 ## CSS Classes
 
-- **Root / Containers:** `.m3-glass`, `.m3-theme-controller`
+- **Root / Containers:** `.m3-theme-controller`
 - **Modifiers:** `.m3-theme-controller--compact`, `.m3-theme-controller--flush`
-- **Elements:** `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__seed-row`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--monochrome`, `.m3-theme-controller__swatch--ocean`
+- **Elements:** `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--monochrome`, `.m3-theme-controller__swatch--ocean`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-clear-seed`, `data-m3-material`, `data-m3-motion`, `data-m3-scheme`, `data-m3-seed-color`, `data-m3-set-material`, `data-m3-set-motion`, `data-m3-set-scheme`, `data-m3-set-seed`, `data-m3-set-theme`, `data-m3-theme`, `data-m3-theme-controller`, `data-m3-theme-mode`
+- **`data-m3-*`:** `data-m3-clear-seed`, `data-m3-material`, `data-m3-motion`, `data-m3-scheme`, `data-m3-sections`, `data-m3-seed-color`, `data-m3-set-material`, `data-m3-set-motion`, `data-m3-set-scheme`, `data-m3-set-seed`, `data-m3-set-theme`, `data-m3-theme`, `data-m3-theme-controller`, `data-m3-theme-mode`
 - **Other `data-*`:** `data-default`
 
 ## JavaScript API & Events

@@ -17,6 +17,13 @@
 - **Alternatives:** `badge`, `button-group`, `button`, `select`
 - **Pairs well with:** `search-bar`, `table`, `list`, `ripple`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `content-toolbar`, `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu`
+- **Sizing:** 32px visual pill inside 48px touch wrapper; horizontal wrapping .m3-chip-group.
+- **Anti-Patterns:** Never put filter chips inside .m3-app-bar__trailing (place them in .m3-toolbar).
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-chip`, `.m3-chip-group`, `.m3-state-layer`

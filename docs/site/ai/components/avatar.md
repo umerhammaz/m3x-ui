@@ -15,6 +15,14 @@
 - **Alternatives:** `expressive-shapes`, `badge`
 - **Pairs well with:** `list`, `card`, `app-bar`, `chip`, `popover`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `app-bar-trailing`, `nav-footer`, `main-content`, `account-menu`, `overlay`
+- **Forbidden Regions:** `app-bar-search`, `content-toolbar`
+- **Sizing:** 24px (--xs), 32px (--sm), 40px (--md, ideal for .m3-app-bar__account), 56px (--lg), 80px (--xl).
+- **Max Per Region:** `app-bar-trailing`: max 1, `nav-footer`: max 1, `account-menu`: max 1
+- **Anti-Patterns:** Never render account trigger avatars in BOTH .m3-app-bar__account and .m3-navigation-drawer__footer simultaneously. Never show .m3-search-bar__avatar when a header account trigger exists.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-avatar`, `.m3-avatar-group`, `.m3-avatar-row`

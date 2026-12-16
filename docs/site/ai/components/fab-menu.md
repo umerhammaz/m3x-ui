@@ -17,11 +17,19 @@
 - **Alternatives:** `fab`, `floating-toolbar`, `menu`, `sheet`
 - **Pairs well with:** `fab`, `dialog`, `sheet`, `snackbar`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-footer`, `page-header`, `content-toolbar`, `account-menu`
+- **Sizing:** 56px FAB anchor expanding 2–6 pill sub-actions upward.
+- **Max Per Region:** `main-content`: max 1, `overlay`: max 1
+- **Anti-Patterns:** Never use for a single action (use fab) or >6 actions (use sheet/menu). Never embed inside app bars or toolbars.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-fab-menu`
-- **Modifiers:** `.m3-fab-menu--contained`, `.m3-fab-menu--fixed`, `.m3-fab-menu--primary`, `.m3-fab-menu--secondary`, `.m3-fab-menu--tertiary`
-- **Elements:** `.m3-fab-menu__icon`, `.m3-fab-menu__icon-close`, `.m3-fab-menu__icon-open`, `.m3-fab-menu__item`, `.m3-fab-menu__item-label`, `.m3-fab-menu__items`, `.m3-fab-menu__label`, `.m3-fab-menu__scrim`, `.m3-fab-menu__trigger`
+- **Modifiers:** `.m3-fab--large`, `.m3-fab--medium`, `.m3-fab-menu--contained`, `.m3-fab-menu--fixed`, `.m3-fab-menu--primary`, `.m3-fab-menu--secondary`, `.m3-fab-menu--tertiary`
+- **Elements:** `.m3-fab-menu__icon`, `.m3-fab-menu__icon-close`, `.m3-fab-menu__icon-open`, `.m3-fab-menu__item`, `.m3-fab-menu__item-label`, `.m3-fab-menu__items`, `.m3-fab-menu__label`, `.m3-fab-menu__scrim`, `.m3-fab-menu__trigger`, `.m3-fab__label`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
@@ -33,7 +41,7 @@
 - **Exports:** `createFabMenu(el, opts = {})`, `initFabMenu(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'fab-menu')`
 - **Controller Methods / Props:** `el`, `open()`, `close()`, `toggle()`, `isOpen()`, `destroy()`
-- **Custom Events:** `m3:close` (`detail: { target: el }`); `m3:open` (`detail: { target: el }`); `m3:select` (`detail: { item, value, label }`)
+- **Custom Events:** `m3:close` (`detail: { target: el }`); `m3:open` (`detail: { target: el }`); `m3:select` (`detail: detail`)
 
 ## Minimal Working HTML
 

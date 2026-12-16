@@ -12,9 +12,11 @@ import {
   getInstance,
   isDisabledElement,
   linkCleanup,
+  prefersReducedMotion,
   queryElements,
   registerComponent,
   runLinkedCleanups,
+  safeFocus,
   setInstance,
   supportsTopLayerExit,
   waitForAnimations,
@@ -76,6 +78,7 @@ export function createDialog(el) {
   }
 
   function open(invoker = null) {
+    if ((el.open || el.hasAttribute('open')) && !isClosing) return;
     closeSeq += 1;
     el.removeAttribute('data-closing');
     isClosing = false;
@@ -139,12 +142,19 @@ export function createDialog(el) {
     el.returnValue = '';
     el.removeAttribute('data-closing');
     isClosing = false;
-    unlockScroll();
+    const mySeq = closeSeq;
+    if (supportsTopLayerExit() && !prefersReducedMotion() && el.isConnected) {
+      waitForAnimations(el, 320).then(() => {
+        if (mySeq === closeSeq && !el.open && !el.hasAttribute('open')) unlockScroll();
+      });
+    } else {
+      unlockScroll();
+    }
     emit(el, 'm3x:dialog-close', { returnValue });
     const active = typeof doc !== 'undefined' ? doc.activeElement : null;
     const lost = !active || active === doc.body || active === doc.documentElement || el.contains(active);
-    if (lost && lastInvoker?.isConnected && typeof lastInvoker.focus === 'function') {
-      try { lastInvoker.focus({ preventScroll: true }); } catch { lastInvoker.focus(); }
+    if (lost && lastInvoker?.isConnected) {
+      safeFocus(lastInvoker, { preventScroll: true });
     }
     lastInvoker = null;
   });

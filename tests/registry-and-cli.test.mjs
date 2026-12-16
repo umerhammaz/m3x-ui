@@ -1284,6 +1284,7 @@ describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
       expect(llmsTxtRes.status).toBe(200);
       expect(llmsTxtRes.body).toContain('https://m3x.umer.ai/cdn/v1/m3x.min.css');
       expect(llmsTxtRes.body).toContain('/llms-full.txt');
+      expect(Buffer.byteLength(llmsTxtRes.body, 'utf8')).toBeLessThanOrEqual(14_000);
 
       const llmsFullRes = await rawHttpGet(port, '/llms-full.txt');
       expect(llmsFullRes.status).toBe(200);
@@ -1291,6 +1292,45 @@ describe('7. Cloudflare Pages dist/ Build Output Integrity', () => {
 
       const aiManifest = JSON.parse(await fetchVerified('/ai/manifest.json', 'json'));
       expect(aiManifest.components.length).toBe(43);
+      const regions = aiManifest.layoutGrammar?.regions || {};
+      const regionIds = new Set(Object.keys(regions));
+      expect(regionIds.size).toBe(10);
+      expect(Object.keys(aiManifest.layoutGrammar?.featurePlacement || {}).length).toBe(12);
+      expect(Object.keys(aiManifest.layoutGrammar?.searchSizing || {}).length).toBe(3);
+      expect(aiManifest.layoutGrammar?.preflightChecklist?.length).toBe(8);
+      for (const comp of aiManifest.components) {
+        const p = comp.placement;
+        expect(p, `${comp.name} missing placement`).toBeDefined();
+        expect(Array.isArray(p.allowedRegions) && p.allowedRegions.length > 0).toBe(true);
+        for (const r of [...p.allowedRegions, ...(p.forbiddenRegions || [])]) {
+          expect(regionIds.has(r), `${comp.name} unknown region ${r}`).toBe(true);
+        }
+        const overlap = p.allowedRegions.filter((r) => (p.forbiddenRegions || []).includes(r));
+        expect(overlap, `${comp.name} overlapping allowed/forbidden regions`).toEqual([]);
+      }
+
+      // Zero hallucinated .m3-* classes across llms.txt & llms-full.txt HTML/class examples
+      const distAllCss = readFileSync(join(distDir, 'css', 'm3x-all.css'), 'utf8');
+      const knownM3 = new Set(['m3-icon', 'm3-select--filled', 'm3-text-field--filled']);
+      for (const m of distAllCss.matchAll(/\.(m3-[a-z0-9_-]+)/gi)) knownM3.add(m[1]);
+      for (const comp of aiManifest.components) {
+        for (const list of [comp.classes?.blocks, comp.classes?.modifiers, comp.classes?.elements, comp.classes?.states]) {
+          for (const cls of list || []) knownM3.add(String(cls).replace(/^\./, ''));
+        }
+        const jsPath = join(COMPONENTS_DIR, comp.name, `${comp.name}.js`);
+        if (existsSync(jsPath)) {
+          for (const m of readFileSync(jsPath, 'utf8').matchAll(/\bm3-[a-z0-9_-]+/gi)) knownM3.add(m[0]);
+        }
+      }
+      const unknownDocsClasses = [];
+      for (const [docName, body] of [['llms.txt', llmsTxtRes.body], ['llms-full.txt', llmsFullRes.body]]) {
+        for (const m of body.matchAll(/\bclass\s*=\s*"([^"]+)"/gi)) {
+          for (const tok of m[1].split(/\s+/).filter(Boolean)) {
+            if (tok.startsWith('m3-') && !knownM3.has(tok)) unknownDocsClasses.push(`${docName}:${tok}`);
+          }
+        }
+      }
+      expect(unknownDocsClasses).toEqual([]);
 
       const btnAiSpec = await rawHttpGet(port, '/ai/components/button.md');
       expect(btnAiSpec.status).toBe(200);

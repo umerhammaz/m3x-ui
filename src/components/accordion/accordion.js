@@ -44,9 +44,16 @@ export function createAccordion(el, opts = {}) {
   const win = (el.ownerDocument || (typeof document !== 'undefined' ? document : null))?.defaultView || (typeof window !== 'undefined' ? window : null);
   const scope = createScope();
   const activeAnimations = new WeakMap();
+  const emittedClose = new WeakSet();
   let singleMode = explicitSingle !== null ? Boolean(explicitSingle) : el.getAttribute('data-m3-accordion') === 'single';
 
   const getItems = () => queryElements(el, ITEM_SELECTOR);
+
+  function readMargins(node) {
+    if (typeof win?.getComputedStyle !== 'function') return ['0px', '0px'];
+    const st = win.getComputedStyle(node);
+    return [st.marginTop || '0px', st.marginBottom || '0px'];
+  }
 
   function getMotion() {
     let defaultDur = 230;
@@ -88,9 +95,9 @@ export function createAccordion(el, opts = {}) {
     item.style.removeProperty('overflow');
   }
 
-  function startPair(item, startH, endH, duration, contentDur, easing, keyframes, onFinish, fill) {
+  function startPair(item, itemKeyframes, duration, contentDur, easing, keyframes, onFinish, fill) {
     item.style.overflow = 'clip';
-    const heightAnim = runAnimate(item, [{ height: `${startH}px` }, { height: `${endH}px` }], { duration, easing });
+    const heightAnim = runAnimate(item, itemKeyframes, { duration, easing });
     const content = item.querySelector(':scope > .m3-accordion__content');
     const contentAnim = typeof content?.animate === 'function'
       ? runAnimate(content, keyframes, { duration: contentDur, easing, ...(fill ? { fill } : {}) })
@@ -112,49 +119,90 @@ export function createAccordion(el, opts = {}) {
     if (!list.length) return;
     const motion = getMotion();
     const canTry = !prefersReducedMotion() && motion.openDur > 0;
-    const plan = list.map((item) => ({ item, wasClosing: item.hasAttribute('data-m3-closing'), startH: item.offsetHeight }));
+    const plan = list.map((item) => ({
+      item,
+      wasClosing: item.hasAttribute('data-m3-closing'),
+      startH: item.offsetHeight,
+      startM: readMargins(item),
+    }));
     for (const p of plan) {
       clearItemAnim(p.item);
+      emittedClose.delete(p.item);
       p.item.removeAttribute('data-m3-closing');
       p.item.open = true;
     }
-    for (const p of plan) p.endH = p.item.offsetHeight;
-    for (const { item, wasClosing, startH, endH } of plan) {
+    for (const p of plan) {
+      p.endH = p.item.offsetHeight;
+      p.endM = readMargins(p.item);
+    }
+    for (const { item, wasClosing, startH, startM, endH, endM } of plan) {
       if (canTry && typeof item.animate === 'function' && startH > 0 && Math.abs(endH - startH) >= 1) {
-        startPair(item, startH, endH, motion.openDur, motion.inDur, motion.easing, [
-          { opacity: wasClosing ? 0.5 : 0, transform: 'translateY(-4px)' },
-          { opacity: 1, transform: 'translateY(0)' },
-        ]);
+        startPair(
+          item,
+          [
+            { height: `${startH}px`, marginTop: startM[0], marginBottom: startM[1] },
+            { height: `${endH}px`, marginTop: endM[0], marginBottom: endM[1] },
+          ],
+          motion.openDur,
+          motion.inDur,
+          motion.easing,
+          [
+            { opacity: wasClosing ? 0.5 : 0, transform: 'translateY(-4px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ],
+        );
       }
       if (wasClosing) emitChange(item, true, allItems);
     }
   }
 
-  function batchClose(targets) {
-    const list = targets.filter((item) => item?.open);
+  function batchClose(targets, allItems = getItems()) {
+    const list = targets.filter((item) => item?.open && !item.hasAttribute('data-m3-closing'));
     if (!list.length) return;
     const motion = getMotion();
     const canTry = !prefersReducedMotion() && motion.closeDur > 0;
-    const plan = list.map((item) => ({ item, startH: item.offsetHeight, summary: item.querySelector(':scope > summary') }));
+    const plan = list.map((item) => ({
+      item,
+      startH: item.offsetHeight,
+      startM: readMargins(item),
+      summary: item.querySelector(':scope > summary'),
+    }));
     for (const p of plan) {
       clearItemAnim(p.item);
       p.item.setAttribute('data-m3-closing', 'true');
+      emittedClose.add(p.item);
     }
-    for (const p of plan) p.endH = p.summary ? p.summary.offsetHeight : 0;
-    for (const { item, startH, endH } of plan) {
+    for (const p of plan) {
+      p.endH = p.summary ? p.summary.offsetHeight : 0;
+      p.endM = readMargins(p.item);
+    }
+    for (const { item, startH, startM, endH, endM } of plan) {
+      emitChange(item, false, allItems);
       if (!canTry || typeof item.animate !== 'function' || startH <= 0 || endH <= 0 || startH <= endH) {
         item.removeAttribute('data-m3-closing');
         item.open = false;
         continue;
       }
-      startPair(item, startH, endH, motion.closeDur, motion.outDur, motion.easing, [
-        { opacity: 1, transform: 'translateY(0)' },
-        { opacity: 0, transform: 'translateY(-3px)' },
-      ], (contentAnim) => {
-        item.open = false;
-        item.removeAttribute('data-m3-closing');
-        contentAnim?.cancel();
-      }, 'forwards');
+      startPair(
+        item,
+        [
+          { height: `${startH}px`, marginTop: startM[0], marginBottom: startM[1] },
+          { height: `${endH}px`, marginTop: endM[0], marginBottom: endM[1] },
+        ],
+        motion.closeDur,
+        motion.outDur,
+        motion.easing,
+        [
+          { opacity: 1, transform: 'translateY(0)' },
+          { opacity: 0, transform: 'translateY(-3px)' },
+        ],
+        (contentAnim) => {
+          item.open = false;
+          item.removeAttribute('data-m3-closing');
+          contentAnim?.cancel();
+        },
+        'forwards',
+      );
     }
   }
 
@@ -162,8 +210,8 @@ export function createAccordion(el, opts = {}) {
     if (!singleMode) return;
     const targets = items.filter((item) => item !== openedItem && item.open && !item.hasAttribute('data-m3-closing'));
     if (!targets.length) return;
-    if (animate) batchClose(targets);
-    else for (const item of targets) { clearItemAnim(item); item.removeAttribute('data-m3-closing'); item.open = false; }
+    if (animate) batchClose(targets, items);
+    else for (const item of targets) { clearItemAnim(item); emittedClose.delete(item); item.removeAttribute('data-m3-closing'); item.open = false; }
   }
 
   function setItemOpen(item, shouldOpen, items) {
@@ -171,7 +219,7 @@ export function createAccordion(el, opts = {}) {
       closeSiblings(item, { animate: true, items });
       batchOpen([item], items);
     } else {
-      batchClose([item]);
+      batchClose([item], items);
     }
   }
 
@@ -211,7 +259,12 @@ export function createAccordion(el, opts = {}) {
     const items = getItems();
     const target = event.target;
     if (!target || !items.includes(target)) return;
-    if (target.open) closeSiblings(target, { animate: true, items });
+    if (target.open) {
+      emittedClose.delete(target);
+      closeSiblings(target, { animate: true, items });
+    } else if (emittedClose.delete(target)) {
+      return;
+    }
     emitChange(target, target.open, items);
   }, { capture: true });
 
@@ -225,8 +278,10 @@ export function createAccordion(el, opts = {}) {
   scope.add(() => {
     const items = getItems();
     for (const item of items) {
+      const wasClosing = item.hasAttribute('data-m3-closing');
       clearItemAnim(item);
       item.removeAttribute('data-m3-closing');
+      if (wasClosing) item.open = false;
     }
     restoreNames(items);
     el.removeAttribute('data-m3-accordion-js');
@@ -256,9 +311,10 @@ export function createAccordion(el, opts = {}) {
       return true;
     },
     close(index) {
-      const item = getItems()[index];
+      const items = getItems();
+      const item = items[index];
       if (!item) return false;
-      batchClose([item]);
+      batchClose([item], items);
       return true;
     },
     toggle(index) {
@@ -275,7 +331,8 @@ export function createAccordion(el, opts = {}) {
       batchOpen(items, items);
     },
     closeAll() {
-      batchClose(getItems());
+      const items = getItems();
+      batchClose(items, items);
     },
     destroy() {
       scope.cleanup();

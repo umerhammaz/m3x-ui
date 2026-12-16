@@ -16,6 +16,14 @@
 - **Alternatives:** `menu`, `tooltip`, `dialog`, `sheet`
 - **Pairs well with:** `button`, `icon-button`, `avatar`, `switch`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `account-menu`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`
+- **Sizing:** 240–360px non-blocking top-layer popover="auto" card anchored to a trigger.
+- **Max Per Region:** `account-menu`: max 1, `overlay`: max 1
+- **Anti-Patterns:** Never cram a full multi-section settings/theme studio into a tiny popover (use Settings > Appearance or --side sheet).
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-popover`

@@ -60,3 +60,7 @@
 .m3-icon:where([stroke]:not([fill])) {
   fill: none;
 }
+
+[data-m3-switching] :is(*, *::before, *::after) {
+  transition-duration: 0s !important;
+}

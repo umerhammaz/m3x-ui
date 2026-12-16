@@ -1,6 +1,6 @@
 # List (`list`)
 
-> Material 3 Expressive 1-line (56px), 2-line (72px), and 3-line (88px) lists plus the signature M3 Expressive Segmented List with 3px gaps, 20px outer / 4px inner corners, and 28px pill morphing on selection.
+> Material 3 Expressive 1-line (56px), 2-line (72px), and 3-line (88px) lists plus the signature M3 Expressive Segmented List with 2px gaps, 20px outer / 4px inner corners, and 28px pill morphing on selection.
 
 - **Category:** Data Display
 - **Runtime:** Interactive (CSS + JS)
@@ -17,9 +17,16 @@
 - **Alternatives:** `table`, `card`, `menu`, `accordion`
 - **Pairs well with:** `avatar`, `checkbox`, `switch`, `divider`, `ripple`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `account-menu`
+- **Sizing:** Full container width; 56–88px rows (1/2/3-line or --segmented cards).
+- **Anti-Patterns:** Never apply .m3-glass to lists. Use navigation-drawer/menu instead of .m3-list for global nav or command menus.
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-avatar`, `.m3-list`, `.m3-list-divider`, `.m3-list-item`
+- **Root / Containers:** `.m3-avatar`, `.m3-card`, `.m3-list`, `.m3-list-divider`, `.m3-list-item`
 - **Modifiers:** `.m3-list--segmented`, `.m3-list-divider--full`, `.m3-list-divider--inset`, `.m3-list-item--one-line`, `.m3-list-item--three-line`, `.m3-list-item--two-line`
 - **Elements:** `.m3-list-item__action`, `.m3-list-item__avatar`, `.m3-list-item__badge`, `.m3-list-item__checkbox`, `.m3-list-item__content`, `.m3-list-item__headline`, `.m3-list-item__leading`, `.m3-list-item__overline`, `.m3-list-item__supporting`, `.m3-list-item__switch`, `.m3-list-item__trailing`
 - **State Classes:** `.is-selected`

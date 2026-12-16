@@ -1,7 +1,7 @@
 {
   "name": "m3x-ui",
   "version": "1.0.0",
-  "generatedAt": "2026-12-15T03:05:16.019Z",
+  "generatedAt": "2026-12-16T23:07:25.716Z",
   "baseUrl": "https://m3x.umer.ai",
   "cdnBaseUrl": "https://m3x.umer.ai/cdn/v1",
   "llmsTxtUrl": "https://m3x.umer.ai/llms.txt",
@@ -20,6 +20,266 @@
     "Layout and Structure",
     "Utilities"
   ],
+  "layoutGrammar": {
+    "version": "1.0",
+    "regions": {
+      "app-bar-leading": {
+        "slot": ".m3-app-bar__leading + .m3-app-bar__title",
+        "maxItems": 2,
+        "height": "64px",
+        "purpose": "Menu/back button and compact brand or current route title (max 2 controls before title).",
+        "forbidden": [
+          "theme-controller",
+          "bulk-actions",
+          "multi-row-forms",
+          "tabs"
+        ]
+      },
+      "app-bar-search": {
+        "slot": ".m3-app-bar__search",
+        "maxItems": 1,
+        "height": "48px",
+        "widthClamp": "clamp(220px, 34vw, 520px)",
+        "purpose": "Optional centered global search pill (.m3-search-bar) when the application is search-centric.",
+        "forbidden": [
+          "scoped-table-filter",
+          "search-bar-avatar-when-header-has-account"
+        ]
+      },
+      "app-bar-trailing": {
+        "slot": ".m3-app-bar__trailing",
+        "maxItems": 3,
+        "height": "64px",
+        "purpose": "Strictly <=3 global utility items (e.g., Notifications badge, Help, and Account Avatar trigger; or 1 global CTA).",
+        "forbidden": [
+          "full-theme-controller",
+          "filter-chips",
+          "page-tabs",
+          "more-than-3-items"
+        ]
+      },
+      "nav-primary": {
+        "slot": ".m3-shell__nav (.m3-navigation-rail | .m3-navigation-drawer) & .m3-shell__bottom-nav (.m3-navigation-bar)",
+        "maxItems": 7,
+        "widthRail": "80px collapsed / 220px expanded (rail), 280px (drawer)",
+        "purpose": "Top-level app routes (3–5 mobile bottom bar, 3–7 rail, 5+ grouped in drawer) plus optional primary create FAB.",
+        "forbidden": [
+          "in-page-tabs",
+          "dual-desktop-rail-and-bottom-bar"
+        ]
+      },
+      "nav-footer": {
+        "slot": ".m3-navigation-rail__footer | .m3-navigation-drawer__footer",
+        "maxItems": 2,
+        "purpose": "Pinned low-frequency global anchors (e.g., Settings link, or Account trigger when NOT in .m3-app-bar__account).",
+        "forbidden": [
+          "duplicate-account-trigger",
+          "primary-create-cta",
+          "status-banners"
+        ]
+      },
+      "page-header": {
+        "slot": ".m3-page-header (.m3-page-header__copy + .m3-page-header__actions)",
+        "maxItems": 3,
+        "purpose": "Route H1/H2 title, optional breadcrumbs, concise subtitle, status badge, and 1–2 route-level actions.",
+        "forbidden": [
+          "global-app-nav",
+          "full-theme-controller",
+          "multi-row-filters"
+        ]
+      },
+      "content-toolbar": {
+        "slot": ".m3-toolbar (.m3-toolbar__start + .m3-toolbar__end)",
+        "maxItems": 5,
+        "height": "40px controls",
+        "purpose": "Scoped view controls above a list/table/grid: .m3-search-bar--inline (40px), filter chips, --connected view switcher, or bulk actions.",
+        "forbidden": [
+          "global-app-search",
+          "account-avatar",
+          "brand-logo"
+        ]
+      },
+      "main-content": {
+        "slot": ".m3-shell__content (.m3-layout-grid | .m3-pane-layout--list-detail | .m3-pane-layout--supporting | .m3-pane)",
+        "maxItems": null,
+        "purpose": "Primary views, cards, lists, tables, forms, tabs, accordions, banners, and Settings hub (including Settings > Appearance).",
+        "forbidden": [
+          "glass-on-content-cards",
+          "unwrapped-fixed-sidebars"
+        ]
+      },
+      "account-menu": {
+        "slot": ".m3-menu--grouped | .m3-popover anchored to .m3-app-bar__account or .m3-navigation-drawer__account",
+        "maxItems": 6,
+        "purpose": "Grouped user overlay ordered: Identity+Role -> Profile / Settings / Quick Theme -> Sign Out.",
+        "forbidden": [
+          "full-theme-studio",
+          "settings-nested-inside-profile",
+          "non-account-app-routes"
+        ]
+      },
+      "overlay": {
+        "slot": "Top-layer / fixed overlays (.m3-dialog, .m3-sheet, .m3-popover, .m3-menu, .m3-snackbar, .m3-tooltip)",
+        "maxItems": 1,
+        "purpose": "Blocking dialogs, secondary bottom/side sheets (e.g., Appearance sheet or inspector), anchored overlays, tooltips, and toasts.",
+        "forbidden": [
+          "stacked-modals",
+          "persistent-errors-in-snackbar"
+        ]
+      }
+    },
+    "featurePlacement": {
+      "brand-title": {
+        "region": "app-bar-leading",
+        "component": "app-bar",
+        "notes": "App/drawer trigger + brand or current route title inside .m3-app-bar__leading and .m3-app-bar__title."
+      },
+      "global-search": {
+        "region": "app-bar-search",
+        "component": "search-bar",
+        "notes": "Single global search pill (48px height, clamp(220px,34vw,520px)) centered in .m3-app-bar__search."
+      },
+      "scoped-search": {
+        "region": "content-toolbar",
+        "component": "search-bar",
+        "notes": "Inline list/table filter (.m3-search-bar--inline, 40px height, <=360px) inside .m3-toolbar or .m3-pane."
+      },
+      "primary-cta": {
+        "region": "nav-primary",
+        "alternateRegions": [
+          "page-header",
+          "overlay"
+        ],
+        "component": "fab",
+        "notes": "Primary create action as .m3-navigation-rail__fab, max 1 floating .m3-fab, or primary .m3-button--filled in .m3-page-header__actions."
+      },
+      "page-actions": {
+        "region": "page-header",
+        "alternateRegions": [
+          "content-toolbar"
+        ],
+        "component": "button",
+        "notes": "1–2 route-level actions (Export, Print, Split Button) inside .m3-page-header__actions; keep out of .m3-app-bar__trailing."
+      },
+      "status-pills": {
+        "region": "page-header",
+        "alternateRegions": [
+          "main-content"
+        ],
+        "component": "badge",
+        "notes": "Non-interactive status tags (.m3-badge--text) next to titles; interactive filters belong in .m3-toolbar as .m3-chip--filter."
+      },
+      "notifications": {
+        "region": "app-bar-trailing",
+        "alternateRegions": [
+          "main-content"
+        ],
+        "component": "icon-button",
+        "notes": "Bell .m3-app-bar__action + .m3-badge in .m3-badge-anchor opening an overlay; persistent warnings belong in .m3-banner."
+      },
+      "profile-identity": {
+        "region": "app-bar-trailing",
+        "alternateRegions": [
+          "nav-footer"
+        ],
+        "component": "avatar",
+        "notes": "Single .m3-avatar trigger in EITHER .m3-app-bar__account OR .m3-navigation-drawer__footer — never both or duplicated inside search."
+      },
+      "settings": {
+        "region": "nav-footer",
+        "alternateRegions": [
+          "account-menu",
+          "main-content"
+        ],
+        "component": "list",
+        "notes": "Settings is the parent hub (nav-footer / account-menu -> Settings route holding Profile, Account & Security, Appearance, Notifications)."
+      },
+      "appearance-theme": {
+        "region": "main-content",
+        "alternateRegions": [
+          "overlay",
+          "account-menu"
+        ],
+        "component": "theme-controller",
+        "notes": "Full .m3-theme-controller (--flush) lives in Settings > Appearance or a trailing .m3-sheet--side; account-menu may include --compact 3-way Light/Dark/System."
+      },
+      "sign-out": {
+        "region": "account-menu",
+        "component": "menu",
+        "notes": "Isolated final group at the bottom of the Account Menu (.m3-menu--grouped / .m3-popover), never a top-level header button."
+      },
+      "bulk-actions": {
+        "region": "content-toolbar",
+        "alternateRegions": [
+          "overlay"
+        ],
+        "component": "button-group",
+        "notes": "Selection count + batch actions inside .m3-toolbar__end above tables/lists or a contextual .m3-floating-toolbar."
+      }
+    },
+    "searchSizing": [
+      {
+        "scope": "global",
+        "placement": ".m3-app-bar__search",
+        "classes": [
+          ".m3-search-bar"
+        ],
+        "height": "48px",
+        "width": "clamp(220px, 34vw, 520px)",
+        "useWhen": "App-wide entity/command search across routes."
+      },
+      {
+        "scope": "scoped",
+        "placement": ".m3-toolbar / .m3-pane / .m3-page-header__actions",
+        "classes": [
+          ".m3-search-bar",
+          ".m3-search-bar--inline"
+        ],
+        "height": "40px",
+        "width": "<= 360px",
+        "useWhen": "Filtering a local table, inbox list, or directory pane."
+      },
+      {
+        "scope": "hero",
+        "placement": ".m3-shell__content (docs/home hero)",
+        "classes": [
+          ".m3-search-bar",
+          ".m3-search-bar--full"
+        ],
+        "height": "56px",
+        "width": "<= 720px (or 100% with --full)",
+        "useWhen": "Dedicated search-first landing view or docs portal."
+      }
+    ],
+    "profileSettingsHierarchy": {
+      "accountTriggerRule": "Place exactly ONE .m3-avatar account trigger in EITHER .m3-app-bar__account (top-right) OR .m3-navigation-drawer__footer (bottom-left) — NEVER both, and omit .m3-search-bar__avatar when a header account exists.",
+      "accountMenuGroups": [
+        {
+          "group": 1,
+          "role": "Identity + Role header (name, email, role — non-destructive)"
+        },
+        {
+          "group": 2,
+          "role": "Profile | Settings | Quick Theme (optional 3-way Light/Dark/System)"
+        },
+        {
+          "group": 3,
+          "role": "Sign Out (isolated final group)"
+        }
+      ],
+      "settingsParentRule": "Settings IS the parent container holding Profile, Account & Security, Appearance (.m3-theme-controller), and Notifications tabs/sections. NEVER nest Settings inside Profile."
+    },
+    "preflightChecklist": [
+      "Shell & Responsive Chrome: Use .m3-shell with .m3-shell__nav (navigation-rail/drawer) and .m3-shell__bottom-nav (navigation-bar) so desktop rail and mobile bottom bar never appear simultaneously.",
+      "Header Budget (<=3 trailing): Keep .m3-app-bar__trailing to <=3 global utilities; move route CTAs to .m3-page-header__actions and filters/bulk actions to .m3-toolbar.",
+      "Single Account Trigger & Clean Search: Render 1 .m3-avatar trigger (.m3-app-bar__account OR .m3-navigation-drawer__footer, never both) and omit .m3-search-bar__avatar in desktop headers.",
+      "Search Scope & Sizing: Global .m3-app-bar__search = 48px (clamp(220px,34vw,520px)); Scoped .m3-search-bar--inline in .m3-toolbar/.m3-pane = 40px (<=360px); Hero = 56px (<=720px).",
+      "Settings & Theme Placement: Put full .m3-theme-controller (--flush) inside Settings > Appearance or a trailing .m3-sheet--side (never crammed in .m3-app-bar); Settings is parent of Profile.",
+      "Overlay & Control Semantics: Blocking decision -> dialog (<dialog>); secondary panel -> sheet; anchored card -> popover; commands -> menu; form choice -> select/radio; toast -> snackbar; persistent alert -> banner.",
+      "Surface & Glass Purity: Apply .m3-glass / data-m3-glass ONLY to floating chrome and overlays — never to content cards, lists, tables, text fields, or banners, and never nest glass.",
+      "Markup & Lifecycle Invariants: Put placeholder=\" \" before <label> in .m3-text-field; set aria-label on icon buttons (icons aria-hidden=\"true\"); call M3X.init(container) after dynamic DOM updates with zero inline on* handlers."
+    ]
+  },
   "cdnBundles": {
     "css": "https://m3x.umer.ai/cdn/v1/m3x.min.css",
     "jsClassic": "https://m3x.umer.ai/cdn/v1/m3x.min.js",
@@ -27,12 +287,12 @@
     "tokensCss": "https://m3x.umer.ai/cdn/v1/tokens/tokens.min.css",
     "coreJs": "https://m3x.umer.ai/cdn/v1/core/m3x.min.js",
     "sizes": {
-      "cssBytes": 391869,
-      "cssGzipBytes": 52581,
-      "jsClassicBytes": 247814,
-      "jsClassicGzipBytes": 76327,
-      "jsEsmBytes": 250344,
-      "jsEsmGzipBytes": 77032
+      "cssBytes": 360699,
+      "cssGzipBytes": 51959,
+      "jsClassicBytes": 248633,
+      "jsClassicGzipBytes": 77360,
+      "jsEsmBytes": 251259,
+      "jsEsmGzipBytes": 78098
     }
   },
   "globalApi": {
@@ -95,25 +355,30 @@
         "announce(message, politeness = 'polite')",
         "uid(prefix = 'm3x')",
         "el(tag, attrs = {}, children = [])",
+        "prefersReducedMotion()",
+        "safeFocus(node, { preventScroll = true } = {})",
+        "openTopLayer(node, { source, repromote = false, openClass } = {})",
+        "closeTopLayer(node, { openClass } = {})",
+        "createNotchOutline(prefix, labelText = '')",
         "observeVisibility(node, onChange)",
+        "observeResize(target, callback)",
         "addRafTask(fn)",
-        "escapeStack",
-        "prefersReducedMotion"
+        "escapeStack"
       ],
       "theme": [
         "normalizeHex(hex)",
         "contrastRatio(hexA, hexB)",
         "wcagLevel(ratio, isLarge = false)",
         "generateThemeFromSeed(hex, options = {})",
-        "updateCustomSeedStyle(hex, doc = document)",
+        "applySeedColor(hex, targetOrOpts = docEl(), options = {})",
         "clearSeedColor(target = docEl())",
-        "initTheme({ storageKey = 'm3x-theme-prefs', target = docEl() } = {})",
+        "initTheme(optionsOrTarget = {}, maybeOptions = {})",
         "M3_COLOR_ROLES",
+        "updateCustomSeedStyle",
         "setTheme",
         "setScheme",
         "setMotion",
-        "setMaterial",
-        "applySeedColor"
+        "setMaterial"
       ],
       "spring": [
         "solveSpringDisplacement(tSeconds, config = {})",
@@ -355,6 +620,22 @@
       {
         "token": "--md-sys-state-disabled-content-pct",
         "value": "38%"
+      },
+      {
+        "token": "--md-sys-state-disabled-container-opacity",
+        "value": "0.16"
+      },
+      {
+        "token": "--md-sys-state-disabled-content-opacity",
+        "value": "0.50"
+      },
+      {
+        "token": "--md-sys-state-disabled-container-pct",
+        "value": "16%"
+      },
+      {
+        "token": "--md-sys-state-disabled-content-pct",
+        "value": "50%"
       }
     ],
     "materials": [
@@ -364,6 +645,9 @@
       "--md-sys-material-hairline",
       "--md-sys-material-clear-scrim",
       "--md-sys-material-clear-text-shadow",
+      "--md-sys-material-chrome-bevel",
+      "--md-sys-material-fab-border",
+      "--md-sys-material-tint-mix",
       "--md-sys-material-chrome-bg",
       "--md-sys-material-chrome-bg-overlay",
       "--md-sys-material-chrome-bg-smoked",
@@ -398,6 +682,7 @@
       ".m3-button--lg",
       ".m3-button--md",
       ".m3-button--xl",
+      ".m3-button--xs",
       ".m3-concentric",
       ".m3-concentric__inner",
       ".m3-display-large",
@@ -432,12 +717,19 @@
       ".m3-headline-small-emphasized",
       ".m3-hide-compact",
       ".m3-icon",
+      ".m3-icon-button",
+      ".m3-icon-button--lg",
+      ".m3-icon-button--md",
+      ".m3-icon-button--xl",
+      ".m3-icon-button--xs",
       ".m3-label-large",
       ".m3-label-large-emphasized",
       ".m3-label-medium",
       ".m3-label-medium-emphasized",
       ".m3-label-small",
       ".m3-label-small-emphasized",
+      ".m3-navigation-bar",
+      ".m3-navigation-bar--fixed",
       ".m3-only-compact",
       ".m3-prose",
       ".m3-row",
@@ -851,8 +1143,24 @@
       "dont": "Do not put bare stroke paths without `fill=\"none\"`/`stroke`/`data-m3-stroke=\"true\"` inside `.m3-icon`."
     },
     {
-      "do": "Use `.m3-hide-compact` on desktop `navigation-rail`/`navigation-drawer` and `.m3-only-compact` on mobile `navigation-bar` so both never appear simultaneously; use `.m3-badge--text` for word/status pills and `.m3-badge--large` only for numeric counters inside `.m3-badge-anchor`.",
+      "do": "Use `.m3-shell` (`.m3-shell__nav` + `.m3-shell__bottom-nav`) or `.m3-hide-compact` / `.m3-only-compact` so desktop rail/drawer and mobile bottom bar never appear simultaneously; use `.m3-badge--text` for word/status pills and `.m3-badge--large` only for numeric counters inside `.m3-badge-anchor`.",
       "dont": "Do not render `.m3-navigation-bar` and `.m3-navigation-rail` simultaneously on desktop, or put multi-word text inside `.m3-badge--large`."
+    },
+    {
+      "do": "**Header Action Budget:** Keep `.m3-app-bar__trailing` to `<= 3` global utility items; place route CTAs in `.m3-page-header__actions` and scoped filters/bulk actions in `.m3-toolbar`.",
+      "dont": "Do not dump `theme-controller`, filter chips, page tabs, or 4+ action buttons into `.m3-app-bar__trailing`."
+    },
+    {
+      "do": "**Single Account Trigger & Clean Search:** Place ONE `.m3-avatar` trigger in either `.m3-app-bar__account` OR `.m3-navigation-drawer__footer`, and omit `.m3-search-bar__avatar` inside headers.",
+      "dont": "Do not render duplicate account avatars across header, search bar, and drawer footer."
+    },
+    {
+      "do": "**Search Sizing Scope:** Use `.m3-app-bar__search` (`48px`) for global search, `.m3-search-bar--inline` (`40px`, `<=360px`) inside `.m3-toolbar`/`.m3-pane` for scoped list/table filters, and default `56px` (`<=720px`) for hero search.",
+      "dont": "Do not embed a 56px hero search bar inside a compact 40px `.m3-toolbar` or use `.m3-app-bar__search` for a local table filter."
+    },
+    {
+      "do": "**Settings & Account Menu Hierarchy:** Make `Settings` the parent container holding `Profile`, `Account & Security`, `Appearance` (`.m3-theme-controller--flush`), and `Notifications`; order the Account Menu `Identity+Role -> Profile / Settings / Quick Theme -> Sign Out`.",
+      "dont": "Do not nest `Settings` inside `Profile`, expose `Sign Out` as a top-level header button, or cram full `.m3-theme-controller` into `.m3-app-bar`."
     }
   ],
   "components": [
@@ -876,6 +1184,27 @@
         "switch",
         "checkbox"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "account-menu"
+        ],
+        "sizing": "Full container width inside .m3-layout-grid or .m3-pane; 56px+ trigger rows.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never use accordion as top-level navigation or peer horizontal tabs."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -886,7 +1215,8 @@
       "registrationKey": "accordion",
       "classes": {
         "blocks": [
-          ".m3-accordion"
+          ".m3-accordion",
+          ".m3-card"
         ],
         "modifiers": [],
         "elements": [
@@ -903,7 +1233,8 @@
       },
       "dataAttributes": {
         "m3": [
-          "data-m3-accordion"
+          "data-m3-accordion",
+          "data-m3-theme"
         ],
         "other": []
       },
@@ -980,6 +1311,31 @@
         "icon-button",
         "search-bar"
       ],
+      "placement": {
+        "allowedRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing"
+        ],
+        "forbiddenRegions": [
+          "nav-primary",
+          "nav-footer",
+          "content-toolbar",
+          "main-content",
+          "account-menu",
+          "overlay"
+        ],
+        "sizing": "64px small/center sticky height (112px medium / 152px large collapsible); max 3 trailing utility items.",
+        "maxPerRegion": {
+          "app-bar-leading": 1,
+          "app-bar-search": 1,
+          "app-bar-trailing": 1
+        },
+        "antiPatterns": [
+          "Never cram 4+ trailing actions, theme-controller panels, or filter chips into .m3-app-bar__trailing.",
+          "Never nest an app-bar inside .m3-card or .m3-toolbar."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -991,6 +1347,7 @@
       "classes": {
         "blocks": [
           ".m3-app-bar",
+          ".m3-badge-anchor",
           ".m3-button",
           ".m3-icon-button"
         ],
@@ -1003,11 +1360,13 @@
           ".m3-app-bar--sticky"
         ],
         "elements": [
+          ".m3-app-bar__account",
           ".m3-app-bar__action",
           ".m3-app-bar__headline",
           ".m3-app-bar__headline-wrap",
           ".m3-app-bar__leading",
           ".m3-app-bar__row",
+          ".m3-app-bar__search",
           ".m3-app-bar__subtitle",
           ".m3-app-bar__title",
           ".m3-app-bar__title-group",
@@ -1093,6 +1452,29 @@
         "chip",
         "popover"
       ],
+      "placement": {
+        "allowedRegions": [
+          "app-bar-trailing",
+          "nav-footer",
+          "main-content",
+          "account-menu",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-search",
+          "content-toolbar"
+        ],
+        "sizing": "24px (--xs), 32px (--sm), 40px (--md, ideal for .m3-app-bar__account), 56px (--lg), 80px (--xl).",
+        "maxPerRegion": {
+          "app-bar-trailing": 1,
+          "nav-footer": 1,
+          "account-menu": 1
+        },
+        "antiPatterns": [
+          "Never render account trigger avatars in BOTH .m3-app-bar__account and .m3-navigation-drawer__footer simultaneously.",
+          "Never show .m3-search-bar__avatar when a header account trigger exists."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [],
       "cdnCss": "https://m3x.umer.ai/cdn/v1/components/avatar.min.css",
@@ -1192,6 +1574,26 @@
         "navigation-rail",
         "card"
       ],
+      "placement": {
+        "allowedRegions": [
+          "app-bar-trailing",
+          "nav-primary",
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "account-menu"
+        ],
+        "forbiddenRegions": [
+          "app-bar-search"
+        ],
+        "sizing": "6px dot (--small), 16px numeric counter (--large) in .m3-badge-anchor, or inline --text status pill.",
+        "maxPerRegion": {
+          "app-bar-trailing": 2
+        },
+        "antiPatterns": [
+          "Never put multi-word sentences in .m3-badge--large (use .m3-badge--text) or clickable filters in badges (use chip)."
+        ]
+      },
       "registryDependencies": [
         "icon-button"
       ],
@@ -1205,6 +1607,8 @@
           ".m3-app-bar",
           ".m3-badge",
           ".m3-badge-anchor",
+          ".m3-button",
+          ".m3-chip",
           ".m3-dialog",
           ".m3-glass",
           ".m3-menu",
@@ -1223,7 +1627,8 @@
           ".m3-badge--tonal",
           ".m3-badge--truncate",
           ".m3-icon-button--lg",
-          ".m3-icon-button--xl"
+          ".m3-icon-button--xl",
+          ".m3-icon-button--xs"
         ],
         "elements": [
           ".m3-sheet__panel"
@@ -1262,10 +1667,10 @@
         "--md-sys-color-primary",
         "--md-sys-color-on-primary",
         "--md-sys-color-surface",
+        "--md-sys-color-shadow",
         "--md-sys-shape-corner-full",
-        "--md-sys-typescale-label-small-size",
-        "--md-sys-motion-fast-spatial",
-        "--md-sys-motion-fast-effects"
+        "--md-sys-type-label-small",
+        "--md-sys-typescale-label-small-tracking"
       ]
     },
     {
@@ -1287,6 +1692,29 @@
         "button",
         "layout-grid"
       ],
+      "placement": {
+        "allowedRegions": [
+          "page-header",
+          "main-content"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "account-menu",
+          "overlay"
+        ],
+        "sizing": "Full-width inline alert strip pinned at top of .m3-shell__content or section.",
+        "maxPerRegion": {
+          "page-header": 1,
+          "main-content": 2
+        },
+        "antiPatterns": [
+          "Never place banner inside .m3-app-bar__row or use it for brief transient toasts (use snackbar)."
+        ]
+      },
       "registryDependencies": [
         "button"
       ],
@@ -1300,7 +1728,8 @@
       "classes": {
         "blocks": [
           ".m3-banner",
-          ".m3-button"
+          ".m3-button",
+          ".m3-state-layer"
         ],
         "modifiers": [
           ".m3-banner--closing",
@@ -1400,6 +1829,27 @@
         "layout-grid",
         "card"
       ],
+      "placement": {
+        "allowedRegions": [
+          "page-header",
+          "main-content"
+        ],
+        "forbiddenRegions": [
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "account-menu",
+          "overlay"
+        ],
+        "sizing": "Single compact line above H1 inside .m3-page-header__copy; collapses middle segments into popover.",
+        "maxPerRegion": {
+          "page-header": 1
+        },
+        "antiPatterns": [
+          "Never place breadcrumbs inside .m3-app-bar__trailing or on flat <=2-level apps."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -1508,6 +1958,28 @@
         "text-field",
         "snackbar"
       ],
+      "placement": {
+        "allowedRegions": [
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "overlay",
+          "nav-footer",
+          "app-bar-trailing"
+        ],
+        "forbiddenRegions": [
+          "app-bar-search",
+          "account-menu"
+        ],
+        "sizing": "40px default (--sm); 32px --xs, 48px --md, 56px --lg, 72px --xl with 48px touch expansion.",
+        "maxPerRegion": {
+          "app-bar-trailing": 1,
+          "page-header": 2
+        },
+        "antiPatterns": [
+          "Never stack 3+ full buttons in .m3-app-bar__trailing; move route actions to .m3-page-header__actions."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -1531,8 +2003,7 @@
           ".m3-button--text",
           ".m3-button--tonal",
           ".m3-button--xl",
-          ".m3-button--xs",
-          ".m3-glass--clear"
+          ".m3-button--xs"
         ],
         "elements": [
           ".m3-button__label",
@@ -1628,7 +2099,7 @@
       "title": "Button Group",
       "category": "Actions",
       "interactive": true,
-      "description": "Material 3 Expressive standard and connected button groups with single/multi-select, roving arrow-key navigation, spring press width expansion, and selected pill corner morphing.",
+      "description": "Material 3 Expressive standard and connected button groups with single/multi-select, roving arrow-key navigation, spatial corner-radius press morphing, and selected pill morphing.",
       "oneLiner": "Grouped actions or `--connected` segmented single/multi selection.",
       "useWhen": "2–5 closely related actions or segmented single/multi-choice controls (`--connected`, `data-selection=\"single\"|\"multi\"`), e.g., view switchers, alignment controls, or filter scopes.",
       "avoidWhen": "Switching top-level page tabs with tabpanels (`tabs`), choosing from 6+ options (`select`), or displaying removable filter tags (`chip`).",
@@ -1644,6 +2115,31 @@
         "list",
         "app-bar"
       ],
+      "placement": {
+        "allowedRegions": [
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "account-menu"
+        ],
+        "sizing": "2–5 compact segments; matches button height (32–48px) within toolbars or cards.",
+        "maxPerRegion": {
+          "content-toolbar": 2,
+          "page-header": 1
+        },
+        "antiPatterns": [
+          "Never place segmented button groups inside .m3-app-bar.",
+          "Never use button-group as top-level app navigation."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -1671,7 +2167,9 @@
         "elements": [
           ".m3-button-group__item"
         ],
-        "states": []
+        "states": [
+          ".is-selected"
+        ]
       },
       "dataAttributes": {
         "m3": [],
@@ -1767,6 +2265,27 @@
         "badge",
         "avatar"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "content-toolbar",
+          "account-menu"
+        ],
+        "sizing": "Spans 4/6/8/12 grid columns inside .m3-layout-grid or stacks inside .m3-pane.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never apply .m3-glass to content cards (solid tonal surface only).",
+          "Never place cards inside app bars or nav rails."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [],
       "cdnCss": "https://m3x.umer.ai/cdn/v1/components/card.min.css",
@@ -1775,10 +2294,13 @@
       "registrationKey": null,
       "classes": {
         "blocks": [
+          ".m3-accordion",
+          ".m3-banner",
           ".m3-card",
           ".m3-divider",
           ".m3-list",
           ".m3-state-layer",
+          ".m3-table-card",
           ".m3-table-container",
           ".m3-table-wrap",
           ".m3-tabs"
@@ -1873,6 +2395,27 @@
         "icon-button",
         "badge"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "account-menu",
+          "overlay"
+        ],
+        "sizing": "Full container width horizontal media strip inside .m3-shell__content / .m3-layout-grid.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never hide primary navigation or critical text inside a horizontally scrolling carousel."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js",
@@ -1992,6 +2535,25 @@
         "table",
         "card"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay",
+          "content-toolbar"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer"
+        ],
+        "sizing": "18px box inside 40–48px touch wrapper.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never use checkbox for instant Settings toggles without Save (use switch)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -2104,6 +2666,26 @@
         "list",
         "ripple"
       ],
+      "placement": {
+        "allowedRegions": [
+          "content-toolbar",
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "account-menu"
+        ],
+        "sizing": "32px visual pill inside 48px touch wrapper; horizontal wrapping .m3-chip-group.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never put filter chips inside .m3-app-bar__trailing (place them in .m3-toolbar)."
+        ]
+      },
       "registryDependencies": [
         "ripple"
       ],
@@ -2234,6 +2816,30 @@
         "select",
         "snackbar"
       ],
+      "placement": {
+        "allowedRegions": [
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "account-menu"
+        ],
+        "sizing": "Native <dialog> top-layer modal: 280–560px width (--centered/default) or 100dvw (--fullscreen).",
+        "maxPerRegion": {
+          "overlay": 1
+        },
+        "antiPatterns": [
+          "Never stack dialogs or use <div class=\"m3-dialog\"> instead of native <dialog>.",
+          "Never use dialog for non-blocking inspectors (use sheet)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -2244,7 +2850,8 @@
       "registrationKey": "dialog",
       "classes": {
         "blocks": [
-          ".m3-dialog"
+          ".m3-dialog",
+          ".m3-state-layer"
         ],
         "modifiers": [
           ".m3-dialog--centered",
@@ -2347,6 +2954,23 @@
         "card",
         "menu"
       ],
+      "placement": {
+        "allowedRegions": [
+          "nav-primary",
+          "nav-footer",
+          "main-content",
+          "account-menu",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-search"
+        ],
+        "sizing": "1px horizontal or --vertical separator.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Avoid excessive dividers where surface-container contrast or spacing already separates groups."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [],
       "cdnCss": "https://m3x.umer.ai/cdn/v1/components/divider.min.css",
@@ -2358,6 +2982,7 @@
           ".m3-app-bar",
           ".m3-dialog",
           ".m3-divider",
+          ".m3-floating-toolbar",
           ".m3-glass",
           ".m3-menu",
           ".m3-navigation-bar",
@@ -2377,7 +3002,9 @@
         "states": []
       },
       "dataAttributes": {
-        "m3": [],
+        "m3": [
+          "data-m3-glass"
+        ],
         "other": []
       },
       "exports": [],
@@ -2423,6 +3050,23 @@
         "badge",
         "layout-grid"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "page-header",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-search",
+          "content-toolbar",
+          "account-menu"
+        ],
+        "sizing": "48px–160px decorative brand/media SVG containers (35 built-in shapes).",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never replace interactive buttons with decorative shapes or user presence avatars (use avatar)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js",
@@ -2533,6 +3177,31 @@
         "dialog",
         "sheet"
       ],
+      "placement": {
+        "allowedRegions": [
+          "nav-primary",
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "page-header",
+          "content-toolbar",
+          "account-menu"
+        ],
+        "sizing": "56px (--standard), 80px (--medium), 96px (--large), or auto-width 56px (--extended).",
+        "maxPerRegion": {
+          "nav-primary": 1,
+          "main-content": 1,
+          "overlay": 1
+        },
+        "antiPatterns": [
+          "Never render more than 1 FAB per screen.",
+          "Never place a FAB inside .m3-app-bar or for destructive actions."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [],
       "cdnCss": "https://m3x.umer.ai/cdn/v1/components/fab.min.css",
@@ -2639,6 +3308,30 @@
         "sheet",
         "snackbar"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "account-menu"
+        ],
+        "sizing": "56px FAB anchor expanding 2–6 pill sub-actions upward.",
+        "maxPerRegion": {
+          "main-content": 1,
+          "overlay": 1
+        },
+        "antiPatterns": [
+          "Never use for a single action (use fab) or >6 actions (use sheet/menu).",
+          "Never embed inside app bars or toolbars."
+        ]
+      },
       "registryDependencies": [
         "fab"
       ],
@@ -2654,6 +3347,8 @@
           ".m3-fab-menu"
         ],
         "modifiers": [
+          ".m3-fab--large",
+          ".m3-fab--medium",
           ".m3-fab-menu--contained",
           ".m3-fab-menu--fixed",
           ".m3-fab-menu--primary",
@@ -2669,7 +3364,8 @@
           ".m3-fab-menu__items",
           ".m3-fab-menu__label",
           ".m3-fab-menu__scrim",
-          ".m3-fab-menu__trigger"
+          ".m3-fab-menu__trigger",
+          ".m3-fab__label"
         ],
         "states": []
       },
@@ -2705,7 +3401,7 @@
         },
         {
           "name": "m3:select",
-          "detail": "{ item, value, label }"
+          "detail": "detail"
         }
       ],
       "accessibility": {
@@ -2778,6 +3474,30 @@
         "menu",
         "snackbar"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "account-menu"
+        ],
+        "sizing": "56px–64px floating pill bar housing 3–6 editor or bulk-selection tools.",
+        "maxPerRegion": {
+          "main-content": 1,
+          "overlay": 1
+        },
+        "antiPatterns": [
+          "Never use as global app navigation (use navigation-bar/rail).",
+          "Never overlap bottom .m3-navigation-bar on mobile without clearance."
+        ]
+      },
       "registryDependencies": [
         "fab"
       ],
@@ -2805,6 +3525,7 @@
           ".m3-floating-toolbar--vibrant",
           ".m3-floating-toolbar-layout--contained",
           ".m3-floating-toolbar-layout--docked",
+          ".m3-floating-toolbar-layout--fixed",
           ".m3-floating-toolbar-layout--vertical"
         ],
         "elements": [
@@ -2817,6 +3538,7 @@
       "dataAttributes": {
         "m3": [
           "data-m3-scroll-target",
+          "data-m3-theme",
           "data-m3-toggle"
         ],
         "other": [
@@ -2915,6 +3637,25 @@
         "list",
         "button"
       ],
+      "placement": {
+        "allowedRegions": [
+          "app-bar-leading",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "account-menu",
+          "overlay"
+        ],
+        "forbiddenRegions": [],
+        "sizing": "3px solid outline (--inward, --within, --inverse) matching host border-radius.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Prefer native :focus-visible on standard buttons/links; add .m3-focus-ring only for custom composite surfaces."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [],
       "cdnCss": "https://m3x.umer.ai/cdn/v1/components/focus-ring.min.css",
@@ -2963,6 +3704,8 @@
       "tokens": [
         "--md-sys-focus-ring-width",
         "--md-sys-focus-ring-offset",
+        "--m3-focus-ring-radius",
+        "--md-sys-color-surface",
         "--md-sys-color-secondary",
         "--md-sys-color-primary",
         "--md-sys-color-tertiary",
@@ -2989,6 +3732,30 @@
         "badge",
         "menu"
       ],
+      "placement": {
+        "allowedRegions": [
+          "app-bar-leading",
+          "app-bar-trailing",
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "overlay",
+          "nav-footer"
+        ],
+        "forbiddenRegions": [
+          "app-bar-search",
+          "account-menu"
+        ],
+        "sizing": "40px visual container inside immutable 48x48px touch target (standard/narrow/wide).",
+        "maxPerRegion": {
+          "app-bar-leading": 2,
+          "app-bar-trailing": 3
+        },
+        "antiPatterns": [
+          "Never omit aria-label on icon-only controls.",
+          "Never pack 4+ icon buttons into .m3-app-bar__trailing."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -3002,7 +3769,6 @@
           ".m3-icon-button"
         ],
         "modifiers": [
-          ".m3-glass--clear",
           ".m3-icon-button--default",
           ".m3-icon-button--filled",
           ".m3-icon-button--lg",
@@ -3114,6 +3880,27 @@
         "app-bar",
         "table"
       ],
+      "placement": {
+        "allowedRegions": [
+          "nav-primary",
+          "page-header",
+          "content-toolbar",
+          "main-content"
+        ],
+        "forbiddenRegions": [
+          "app-bar-search",
+          "account-menu",
+          "overlay"
+        ],
+        "sizing": "4 cols (<600px), 8 cols (600–839px), 12 cols (>=840px); .m3-shell + .m3-pane-layout--list-detail / --supporting.",
+        "maxPerRegion": {
+          "main-content": 1
+        },
+        "antiPatterns": [
+          "Never omit .m3-shell__nav / .m3-shell__bottom-nav pairing on responsive apps.",
+          "Never use .m3-layout-grid for a 2-button cluster (use .m3-row)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [],
       "cdnCss": "https://m3x.umer.ai/cdn/v1/components/layout-grid.min.css",
@@ -3169,8 +3956,11 @@
           ".m3-col-span-xl-9",
           ".m3-layout-container",
           ".m3-layout-grid",
+          ".m3-page-header",
           ".m3-pane",
-          ".m3-pane-layout"
+          ".m3-pane-layout",
+          ".m3-shell",
+          ".m3-toolbar"
         ],
         "modifiers": [
           ".m3-layout-grid--container",
@@ -3181,7 +3971,16 @@
           ".m3-pane-layout--list-detail",
           ".m3-pane-layout--supporting"
         ],
-        "elements": [],
+        "elements": [
+          ".m3-page-header__actions",
+          ".m3-page-header__copy",
+          ".m3-shell__bottom-nav",
+          ".m3-shell__content",
+          ".m3-shell__main",
+          ".m3-shell__nav",
+          ".m3-toolbar__end",
+          ".m3-toolbar__start"
+        ],
         "states": []
       },
       "dataAttributes": {
@@ -3223,7 +4022,7 @@
       "title": "List",
       "category": "Data Display",
       "interactive": true,
-      "description": "Material 3 Expressive 1-line (56px), 2-line (72px), and 3-line (88px) lists plus the signature M3 Expressive Segmented List with 3px gaps, 20px outer / 4px inner corners, and 28px pill morphing on selection.",
+      "description": "Material 3 Expressive 1-line (56px), 2-line (72px), and 3-line (88px) lists plus the signature M3 Expressive Segmented List with 2px gaps, 20px outer / 4px inner corners, and 28px pill morphing on selection.",
       "oneLiner": "Scannable 1–3 line rows and `--segmented` selectable list cards.",
       "useWhen": "Vertical feeds, settings rows, contact/inbox lists, or M3 Expressive `--segmented` rounded card lists with optional single/multi selection (`data-m3-selection`) and leading/trailing slots.",
       "avoidWhen": "Multi-column sortable tabular data (`table`) or visually rich media grids (`card`).",
@@ -3240,6 +4039,28 @@
         "divider",
         "ripple"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "account-menu"
+        ],
+        "sizing": "Full container width; 56–88px rows (1/2/3-line or --segmented cards).",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never apply .m3-glass to lists.",
+          "Use navigation-drawer/menu instead of .m3-list for global nav or command menus."
+        ]
+      },
       "registryDependencies": [
         "ripple"
       ],
@@ -3253,6 +4074,7 @@
       "classes": {
         "blocks": [
           ".m3-avatar",
+          ".m3-card",
           ".m3-list",
           ".m3-list-divider",
           ".m3-list-item"
@@ -3369,6 +4191,25 @@
         "dialog",
         "sheet"
       ],
+      "placement": {
+        "allowedRegions": [
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-search",
+          "nav-primary",
+          "nav-footer",
+          "account-menu"
+        ],
+        "sizing": "38px (--sm), 48px default, 56px (--lg) morphing polygon.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never use when percentage progress is known (use progress-indicator) or inside buttons (use data-loading=\"true\")."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js",
@@ -3438,8 +4279,7 @@
         "--md-sys-color-primary-container",
         "--md-sys-color-on-primary-container",
         "--md-sys-shape-corner-full",
-        "--md-sys-motion-easing-fast-effects",
-        "--md-sys-motion-duration-fast-effects"
+        "--md-sys-motion-fast-effects"
       ]
     },
     {
@@ -3463,6 +4303,30 @@
         "app-bar",
         "table"
       ],
+      "placement": {
+        "allowedRegions": [
+          "account-menu",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "main-content"
+        ],
+        "sizing": "180–320px anchored command dropdown with 48px touch-target items and optional --grouped sections.",
+        "maxPerRegion": {
+          "account-menu": 1,
+          "overlay": 1
+        },
+        "antiPatterns": [
+          "Never use menu for form field selection (use select) or arbitrary forms (use popover)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -3491,14 +4355,15 @@
           ".m3-menu__shortcut",
           ".m3-menu__submenu-icon"
         ],
-        "states": []
+        "states": [
+          ".is-selected"
+        ]
       },
       "dataAttributes": {
         "m3": [
           "data-m3-context-menu",
           "data-m3-keep-open",
           "data-m3-menu-placement",
-          "data-m3-menu-status",
           "data-m3-menu-submenu",
           "data-m3-menu-trigger"
         ],
@@ -3523,16 +4388,16 @@
       ],
       "events": [
         {
+          "name": "m3x:menu-open",
+          "detail": null
+        },
+        {
           "name": "m3x:menu-close",
           "detail": null
         },
         {
           "name": "m3x:menu-select",
           "detail": "{ item, label: getItemLabel(item), checked: nextChecked }"
-        },
-        {
-          "name": "m3x:menu-open",
-          "detail": null
         }
       ],
       "accessibility": {
@@ -3589,6 +4454,29 @@
         "badge",
         "fab"
       ],
+      "placement": {
+        "allowedRegions": [
+          "nav-primary"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "account-menu",
+          "overlay"
+        ],
+        "sizing": "64–80px sticky bottom bar (.m3-shell__bottom-nav) for 3–5 routes on <600px viewports.",
+        "maxPerRegion": {
+          "nav-primary": 1
+        },
+        "antiPatterns": [
+          "Never render navigation-bar alongside desktop rail/drawer at >=600px (use .m3-shell__bottom-nav or .m3-only-compact).",
+          "Never exceed 5 bottom destinations."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -3603,6 +4491,7 @@
         ],
         "modifiers": [
           ".m3-navigation-bar--adaptive",
+          ".m3-navigation-bar--fixed",
           ".m3-navigation-bar--floating",
           ".m3-navigation-bar--horizontal"
         ],
@@ -3700,6 +4589,31 @@
         "divider",
         "badge"
       ],
+      "placement": {
+        "allowedRegions": [
+          "nav-primary",
+          "nav-footer",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "account-menu"
+        ],
+        "sizing": "280px persistent side rail inside .m3-shell__nav or min(360px,85dvw) --modal <dialog> overlay.",
+        "maxPerRegion": {
+          "nav-primary": 1,
+          "overlay": 1
+        },
+        "antiPatterns": [
+          "Never use navigation-drawer for non-navigation inspectors/filters (use sheet --side).",
+          "Never duplicate .m3-navigation-drawer__account if .m3-app-bar__account already exists."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -3710,16 +4624,20 @@
       "registrationKey": "navigation-drawer",
       "classes": {
         "blocks": [
-          ".m3-navigation-drawer"
+          ".m3-navigation-drawer",
+          ".m3-state-layer"
         ],
         "modifiers": [
           ".m3-navigation-drawer--contained",
           ".m3-navigation-drawer--modal"
         ],
         "elements": [
+          ".m3-navigation-drawer__account",
           ".m3-navigation-drawer__badge",
+          ".m3-navigation-drawer__body",
           ".m3-navigation-drawer__close",
           ".m3-navigation-drawer__divider",
+          ".m3-navigation-drawer__footer",
           ".m3-navigation-drawer__header",
           ".m3-navigation-drawer__item",
           ".m3-navigation-drawer__item-label",
@@ -3828,6 +4746,30 @@
         "layout-grid",
         "badge"
       ],
+      "placement": {
+        "allowedRegions": [
+          "nav-primary",
+          "nav-footer"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "account-menu",
+          "overlay"
+        ],
+        "sizing": "80px collapsed / 220px expanded width inside .m3-shell__nav for 3–7 routes at >=600px.",
+        "maxPerRegion": {
+          "nav-primary": 1
+        },
+        "antiPatterns": [
+          "Never show navigation-rail on <600px mobile without .m3-shell__nav or .m3-hide-compact.",
+          "Never use rail for 10+ grouped items (use navigation-drawer)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -3838,7 +4780,8 @@
       "registrationKey": "navigation-rail",
       "classes": {
         "blocks": [
-          ".m3-navigation-rail"
+          ".m3-navigation-rail",
+          ".m3-state-layer"
         ],
         "modifiers": [
           ".m3-navigation-rail--expanded"
@@ -3848,6 +4791,7 @@
           ".m3-navigation-rail__fab",
           ".m3-navigation-rail__fab-label",
           ".m3-navigation-rail__fab-wrap",
+          ".m3-navigation-rail__footer",
           ".m3-navigation-rail__header",
           ".m3-navigation-rail__item",
           ".m3-navigation-rail__label",
@@ -3954,6 +4898,30 @@
         "avatar",
         "switch"
       ],
+      "placement": {
+        "allowedRegions": [
+          "account-menu",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "main-content"
+        ],
+        "sizing": "240–360px non-blocking top-layer popover=\"auto\" card anchored to a trigger.",
+        "maxPerRegion": {
+          "account-menu": 1,
+          "overlay": 1
+        },
+        "antiPatterns": [
+          "Never cram a full multi-section settings/theme studio into a tiny popover (use Settings > Appearance or --side sheet)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -4064,6 +5032,23 @@
         "dialog",
         "snackbar"
       ],
+      "placement": {
+        "allowedRegions": [
+          "page-header",
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-search",
+          "nav-footer",
+          "account-menu"
+        ],
+        "sizing": "Linear 4–10px bar spanning container width; circular 40–48px indicator.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Use loading-indicator for unmeasured waits <5s; use progress-indicator for measurable 0–100% progress."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -4165,6 +5150,25 @@
         "dialog",
         "text-field"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "account-menu"
+        ],
+        "sizing": "20px circle inside 48px touch target; 2–5 options per radiogroup.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never use radio for 6+ options (use select) or toolbar view toggles (use button-group)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -4262,6 +5266,24 @@
         "list",
         "card"
       ],
+      "placement": {
+        "allowedRegions": [
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "overlay",
+          "nav-primary",
+          "nav-footer"
+        ],
+        "forbiddenRegions": [
+          "app-bar-search"
+        ],
+        "sizing": "Behavioral data-m3-ripple attribute bound to interactive host bounds.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never attach data-m3-ripple to static non-interactive containers."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -4272,6 +5294,9 @@
       "registrationKey": "ripple",
       "classes": {
         "blocks": [
+          ".m3-button",
+          ".m3-fab",
+          ".m3-icon-button",
           ".m3-ripple-surface",
           ".m3-state-layer"
         ],
@@ -4342,6 +5367,30 @@
         "list",
         "table"
       ],
+      "placement": {
+        "allowedRegions": [
+          "app-bar-search",
+          "content-toolbar",
+          "page-header",
+          "main-content"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "nav-primary",
+          "nav-footer",
+          "account-menu"
+        ],
+        "sizing": "Global (.m3-app-bar__search): 48px x clamp(220px,34vw,520px); Scoped (.m3-search-bar--inline in .m3-toolbar/.m3-pane): 40px x <=360px; Hero: 56px x <=720px.",
+        "maxPerRegion": {
+          "app-bar-search": 1,
+          "content-toolbar": 1,
+          "page-header": 1
+        },
+        "antiPatterns": [
+          "Never include .m3-search-bar__avatar when header/drawer already renders an account trigger.",
+          "Always add .m3-search-bar--inline (40px) inside .m3-toolbar or .m3-pane."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -4352,12 +5401,20 @@
       "registrationKey": "search-bar",
       "classes": {
         "blocks": [
-          ".m3-search-bar"
+          ".m3-app-bar",
+          ".m3-pane",
+          ".m3-search-bar",
+          ".m3-toolbar"
         ],
         "modifiers": [
-          ".m3-search-bar--disabled"
+          ".m3-search-bar--disabled",
+          ".m3-search-bar--full",
+          ".m3-search-bar--inline"
         ],
         "elements": [
+          ".m3-app-bar__search",
+          ".m3-app-bar__trailing",
+          ".m3-page-header__actions",
           ".m3-search-bar__avatar",
           ".m3-search-bar__bar",
           ".m3-search-bar__clear",
@@ -4434,7 +5491,7 @@
         ],
         "aria": [
           "Semantic <search> landmark container",
-          "aria-controls, role=\"combobox\", and aria-expanded linking input to expandable search view",
+          "aria-controls, role=\"combobox\", and aria-expanded linking input to role=\"listbox\" / role=\"option\" search view",
           "Debounced polite live region announcements for result counts"
         ],
         "notes": []
@@ -4474,6 +5531,28 @@
         "dialog",
         "card"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay",
+          "content-toolbar"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "account-menu"
+        ],
+        "sizing": "56px combobox trigger (or compact inside toolbar); anchored listbox <=280px height.",
+        "maxPerRegion": {
+          "content-toolbar": 2
+        },
+        "antiPatterns": [
+          "Never use menu for form field selection, and never use select for executable commands (use menu)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -4519,8 +5598,7 @@
           "data-m3-select"
         ],
         "other": [
-          "data-has-error-text",
-          "data-has-leading",
+          "data-disabled",
           "data-name",
           "data-open",
           "data-placement",
@@ -4540,6 +5618,8 @@
         "set value",
         "open()",
         "close()",
+        "refresh()",
+        "setLabel()",
         "setError()",
         "setDisabled()",
         "destroy()"
@@ -4608,6 +5688,29 @@
         "list",
         "button"
       ],
+      "placement": {
+        "allowedRegions": [
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "account-menu"
+        ],
+        "sizing": "Bottom sheet (mobile/secondary flow) or 320–400px --side (--trailing/--leading) panel.",
+        "maxPerRegion": {
+          "overlay": 1
+        },
+        "antiPatterns": [
+          "Never use sheet for primary route navigation (use navigation-drawer) or urgent yes/no decisions (use dialog)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js",
@@ -4619,7 +5722,8 @@
       "registrationKey": "sheet",
       "classes": {
         "blocks": [
-          ".m3-sheet"
+          ".m3-sheet",
+          ".m3-state-layer"
         ],
         "modifiers": [
           ".m3-sheet--leading",
@@ -4649,7 +5753,6 @@
           "data-m3-sheet-open"
         ],
         "other": [
-          "data-at-top",
           "data-modal"
         ]
       },
@@ -4723,6 +5826,25 @@
         "dialog",
         "sheet"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "account-menu"
+        ],
+        "sizing": "44px track height with 48px touch target; inline width >=160px.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never place sliders inside top app bars or narrow nav rails."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -4767,7 +5889,6 @@
         ],
         "other": [
           "data-discrete",
-          "data-inset-hidden",
           "data-max",
           "data-min",
           "data-prefix",
@@ -4858,6 +5979,29 @@
         "list",
         "table"
       ],
+      "placement": {
+        "allowedRegions": [
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "account-menu"
+        ],
+        "sizing": "Fixed bottom viewport toast (344–600px max width) via M3X.toast() singleton queue.",
+        "maxPerRegion": {
+          "overlay": 1
+        },
+        "antiPatterns": [
+          "Never use snackbar for persistent errors requiring resolution (use banner or dialog)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -4971,6 +6115,29 @@
         "snackbar",
         "table"
       ],
+      "placement": {
+        "allowedRegions": [
+          "page-header",
+          "content-toolbar",
+          "main-content"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "nav-primary",
+          "nav-footer",
+          "account-menu"
+        ],
+        "sizing": "40–48px pill action + attached chevron menu trigger.",
+        "maxPerRegion": {
+          "page-header": 1,
+          "content-toolbar": 1
+        },
+        "antiPatterns": [
+          "Never use split-button for form field values (use select).",
+          "Prefer placing primary page split-buttons in .m3-page-header__actions."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -4981,6 +6148,7 @@
       "registrationKey": "split-button",
       "classes": {
         "blocks": [
+          ".m3-badge",
           ".m3-split-button"
         ],
         "modifiers": [
@@ -5109,6 +6277,25 @@
         "sheet",
         "snackbar"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay",
+          "account-menu"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary"
+        ],
+        "sizing": "52x32px track inside 48px touch wrapper.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never use switch for multi-item form selection or consent checkboxes (use checkbox).",
+          "Never crowd switches directly into .m3-app-bar__trailing."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -5214,6 +6401,27 @@
         "checkbox",
         "snackbar"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "account-menu",
+          "overlay"
+        ],
+        "sizing": "Full pane/grid width inside .m3-table-container with sticky header and horizontal scroll safety.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never put table filter search/chips inside <thead>; place them in .m3-toolbar above .m3-table-container."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -5361,6 +6569,31 @@
         "list",
         "table"
       ],
+      "placement": {
+        "allowedRegions": [
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "account-menu"
+        ],
+        "sizing": "48px tab strip switching 2–5 peer views within the same route.",
+        "maxPerRegion": {
+          "page-header": 1,
+          "content-toolbar": 1
+        },
+        "antiPatterns": [
+          "Never use tabs for top-level app navigation (use rail/drawer/bar).",
+          "Never cram tabs inside .m3-app-bar__row."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -5372,6 +6605,7 @@
       "classes": {
         "blocks": [
           ".m3-card",
+          ".m3-state-layer",
           ".m3-tabs"
         ],
         "modifiers": [
@@ -5468,6 +6702,26 @@
         "checkbox",
         "dialog"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "account-menu"
+        ],
+        "sizing": "56px single-line height (48px compact); fluid width within form container.",
+        "maxPerRegion": null,
+        "antiPatterns": [
+          "Never use text-field as app bar search (use search-bar).",
+          "Never omit placeholder=\" \" or place <label> before <input>."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -5518,10 +6772,6 @@
         ],
         "other": [
           "data-disabled",
-          "data-has-error-text",
-          "data-has-label",
-          "data-has-leading",
-          "data-has-trailing",
           "data-maxlength",
           "data-readonly"
         ]
@@ -5580,8 +6830,8 @@
       "interactive": true,
       "description": "Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest, monochrome), Expressive vs Standard spring motion, and Glass vs Solid material surfaces via core/theme.js.",
       "oneLiner": "Drop-in Light/Dark, scheme, motion, and seed color switcher UI.",
-      "useWhen": "Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`/`monochrome`), Expressive/Standard springs, or seed hex.",
-      "avoidWhen": "You only need programmatic theming without a UI panel (call `M3X.setTheme()` / `M3X.applySeedColor()` directly).",
+      "useWhen": "Settings > Appearance views (full panel or `--flush`), trailing `.m3-sheet--side` preferences panels, or standalone utility bars (`--compact` defaults to 3-way Light/Dark/System unless `data-m3-sections` adds scheme/motion/material).",
+      "avoidWhen": "Dumping inside a crowded `.m3-app-bar` header (open a `.m3-sheet--side` or navigate to Settings > Appearance instead), or when only programmatic theming is needed (`M3X.setTheme()` / `M3X.applySeedColor()`).",
       "alternatives": [
         "button-group",
         "switch"
@@ -5590,8 +6840,32 @@
         "sheet",
         "popover",
         "card",
-        "app-bar"
+        "list"
       ],
+      "placement": {
+        "allowedRegions": [
+          "main-content",
+          "overlay",
+          "account-menu"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "page-header",
+          "content-toolbar"
+        ],
+        "sizing": "Full panel (<=460px or --flush inside Settings > Appearance / --side sheet); --compact defaults to 3-way Light/Dark/System unless data-m3-sections specifies more.",
+        "maxPerRegion": {
+          "account-menu": 1,
+          "overlay": 1
+        },
+        "antiPatterns": [
+          "NEVER dump full .m3-theme-controller inside a crowded .m3-app-bar — place it in Settings > Appearance or a trailing .m3-sheet--side.",
+          "Remember --compact renders only Theme Mode (Light/Dark/System) unless data-m3-sections overrides it."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js",
@@ -5603,7 +6877,6 @@
       "registrationKey": "theme-controller",
       "classes": {
         "blocks": [
-          ".m3-glass",
           ".m3-theme-controller"
         ],
         "modifiers": [
@@ -5615,7 +6888,6 @@
           ".m3-theme-controller__group",
           ".m3-theme-controller__label",
           ".m3-theme-controller__section",
-          ".m3-theme-controller__seed-row",
           ".m3-theme-controller__swatch",
           ".m3-theme-controller__swatch--baseline",
           ".m3-theme-controller__swatch--berry",
@@ -5631,6 +6903,7 @@
           "data-m3-material",
           "data-m3-motion",
           "data-m3-scheme",
+          "data-m3-sections",
           "data-m3-seed-color",
           "data-m3-set-material",
           "data-m3-set-motion",
@@ -5727,6 +7000,29 @@
         "floating-toolbar",
         "badge"
       ],
+      "placement": {
+        "allowedRegions": [
+          "overlay"
+        ],
+        "forbiddenRegions": [
+          "app-bar-leading",
+          "app-bar-search",
+          "app-bar-trailing",
+          "nav-primary",
+          "nav-footer",
+          "page-header",
+          "content-toolbar",
+          "main-content",
+          "account-menu"
+        ],
+        "sizing": "Plain 1-line label or <=320px --rich hint anchored to hover/focus triggers.",
+        "maxPerRegion": {
+          "overlay": 1
+        },
+        "antiPatterns": [
+          "Never put interactive controls or required field error text inside tooltip (use popover or text-field error)."
+        ]
+      },
       "registryDependencies": [],
       "coreDependencies": [
         "m3x.js"
@@ -5737,6 +7033,7 @@
       "registrationKey": "tooltip",
       "classes": {
         "blocks": [
+          ".m3-state-layer",
           ".m3-tooltip"
         ],
         "modifiers": [

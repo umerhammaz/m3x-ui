@@ -51,7 +51,7 @@
   margin-inline: var(--m3-divider-margin);
 }
 
-:where(.m3-glass, .m3-dialog, .m3-sheet__panel, .m3-popover, .m3-navigation-drawer, .m3-menu, .m3-app-bar, .m3-navigation-bar, .m3-navigation-rail) .m3-divider {
+:where(.m3-glass, [data-m3-glass], [data-m3-glass-host], .m3-dialog, .m3-sheet__panel, .m3-popover, .m3-navigation-drawer, .m3-menu, .m3-app-bar, .m3-navigation-bar, .m3-navigation-rail, .m3-floating-toolbar) .m3-divider {
   --m3-divider-color: var(--md-sys-material-hairline);
 }
 

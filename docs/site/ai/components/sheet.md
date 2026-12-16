@@ -16,16 +16,24 @@
 - **Alternatives:** `dialog`, `popover`, `navigation-drawer`, `menu`
 - **Pairs well with:** `app-bar`, `theme-controller`, `list`, `button`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`, `account-menu`
+- **Sizing:** Bottom sheet (mobile/secondary flow) or 320–400px --side (--trailing/--leading) panel.
+- **Max Per Region:** `overlay`: max 1
+- **Anti-Patterns:** Never use sheet for primary route navigation (use navigation-drawer) or urgent yes/no decisions (use dialog).
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-sheet`
+- **Root / Containers:** `.m3-sheet`, `.m3-state-layer`
 - **Modifiers:** `.m3-sheet--leading`, `.m3-sheet--open`, `.m3-sheet--side`, `.m3-sheet--standard`, `.m3-sheet--trailing`
 - **Elements:** `.m3-sheet__body`, `.m3-sheet__close`, `.m3-sheet__drag-area`, `.m3-sheet__footer`, `.m3-sheet__handle`, `.m3-sheet__header`, `.m3-sheet__panel`, `.m3-sheet__scrim`, `.m3-sheet__title`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
 - **`data-m3-*`:** `data-m3-material`, `data-m3-motion`, `data-m3-sheet-close`, `data-m3-sheet-open`
-- **Other `data-*`:** `data-at-top`, `data-modal`
+- **Other `data-*`:** `data-modal`
 
 ## JavaScript API & Events
 

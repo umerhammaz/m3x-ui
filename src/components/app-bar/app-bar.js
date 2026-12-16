@@ -4,6 +4,7 @@ import {
   emit,
   getInstance,
   getScrollOffset,
+  observeResize,
   queryElements,
   registerComponent,
   resolveScrollTarget,
@@ -67,8 +68,10 @@ export function createAppBar(el, opts = {}) {
     if (!isCollapsible || !rowEl) return;
     const totalHeight = el.offsetHeight;
     const rowHeight = rowEl.offsetHeight;
-    if (totalHeight > rowHeight && rowHeight > 0) {
-      collapseRange = Math.max(1, totalHeight - rowHeight);
+    const padTop = parseFloat(win?.getComputedStyle?.(el)?.paddingTop) || 0;
+    const available = totalHeight - rowHeight - padTop;
+    if (available > 0 && rowHeight > 0) {
+      collapseRange = Math.max(1, available);
       el.style.setProperty('--m3-app-bar-collapse-range', `${collapseRange}px`);
     }
   }
@@ -121,14 +124,10 @@ export function createAppBar(el, opts = {}) {
 
   if (isCollapsible) {
     measureCollapseRange();
-    if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(() => {
-        measureCollapseRange();
-        syncFromScroll();
-      });
-      ro.observe(el);
-      scope.add(() => ro.disconnect());
-    }
+    scope.add(observeResize(el, () => {
+      measureCollapseRange();
+      syncFromScroll();
+    }));
   }
 
   let sentinelEl = null;
@@ -148,6 +147,7 @@ export function createAppBar(el, opts = {}) {
 
   if (!isStatic) {
     if (sentinelEl && !isCollapsible && typeof IntersectionObserver === 'function') {
+      el.setAttribute('data-m3-app-bar-js', 'true');
       const observerRoot = scrollTarget && scrollTarget !== win ? scrollTarget : null;
       const observer = new IntersectionObserver(
         (entries) => {
@@ -160,6 +160,7 @@ export function createAppBar(el, opts = {}) {
       observer.observe(sentinelEl);
       scope.add(() => observer.disconnect());
     } else if (scrollTarget) {
+      el.setAttribute('data-m3-app-bar-js', 'true');
       scope.on(scrollTarget, 'scroll', handleScroll, { passive: true });
       syncFromScroll();
     }
@@ -170,6 +171,7 @@ export function createAppBar(el, opts = {}) {
       cancelAnimationFrame(rafId);
       rafId = 0;
     }
+    el.removeAttribute('data-m3-app-bar-js');
   });
 
   const instance = {

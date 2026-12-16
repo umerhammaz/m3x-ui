@@ -16,6 +16,13 @@
 - **Alternatives:** `avatar`, `loading-indicator`, `card`
 - **Pairs well with:** `card`, `app-bar`, `badge`, `layout-grid`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `page-header`, `overlay`
+- **Forbidden Regions:** `app-bar-search`, `content-toolbar`, `account-menu`
+- **Sizing:** 48px–160px decorative brand/media SVG containers (35 built-in shapes).
+- **Anti-Patterns:** Never replace interactive buttons with decorative shapes or user presence avatars (use avatar).
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-shape`

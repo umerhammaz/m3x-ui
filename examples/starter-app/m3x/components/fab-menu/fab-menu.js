@@ -12,7 +12,10 @@ import {
   deleteInstance,
   createScope,
   createRovingTabindex,
+  emit,
   escapeStack,
+  queryElements,
+  safeFocus,
   uid,
   announce,
   isDisabledElement,
@@ -47,11 +50,11 @@ export function createFabMenu(el, opts = {}) {
 
   const scope = createScope();
 
-  // Guard against menu.js auto-binding [aria-haspopup="menu"] on our trigger/items.
-  const foreignTrigger = getInstance(trigger, 'menu-trigger');
+  // Guard against menu.js auto-binding [aria-haspopup="menu"] or menu triggers on our controls.
+  const foreignTrigger = getInstance(trigger, 'menu');
   if (foreignTrigger && foreignTrigger.managedBy !== COMPONENT_NAME) {
     foreignTrigger.destroy?.();
-    deleteInstance(trigger, 'menu-trigger');
+    deleteInstance(trigger, 'menu');
   }
   const foreignMenu = getInstance(menu, 'menu');
   if (foreignMenu) {
@@ -59,7 +62,7 @@ export function createFabMenu(el, opts = {}) {
     menu.removeAttribute('popover');
     menu.hidden = false;
   }
-  setInstance(trigger, 'menu-trigger', { managedBy: COMPONENT_NAME, destroy() {} });
+  setInstance(trigger, 'menu', { managedBy: COMPONENT_NAME, destroy() {} });
 
   if (!trigger.id) trigger.id = uid('m3-fab-menu-trigger');
   if (!menu.id) menu.id = uid('m3-fab-menu-list');
@@ -107,18 +110,12 @@ export function createFabMenu(el, opts = {}) {
     openScope?.cleanup();
     openScope = null;
 
-    if (restoreFocus && typeof trigger.focus === 'function') {
-      try {
-        trigger.focus({ preventScroll: true });
-      } catch {
-        trigger.focus();
-      }
-    }
+    if (restoreFocus) safeFocus(trigger);
 
     if (typeof opts.onClose === 'function') {
       opts.onClose(el);
     }
-    el.dispatchEvent(new CustomEvent('m3:close', { bubbles: true, detail: { target: el } }));
+    emit(el, 'm3:close', { target: el });
   }
 
   function open({ focusTarget = null } = {}) {
@@ -160,13 +157,7 @@ export function createFabMenu(el, opts = {}) {
     openScope.on(menu, 'keydown', (event) => {
       if (event.key === 'Tab') {
         // Move focus out of menu before applying `inert`, so browser Tab advances cleanly from trigger.
-        if (trigger.isConnected && typeof trigger.focus === 'function') {
-          try {
-            trigger.focus({ preventScroll: true });
-          } catch {
-            trigger.focus();
-          }
-        }
+        safeFocus(trigger);
         close({ restoreFocus: false });
         return;
       }
@@ -210,7 +201,7 @@ export function createFabMenu(el, opts = {}) {
     if (typeof opts.onOpen === 'function') {
       opts.onOpen(el);
     }
-    el.dispatchEvent(new CustomEvent('m3:open', { bubbles: true, detail: { target: el } }));
+    emit(el, 'm3:open', { target: el });
   }
 
   function toggle() {
@@ -277,15 +268,15 @@ export function createFabMenu(el, opts = {}) {
     if (typeof opts.onSelect === 'function') {
       opts.onSelect(detail);
     }
-    el.dispatchEvent(new CustomEvent('m3:select', { bubbles: true, detail }));
+    emit(el, 'm3:select', detail);
     announce(`${label} selected`);
     close({ restoreFocus: true });
   });
 
   scope.add(() => {
     close({ restoreFocus: false });
-    if (getInstance(trigger, 'menu-trigger')?.managedBy === COMPONENT_NAME) {
-      deleteInstance(trigger, 'menu-trigger');
+    if (getInstance(trigger, 'menu')?.managedBy === COMPONENT_NAME) {
+      deleteInstance(trigger, 'menu');
     }
     deleteInstance(el, COMPONENT_NAME);
   });
@@ -307,17 +298,7 @@ export function createFabMenu(el, opts = {}) {
  * @param {ParentNode} [root=document]
  */
 export function initFabMenu(root = typeof document !== 'undefined' ? document : null) {
-  if (!root || typeof root.querySelectorAll !== 'function') return [];
-  const instances = [];
-  if (root.nodeType === 1 && root.matches?.(SELECTOR)) {
-    const inst = createFabMenu(root);
-    if (inst) instances.push(inst);
-  }
-  for (const el of root.querySelectorAll(SELECTOR)) {
-    const inst = createFabMenu(el);
-    if (inst) instances.push(inst);
-  }
-  return instances;
+  return queryElements(root, SELECTOR).map((el) => createFabMenu(el)).filter(Boolean);
 }
 
 registerComponent(COMPONENT_NAME, initFabMenu, SELECTOR);

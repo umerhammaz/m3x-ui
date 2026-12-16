@@ -1,5 +1,6 @@
 import {
   announce,
+  createRovingTabindex,
   createScope,
   deleteInstance,
   el,
@@ -22,6 +23,7 @@ import {
 
 const COMPONENT_NAME = 'theme-controller';
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const ALL_SECTIONS = 'theme,scheme,motion,material';
 
 const ICON_PATHS = {
   light: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1Zm0 17a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1ZM4.22 4.22a1 1 0 0 1 1.42 0l1.41 1.42a1 1 0 1 1-1.41 1.41L4.22 5.64a1 1 0 0 1 0-1.42Zm12.73 12.73a1 1 0 0 1 1.41 0l1.42 1.41a1 1 0 1 1-1.42 1.42l-1.41-1.42a1 1 0 0 1 0-1.41ZM2 12a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2H3a1 1 0 0 1-1-1Zm17 0a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1ZM7.05 16.95a1 1 0 0 1 0 1.41l-1.41 1.42a1 1 0 1 1-1.42-1.42l1.42-1.41a1 1 0 0 1 1.41 0Zm12.73-12.73a1 1 0 0 1 0 1.42l-1.42 1.41a1 1 0 1 1-1.41-1.41l1.41-1.42a1 1 0 0 1 1.42 0Z',
@@ -40,8 +42,16 @@ function buildSvgIcon(doc, key) {
   return svg;
 }
 
-function buildDefaultControls(container) {
+function buildDefaultControls(container, options = {}) {
   const doc = container.ownerDocument || document;
+  const rawSections = (options.sections ?? container.dataset.m3Sections ?? '').trim();
+  const isCompact = container.classList.contains('m3-theme-controller--compact');
+  const wantedList = (rawSections || (isCompact ? 'theme' : ALL_SECTIONS))
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const wanted = new Set(wantedList.length ? wantedList : ['theme']);
+
   const makeBtn = (attr, value, pressed, children) =>
     el('button', { type: 'button', class: 'm3-theme-controller__btn', [attr]: value, 'aria-pressed': String(pressed) }, children);
   const makeSection = (title, groupLabel, buttons) =>
@@ -54,53 +64,73 @@ function buildDefaultControls(container) {
     if (!container.hasAttribute('role') && container.tagName !== 'SECTION') {
       container.setAttribute('role', 'group');
     }
-    container.setAttribute('aria-label', 'Theme and motion settings');
+    container.setAttribute(
+      'aria-label',
+      wanted.size === 1 && wanted.has('theme') ? 'Theme mode' : 'Theme and motion settings',
+    );
   }
 
-  container.append(
-    makeSection('Theme Mode', 'Theme mode', [
-      makeBtn('data-m3-set-theme', 'light', false, [buildSvgIcon(doc, 'light'), 'Light']),
-      makeBtn('data-m3-set-theme', 'dark', false, [buildSvgIcon(doc, 'dark'), 'Dark']),
-      makeBtn('data-m3-set-theme', 'system', true, [buildSvgIcon(doc, 'system'), 'System']),
-    ]),
-    makeSection(
-      'Color Scheme',
-      'Color scheme',
-      [
-        ['baseline', 'Baseline'],
-        ['berry', 'Berry'],
-        ['ocean', 'Ocean'],
-        ['forest', 'Forest'],
-        ['monochrome', 'Monochrome'],
-      ].map(([id, label]) =>
-        makeBtn('data-m3-set-scheme', id, id === 'baseline', [
-          el('span', {
-            class: `m3-theme-controller__swatch m3-theme-controller__swatch--${id}`,
-            ...(id === 'baseline' ? {} : { 'data-m3-scheme': id }),
-            'aria-hidden': 'true',
-          }),
-          label,
-        ]),
+  const sections = [];
+  if (wanted.has('theme')) {
+    sections.push(
+      makeSection('Theme Mode', 'Theme mode', [
+        makeBtn('data-m3-set-theme', 'light', false, [buildSvgIcon(doc, 'light'), 'Light']),
+        makeBtn('data-m3-set-theme', 'dark', false, [buildSvgIcon(doc, 'dark'), 'Dark']),
+        makeBtn('data-m3-set-theme', 'system', true, [buildSvgIcon(doc, 'system'), 'System']),
+      ]),
+    );
+  }
+  if (wanted.has('scheme')) {
+    sections.push(
+      makeSection(
+        'Color Scheme',
+        'Color scheme',
+        [
+          ['baseline', 'Baseline'],
+          ['berry', 'Berry'],
+          ['ocean', 'Ocean'],
+          ['forest', 'Forest'],
+          ['monochrome', 'Monochrome'],
+        ].map(([id, label]) =>
+          makeBtn('data-m3-set-scheme', id, id === 'baseline', [
+            el('span', {
+              class: `m3-theme-controller__swatch m3-theme-controller__swatch--${id}`,
+              ...(id === 'baseline' ? {} : { 'data-m3-scheme': id }),
+              'aria-hidden': 'true',
+            }),
+            label,
+          ]),
+        ),
       ),
-    ),
-    makeSection('Motion Physics', 'Spring motion', [
-      makeBtn('data-m3-set-motion', 'expressive', true, ['Expressive']),
-      makeBtn('data-m3-set-motion', 'standard', false, ['Standard']),
-    ]),
-    makeSection('Material Surface', 'Material surface', [
-      makeBtn('data-m3-set-material', 'glass', true, ['Glass']),
-      makeBtn('data-m3-set-material', 'solid', false, ['Solid']),
-    ]),
-  );
+    );
+  }
+  if (wanted.has('motion')) {
+    sections.push(
+      makeSection('Motion Physics', 'Spring motion', [
+        makeBtn('data-m3-set-motion', 'expressive', true, ['Expressive']),
+        makeBtn('data-m3-set-motion', 'standard', false, ['Standard']),
+      ]),
+    );
+  }
+  if (wanted.has('material')) {
+    sections.push(
+      makeSection('Material Surface', 'Material surface', [
+        makeBtn('data-m3-set-material', 'glass', true, ['Glass']),
+        makeBtn('data-m3-set-material', 'solid', false, ['Solid']),
+      ]),
+    );
+  }
+
+  container.append(...sections);
 }
 
 /**
- * Wires a theme-controller widget to `src/core/theme.js` (Mode, Scheme, Motion, Seed).
- * Uses ref-counted shared theme initialization, rAF-coalesced live seed updates, and
- * cross-controller synchronization via `MutationObserver`.
+ * Wires a theme-controller widget to `src/core/theme.js` (Mode, Scheme, Motion, Material, Seed).
+ * Uses ref-counted shared theme initialization, rAF-coalesced live seed updates,
+ * horizontal roving focus per control group, and cross-controller synchronization.
  *
  * @param {HTMLElement} element
- * @param {{ target?: HTMLElement, storageKey?: string | null }} [options]
+ * @param {{ target?: HTMLElement, storageKey?: string | null, sections?: string }} [options]
  */
 export function createThemeController(element, options = {}) {
   if (!element || element.nodeType !== 1) return null;
@@ -113,15 +143,23 @@ export function createThemeController(element, options = {}) {
   const storageKey = options.storageKey !== undefined ? options.storageKey : 'm3x-theme-prefs';
 
   if (!element.querySelector('[data-m3-set-theme], [data-m3-set-scheme], [data-m3-set-motion], [data-m3-set-material], [data-m3-set-seed]')) {
-    buildDefaultControls(element);
+    buildDefaultControls(element, options);
   }
 
-  const themeApi = target ? initTheme({ target, storageKey }) : null;
+  const themeApi = target ? initTheme({ target, storageKey, preserveExisting: true }) : null;
   const scope = createScope();
   let seedRaf = 0;
   let pendingSeedHex = null;
   let syncing = false;
   let lastStateKey = '';
+
+  for (const group of element.querySelectorAll('.m3-theme-controller__group')) {
+    const roving = createRovingTabindex(group, '.m3-theme-controller__btn', {
+      orientation: 'horizontal',
+      wrap: true,
+    });
+    scope.add(() => roving.destroy());
+  }
 
   function readState() {
     const mode = target?.getAttribute('data-m3-theme-mode') || 'system';
@@ -176,11 +214,11 @@ export function createThemeController(element, options = {}) {
   }
 
   const clickActions = [
-    ['[data-m3-set-theme]', (b) => { const v = b.dataset.m3SetTheme; return setTheme(v, target) && ['theme', v, `Theme mode set to ${v}`]; }],
-    ['[data-m3-set-scheme]', (b) => { const v = b.dataset.m3SetScheme; return setScheme(v, target) && ['scheme', v, `Color scheme set to ${v}`]; }],
-    ['[data-m3-set-motion]', (b) => { const v = b.dataset.m3SetMotion; return setMotion(v, target) && ['motion', v, `Motion preset set to ${v}`]; }],
-    ['[data-m3-set-material]', (b) => { const v = b.dataset.m3SetMaterial; return setMaterial(v, target) && ['material', v, `Material surface set to ${v}`]; }],
-    ['[data-m3-clear-seed]', () => { clearSeedColor(target); return ['seed', null, 'Custom seed color cleared']; }],
+    ['[data-m3-set-theme]', (b) => { const v = b.dataset.m3SetTheme; return v !== readState().mode && setTheme(v, target) && ['theme', v, `Theme mode set to ${v}`]; }],
+    ['[data-m3-set-scheme]', (b) => { const v = b.dataset.m3SetScheme; return v !== readState().scheme && setScheme(v, target) && ['scheme', v, `Color scheme set to ${v}`]; }],
+    ['[data-m3-set-motion]', (b) => { const v = b.dataset.m3SetMotion; return v !== readState().motion && setMotion(v, target) && ['motion', v, `Motion preset set to ${v}`]; }],
+    ['[data-m3-set-material]', (b) => { const v = b.dataset.m3SetMaterial; return v !== readState().material && setMaterial(v, target) && ['material', v, `Material surface set to ${v}`]; }],
+    ['[data-m3-clear-seed]', () => { if (!readState().seedColor) return null; clearSeedColor(target); return ['seed', null, 'Custom seed color cleared']; }],
   ];
 
   scope.on(element, 'click', (event) => {
@@ -202,7 +240,7 @@ export function createThemeController(element, options = {}) {
     if (pendingSeedHex == null) return;
     const hex = pendingSeedHex;
     pendingSeedHex = null;
-    const result = applySeedColor(hex, target);
+    const result = applySeedColor(hex, target, { persist: false });
     if (result) {
       emitChange('seed', result.seed);
     }
@@ -229,7 +267,7 @@ export function createThemeController(element, options = {}) {
       seedRaf = 0;
     }
     pendingSeedHex = null;
-    const result = applySeedColor(seedInput.value, target);
+    const result = applySeedColor(seedInput.value, target, { persist: true });
     if (result) {
       announce(`Custom seed color set to ${result.seed}`);
       emitChange('seed', result.seed);
@@ -288,8 +326,8 @@ export function createThemeController(element, options = {}) {
       syncUI();
       return res;
     },
-    applySeedColor: (hex) => {
-      const res = applySeedColor(hex, target);
+    applySeedColor: (hex, seedOpts) => {
+      const res = applySeedColor(hex, target, seedOpts);
       syncUI();
       return res;
     },

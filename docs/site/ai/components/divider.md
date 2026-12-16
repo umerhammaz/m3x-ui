@@ -15,15 +15,22 @@
 - **Alternatives:** `card`, `list`
 - **Pairs well with:** `list`, `navigation-drawer`, `card`, `menu`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `nav-primary`, `nav-footer`, `main-content`, `account-menu`, `overlay`
+- **Forbidden Regions:** `app-bar-search`
+- **Sizing:** 1px horizontal or --vertical separator.
+- **Anti-Patterns:** Avoid excessive dividers where surface-container contrast or spacing already separates groups.
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-app-bar`, `.m3-dialog`, `.m3-divider`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover`
+- **Root / Containers:** `.m3-app-bar`, `.m3-dialog`, `.m3-divider`, `.m3-floating-toolbar`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover`
 - **Modifiers:** `.m3-divider--inset`, `.m3-divider--middle-inset`, `.m3-divider--spaced`, `.m3-divider--vertical`
 - **Elements:** `.m3-sheet__panel`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** None
+- **`data-m3-*`:** `data-m3-glass`
 
 ## JavaScript API & Events
 

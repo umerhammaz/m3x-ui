@@ -16,6 +16,13 @@
 - **Alternatives:** `checkbox`, `button`, `icon-button`
 - **Pairs well with:** `list`, `card`, `sheet`, `snackbar`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`, `account-menu`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`
+- **Sizing:** 52x32px track inside 48px touch wrapper.
+- **Anti-Patterns:** Never use switch for multi-item form selection or consent checkboxes (use checkbox). Never crowd switches directly into .m3-app-bar__trailing.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-switch`

@@ -43,6 +43,7 @@ const FIXED_WILL_CHANGE_RE = /\b(?:transform|perspective|filter|backdrop-filter)
 const TEXT_INPUT_TYPES = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number']);
 const VALID_SIDES = new Set(['top', 'bottom', 'left', 'right']);
 const VALID_ALIGNS = new Set(['start', 'center', 'end']);
+const BTN_ROLES = new Set(['button', 'radio', 'menuitem', 'menuitemcheckbox', 'menuitemradio']);
 const FLIP_SIDE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
 const LIVE_CSS = 'position:fixed;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none;';
 
@@ -200,15 +201,12 @@ export function createScope() {
   function on(target, event, handler, options) {
     if (!target?.addEventListener || typeof handler !== 'function' || cleaned || controller.signal.aborted) return () => {};
     const base = typeof options === 'boolean' ? { capture: options } : options && typeof options === 'object' ? { ...options } : {};
-    let signal = controller.signal;
-    let detach = null;
+    let signal = controller.signal, detach = null;
     if (base.signal) {
       if (base.signal.aborted) return () => {};
-      if (typeof AbortSignal?.any === 'function') {
-        signal = AbortSignal.any([controller.signal, base.signal]);
-      } else {
-        const ext = base.signal;
-        const local = new AbortController();
+      if (typeof AbortSignal?.any === 'function') signal = AbortSignal.any([controller.signal, base.signal]);
+      else {
+        const ext = base.signal, local = new AbortController();
         const abort = () => { detach?.(); local.abort(); };
         detach = () => { controller.signal.removeEventListener('abort', abort); ext.removeEventListener('abort', abort); };
         controller.signal.addEventListener('abort', abort, { once: true });
@@ -219,30 +217,21 @@ export function createScope() {
     target.addEventListener(event, handler, { ...base, signal });
     return () => { detach?.(); target.removeEventListener(event, handler, Boolean(base.capture)); };
   }
-
   function add(fn) {
     if (typeof fn !== 'function') return () => {};
     if (cleaned) { try { fn(); } catch (err) { console.error('[m3x] Scope cleanup error:', err); } return () => {}; }
     cleanups.add(fn);
     return () => cleanups.delete(fn);
   }
-
   function cleanup() {
     if (cleaned) return;
     cleaned = true;
     controller.abort();
     const pending = Array.from(cleanups);
     cleanups.clear();
-    for (const fn of pending) {
-      try { fn(); } catch (err) { console.error('[m3x] Scope cleanup error:', err); }
-    }
+    for (const fn of pending) { try { fn(); } catch (err) { console.error('[m3x] Scope cleanup error:', err); } }
   }
-
-  return {
-    get signal() { return controller.signal; },
-    get aborted() { return cleaned || controller.signal.aborted; },
-    on, add, cleanup, destroy: cleanup,
-  };
+  return { get signal() { return controller.signal; }, get aborted() { return cleaned || controller.signal.aborted; }, on, add, cleanup, destroy: cleanup };
 }
 
 function docHasLayout(doc) {
@@ -335,67 +324,40 @@ export function trapFocus(container, options = {}) {
       if (!container.hasAttribute('tabindex')) { prevTab = null; addedTab = true; container.setAttribute('tabindex', '-1'); }
       else if (!addedTab) prevTab = container.getAttribute('tabindex');
     }
-    try { t.focus({ preventScroll }); } catch { t.focus(); }
+    safeFocus(t, { preventScroll });
   };
-
   function onKeydown(e) {
     if (e.key !== 'Tab' || !isTop()) return;
     if (container.isConnected === false) { release(); return; }
     const list = getFocusableDescendants(container);
     if (!list.length) { e.preventDefault(); focusNode(container); return; }
-    const cur = (container.ownerDocument || document).activeElement;
-    const first = list[0];
-    const last = list[list.length - 1];
+    const cur = (container.ownerDocument || document).activeElement, first = list[0], last = list[list.length - 1];
     if (!container.contains(cur) || cur === container) { e.preventDefault(); focusNode(e.shiftKey ? last : first); }
     else if (e.shiftKey && cur === first) { e.preventDefault(); focusNode(last); }
     else if (!e.shiftKey && cur === last) { e.preventDefault(); focusNode(first); }
   }
-
   function onFocusIn(e) {
     if (!isTop()) return;
     if (container.isConnected === false) { release(); return; }
-    if (!e.target || container.contains(e.target)) return;
-    focusNode(getFocusableDescendants(container)[0] ?? container);
+    if (e.target && !container.contains(e.target)) focusNode(getFocusableDescendants(container)[0] ?? container);
   }
-
   function activate() {
     if (active) return;
-    active = true;
-    popToken();
-    activeFocusTraps.push(token);
+    active = true; popToken(); activeFocusTraps.push(token);
     const doc = container.ownerDocument || document;
     prevFocused = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : null;
-    scope = createScope();
-    scope.on(doc, 'keydown', onKeydown, true);
-    scope.on(doc, 'focusin', onFocusIn, true);
+    scope = createScope(); scope.on(doc, 'keydown', onKeydown, true); scope.on(doc, 'focusin', onFocusIn, true);
     const list = getFocusableDescendants(container);
-    const cand = typeof initialFocus === 'function' ? initialFocus(container, list)
-      : typeof initialFocus === 'string' ? container.querySelector(initialFocus)
-      : initialFocus?.nodeType === 1 ? initialFocus : null;
+    const cand = typeof initialFocus === 'function' ? initialFocus(container, list) : typeof initialFocus === 'string' ? container.querySelector(initialFocus) : initialFocus?.nodeType === 1 ? initialFocus : null;
     focusNode(cand && container.contains(cand) && isVisibleForFocus(cand) ? cand : (list[0] ?? container));
   }
-
   function release() {
     if (!active) return;
-    active = false;
-    popToken();
-    scope?.cleanup();
-    scope = null;
-    if (addedTab) {
-      if (prevTab === null) container.removeAttribute('tabindex');
-      else container.setAttribute('tabindex', prevTab);
-      addedTab = false;
-      prevTab = null;
-    }
-    if (restoreFocus) {
-      const ret = returnFocusTo ?? prevFocused;
-      if (ret?.isConnected && ret.focus) {
-        try { ret.focus({ preventScroll }); } catch { ret.focus(); }
-      }
-    }
+    active = false; popToken(); scope?.cleanup(); scope = null;
+    if (addedTab) { if (prevTab === null) container.removeAttribute('tabindex'); else container.setAttribute('tabindex', prevTab); addedTab = false; prevTab = null; }
+    if (restoreFocus) { const ret = returnFocusTo ?? prevFocused; if (ret?.isConnected) safeFocus(ret, { preventScroll }); }
     prevFocused = null;
   }
-
   return { activate, release };
 }
 
@@ -569,57 +531,37 @@ export function createRovingTabindex(container, itemSelector, options = {}) {
 
   function applyActive(target, focus, preventScroll, allItems, enabled) {
     const next = syncTabIndices(target, allItems, enabled);
-    if (focus && next?.focus) {
-      try { preventScroll !== undefined ? next.focus({ preventScroll }) : next.focus(); }
-      catch { next.focus(); }
-    }
+    if (focus && next) safeFocus(next, preventScroll !== undefined ? { preventScroll } : undefined);
     return next;
   }
-
   const setActive = (node, { focus = false, preventScroll } = {}) => applyActive(node, focus, preventScroll);
   const refresh = () => syncTabIndices(activeEl);
-
   function onKeydown(e) {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const item = e.target?.closest?.(itemSelector);
     if (!item || !container.contains(item) || (e.target !== item && isTextEditable(e.target))) return;
-
-    let step = 0;
-    let jump = null;
-    if (allowH && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
-      step = (e.key === 'ArrowRight' ? 1 : -1) * (isRtl(container) ? -1 : 1);
-    } else if (allowV && e.key === 'ArrowDown') step = 1;
+    let step = 0, jump = null;
+    if (allowH && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) step = (e.key === 'ArrowRight' ? 1 : -1) * (isRtl(container) ? -1 : 1);
+    else if (allowV && e.key === 'ArrowDown') step = 1;
     else if (allowV && e.key === 'ArrowUp') step = -1;
     else if (e.key === 'Home') jump = 0;
     else if (e.key === 'End') jump = -1;
     else return;
-
-    const allItems = queryAll();
-    const enabled = allItems.filter((n) => !isDisabledElement(n));
+    const allItems = queryAll(), enabled = allItems.filter((n) => !isDisabledElement(n));
     if (!enabled.length) return;
     e.preventDefault();
-    const cur = enabled.indexOf(item);
-    const len = enabled.length;
-    const idx = jump !== null ? (jump < 0 ? len - 1 : 0)
-      : cur === -1 ? (step > 0 ? 0 : len - 1)
-      : wrap ? (cur + step + len) % len : Math.max(0, Math.min(len - 1, cur + step));
+    const cur = enabled.indexOf(item), len = enabled.length;
+    const idx = jump !== null ? (jump < 0 ? len - 1 : 0) : cur === -1 ? (step > 0 ? 0 : len - 1) : wrap ? (cur + step + len) % len : Math.max(0, Math.min(len - 1, cur + step));
     const next = enabled[idx];
-    if (next) {
-      applyActive(next, true, undefined, allItems, enabled);
-      onSelect?.(next);
-    }
+    if (next) { applyActive(next, true, undefined, allItems, enabled); onSelect?.(next); }
   }
-
   function onFocusIn(e) {
     const item = e.target?.closest?.(itemSelector);
     if (!item || !container.contains(item) || isDisabledElement(item)) return;
-    if (item === activeEl && item.getAttribute('tabindex') === '0') return;
-    syncTabIndices(item);
+    if (item !== activeEl || item.getAttribute('tabindex') !== '0') syncTabIndices(item);
   }
-
   syncTabIndices(null);
-  scope.on(container, 'keydown', onKeydown);
-  scope.on(container, 'focusin', onFocusIn);
+  scope.on(container, 'keydown', onKeydown); scope.on(container, 'focusin', onFocusIn);
   return { refresh, setActive, destroy: () => scope.cleanup() };
 }
 
@@ -636,7 +578,7 @@ export function bindPressableKeys(scope, target, selector, opts = {}) {
     const item = selector ? e.target?.closest?.(selector) : target;
     return item && (!selector || target.contains(item)) ? item : null;
   };
-  const isBtnRole = (n) => n.tagName === 'BUTTON' || n.getAttribute?.('role') === 'button';
+  const isBtnRole = (n) => n.tagName === 'BUTTON' || BTN_ROLES.has(n.getAttribute?.('role'));
   scope.on(target, 'keydown', (e) => {
     if (e.key !== ' ' && e.key !== 'Enter') return;
     const item = resolve(e);
@@ -780,103 +722,84 @@ function toBoxCoords(x, y, box, includeScroll) {
 /** Viewport-aware floating positioning supporting DOM and virtual `{ getBoundingClientRect() }` anchors. */
 export function positionFloating(anchor, floating, options = {}) {
   if (!anchor || typeof anchor.getBoundingClientRect !== 'function' || !floating || floating.nodeType !== 1) {
-    return { update() {}, destroy() {} };
+    return { update: () => false, destroy() {}, isPositioned: () => false };
   }
   const { placement = 'bottom-start', offset = 8, padding = 12, autoUpdate = true } = options;
-  const scope = createScope();
-  const { side: preferredSide, align } = parsePlacement(placement);
-  let pendingRaf = 0;
+  const scope = createScope(), { side: preferredSide, align } = parsePlacement(placement);
+  let pendingRaf = 0, positioned = false, metaDirty = true, cachedTopLayer = false, cachedIsFixed = false, cachedFixedCB = null;
+  const fail = (dirty = true) => { positioned = false; if (dirty) metaDirty = true; return false; };
 
-  function update() {
-    if (anchor.isConnected === false || floating.isConnected === false) return;
-    const doc = floating.ownerDocument || document;
-    const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+  function update(forceRefresh = true) {
+    if (anchor.isConnected === false || floating.isConnected === false) return fail();
+    const doc = floating.ownerDocument || document, win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
     const style = win?.getComputedStyle?.(floating) ?? null;
-    if (style?.display === 'none') return;
+    if (style?.display === 'none') return fail();
 
     const vw = doc.documentElement?.clientWidth || win?.innerWidth || 0;
     const vh = doc.documentElement?.clientHeight || win?.innerHeight || 0;
     const ar = anchor.getBoundingClientRect();
-    let fw = floating.offsetWidth > 0 ? floating.offsetWidth : 0;
-    let fh = floating.offsetHeight > 0 ? floating.offsetHeight : 0;
-    if (!fw || !fh) {
-      const fr = floating.getBoundingClientRect();
-      fw ||= fr.width;
-      fh ||= fr.height;
+    let fw = floating.offsetWidth > 0 ? floating.offsetWidth : 0, fh = floating.offsetHeight > 0 ? floating.offsetHeight : 0;
+    if (!fw || !fh) { const fr = floating.getBoundingClientRect(); fw ||= fr.width; fh ||= fr.height; }
+    if (!fw && !fh) return fail(false);
+
+    if (forceRefresh || metaDirty) {
+      cachedTopLayer = isInTopLayer(floating);
+      cachedIsFixed = style?.position === 'fixed';
+      cachedFixedCB = !cachedTopLayer && win && cachedIsFixed ? findFixedCB(floating, win) : null;
+      metaDirty = false;
     }
-    if (!fw && !fh) return;
 
     const rtl = style?.direction ? style.direction === 'rtl' : isRtl(anchor);
-    let side = preferredSide;
-    let { x, y } = computeCoords(ar, fw, fh, side, align, offset, rtl);
+    let side = preferredSide, { x, y } = computeCoords(ar, fw, fh, side, align, offset, rtl);
     const opp = FLIP_SIDE[side];
     const room = { top: ar.top - padding, bottom: vh - padding - ar.bottom, left: ar.left - padding, right: vw - padding - ar.right };
-    const clipped = (side === 'bottom' && y + fh > vh - padding) || (side === 'top' && y < padding) ||
-      (side === 'right' && x + fw > vw - padding) || (side === 'left' && x < padding);
-    const fitsOpp = opp === 'top' ? ar.top - fh - offset >= padding
-      : opp === 'bottom' ? ar.bottom + fh + offset <= vh - padding
-      : opp === 'left' ? ar.left - fw - offset >= padding
-      : ar.right + fw + offset <= vw - padding;
-    if (clipped && (fitsOpp || room[opp] > room[side])) {
-      side = opp;
-      ({ x, y } = computeCoords(ar, fw, fh, side, align, offset, rtl));
-    }
+    const clipped = (side === 'bottom' && y + fh > vh - padding) || (side === 'top' && y < padding) || (side === 'right' && x + fw > vw - padding) || (side === 'left' && x < padding);
+    const fitsOpp = opp === 'top' ? ar.top - fh - offset >= padding : opp === 'bottom' ? ar.bottom + fh + offset <= vh - padding : opp === 'left' ? ar.left - fw - offset >= padding : ar.right + fw + offset <= vw - padding;
+    if (clipped && (fitsOpp || room[opp] > room[side])) { side = opp; ({ x, y } = computeCoords(ar, fw, fh, side, align, offset, rtl)); }
 
     let fx = Math.max(padding, Math.min(Math.max(padding, vw - fw - padding), x));
     let fy = Math.max(padding, Math.min(Math.max(padding, vh - fh - padding), y));
-    const topLayer = isInTopLayer(floating);
-
-    if (!topLayer && style && win) {
-      if (style.position === 'fixed') {
-        const cb = findFixedCB(floating, win);
-        if (cb) [fx, fy] = toBoxCoords(fx, fy, cb, false);
-      } else if (style.position === 'absolute') {
+    if (!cachedTopLayer && style && win) {
+      if (cachedIsFixed) { if (cachedFixedCB) [fx, fy] = toBoxCoords(fx, fy, cachedFixedCB, false); }
+      else if (style.position === 'absolute') {
         const op = floating.offsetParent;
-        if (op && op !== doc.documentElement && !(op === doc.body && win.getComputedStyle(op).position === 'static')) {
-          [fx, fy] = toBoxCoords(fx, fy, op, true);
-        } else {
-          fx += win.scrollX || 0;
-          fy += win.scrollY || 0;
-        }
+        if (op && op !== doc.documentElement && !(op === doc.body && win.getComputedStyle(op).position === 'static')) [fx, fy] = toBoxCoords(fx, fy, op, true);
+        else { fx += win.scrollX || 0; fy += win.scrollY || 0; }
       }
     }
 
-    const nextL = `${Math.round(fx)}px`;
-    const nextT = `${Math.round(fy)}px`;
-    const nextP = align === 'center' ? side : `${side}-${align}`;
+    const nextL = `${Math.round(fx)}px`, nextT = `${Math.round(fy)}px`, nextP = align === 'center' ? side : `${side}-${align}`;
     if (floating.style.right !== 'auto') floating.style.right = 'auto';
     if (floating.style.bottom !== 'auto') floating.style.bottom = 'auto';
-    if (topLayer && floating.style.margin !== '0' && floating.style.margin !== '0px') floating.style.margin = '0';
+    if (cachedTopLayer && floating.style.margin !== '0' && floating.style.margin !== '0px') floating.style.margin = '0';
     if (floating.style.left !== nextL) floating.style.left = nextL;
     if (floating.style.top !== nextT) floating.style.top = nextT;
     if (floating.dataset.placement !== nextP) floating.dataset.placement = nextP;
+    positioned = true;
+    return true;
   }
 
-  const schedule = () => {
+  const schedule = (refresh = false) => {
+    if (refresh) metaDirty = true;
     if (pendingRaf || scope.aborted) return;
-    if (typeof requestAnimationFrame === 'function') {
-      pendingRaf = requestAnimationFrame(() => { pendingRaf = 0; if (!scope.aborted) update(); });
-    } else update();
+    if (typeof requestAnimationFrame === 'function') pendingRaf = requestAnimationFrame(() => { pendingRaf = 0; if (!scope.aborted) update(metaDirty); });
+    else update(metaDirty);
   };
-
+  const onScroll = () => schedule(false), onResize = () => schedule(true);
   scope.add(() => { if (pendingRaf && typeof cancelAnimationFrame === 'function') { cancelAnimationFrame(pendingRaf); pendingRaf = 0; } });
-  update();
+  update(true);
 
   if (autoUpdate && typeof window !== 'undefined') {
-    scope.on(window, 'resize', schedule, { passive: true });
-    scope.on(window, 'scroll', schedule, { capture: true, passive: true });
+    scope.on(window, 'resize', onResize, { passive: true });
+    scope.on(window, 'scroll', onScroll, { capture: true, passive: true });
     if (window.visualViewport) {
-      scope.on(window.visualViewport, 'resize', schedule, { passive: true });
-      scope.on(window.visualViewport, 'scroll', schedule, { passive: true });
+      scope.on(window.visualViewport, 'resize', onResize, { passive: true });
+      scope.on(window.visualViewport, 'scroll', onScroll, { passive: true });
     }
-    if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(schedule);
-      if (anchor.nodeType === 1) ro.observe(anchor);
-      ro.observe(floating);
-      scope.add(() => ro.disconnect());
-    }
+    if (anchor.nodeType === 1) scope.add(observeResize(anchor, onResize));
+    scope.add(observeResize(floating, onResize));
   }
-  return { update, destroy: () => scope.cleanup() };
+  return { update, destroy: () => scope.cleanup(), isPositioned: () => positioned };
 }
 
 function handleGlobalEscape(e) {
@@ -997,17 +920,67 @@ export function el(tag, attrs = {}, children = []) {
   return node;
 }
 
-export const prefersReducedMotion = () =>
-  typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rmWin = null, rmMm = null, rmMql = null;
+export function prefersReducedMotion() {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+  if (window !== rmWin || window.matchMedia !== rmMm || !rmMql) {
+    rmWin = window; rmMm = window.matchMedia;
+    rmMql = rmMm.call(window, '(prefers-reduced-motion: reduce)') || null;
+  }
+  return Boolean(rmMql?.matches);
+}
 
-// --- Shared visibility observer & single rAF scheduler (zero per-frame alloc) ---
-const visEntries = new Map();
-const rafTasks = new Set();
-let sharedVisIo = null;
-let visListenerOn = false;
-let rafId = 0;
-let rafLastMs = 0;
+/** Focuses `node` safely with optional `preventScroll` fallback. */
+export function safeFocus(node, { preventScroll = true } = {}) {
+  if (!node?.focus) return false;
+  try { node.focus({ preventScroll }); return true; }
+  catch { try { node.focus(); return true; } catch { return false; } }
+}
+
+const canPop = (n) => supportsPopover(n) && n.hasAttribute?.('popover');
+
+/** Promotes a `[popover]` element to the browser top layer and/or adds `openClass`. */
+export function openTopLayer(node, { source, repromote = false, openClass } = {}) {
+  if (!node) return false;
+  let promoted = false;
+  if (canPop(node) && typeof node.showPopover === 'function') {
+    try {
+      const open = Boolean(node.matches?.(':popover-open'));
+      if (repromote && open) node.hidePopover?.();
+      if (!open || repromote) node.showPopover(source ? { source } : undefined);
+      promoted = true;
+    } catch { /* fallback */ }
+  }
+  if (openClass) node.classList?.add(openClass);
+  return promoted;
+}
+
+/** Closes a top-layer `[popover]` element if open and/or removes `openClass`. */
+export function closeTopLayer(node, { openClass } = {}) {
+  if (!node) return false;
+  let hidden = false;
+  if (canPop(node) && typeof node.hidePopover === 'function') {
+    try { if (node.matches?.(':popover-open')) { node.hidePopover(); hidden = true; } } catch { /* fallback */ }
+  }
+  if (openClass) node.classList?.remove(openClass);
+  return hidden;
+}
+
+/** Builds standard M3 outlined field/select notch DOM (`{ outline, spacer, notch }`). */
+export function createNotchOutline(prefix, labelText = '') {
+  const spacer = el('span', { class: `${prefix}__outline-spacer`, 'aria-hidden': 'true' }, labelText);
+  const notch = el('span', { class: `${prefix}__outline-notch` }, spacer);
+  return {
+    outline: el('span', { class: `${prefix}__outline`, 'aria-hidden': 'true' }, [
+      el('span', { class: `${prefix}__outline-leading` }), notch, el('span', { class: `${prefix}__outline-trailing` }),
+    ]),
+    spacer, notch,
+  };
+}
+
+// --- Shared visibility/resize observers & single rAF scheduler (zero per-frame alloc) ---
+const visEntries = new Map(), resizeEntries = new Map(), rafTasks = new Set();
+let sharedVisIo = null, sharedRo = null, visListenerOn = false, rafId = 0, rafLastMs = 0;
 
 const isDocHidden = () => typeof document !== 'undefined' && Boolean(document.hidden);
 
@@ -1016,31 +989,21 @@ function runRafFrame(now) {
   if (!rafTasks.size || isDocHidden()) { rafLastMs = 0; return; }
   const dtSec = rafLastMs > 0 ? Math.min(0.05, Math.max(0, (now - rafLastMs) * 0.001)) : 0;
   rafLastMs = now;
-  for (const fn of rafTasks) {
-    try { fn(now, dtSec); } catch (err) { console.error('[m3x] rAF task error:', err); }
-  }
+  for (const fn of rafTasks) { try { fn(now, dtSec); } catch (err) { console.error('[m3x] rAF task error:', err); } }
   if (rafTasks.size && !isDocHidden()) rafId = requestAnimationFrame(runRafFrame);
   else rafLastMs = 0;
 }
 
 function syncRafLoop() {
-  if (!rafTasks.size || isDocHidden()) {
-    if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
-    rafId = 0;
-    rafLastMs = 0;
-  } else if (!rafId && typeof requestAnimationFrame === 'function') {
-    rafId = requestAnimationFrame(runRafFrame);
-  }
+  if (!rafTasks.size || isDocHidden()) { if (rafId) cancelAnimationFrame?.(rafId); rafId = 0; rafLastMs = 0; }
+  else if (!rafId && typeof requestAnimationFrame === 'function') rafId = requestAnimationFrame(runRafFrame);
 }
 
 function onDocVisibilityChange() {
   const shown = !isDocHidden();
   for (const rec of visEntries.values()) {
     const next = rec.intersecting && shown;
-    if (next !== rec.reported) {
-      rec.reported = next;
-      for (const cb of rec.cbs) cb(next);
-    }
+    if (next !== rec.reported) { rec.reported = next; for (const cb of rec.cbs) cb(next); }
   }
   syncRafLoop();
 }
@@ -1048,56 +1011,73 @@ function onDocVisibilityChange() {
 function syncDocVisListener() {
   if (typeof document === 'undefined') return;
   const need = visEntries.size > 0 || rafTasks.size > 0;
-  if (need && !visListenerOn) { document.addEventListener('visibilitychange', onDocVisibilityChange); visListenerOn = true; }
-  else if (!need && visListenerOn) { document.removeEventListener('visibilitychange', onDocVisibilityChange); visListenerOn = false; }
+  if (need !== visListenerOn) {
+    document[need ? 'addEventListener' : 'removeEventListener']('visibilitychange', onDocVisibilityChange);
+    visListenerOn = need;
+  }
+}
+
+function addSharedObs(node, cb, map, makeObs, getObs, setObs, makeRec, onAdd) {
+  if (!node || typeof cb !== 'function') return () => {};
+  let rec = map.get(node);
+  if (!rec) {
+    rec = makeRec();
+    map.set(node, rec);
+    if (node.nodeType === 1) {
+      let obs = getObs();
+      if (!obs) { obs = makeObs(); if (obs) setObs(obs); }
+      obs?.observe(node);
+    }
+  }
+  rec.cbs.add(cb);
+  onAdd?.();
+  return () => {
+    rec.cbs.delete(cb);
+    if (!rec.cbs.size) {
+      map.delete(node);
+      const obs = getObs();
+      obs?.unobserve(node);
+      if (!map.size && obs) { obs.disconnect(); setObs(null); }
+      onAdd?.();
+    }
+  };
 }
 
 /** Observes element viewport + tab visibility via one shared IntersectionObserver({ rootMargin: '60px' }). */
 export function observeVisibility(node, onChange) {
-  if (!node || typeof onChange !== 'function') return () => {};
-  let rec = visEntries.get(node);
-  if (!rec) {
-    rec = { intersecting: true, reported: !isDocHidden(), cbs: new Set() };
-    visEntries.set(node, rec);
-    if (node.nodeType === 1 && typeof IntersectionObserver === 'function') {
-      sharedVisIo ??= new IntersectionObserver((entries) => {
-        const shown = !isDocHidden();
-        for (const entry of entries) {
-          const r = visEntries.get(entry.target);
-          if (!r) continue;
-          r.intersecting = entry.isIntersecting !== false;
-          const next = r.intersecting && shown;
-          if (next !== r.reported) {
-            r.reported = next;
-            for (const cb of r.cbs) cb(next);
-          }
-        }
-      }, { rootMargin: '60px' });
-      sharedVisIo.observe(node);
-    }
-  }
-  rec.cbs.add(onChange);
-  syncDocVisListener();
-  return () => {
-    rec.cbs.delete(onChange);
-    if (!rec.cbs.size) {
-      visEntries.delete(node);
-      sharedVisIo?.unobserve(node);
-      if (!visEntries.size) { sharedVisIo?.disconnect(); sharedVisIo = null; }
-      syncDocVisListener();
-    }
-  };
+  return addSharedObs(
+    node, onChange, visEntries,
+    () => typeof IntersectionObserver === 'function' ? new IntersectionObserver((entries) => {
+      const shown = !isDocHidden();
+      for (const e of entries) {
+        const r = visEntries.get(e.target);
+        if (!r) continue;
+        r.intersecting = e.isIntersecting !== false;
+        const next = r.intersecting && shown;
+        if (next !== r.reported) { r.reported = next; for (const cb of r.cbs) cb(next); }
+      }
+    }, { rootMargin: '60px' }) : null,
+    () => sharedVisIo, (o) => { sharedVisIo = o; },
+    () => ({ intersecting: true, reported: !isDocHidden(), cbs: new Set() }),
+    syncDocVisListener,
+  );
+}
+
+/** Observes element border-box size changes via one shared ResizeObserver. */
+export function observeResize(target, callback) {
+  return addSharedObs(
+    target, callback, resizeEntries,
+    () => typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
+      for (const e of entries) { const r = resizeEntries.get(e.target); if (r) for (const cb of r.cbs) cb(e); }
+    }) : null,
+    () => sharedRo, (o) => { sharedRo = o; },
+    () => ({ cbs: new Set() }),
+  );
 }
 
 /** Registers `(nowMs, dtSec)` on the single shared rAF loop; auto-stops when empty or tab hidden. */
 export function addRafTask(fn) {
   if (typeof fn !== 'function') return () => {};
-  rafTasks.add(fn);
-  syncDocVisListener();
-  syncRafLoop();
-  return () => {
-    rafTasks.delete(fn);
-    syncRafLoop();
-    syncDocVisListener();
-  };
+  rafTasks.add(fn); syncDocVisListener(); syncRafLoop();
+  return () => { rafTasks.delete(fn); syncRafLoop(); syncDocVisListener(); };
 }

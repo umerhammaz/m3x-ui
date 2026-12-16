@@ -31,7 +31,6 @@
 .m3-loading--contained {
   --m3-loading-container-color: var(--md-sys-color-primary-container);
   --m3-loading-color: var(--md-sys-color-on-primary-container);
-  --m3-loading-padding: 0px;
 }
 
 .m3-loading--sm {

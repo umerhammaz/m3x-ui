@@ -2,7 +2,7 @@
 
 > Version 1.0.0 | 43 Material 3 Expressive Vanilla Web Components | Zero Frameworks | Light-DOM HTML5 + Safe-Cascade Split (`@layer m3.tokens, m3.base` + unlayered components) + ES6+ JS | Base URL: https://m3x.umer.ai
 
-This single document contains 100% ground-truth markup, CSS classes, `data-m3-*` attributes, JavaScript APIs, custom DOM events, design tokens, component selection trees, verified composition recipes, and pitfalls extracted directly from the M3X UI codebase.
+This single document contains 100% ground-truth markup, CSS classes, `data-m3-*` attributes, JavaScript APIs, custom DOM events, design tokens, Information Architecture layout grammar, component selection trees, verified shell blueprints, and pitfalls extracted directly from the M3X UI codebase.
 
 ---
 
@@ -79,8 +79,8 @@ npx m3x diff button       # Inspect local customizations vs registry
 - Plus every interactive component's `init<Name>(root)` and `create<Name>(el, opts)` functions.
 
 ### Core Module Exports (`src/core/`)
-- **Runtime (`m3x.js`):** `queryElements(root, selector)`, `emit(target, name, detail, opts = {})`, `supportsPopover(node)`, `linkCleanup(target, fn)`, `runLinkedCleanups(target)`, `registerComponent(name, initFn, selector = null)`, `getRegisteredComponents()`, `initAll(root = document)`, `destroyAll(root = document)`, `getInstance(node, name)`, `setInstance(node, name, instance)`, `deleteInstance(node, name)`, `createScope()`, `trapFocus(container, options = {})`, `isDisabledElement(node)`, `isRtl(node)`, `canTransitionDisplay()`, `supportsTopLayerExit()`, `supportsUserInvalid()`, `waitForAnimations(node, fallbackMs = 350, options = {})`, `releaseScrollLock(doc = document)`, `acquireScrollLock(doc = document)`, `createTypeahead({ getItems, getLabel = (item) => String(item?.textContent ?? '').trim(), onMatch, getActiveIndex = null, timeoutMs = 500, } = {})`, `createRovingTabindex(container, itemSelector, options = {})`, `bindPressableKeys(scope, target, selector, opts = {})`, `resolveScrollTarget(node, spec, fallback = null)`, `getScrollOffset(target)`, `preassignPlacement(anchor, floating, opts = {})`, `positionFloating(anchor, floating, options = {})`, `announce(message, politeness = 'polite')`, `uid(prefix = 'm3x')`, `el(tag, attrs = {}, children = [])`, `observeVisibility(node, onChange)`, `addRafTask(fn)`, `escapeStack`, `prefersReducedMotion`
-- **Theme Engine (`theme.js`):** `normalizeHex(hex)`, `contrastRatio(hexA, hexB)`, `wcagLevel(ratio, isLarge = false)`, `generateThemeFromSeed(hex, options = {})`, `updateCustomSeedStyle(hex, doc = document)`, `clearSeedColor(target = docEl())`, `initTheme({ storageKey = 'm3x-theme-prefs', target = docEl() } = {})`, `M3_COLOR_ROLES`, `setTheme`, `setScheme`, `setMotion`, `setMaterial`, `applySeedColor`
+- **Runtime (`m3x.js`):** `queryElements(root, selector)`, `emit(target, name, detail, opts = {})`, `supportsPopover(node)`, `linkCleanup(target, fn)`, `runLinkedCleanups(target)`, `registerComponent(name, initFn, selector = null)`, `getRegisteredComponents()`, `initAll(root = document)`, `destroyAll(root = document)`, `getInstance(node, name)`, `setInstance(node, name, instance)`, `deleteInstance(node, name)`, `createScope()`, `trapFocus(container, options = {})`, `isDisabledElement(node)`, `isRtl(node)`, `canTransitionDisplay()`, `supportsTopLayerExit()`, `supportsUserInvalid()`, `waitForAnimations(node, fallbackMs = 350, options = {})`, `releaseScrollLock(doc = document)`, `acquireScrollLock(doc = document)`, `createTypeahead({ getItems, getLabel = (item) => String(item?.textContent ?? '').trim(), onMatch, getActiveIndex = null, timeoutMs = 500, } = {})`, `createRovingTabindex(container, itemSelector, options = {})`, `bindPressableKeys(scope, target, selector, opts = {})`, `resolveScrollTarget(node, spec, fallback = null)`, `getScrollOffset(target)`, `preassignPlacement(anchor, floating, opts = {})`, `positionFloating(anchor, floating, options = {})`, `announce(message, politeness = 'polite')`, `uid(prefix = 'm3x')`, `el(tag, attrs = {}, children = [])`, `prefersReducedMotion()`, `safeFocus(node, { preventScroll = true } = {})`, `openTopLayer(node, { source, repromote = false, openClass } = {})`, `closeTopLayer(node, { openClass } = {})`, `createNotchOutline(prefix, labelText = '')`, `observeVisibility(node, onChange)`, `observeResize(target, callback)`, `addRafTask(fn)`, `escapeStack`
+- **Theme Engine (`theme.js`):** `normalizeHex(hex)`, `contrastRatio(hexA, hexB)`, `wcagLevel(ratio, isLarge = false)`, `generateThemeFromSeed(hex, options = {})`, `applySeedColor(hex, targetOrOpts = docEl(), options = {})`, `clearSeedColor(target = docEl())`, `initTheme(optionsOrTarget = {}, maybeOptions = {})`, `M3_COLOR_ROLES`, `updateCustomSeedStyle`, `setTheme`, `setScheme`, `setMotion`, `setMaterial`
 - **Spring Engine (`spring.js`):** `solveSpringDisplacement(tSeconds, config = {})`, `animateSpring(options = {})`, `rubberBand(offset, limit, coeff = 0.55)`, `M3_SPRINGS`
 - **Spring Presets (`M3_SPRINGS`):** `expressiveFastSpatial` (stiffness:800, damping:0.6), `expressiveDefaultSpatial` (stiffness:380, damping:0.8), `expressiveSlowSpatial` (stiffness:200, damping:0.8), `standardFastSpatial` (stiffness:1400, damping:0.9), `standardDefaultSpatial` (stiffness:700, damping:0.9), `standardSlowSpatial` (stiffness:300, damping:0.9), `fastEffects` (stiffness:3800, damping:1), `defaultEffects` (stiffness:1600, damping:1), `slowEffects` (stiffness:800, damping:1)
 
@@ -109,13 +109,74 @@ npx m3x diff button       # Inspect local customizations vs registry
 - **Shape Corners (10 Levels):** `none`=0px, `extra-small`=4px, `small`=8px, `medium`=12px, `large`=16px, `large-increased`=20px, `extra-large`=28px, `extra-large-increased`=32px, `extra-extra-large`=48px, `full`=9999px. Utility classes: `.m3-shape-none` → `.m3-shape-full`.
 - **Motion Physics:** Exact CSS `linear(...)` harmonic oscillator springs: `--md-sys-motion-easing-{fast|default|slow}-{spatial|effects}` and `--md-sys-motion-duration-{fast|default|slow}-{spatial|effects}`.
 - **Elevation:** `--md-sys-elevation-level0` through `--md-sys-elevation-level5` (utilities `.m3-elevation-0`..`5` and `.m3-elevation-tint-0`..`5`).
-- **State Layers:** `hover-opacity`=0.08, `focus-opacity`=0.10, `pressed-opacity`=0.10, `dragged-opacity`=0.16, `disabled-container-opacity`=0.12, `disabled-content-opacity`=0.38, `hover-pct`=8%, `focus-pct`=10%, `pressed-pct`=10%, `dragged-pct`=16%, `disabled-container-pct`=12%, `disabled-content-pct`=38%. Pure-CSS helper class: `.m3-state-layer` (customizable via `--m3-state-color`).
+- **State Layers:** `hover-opacity`=0.08, `focus-opacity`=0.10, `pressed-opacity`=0.10, `dragged-opacity`=0.16, `disabled-container-opacity`=0.12, `disabled-content-opacity`=0.38, `hover-pct`=8%, `focus-pct`=10%, `pressed-pct`=10%, `dragged-pct`=16%, `disabled-container-pct`=12%, `disabled-content-pct`=38%, `disabled-container-opacity`=0.16, `disabled-content-opacity`=0.50, `disabled-container-pct`=16%, `disabled-content-pct`=50%. Pure-CSS helper class: `.m3-state-layer` (customizable via `--m3-state-color`).
 - **Spacing & A11y:** 4px grid `--md-sys-spacing-0` (0px) through `--md-sys-spacing-24` (96px), `--md-sys-touch-target: 48px`, `--md-sys-focus-ring-width: 3px`, `--md-sys-focus-ring-offset: 2px`.
-- **Materials & Liquid Sky (21):** `--md-sys-material-*` tokens for floating chrome, overlays, and transient active controls (blur radii `sm`=10px, `md`=12px, `lg`=16px — never `> 18px` or SVG `backdrop-filter: url(...)`). Utilities: `.m3-glass`, `.m3-glass--clear`, `.m3-glass--tinted`, `.m3-glass-group`, `.m3-glass-group--docked`.
+- **Materials & Liquid Sky (24):** `--md-sys-material-*` tokens for floating chrome, overlays, and transient active controls (blur radii `sm`=10px, `md`=12px, `lg`=16px — never `> 18px` or SVG `backdrop-filter: url(...)`). Utilities: `.m3-glass`, `.m3-glass--clear`, `.m3-glass--tinted`, `.m3-glass-group`, `.m3-glass-group--docked`.
 
 ---
 
-## 4. Where to Use What — Complete 9-Category Decision Matrix
+## 4. Information Architecture & Layout Grammar (v1.0 Placement Law)
+
+### Canonical Regions (10)
+
+| Region | Slot | Max Items | Dimensions | Purpose | Forbidden |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `app-bar-leading` | `.m3-app-bar__leading + .m3-app-bar__title` | 2 | 64px | Menu/back button and compact brand or current route title (max 2 controls before title). | `theme-controller`, `bulk-actions`, `multi-row-forms`, `tabs` |
+| `app-bar-search` | `.m3-app-bar__search` | 1 | 48px / clamp(220px, 34vw, 520px) | Optional centered global search pill (.m3-search-bar) when the application is search-centric. | `scoped-table-filter`, `search-bar-avatar-when-header-has-account` |
+| `app-bar-trailing` | `.m3-app-bar__trailing` | 3 | 64px | Strictly <=3 global utility items (e.g., Notifications badge, Help, and Account Avatar trigger; or 1 global CTA). | `full-theme-controller`, `filter-chips`, `page-tabs`, `more-than-3-items` |
+| `nav-primary` | `.m3-shell__nav (.m3-navigation-rail | .m3-navigation-drawer) & .m3-shell__bottom-nav (.m3-navigation-bar)` | 7 | 80px collapsed / 220px expanded (rail), 280px (drawer) | Top-level app routes (3–5 mobile bottom bar, 3–7 rail, 5+ grouped in drawer) plus optional primary create FAB. | `in-page-tabs`, `dual-desktop-rail-and-bottom-bar` |
+| `nav-footer` | `.m3-navigation-rail__footer | .m3-navigation-drawer__footer` | 2 | Fluid | Pinned low-frequency global anchors (e.g., Settings link, or Account trigger when NOT in .m3-app-bar__account). | `duplicate-account-trigger`, `primary-create-cta`, `status-banners` |
+| `page-header` | `.m3-page-header (.m3-page-header__copy + .m3-page-header__actions)` | 3 | Fluid | Route H1/H2 title, optional breadcrumbs, concise subtitle, status badge, and 1–2 route-level actions. | `global-app-nav`, `full-theme-controller`, `multi-row-filters` |
+| `content-toolbar` | `.m3-toolbar (.m3-toolbar__start + .m3-toolbar__end)` | 5 | 40px controls | Scoped view controls above a list/table/grid: .m3-search-bar--inline (40px), filter chips, --connected view switcher, or bulk actions. | `global-app-search`, `account-avatar`, `brand-logo` |
+| `main-content` | `.m3-shell__content (.m3-layout-grid | .m3-pane-layout--list-detail | .m3-pane-layout--supporting | .m3-pane)` | Unlimited | Fluid | Primary views, cards, lists, tables, forms, tabs, accordions, banners, and Settings hub (including Settings > Appearance). | `glass-on-content-cards`, `unwrapped-fixed-sidebars` |
+| `account-menu` | `.m3-menu--grouped | .m3-popover anchored to .m3-app-bar__account or .m3-navigation-drawer__account` | 6 | Fluid | Grouped user overlay ordered: Identity+Role -> Profile / Settings / Quick Theme -> Sign Out. | `full-theme-studio`, `settings-nested-inside-profile`, `non-account-app-routes` |
+| `overlay` | `Top-layer / fixed overlays (.m3-dialog, .m3-sheet, .m3-popover, .m3-menu, .m3-snackbar, .m3-tooltip)` | 1 | Fluid | Blocking dialogs, secondary bottom/side sheets (e.g., Appearance sheet or inspector), anchored overlays, tooltips, and toasts. | `stacked-modals`, `persistent-errors-in-snackbar` |
+
+### 12-Feature Canonical Placement Matrix
+
+| Feature | Primary Region | Alternates | Component | Placement Rule |
+| :--- | :--- | :--- | :--- | :--- |
+| `brand-title` | `app-bar-leading` | — | `app-bar` | App/drawer trigger + brand or current route title inside .m3-app-bar__leading and .m3-app-bar__title. |
+| `global-search` | `app-bar-search` | — | `search-bar` | Single global search pill (48px height, clamp(220px,34vw,520px)) centered in .m3-app-bar__search. |
+| `scoped-search` | `content-toolbar` | — | `search-bar` | Inline list/table filter (.m3-search-bar--inline, 40px height, <=360px) inside .m3-toolbar or .m3-pane. |
+| `primary-cta` | `nav-primary` | `page-header`, `overlay` | `fab` | Primary create action as .m3-navigation-rail__fab, max 1 floating .m3-fab, or primary .m3-button--filled in .m3-page-header__actions. |
+| `page-actions` | `page-header` | `content-toolbar` | `button` | 1–2 route-level actions (Export, Print, Split Button) inside .m3-page-header__actions; keep out of .m3-app-bar__trailing. |
+| `status-pills` | `page-header` | `main-content` | `badge` | Non-interactive status tags (.m3-badge--text) next to titles; interactive filters belong in .m3-toolbar as .m3-chip--filter. |
+| `notifications` | `app-bar-trailing` | `main-content` | `icon-button` | Bell .m3-app-bar__action + .m3-badge in .m3-badge-anchor opening an overlay; persistent warnings belong in .m3-banner. |
+| `profile-identity` | `app-bar-trailing` | `nav-footer` | `avatar` | Single .m3-avatar trigger in EITHER .m3-app-bar__account OR .m3-navigation-drawer__footer — never both or duplicated inside search. |
+| `settings` | `nav-footer` | `account-menu`, `main-content` | `list` | Settings is the parent hub (nav-footer / account-menu -> Settings route holding Profile, Account & Security, Appearance, Notifications). |
+| `appearance-theme` | `main-content` | `overlay`, `account-menu` | `theme-controller` | Full .m3-theme-controller (--flush) lives in Settings > Appearance or a trailing .m3-sheet--side; account-menu may include --compact 3-way Light/Dark/System. |
+| `sign-out` | `account-menu` | — | `menu` | Isolated final group at the bottom of the Account Menu (.m3-menu--grouped / .m3-popover), never a top-level header button. |
+| `bulk-actions` | `content-toolbar` | `overlay` | `button-group` | Selection count + batch actions inside .m3-toolbar__end above tables/lists or a contextual .m3-floating-toolbar. |
+
+### Search Sizing Matrix
+
+| Scope | Placement | Classes | Height | Width | Use When |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `global` | `.m3-app-bar__search` | `.m3-search-bar` | 48px | `clamp(220px, 34vw, 520px)` | App-wide entity/command search across routes. |
+| `scoped` | `.m3-toolbar / .m3-pane / .m3-page-header__actions` | `.m3-search-bar`, `.m3-search-bar--inline` | 40px | `<= 360px` | Filtering a local table, inbox list, or directory pane. |
+| `hero` | `.m3-shell__content (docs/home hero)` | `.m3-search-bar`, `.m3-search-bar--full` | 56px | `<= 720px (or 100% with --full)` | Dedicated search-first landing view or docs portal. |
+
+### Profile, Account Menu & Settings Hierarchy
+
+- **Single Account Trigger:** Place exactly ONE .m3-avatar account trigger in EITHER .m3-app-bar__account (top-right) OR .m3-navigation-drawer__footer (bottom-left) — NEVER both, and omit .m3-search-bar__avatar when a header account exists.
+- **Grouped Account Menu Order:** Group 1: Identity + Role header (name, email, role — non-destructive) -> Group 2: Profile | Settings | Quick Theme (optional 3-way Light/Dark/System) -> Group 3: Sign Out (isolated final group)
+- **Settings Parent Rule:** Settings IS the parent container holding Profile, Account & Security, Appearance (.m3-theme-controller), and Notifications tabs/sections. NEVER nest Settings inside Profile.
+
+### 8-Point Agent Pre-Flight Checklist
+
+1. Shell & Responsive Chrome: Use .m3-shell with .m3-shell__nav (navigation-rail/drawer) and .m3-shell__bottom-nav (navigation-bar) so desktop rail and mobile bottom bar never appear simultaneously.
+2. Header Budget (<=3 trailing): Keep .m3-app-bar__trailing to <=3 global utilities; move route CTAs to .m3-page-header__actions and filters/bulk actions to .m3-toolbar.
+3. Single Account Trigger & Clean Search: Render 1 .m3-avatar trigger (.m3-app-bar__account OR .m3-navigation-drawer__footer, never both) and omit .m3-search-bar__avatar in desktop headers.
+4. Search Scope & Sizing: Global .m3-app-bar__search = 48px (clamp(220px,34vw,520px)); Scoped .m3-search-bar--inline in .m3-toolbar/.m3-pane = 40px (<=360px); Hero = 56px (<=720px).
+5. Settings & Theme Placement: Put full .m3-theme-controller (--flush) inside Settings > Appearance or a trailing .m3-sheet--side (never crammed in .m3-app-bar); Settings is parent of Profile.
+6. Overlay & Control Semantics: Blocking decision -> dialog (<dialog>); secondary panel -> sheet; anchored card -> popover; commands -> menu; form choice -> select/radio; toast -> snackbar; persistent alert -> banner.
+7. Surface & Glass Purity: Apply .m3-glass / data-m3-glass ONLY to floating chrome and overlays — never to content cards, lists, tables, text fields, or banners, and never nest glass.
+8. Markup & Lifecycle Invariants: Put placeholder=" " before <label> in .m3-text-field; set aria-label on icon buttons (icons aria-hidden="true"); call M3X.init(container) after dynamic DOM updates with zero inline on* handlers.
+
+---
+
+## 5. Where to Use What — Complete 9-Category Decision Matrix
 
 ### Overlays: Dialog vs Sheet vs Popover vs Menu vs Tooltip
 
@@ -208,11 +269,11 @@ npx m3x diff button       # Inspect local customizations vs registry
 
 ---
 
-## 5. Complete Copy-Paste Composition Recipes (Verified Markup)
+## 6. Complete Copy-Paste Shell Blueprints & Recipes (Verified Markup)
 
-### Recipe 1: Responsive App Shell (App Bar + Navigation Rail + Mobile Bar + Theme Side Sheet)
+### Blueprint 1: Mail / Inbox Workspace (.m3-shell + Rail w/ Compose FAB + Global Search + List-Detail + Account Menu)
 
-Full M3 Expressive responsive layout with sticky scroll-reactive App Bar, expandable desktop Navigation Rail, mobile Navigation Bar, 12-column Layout Grid, and a trailing Theme Studio Sheet.
+Full-viewport `.m3-shell` mail workspace: `.m3-navigation-rail` with primary Compose FAB, sticky `.m3-app-bar` with 48px centered `.m3-app-bar__search` (no duplicate `__avatar`), `<= 3` trailing utilities, `.m3-pane-layout--list-detail` with 40px scoped `.m3-search-bar--inline`, `.m3-shell__bottom-nav`, and a grouped Account Menu (`Identity+Role -> Profile / Settings / Quick Theme -> Sign Out`).
 
 ```html
 <html lang="en" data-m3-theme="light" data-m3-scheme="baseline" data-m3-motion="expressive">
@@ -220,345 +281,607 @@ Full M3 Expressive responsive layout with sticky scroll-reactive App Bar, expand
   <link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css">
 </head>
 <body>
-  <div style="display:grid;grid-template-columns:auto 1fr;min-block-size:100dvh;">
-    <nav class="m3-navigation-rail m3-hide-compact" id="main-rail" aria-label="Primary navigation" data-expanded="false">
-      <div class="m3-navigation-rail__header">
-        <button type="button" class="m3-navigation-rail__toggle m3-state-layer" data-m3-rail-toggle aria-expanded="false" aria-label="Toggle navigation rail">
-          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
-        </button>
-      </div>
-      <ul class="m3-navigation-rail__list">
-        <li>
-          <a href="#home" class="m3-navigation-rail__item is-active" aria-current="page" data-value="home">
+  <div class="m3-shell">
+    <aside class="m3-shell__nav">
+      <nav class="m3-navigation-rail" aria-label="Mail navigation" data-expanded="false">
+        <div class="m3-navigation-rail__header">
+          <button type="button" class="m3-navigation-rail__toggle m3-state-layer" data-m3-rail-toggle aria-expanded="false" aria-label="Toggle navigation rail">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
+          </button>
+        </div>
+        <div class="m3-navigation-rail__fab-wrap">
+          <button type="button" class="m3-navigation-rail__fab m3-state-layer" aria-label="Compose message">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            <span class="m3-navigation-rail__fab-label">Compose</span>
+          </button>
+        </div>
+        <ul class="m3-navigation-rail__list">
+          <li>
+            <a href="#inbox" class="m3-navigation-rail__item is-active" aria-current="page" data-value="inbox" aria-label="Inbox, 16 unread">
+              <span class="m3-navigation-rail__pill">
+                <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H5V5h14v10z"/></svg>
+                <span class="m3-navigation-rail__badge" aria-hidden="true">16</span>
+              </span>
+              <span class="m3-navigation-rail__label">Inbox</span>
+            </a>
+          </li>
+          <li>
+            <a href="#sent" class="m3-navigation-rail__item" data-value="sent">
+              <span class="m3-navigation-rail__pill">
+                <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+              </span>
+              <span class="m3-navigation-rail__label">Sent</span>
+            </a>
+          </li>
+        </ul>
+        <div class="m3-navigation-rail__footer">
+          <a href="#settings" class="m3-navigation-rail__item" data-value="settings">
             <span class="m3-navigation-rail__pill">
-              <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+              <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58-1.92-3.32-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54h-3.84l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96L2.71 8.84l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58 1.92 3.32 2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54h3.84l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96 1.92-3.32-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg>
             </span>
-            <span class="m3-navigation-rail__label">Home</span>
+            <span class="m3-navigation-rail__label">Settings</span>
           </a>
-        </li>
-        <li>
-          <a href="#projects" class="m3-navigation-rail__item" data-value="projects">
-            <span class="m3-navigation-rail__pill">
-              <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
-              <span class="m3-navigation-rail__badge">4</span>
-            </span>
-            <span class="m3-navigation-rail__label">Projects</span>
-          </a>
-        </li>
-      </ul>
-    </nav>
+        </div>
+      </nav>
+    </aside>
 
-    <div style="display:grid;grid-template-rows:auto 1fr auto;min-block-size:100dvh;">
+    <div class="m3-shell__main">
       <header class="m3-app-bar m3-app-bar--sticky">
         <div class="m3-app-bar__row">
-          <h1 class="m3-app-bar__title">Workspace</h1>
+          <span class="m3-app-bar__title">Mail</span>
+          <div class="m3-app-bar__search">
+            <search class="m3-search-bar" data-m3-search-bar>
+              <div class="m3-search-bar__bar">
+                <button class="m3-search-bar__leading" type="button" aria-label="Search mail">
+                  <svg class="m3-icon m3-search-bar__icon-search" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                  <svg class="m3-icon m3-search-bar__icon-back" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                </button>
+                <input class="m3-search-bar__input" type="search" name="q" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="Search mail" aria-label="Search mail">
+                <button class="m3-search-bar__clear" type="button" data-m3-clear aria-label="Clear search" hidden>
+                  <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                </button>
+              </div>
+              <div class="m3-search-bar__view" data-m3-search-view hidden>
+                <div class="m3-search-bar__list" role="listbox" aria-label="Mail suggestions">
+                  <button type="button" class="m3-search-bar__item" role="option" data-m3-search-item data-value="from:design">
+                    <span class="m3-search-bar__item-body"><span class="m3-search-bar__item-title">from:design</span><span class="m3-search-bar__item-subtitle">Filter sender</span></span>
+                  </button>
+                </div>
+                <div class="m3-search-bar__empty" data-m3-search-empty hidden>No matching messages.</div>
+              </div>
+            </search>
+          </div>
           <div class="m3-app-bar__trailing">
-            <button type="button" class="m3-icon-button m3-icon-button--tonal" data-m3-sheet-open="#appearance-sheet" aria-label="Appearance settings">
-              <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
+            <span class="m3-badge-anchor">
+              <button type="button" class="m3-app-bar__action m3-state-layer" aria-label="Notifications, unread">
+                <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+              </button>
+              <span class="m3-badge m3-badge--small" aria-hidden="true"></span>
+            </span>
+            <button type="button" class="m3-app-bar__account m3-state-layer" data-m3-menu-trigger="#mail-account-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="mail-account-menu" aria-label="Account menu">
+              <span class="m3-avatar m3-avatar--md"><span class="m3-avatar__media"><span class="m3-avatar__initials">JL</span></span></span>
             </button>
           </div>
         </div>
       </header>
 
-      <main class="m3-layout-grid" style="padding-block:var(--md-sys-spacing-6);">
-        <article class="m3-card m3-card--elevated m3-col-span-4 m3-col-span-lg-8">
-          <header class="m3-card__header">
-            <h2 class="m3-card__title">Overview</h2>
-            <p class="m3-card__subtitle">Responsive 12-column M3 Window Size Class grid</p>
-          </header>
-          <div class="m3-card__body"><p>Primary workspace content lives here.</p></div>
-        </article>
-        <article class="m3-card m3-card--filled m3-col-span-4">
-          <header class="m3-card__header"><h2 class="m3-card__title">Activity</h2></header>
-          <div class="m3-card__body"><p>Supporting metrics and recent events.</p></div>
-        </article>
+      <main class="m3-shell__content">
+        <div class="m3-layout-grid">
+          <div class="m3-col-span-full m3-pane-layout m3-pane-layout--list-detail">
+            <section class="m3-pane m3-stack m3-stack--tight" aria-label="Threads">
+              <div class="m3-toolbar">
+                <div class="m3-toolbar__start">
+                  <search class="m3-search-bar m3-search-bar--inline" data-m3-search-bar>
+                    <div class="m3-search-bar__bar">
+                      <button class="m3-search-bar__leading" type="button" aria-label="Filter inbox">
+                        <svg class="m3-icon m3-search-bar__icon-search" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                      </button>
+                      <input class="m3-search-bar__input" type="search" placeholder="Filter threads" aria-label="Filter threads">
+                    </div>
+                  </search>
+                </div>
+              </div>
+              <ul class="m3-list m3-list--segmented" role="list" data-m3-list data-m3-selection="single" aria-label="Inbox threads">
+                <li class="m3-list-item m3-list-item--two-line is-selected" data-value="thread-1">
+                  <button type="button" class="m3-list-item__action" data-m3-ripple aria-pressed="true">
+                    <span class="m3-list-item__content">
+                      <span class="m3-list-item__headline">Design Review Q4</span>
+                      <span class="m3-list-item__supporting">Updated shell spacing &amp; placement matrix</span>
+                    </span>
+                    <span class="m3-list-item__trailing">10:42</span>
+                  </button>
+                </li>
+              </ul>
+            </section>
+
+            <article class="m3-pane m3-pane--elevated m3-stack" aria-label="Message detail">
+              <div class="m3-page-header">
+                <div class="m3-page-header__copy">
+                  <h1 class="m3-headline-small-emphasized">Design Review Q4</h1>
+                  <p class="m3-body-small">Jordan Lee to Design Systems</p>
+                </div>
+                <div class="m3-page-header__actions">
+                  <button type="button" class="m3-button m3-button--outlined"><span class="m3-button__label">Archive</span></button>
+                  <button type="button" class="m3-button m3-button--filled"><span class="m3-button__label">Reply</span></button>
+                </div>
+              </div>
+              <p class="m3-body-medium">All canonical regions and search sizing tokens are verified and ready for ship.</p>
+            </article>
+          </div>
+        </div>
       </main>
-
-      <!-- Compact / Mobile Bottom Navigation Bar -->
-      <nav class="m3-navigation-bar m3-navigation-bar--adaptive m3-only-compact" aria-label="Mobile navigation">
-        <ul class="m3-navigation-bar__list">
-          <li class="m3-navigation-bar__entry">
-            <a href="#home" class="m3-navigation-bar__item is-active" aria-current="page" data-value="home">
-              <span class="m3-navigation-bar__icon-wrap">
-                <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-              </span>
-              <span class="m3-navigation-bar__label">Home</span>
-            </a>
-          </li>
-          <li class="m3-navigation-bar__entry">
-            <a href="#projects" class="m3-navigation-bar__item" data-value="projects">
-              <span class="m3-navigation-bar__icon-wrap">
-                <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
-                <span class="m3-navigation-bar__badge">4</span>
-              </span>
-              <span class="m3-navigation-bar__label">Projects</span>
-            </a>
-          </li>
-        </ul>
-      </nav>
     </div>
+
+    <nav class="m3-navigation-bar m3-navigation-bar--adaptive m3-shell__bottom-nav" aria-label="Mobile navigation">
+      <ul class="m3-navigation-bar__list">
+        <li class="m3-navigation-bar__entry">
+          <a href="#inbox" class="m3-navigation-bar__item is-active" aria-current="page" data-value="inbox">
+            <span class="m3-navigation-bar__icon-wrap">
+              <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H5V5h14v10z"/></svg>
+              <span class="m3-navigation-bar__badge" aria-hidden="true">16</span>
+            </span>
+            <span class="m3-navigation-bar__label">Inbox</span>
+          </a>
+        </li>
+        <li class="m3-navigation-bar__entry">
+          <a href="#sent" class="m3-navigation-bar__item" data-value="sent">
+            <span class="m3-navigation-bar__icon-wrap"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></span>
+            <span class="m3-navigation-bar__label">Sent</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
   </div>
 
-  <!-- Trailing Theme Side Sheet -->
-  <div id="appearance-sheet" class="m3-sheet m3-sheet--side m3-sheet--trailing" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
-    <div class="m3-sheet__scrim" aria-hidden="true"></div>
-    <div class="m3-sheet__panel">
-      <div class="m3-sheet__header">
-        <h2 id="sheet-title" class="m3-sheet__title">Appearance</h2>
-        <button type="button" class="m3-sheet__close" aria-label="Close" data-m3-sheet-close>✕</button>
-      </div>
-      <div class="m3-sheet__body">
-        <section class="m3-theme-controller" data-m3-theme-controller aria-label="Theme settings"></section>
+  <!-- Grouped Account Menu: Identity+Role -> Profile / Settings / Quick Theme -> Sign Out -->
+  <div id="mail-account-menu" class="m3-menu m3-menu--grouped" role="menu" aria-label="Account menu" hidden>
+    <div class="m3-menu__group" role="presentation">
+      <div style="padding:8px 12px;">
+        <div class="m3-title-small">Jordan Lee</div>
+        <div class="m3-body-small">Admin · jordan@acme.dev</div>
       </div>
     </div>
+    <div class="m3-menu__group" role="group" aria-label="Account settings">
+      <a href="#settings-profile" class="m3-menu__item" role="menuitem"><span class="m3-menu__label">Profile</span></a>
+      <a href="#settings" class="m3-menu__item" role="menuitem"><span class="m3-menu__label">Settings</span></a>
+      <button type="button" class="m3-menu__item" role="menuitemcheckbox" aria-checked="false"><span class="m3-menu__check" aria-hidden="true"></span><span class="m3-menu__label">Dark theme</span></button>
+    </div>
+    <div class="m3-menu__group" role="group" aria-label="Session">
+      <button type="button" class="m3-menu__item" role="menuitem"><span class="m3-menu__label">Sign out</span></button>
+    </div>
   </div>
-
   <script src="https://m3x.umer.ai/cdn/v1/m3x.min.js"></script>
-  <script>
-    M3X.initTheme();
-    M3X.init();
-  </script>
 </body>
 </html>
 ```
 
-### Recipe 2: Sign-In Auth Card (Card + Outlined Text Fields + Checkbox + Buttons + Toast)
+### Blueprint 2: Ops / Admin Dashboard (.m3-shell + Drawer w/ Account Footer + Supporting Pane + Filter Toolbar + Table + Theme Sheet)
 
-Accessible login card using floating-label outlined text fields (with mandatory `placeholder=" "` and `<label>` after `<input>`), remember-me checkbox, primary submit button, and snackbar feedback.
-
-```html
-<article class="m3-card m3-card--elevated m3-card--large" style="max-inline-size:420px;margin-inline:auto;">
-  <header class="m3-card__header">
-    <h1 class="m3-card__title m3-headline-small-emphasized">Sign in</h1>
-    <p class="m3-card__subtitle">Use your workspace account to continue</p>
-  </header>
-  <form id="auth-form" class="m3-card__body m3-stack">
-    <div class="m3-text-field m3-text-field--outlined" data-m3-text-field>
-      <div class="m3-text-field__container">
-        <div class="m3-text-field__field">
-          <input class="m3-text-field__input" id="auth-email" name="email" type="email" required placeholder=" " autocomplete="email">
-          <label class="m3-text-field__label" for="auth-email">Email address</label>
-        </div>
-      </div>
-      <div class="m3-text-field__supporting">
-        <span class="m3-text-field__error-text">Enter a valid email address.</span>
-      </div>
-    </div>
-
-    <div class="m3-text-field m3-text-field--outlined" data-m3-text-field>
-      <div class="m3-text-field__container">
-        <div class="m3-text-field__field">
-          <input class="m3-text-field__input" id="auth-pass" name="password" type="password" required minlength="8" placeholder=" " autocomplete="current-password">
-          <label class="m3-text-field__label" for="auth-pass">Password</label>
-        </div>
-      </div>
-      <div class="m3-text-field__supporting">
-        <span class="m3-text-field__supporting-text">At least 8 characters</span>
-      </div>
-    </div>
-
-    <div class="m3-checkbox" data-m3-checkbox>
-      <span class="m3-checkbox__control">
-        <input class="m3-checkbox__input" type="checkbox" id="auth-remember" name="remember" checked>
-        <span class="m3-checkbox__box" aria-hidden="true">
-          <svg class="m3-checkbox__icon" viewBox="0 0 18 18" aria-hidden="true">
-            <path class="m3-checkbox__checkmark" d="M3.75 9.25L7.25 12.75L14.25 5.75"/>
-          </svg>
-        </span>
-      </span>
-      <label class="m3-checkbox__label" for="auth-remember">Keep me signed in</label>
-    </div>
-
-    <button type="submit" class="m3-button m3-button--filled m3-button--md">
-      <span class="m3-button__label">Sign in</span>
-    </button>
-    <hr class="m3-divider">
-    <button type="button" class="m3-button m3-button--outlined m3-button--md">
-      <span class="m3-button__label">Continue with Passkey</span>
-    </button>
-  </form>
-</article>
-<script>
-  document.getElementById('auth-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    M3X.toast({ message: 'Signed in successfully.' });
-  });
-</script>
-```
-
-### Recipe 3: Settings Form (Banner + Switches + Radio Group + Outlined Select + Slider + Connected Button Group)
-
-Demonstrates proper form control selection: Switches for instant toggles, Radio Group for 2–3 exclusive choices, Outlined Select for 5+ choices, Discrete Slider for numeric scale, and Connected Button Group for density.
+Operations dashboard inside `.m3-shell`: persistent `.m3-navigation-drawer` holding the single `.m3-navigation-drawer__account` trigger in `__footer` (so `.m3-app-bar__trailing` omits duplicate avatar), `.m3-page-header` with `Q4 Goal` status badge & Export `.m3-split-button`, `.m3-toolbar` with inline search + filter chips + `--connected` density switch, `.m3-pane-layout--supporting` (Table + Readiness Wavy Progress), and trailing `.m3-sheet--side` for `.m3-theme-controller--flush`.
 
 ```html
-<section style="max-inline-size:680px;display:grid;gap:var(--md-sys-spacing-4);">
-  <div class="m3-banner m3-banner--tonal" role="region" aria-label="Sync status">
-    <div class="m3-banner__content">
-      <p class="m3-banner__message">Preferences sync automatically across devices.</p>
-    </div>
-    <div class="m3-banner__actions">
-      <button type="button" class="m3-banner__action" data-m3-banner-dismiss>Dismiss</button>
-    </div>
-  </div>
-
-  <article class="m3-card m3-card--outlined">
-    <header class="m3-card__header">
-      <h2 class="m3-card__title">Workspace Preferences</h2>
-    </header>
-    <div class="m3-card__body m3-stack" style="--m3-gap:var(--md-sys-spacing-5);">
-      <div class="m3-switch" data-m3-switch>
-        <span class="m3-switch__control">
-          <input class="m3-switch__input" type="checkbox" role="switch" id="set-autosave" checked aria-checked="true">
-          <span class="m3-switch__track" aria-hidden="true">
-            <span class="m3-switch__thumb-anchor"><span class="m3-switch__halo"></span><span class="m3-switch__thumb"></span></span>
-          </span>
-        </span>
-        <label class="m3-switch__label" for="set-autosave">Enable live autosave</label>
+<div class="m3-shell">
+  <aside class="m3-shell__nav">
+    <nav class="m3-navigation-drawer" aria-label="Operations navigation">
+      <div class="m3-navigation-drawer__header">
+        <span class="m3-navigation-drawer__title">Ops Console</span>
       </div>
-
-      <fieldset class="m3-radio-group m3-radio-group--horizontal" data-m3-radio-group>
-        <legend class="m3-title-small">Digest cadence</legend>
-        <div class="m3-radio">
-          <span class="m3-radio__control">
-            <input class="m3-radio__input" type="radio" id="cad-daily" name="cadence" value="daily" checked>
-            <span class="m3-radio__circle" aria-hidden="true"><span class="m3-radio__dot"></span></span>
-          </span>
-          <label class="m3-radio__label" for="cad-daily">Daily</label>
+      <div class="m3-navigation-drawer__body">
+        <div class="m3-navigation-drawer__section">
+          <ul class="m3-navigation-drawer__list">
+            <li>
+              <a href="#overview" class="m3-navigation-drawer__item m3-state-layer is-active" aria-current="page" data-value="overview">
+                <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                <span class="m3-navigation-drawer__item-label">Deployments</span>
+                <span class="m3-navigation-drawer__badge">2</span>
+              </a>
+            </li>
+            <li>
+              <a href="#incidents" class="m3-navigation-drawer__item m3-state-layer" data-value="incidents">
+                <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+                <span class="m3-navigation-drawer__item-label">Incidents</span>
+              </a>
+            </li>
+          </ul>
         </div>
-        <div class="m3-radio">
-          <span class="m3-radio__control">
-            <input class="m3-radio__input" type="radio" id="cad-weekly" name="cadence" value="weekly">
-            <span class="m3-radio__circle" aria-hidden="true"><span class="m3-radio__dot"></span></span>
-          </span>
-          <label class="m3-radio__label" for="cad-weekly">Weekly</label>
-        </div>
-      </fieldset>
+      </div>
+      <div class="m3-navigation-drawer__footer">
+        <button type="button" class="m3-navigation-drawer__account m3-state-layer" data-m3-menu-trigger="#ops-account-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="ops-account-menu">
+          <span class="m3-avatar m3-avatar--sm"><span class="m3-avatar__media"><span class="m3-avatar__initials">OP</span></span></span>
+          <span>Jordan Lee · Ops</span>
+        </button>
+      </div>
+    </nav>
+  </aside>
 
-      <div class="m3-select m3-select--outlined" data-m3-select>
-        <input type="hidden" name="timezone" value="utc">
-        <div class="m3-select__control">
-          <button class="m3-select__trigger" type="button" id="tz-trig" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="tz-list" aria-labelledby="tz-lbl tz-val">
-            <span class="m3-select__field">
-              <span id="tz-val" class="m3-select__value">UTC (Coordinated Universal)</span>
-              <label id="tz-lbl" class="m3-select__label" for="tz-trig">Timezone</label>
-            </span>
-            <span class="m3-select__arrow" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></span>
+  <div class="m3-shell__main">
+    <header class="m3-app-bar m3-app-bar--sticky">
+      <div class="m3-app-bar__row">
+        <span class="m3-app-bar__title">Production Fleet</span>
+        <div class="m3-app-bar__trailing">
+          <button type="button" class="m3-icon-button m3-icon-button--tonal" data-m3-sheet-open="#ops-appearance-sheet" aria-label="Appearance studio">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
           </button>
         </div>
-        <ul id="tz-list" class="m3-select__listbox" role="listbox" aria-labelledby="tz-lbl" hidden>
-          <li class="m3-select__option" role="option" data-value="utc" aria-selected="true"><span class="m3-select__option-text">UTC (Coordinated Universal)</span></li>
-          <li class="m3-select__option" role="option" data-value="est" aria-selected="false"><span class="m3-select__option-text">America/New_York</span></li>
-          <li class="m3-select__option" role="option" data-value="pst" aria-selected="false"><span class="m3-select__option-text">America/Los_Angeles</span></li>
-          <li class="m3-select__option" role="option" data-value="cet" aria-selected="false"><span class="m3-select__option-text">Europe/Berlin</span></li>
-          <li class="m3-select__option" role="option" data-value="jst" aria-selected="false"><span class="m3-select__option-text">Asia/Tokyo</span></li>
-        </ul>
       </div>
+    </header>
 
-      <div class="m3-slider" data-m3-slider data-discrete data-unit=" min">
-        <div class="m3-slider__header">
-          <label class="m3-slider__label" for="set-interval">Snapshot interval</label>
-          <span class="m3-slider__output" aria-hidden="true">10 min</span>
+    <main class="m3-shell__content">
+      <div class="m3-layout-grid">
+        <div class="m3-col-span-full m3-page-header">
+          <div class="m3-page-header__copy">
+            <div class="m3-row m3-row--tight">
+              <h1 class="m3-headline-small-emphasized">Recent Deployments</h1>
+              <span class="m3-badge m3-badge--text m3-badge--primary">Q4 Goal</span>
+            </div>
+            <p class="m3-body-medium">Service latency and rollout readiness across edge regions.</p>
+          </div>
+          <div class="m3-page-header__actions">
+            <div class="m3-split-button m3-split-button--filled" id="export-split">
+              <button type="button" class="m3-split-button__action"><span class="m3-split-button__label">Export CSV</span></button>
+              <button type="button" class="m3-split-button__trigger" aria-label="More export options" aria-haspopup="menu" aria-expanded="false">
+                <svg class="m3-split-button__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5z"/></svg>
+              </button>
+              <div class="m3-split-button__menu" role="menu" hidden>
+                <button type="button" class="m3-split-button__menuitem" role="menuitem" data-value="json">Export JSON</button>
+                <button type="button" class="m3-split-button__menuitem" role="menuitem" data-value="pdf">Download PDF</button>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="m3-slider__control">
-          <input class="m3-slider__native" id="set-interval" type="range" min="5" max="30" step="5" value="10">
-          <div class="m3-slider__track-wrap" aria-hidden="true">
-            <div class="m3-slider__track m3-slider__active"></div>
-            <div class="m3-slider__track m3-slider__inactive--end"></div>
-            <div class="m3-slider__thumb"><span class="m3-slider__handle"></span><span class="m3-slider__value-label">10 min</span></div>
+
+        <div class="m3-col-span-full m3-pane-layout m3-pane-layout--supporting">
+          <section class="m3-stack" aria-label="Deployments table">
+            <div class="m3-toolbar">
+              <div class="m3-toolbar__start">
+                <search class="m3-search-bar m3-search-bar--inline" data-m3-search-bar>
+                  <div class="m3-search-bar__bar">
+                    <button class="m3-search-bar__leading" type="button" aria-label="Filter services">
+                      <svg class="m3-icon m3-search-bar__icon-search" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    </button>
+                    <input class="m3-search-bar__input" type="search" placeholder="Filter services" aria-label="Filter services">
+                  </div>
+                </search>
+                <div class="m3-chip-group" role="group" aria-label="Filter status">
+                  <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="true">
+                    <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24" data-m3-stroke="true"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
+                    <span class="m3-chip__label">Active</span>
+                  </button>
+                  <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="false">
+                    <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24" data-m3-stroke="true"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
+                    <span class="m3-chip__label">Degraded</span>
+                  </button>
+                </div>
+              </div>
+              <div class="m3-toolbar__end">
+                <div class="m3-button-group m3-button-group--connected" role="radiogroup" aria-label="Table density" data-selection="single">
+                  <button type="button" class="m3-button-group__item" role="radio" aria-checked="true" data-value="comfortable">Default</button>
+                  <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="compact">Compact</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="m3-table-container m3-table-container--sticky" tabindex="0" role="region" aria-labelledby="dash-tbl-cap">
+              <table class="m3-table m3-table--sticky-header" data-m3-table id="deployments-table">
+                <caption id="dash-tbl-cap" class="m3-table__caption">Services</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="m3-table__cell--checkbox"><input type="checkbox" class="m3-table__checkbox" data-m3-table-select-all aria-label="Select all"></th>
+                    <th scope="col" data-m3-sort data-type="text" aria-sort="ascending"><button type="button" class="m3-table__sort-btn">Service</button></th>
+                    <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Latency</button></th>
+                    <th scope="col">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="m3-table__cell--checkbox"><input type="checkbox" class="m3-table__checkbox" data-m3-table-select-row aria-label="Select Edge CDN"></td>
+                    <th scope="row">Edge CDN</th>
+                    <td class="m3-table__cell--numeric" data-value="18">18 ms</td>
+                    <td>Healthy</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="m3-table__status" role="status" aria-live="polite"></div>
+            </div>
+          </section>
+
+          <aside class="m3-pane m3-stack" aria-label="Release readiness">
+            <article class="m3-card m3-card--filled">
+              <header class="m3-card__header">
+                <h2 class="m3-card__title">Release Readiness</h2>
+                <p class="m3-card__subtitle">78% canary verified</p>
+              </header>
+              <div class="m3-card__body">
+                <div class="m3-progress m3-progress--wavy" role="progressbar" aria-label="Release readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78">
+                  <div class="m3-progress__linear" aria-hidden="true">
+                    <div class="m3-progress__active"><svg class="m3-progress__wave-svg" viewBox="0 0 1600 12" width="1600" height="12"><path class="m3-progress__wave-path"/></svg></div>
+                    <div class="m3-progress__active-secondary"></div>
+                    <div class="m3-progress__track"><span class="m3-progress__stop"></span></div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="m3-navigation-bar m3-navigation-bar--adaptive m3-shell__bottom-nav" aria-label="Mobile navigation">
+    <ul class="m3-navigation-bar__list">
+      <li class="m3-navigation-bar__entry"><a href="#overview" class="m3-navigation-bar__item is-active" aria-current="page"><span class="m3-navigation-bar__icon-wrap"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg></span><span class="m3-navigation-bar__label">Deployments</span></a></li>
+      <li class="m3-navigation-bar__entry"><a href="#incidents" class="m3-navigation-bar__item"><span class="m3-navigation-bar__icon-wrap"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg></span><span class="m3-navigation-bar__label">Incidents</span></a></li>
+    </ul>
+  </nav>
+</div>
+
+<div id="ops-appearance-sheet" class="m3-sheet m3-sheet--side m3-sheet--trailing" role="dialog" aria-modal="true" aria-labelledby="ops-sheet-title" hidden>
+  <div class="m3-sheet__scrim" aria-hidden="true"></div>
+  <div class="m3-sheet__panel">
+    <div class="m3-sheet__header">
+      <h2 id="ops-sheet-title" class="m3-sheet__title">Appearance</h2>
+      <button type="button" class="m3-sheet__close" aria-label="Close" data-m3-sheet-close>✕</button>
+    </div>
+    <div class="m3-sheet__body">
+      <section class="m3-theme-controller m3-theme-controller--flush" data-m3-theme-controller aria-label="Theme settings"></section>
+    </div>
+  </div>
+</div>
+```
+
+### Blueprint 3: SaaS CRUD + Settings Hub (.m3-shell + Account Popover w/ Quick Theme + Settings Parent Tabs > Profile & Appearance)
+
+Demonstrates the canonical Settings hierarchy inside `.m3-shell`: `Settings` is the parent route with `Profile`, `Security`, `Appearance` (hosting full `.m3-theme-controller--flush`), and `Notifications` tabs. Top-right `.m3-app-bar__account` opens a `.m3-popover` containing Identity+Role, Profile/Settings links, `.m3-theme-controller--compact`, and Sign out.
+
+```html
+<div class="m3-shell">
+  <aside class="m3-shell__nav">
+    <nav class="m3-navigation-rail" aria-label="SaaS navigation" data-expanded="false">
+      <ul class="m3-navigation-rail__list">
+        <li>
+          <a href="#customers" class="m3-navigation-rail__item" data-value="customers">
+            <span class="m3-navigation-rail__pill"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></span>
+            <span class="m3-navigation-rail__label">Customers</span>
+          </a>
+        </li>
+      </ul>
+      <div class="m3-navigation-rail__footer">
+        <a href="#settings" class="m3-navigation-rail__item is-active" aria-current="page" data-value="settings">
+          <span class="m3-navigation-rail__pill"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58-1.92-3.32-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54h-3.84l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96L2.71 8.84l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58 1.92 3.32 2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54h3.84l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96 1.92-3.32-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></span>
+          <span class="m3-navigation-rail__label">Settings</span>
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <div class="m3-shell__main">
+    <header class="m3-app-bar m3-app-bar--sticky">
+      <div class="m3-app-bar__row">
+        <span class="m3-app-bar__title">Workspace Settings</span>
+        <div class="m3-app-bar__trailing">
+          <button type="button" class="m3-app-bar__account m3-state-layer" data-m3-popover-target="#saas-account-popover" data-m3-popover-placement="bottom-end" aria-expanded="false" aria-label="Account menu">
+            <span class="m3-avatar m3-avatar--md"><span class="m3-avatar__media"><span class="m3-avatar__initials">AR</span></span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="m3-shell__content">
+      <div class="m3-layout-grid">
+        <div class="m3-col-span-full m3-page-header">
+          <div class="m3-page-header__copy">
+            <h1 class="m3-headline-small-emphasized">Settings</h1>
+            <p class="m3-body-medium">Manage your profile, security, workspace appearance, and alerts.</p>
+          </div>
+          <div class="m3-page-header__actions">
+            <button type="button" class="m3-button m3-button--filled" data-m3-snackbar-trigger data-m3-snackbar-message="Settings saved.">
+              <span class="m3-button__label">Save changes</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="m3-col-span-full m3-banner m3-banner--tonal" role="region" aria-label="Sync status">
+          <div class="m3-banner__content"><p class="m3-banner__message">Workspace preferences sync across sessions automatically.</p></div>
+          <div class="m3-banner__actions"><button type="button" class="m3-banner__action" data-m3-banner-dismiss>Dismiss</button></div>
+        </div>
+
+        <div class="m3-col-span-full m3-tabs">
+          <div class="m3-tabs__tablist" role="tablist" aria-label="Settings sections">
+            <button type="button" id="tab-profile" class="m3-tabs__tab is-active" role="tab" aria-selected="true" aria-controls="panel-profile" tabindex="0"><span class="m3-tabs__content">Profile</span></button>
+            <button type="button" id="tab-appearance" class="m3-tabs__tab" role="tab" aria-selected="false" aria-controls="panel-appearance" tabindex="-1"><span class="m3-tabs__content">Appearance</span></button>
+            <button type="button" id="tab-notify" class="m3-tabs__tab" role="tab" aria-selected="false" aria-controls="panel-notify" tabindex="-1"><span class="m3-tabs__content">Notifications</span></button>
+            <span class="m3-tabs__indicator" aria-hidden="true"></span>
+          </div>
+          <div class="m3-tabs__panels">
+            <div id="panel-profile" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-profile">
+              <article class="m3-card m3-card--outlined">
+                <div class="m3-card__body m3-stack">
+                  <div class="m3-text-field m3-text-field--outlined" data-m3-text-field>
+                    <div class="m3-text-field__container">
+                      <div class="m3-text-field__field">
+                        <input class="m3-text-field__input" id="prof-name" name="name" type="text" value="Alex Rivera" placeholder=" ">
+                        <label class="m3-text-field__label" for="prof-name">Display name</label>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="m3-select m3-select--outlined" data-m3-select>
+                    <input type="hidden" name="timezone" value="utc">
+                    <div class="m3-select__control">
+                      <button class="m3-select__trigger" type="button" id="tz-trig" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="tz-list" aria-labelledby="tz-lbl tz-val">
+                        <span class="m3-select__field"><span id="tz-val" class="m3-select__value">UTC</span><label id="tz-lbl" class="m3-select__label" for="tz-trig">Timezone</label></span>
+                        <span class="m3-select__arrow" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></span>
+                      </button>
+                    </div>
+                    <ul id="tz-list" class="m3-select__listbox" role="listbox" aria-labelledby="tz-lbl" hidden>
+                      <li class="m3-select__option" role="option" data-value="utc" aria-selected="true"><span class="m3-select__option-text">UTC</span></li>
+                      <li class="m3-select__option" role="option" data-value="est" aria-selected="false"><span class="m3-select__option-text">America/New_York</span></li>
+                    </ul>
+                  </div>
+                </div>
+              </article>
+            </div>
+            <div id="panel-appearance" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-appearance" hidden>
+              <article class="m3-card m3-card--outlined">
+                <div class="m3-card__body">
+                  <section class="m3-theme-controller m3-theme-controller--flush" data-m3-theme-controller aria-label="Theme and motion settings"></section>
+                </div>
+              </article>
+            </div>
+            <div id="panel-notify" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-notify" hidden>
+              <article class="m3-card m3-card--outlined">
+                <div class="m3-card__body m3-stack">
+                  <div class="m3-switch" data-m3-switch>
+                    <span class="m3-switch__control">
+                      <input class="m3-switch__input" type="checkbox" role="switch" id="set-digest" checked aria-checked="true">
+                      <span class="m3-switch__track" aria-hidden="true"><span class="m3-switch__thumb-anchor"><span class="m3-switch__halo"></span><span class="m3-switch__thumb"></span></span></span>
+                    </span>
+                    <label class="m3-switch__label" for="set-digest">Email digest</label>
+                  </div>
+                  <fieldset class="m3-radio-group m3-radio-group--horizontal" data-m3-radio-group>
+                    <legend class="m3-title-small">Cadence</legend>
+                    <div class="m3-radio">
+                      <span class="m3-radio__control"><input class="m3-radio__input" type="radio" id="cad-d" name="cadence" value="daily" checked><span class="m3-radio__circle" aria-hidden="true"><span class="m3-radio__dot"></span></span></span>
+                      <label class="m3-radio__label" for="cad-d">Daily</label>
+                    </div>
+                    <div class="m3-radio">
+                      <span class="m3-radio__control"><input class="m3-radio__input" type="radio" id="cad-w" name="cadence" value="weekly"><span class="m3-radio__circle" aria-hidden="true"><span class="m3-radio__dot"></span></span></span>
+                      <label class="m3-radio__label" for="cad-w">Weekly</label>
+                    </div>
+                  </fieldset>
+                  <div class="m3-slider" data-m3-slider data-discrete data-unit="m">
+                    <div class="m3-slider__header"><label class="m3-slider__label" for="quiet-hrs">Quiet delay</label><span class="m3-slider__output" aria-hidden="true">15m</span></div>
+                    <div class="m3-slider__control">
+                      <input class="m3-slider__native" id="quiet-hrs" type="range" min="5" max="30" step="5" value="15">
+                      <div class="m3-slider__track-wrap" aria-hidden="true"><div class="m3-slider__track m3-slider__active"></div><div class="m3-slider__track m3-slider__inactive--end"></div><div class="m3-slider__thumb"><span class="m3-slider__handle"></span><span class="m3-slider__value-label">15m</span></div></div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
           </div>
         </div>
       </div>
+    </main>
+  </div>
 
-      <div class="m3-button-group m3-button-group--connected" role="radiogroup" aria-label="UI Density" data-selection="single">
-        <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="compact">Compact</button>
-        <button type="button" class="m3-button-group__item" role="radio" aria-checked="true" data-value="comfortable">Comfortable</button>
-        <button type="button" class="m3-button-group__item" role="radio" aria-checked="false" data-value="spacious">Spacious</button>
-      </div>
+  <nav class="m3-navigation-bar m3-navigation-bar--adaptive m3-shell__bottom-nav" aria-label="Mobile navigation">
+    <ul class="m3-navigation-bar__list">
+      <li class="m3-navigation-bar__entry"><a href="#customers" class="m3-navigation-bar__item" data-value="customers"><span class="m3-navigation-bar__icon-wrap"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></span><span class="m3-navigation-bar__label">Customers</span></a></li>
+      <li class="m3-navigation-bar__entry"><a href="#settings" class="m3-navigation-bar__item is-active" aria-current="page" data-value="settings"><span class="m3-navigation-bar__icon-wrap"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58-1.92-3.32-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54h-3.84l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96L2.71 8.84l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58 1.92 3.32 2.39-.96c.49.38 1.03.7 1.62.94l.36 2.54h3.84l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96 1.92-3.32-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></span><span class="m3-navigation-bar__label">Settings</span></a></li>
+    </ul>
+  </nav>
+</div>
+
+<div id="saas-account-popover" class="m3-popover" popover="auto" role="dialog" aria-labelledby="saas-acct-name">
+  <div class="m3-popover__header">
+    <div>
+      <h2 id="saas-acct-name" class="m3-popover__title">Alex Rivera</h2>
+      <p class="m3-body-small">Owner · alex@acme.dev</p>
     </div>
-    <div class="m3-card__actions">
-      <button type="button" class="m3-button m3-button--filled" data-m3-snackbar-trigger data-m3-snackbar-message="Preferences saved.">
-        <span class="m3-button__label">Save changes</span>
-      </button>
-    </div>
-  </article>
-</section>
+    <button type="button" class="m3-popover__close" aria-label="Close" data-m3-popover-close>✕</button>
+  </div>
+  <div class="m3-popover__body m3-stack m3-stack--tight">
+    <div class="m3-theme-controller m3-theme-controller--compact m3-theme-controller--flush" data-m3-theme-controller aria-label="Quick theme"></div>
+    <hr class="m3-divider">
+    <a href="#settings" class="m3-button m3-button--text" data-m3-popover-close><span class="m3-button__label">Settings</span></a>
+  </div>
+  <div class="m3-popover__footer">
+    <button type="button" class="m3-popover__action" data-m3-popover-close>Sign out</button>
+  </div>
+</div>
 ```
 
-### Recipe 4: Data Table Dashboard (KPI Cards + Wavy Progress + Filter Chips + Sortable Table + Split Button)
+### Blueprint 4: Documentation Portal (.m3-shell + Drawer + Breadcrumbs + Hero Search 56px + Prose + Accordion)
 
-Analytics dashboard combining M3 Layout Grid KPI cards, wavy linear progress, filter chips, a sortable/selectable sticky-header Data Table, and a Split Button for primary + bulk export actions.
+Knowledge & documentation portal inside `.m3-shell` showing `.m3-navigation-drawer`, `.m3-breadcrumbs` inside `.m3-page-header__copy`, a 56px dedicated Hero `.m3-search-bar` inside `.m3-shell__content`, `.m3-prose` editorial body + `.m3-accordion`, and a supporting On-This-Page `.m3-pane`.
 
 ```html
-<section class="m3-layout-grid" style="row-gap:var(--md-sys-spacing-6);">
-  <article class="m3-card m3-card--filled m3-col-span-4">
-    <header class="m3-card__header">
-      <span class="m3-badge m3-badge--text m3-badge--primary">Q4 Goal</span>
-      <h2 class="m3-card__title">Release Readiness</h2>
-    </header>
-    <div class="m3-card__body">
-      <div class="m3-progress m3-progress--wavy" role="progressbar" aria-label="Release readiness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="78">
-        <div class="m3-progress__linear" aria-hidden="true">
-          <div class="m3-progress__active"><svg class="m3-progress__wave-svg" viewBox="0 0 1600 12" width="1600" height="12"><path class="m3-progress__wave-path"/></svg></div>
-          <div class="m3-progress__active-secondary"></div>
-          <div class="m3-progress__track"><span class="m3-progress__stop"></span></div>
+<div class="m3-shell">
+  <aside class="m3-shell__nav">
+    <nav class="m3-navigation-drawer" aria-label="Docs navigation">
+      <div class="m3-navigation-drawer__header"><span class="m3-navigation-drawer__title">M3X Docs</span></div>
+      <div class="m3-navigation-drawer__body">
+        <div class="m3-navigation-drawer__section">
+          <h2 class="m3-navigation-drawer__section-header">Foundations</h2>
+          <ul class="m3-navigation-drawer__list">
+            <li><a href="#layout" class="m3-navigation-drawer__item m3-state-layer is-active" aria-current="page"><span class="m3-navigation-drawer__item-label">Layout Architecture</span></a></li>
+            <li><a href="#tokens" class="m3-navigation-drawer__item m3-state-layer"><span class="m3-navigation-drawer__item-label">Design Tokens</span></a></li>
+          </ul>
         </div>
       </div>
-    </div>
-  </article>
+    </nav>
+  </aside>
 
-  <div class="m3-col-span-full m3-row m3-row--between" style="--m3-gap:12px;">
-    <div class="m3-chip-group" role="group" aria-label="Filter status">
-      <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="true">
-        <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24" data-m3-stroke="true"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
-        <span class="m3-chip__label">Active</span>
-      </button>
-      <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="false">
-        <span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24" data-m3-stroke="true"><path d="M5 12.5 9.5 17 19 7"/></svg></span>
-        <span class="m3-chip__label">Draft</span>
-      </button>
-    </div>
-
-    <div class="m3-split-button m3-split-button--filled" id="export-split">
-      <button type="button" class="m3-split-button__action"><span class="m3-split-button__label">Export CSV</span></button>
-      <button type="button" class="m3-split-button__trigger" aria-label="More export options" aria-haspopup="menu" aria-expanded="false">
-        <svg class="m3-split-button__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5z"/></svg>
-      </button>
-      <div class="m3-split-button__menu" role="menu" hidden>
-        <button type="button" class="m3-split-button__menuitem" role="menuitem" data-value="json">Export JSON</button>
-        <button type="button" class="m3-split-button__menuitem" role="menuitem" data-value="pdf">Download PDF</button>
+  <div class="m3-shell__main">
+    <header class="m3-app-bar m3-app-bar--sticky">
+      <div class="m3-app-bar__row">
+        <span class="m3-app-bar__title">Documentation</span>
+        <div class="m3-app-bar__trailing">
+          <button type="button" class="m3-icon-button m3-icon-button--tonal" data-m3-sheet-open="#docs-theme-sheet" aria-label="Theme settings">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
+          </button>
+        </div>
       </div>
-    </div>
+    </header>
+
+    <main class="m3-shell__content">
+      <div class="m3-layout-grid">
+        <div class="m3-col-span-full m3-page-header">
+          <div class="m3-page-header__copy">
+            <nav class="m3-breadcrumbs" aria-label="Breadcrumb">
+              <ol class="m3-breadcrumbs__list">
+                <li class="m3-breadcrumbs__item"><a href="#docs" class="m3-breadcrumbs__link m3-state-layer">Docs</a><span class="m3-breadcrumbs__separator" aria-hidden="true">/</span></li>
+                <li class="m3-breadcrumbs__item"><span class="m3-breadcrumbs__current" aria-current="page">Layout Architecture</span></li>
+              </ol>
+            </nav>
+            <h1 class="m3-headline-medium-emphasized">Layout Architecture</h1>
+          </div>
+          <div class="m3-page-header__actions">
+            <button type="button" class="m3-button m3-button--tonal"><span class="m3-button__label">Copy guide</span></button>
+          </div>
+        </div>
+
+        <div class="m3-col-span-full">
+          <search class="m3-search-bar" data-m3-search-bar>
+            <div class="m3-search-bar__bar">
+              <button class="m3-search-bar__leading" type="button" aria-label="Search docs">
+                <svg class="m3-icon m3-search-bar__icon-search" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              </button>
+              <input class="m3-search-bar__input" type="search" placeholder="Search guides, classes, and tokens (56px hero bar)" aria-label="Search documentation">
+            </div>
+          </search>
+        </div>
+
+        <article class="m3-col-span-4 m3-col-span-lg-8 m3-prose m3-stack">
+          <p class="m3-body-large">Compose every page with canonical M3X shell regions so chrome, search bars, and settings remain uncluttered.</p>
+          <div class="m3-accordion" data-m3-accordion="single">
+            <details class="m3-accordion__item" open>
+              <summary class="m3-accordion__trigger m3-state-layer">
+                <span class="m3-accordion__trigger-text"><span class="m3-accordion__title">Why separate app-bar, page-header, and toolbar?</span></span>
+                <svg class="m3-icon m3-accordion__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+              </summary>
+              <div class="m3-accordion__content"><p>Global utilities belong in the sticky header (&lt;=3 items), route actions in .m3-page-header, and list/table filters in .m3-toolbar.</p></div>
+            </details>
+          </div>
+        </article>
+
+        <aside class="m3-col-span-4 m3-pane m3-stack m3-stack--tight" aria-label="On this page">
+          <h2 class="m3-title-small">On this page</h2>
+          <ul class="m3-list" role="list">
+            <li class="m3-list-item m3-list-item--one-line"><a href="#regions" class="m3-list-item__action"><span class="m3-list-item__content"><span class="m3-list-item__headline">Canonical Regions</span></span></a></li>
+          </ul>
+        </aside>
+      </div>
+    </main>
   </div>
 
-  <div class="m3-table-container m3-table-container--sticky m3-col-span-full" tabindex="0" role="region" aria-labelledby="dash-tbl-cap">
-    <table class="m3-table m3-table--sticky-header" data-m3-table id="deployments-table">
-      <caption id="dash-tbl-cap" class="m3-table__caption">Recent Deployments</caption>
-      <thead>
-        <tr>
-          <th scope="col" class="m3-table__cell--checkbox"><input type="checkbox" class="m3-table__checkbox" data-m3-table-select-all aria-label="Select all"></th>
-          <th scope="col" data-m3-sort data-type="text" aria-sort="ascending"><button type="button" class="m3-table__sort-btn">Service</button></th>
-          <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Latency (ms)</button></th>
-          <th scope="col">Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td class="m3-table__cell--checkbox"><input type="checkbox" class="m3-table__checkbox" data-m3-table-select-row aria-label="Select Edge CDN"></td>
-          <th scope="row">Edge CDN</th>
-          <td class="m3-table__cell--numeric" data-value="18">18 ms</td>
-          <td>Healthy</td>
-        </tr>
-        <tr>
-          <td class="m3-table__cell--checkbox"><input type="checkbox" class="m3-table__checkbox" data-m3-table-select-row aria-label="Select Auth API"></td>
-          <th scope="row">Auth API</th>
-          <td class="m3-table__cell--numeric" data-value="42">42 ms</td>
-          <td>Healthy</td>
-        </tr>
-      </tbody>
-    </table>
-    <div class="m3-table__status" role="status" aria-live="polite"></div>
-  </div>
-</section>
+  <nav class="m3-navigation-bar m3-navigation-bar--adaptive m3-shell__bottom-nav" aria-label="Mobile navigation">
+    <ul class="m3-navigation-bar__list">
+      <li class="m3-navigation-bar__entry"><a href="#layout" class="m3-navigation-bar__item is-active" aria-current="page"><span class="m3-navigation-bar__icon-wrap"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z"/></svg></span><span class="m3-navigation-bar__label">Guides</span></a></li>
+      <li class="m3-navigation-bar__entry"><a href="#tokens" class="m3-navigation-bar__item"><span class="m3-navigation-bar__icon-wrap"><svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg></span><span class="m3-navigation-bar__label">Tokens</span></a></li>
+    </ul>
+  </nav>
+</div>
 ```
 
 ### Recipe 5: Modal Workflow (Declarative Dialog Trigger + Native `<dialog>` Form + `m3x:dialog-close` + Undo Toast)
@@ -612,7 +935,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 
 ---
 
-## 6. Global Rules & Common Pitfalls (DO / DON'T)
+## 7. Global Rules & Common Pitfalls (DO / DON'T)
 
 | DO | DON'T |
 | :--- | :--- |
@@ -628,11 +951,15 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 | Use `addEventListener` and `M3X.el()` / `textContent` when building dynamic UI. | Do not emit inline `on*` event handler attributes or unescaped `innerHTML` strings. |
 | M3X uses a **Safe-Cascade Split**: tokens and `:where()` base defaults live in `@layer m3.tokens, m3.base;`, while components and tail utilities are unlayered at `(0,1,0)` so host `* { margin: 0; padding: 0; }` resets and Tailwind Preflight never wipe component spacing. For Tailwind v4 utilities to override M3X directly, use `@import "https://m3x.umer.ai/cdn/v1/m3x.min.css" layer(components);`. Always load `m3x.min.css` **before** your application stylesheet so consumer single-class overrides win cleanly by source order. | Do not load `m3x.min.css` after your app overrides, fight specificity with `!important`, or wrap every override in deeply nested selectors. |
 | Stroke SVGs (`fill="none" stroke="currentColor"`, e.g. Lucide/Tabler) work natively with `.m3-icon` without being filled solid; filled Material SVGs omit `fill`/`stroke` and auto-inherit `fill: currentColor`. | Do not put bare stroke paths without `fill="none"`/`stroke`/`data-m3-stroke="true"` inside `.m3-icon`. |
-| Use `.m3-hide-compact` on desktop `navigation-rail`/`navigation-drawer` and `.m3-only-compact` on mobile `navigation-bar` so both never appear simultaneously; use `.m3-badge--text` for word/status pills and `.m3-badge--large` only for numeric counters inside `.m3-badge-anchor`. | Do not render `.m3-navigation-bar` and `.m3-navigation-rail` simultaneously on desktop, or put multi-word text inside `.m3-badge--large`. |
+| Use `.m3-shell` (`.m3-shell__nav` + `.m3-shell__bottom-nav`) or `.m3-hide-compact` / `.m3-only-compact` so desktop rail/drawer and mobile bottom bar never appear simultaneously; use `.m3-badge--text` for word/status pills and `.m3-badge--large` only for numeric counters inside `.m3-badge-anchor`. | Do not render `.m3-navigation-bar` and `.m3-navigation-rail` simultaneously on desktop, or put multi-word text inside `.m3-badge--large`. |
+| **Header Action Budget:** Keep `.m3-app-bar__trailing` to `<= 3` global utility items; place route CTAs in `.m3-page-header__actions` and scoped filters/bulk actions in `.m3-toolbar`. | Do not dump `theme-controller`, filter chips, page tabs, or 4+ action buttons into `.m3-app-bar__trailing`. |
+| **Single Account Trigger & Clean Search:** Place ONE `.m3-avatar` trigger in either `.m3-app-bar__account` OR `.m3-navigation-drawer__footer`, and omit `.m3-search-bar__avatar` inside headers. | Do not render duplicate account avatars across header, search bar, and drawer footer. |
+| **Search Sizing Scope:** Use `.m3-app-bar__search` (`48px`) for global search, `.m3-search-bar--inline` (`40px`, `<=360px`) inside `.m3-toolbar`/`.m3-pane` for scoped list/table filters, and default `56px` (`<=720px`) for hero search. | Do not embed a 56px hero search bar inside a compact 40px `.m3-toolbar` or use `.m3-app-bar__search` for a local table filter. |
+| **Settings & Account Menu Hierarchy:** Make `Settings` the parent container holding `Profile`, `Account & Security`, `Appearance` (`.m3-theme-controller--flush`), and `Notifications`; order the Account Menu `Identity+Role -> Profile / Settings / Quick Theme -> Sign Out`. | Do not nest `Settings` inside `Profile`, expose `Sign Out` as a top-level header button, or cram full `.m3-theme-controller` into `.m3-app-bar`. |
 
 ---
 
-## 7. Complete Component Reference (All 43 Components)
+## 8. Complete Component Reference (All 43 Components)
 
 ## Category: Actions (7)
 
@@ -641,8 +968,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive action button with 5 emphasis variants, 5 height tiers (XS–XL), round/square resting geometry, pressed corner morphing, and stateful toggle shape swapping.
 - **Use when:** Labeled actions, form submit/cancel buttons, CTAs, or binary toggle buttons (`data-m3-toggle`) across 5 emphasis styles (`filled`, `tonal`, `elevated`, `outlined`, `text`) and 5 Expressive sizes (`xs`–`xl`).
 - **Avoid when:** Icon-only toolbar controls (`icon-button`), single floating screen creation CTA (`fab`), or primary action paired with dropdown variants (`split-button`). (Alternatives: `icon-button`, `fab`, `split-button`, `button-group`)
+- **Placement:** Allowed `page-header`, `content-toolbar`, `main-content`, `overlay`, `nav-footer`, `app-bar-trailing` | Forbidden `app-bar-search`, `account-menu` | Sizing: 40px default (--sm); 32px --xs, 48px --md, 56px --lg, 72px --xl with 48px touch expansion. | Limits: `app-bar-trailing`: max 1, `page-header`: max 2
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/button.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/button.min.js`
-- **CSS Classes:** Root `.m3-button` | Modifiers `.m3-button--elevated`, `.m3-button--filled`, `.m3-button--lg`, `.m3-button--md`, `.m3-button--outlined`, `.m3-button--round`, `.m3-button--square`, `.m3-button--text`, `.m3-button--tonal`, `.m3-button--xl`, `.m3-button--xs`, `.m3-glass--clear` | Elements `.m3-button__label`, `.m3-button__spinner`
+- **CSS Classes:** Root `.m3-button` | Modifiers `.m3-button--elevated`, `.m3-button--filled`, `.m3-button--lg`, `.m3-button--md`, `.m3-button--outlined`, `.m3-button--round`, `.m3-button--square`, `.m3-button--text`, `.m3-button--tonal`, `.m3-button--xl`, `.m3-button--xs` | Elements `.m3-button__label`, `.m3-button__spinner`
 - **Attributes:** `data-m3-*`: `data-m3-press-feedback`, `data-m3-toggle` | other: `data-loading`
 - **JS API:** Exports `createButton(el, opts = {})`, `initButton(root = document)` | Instance (`M3X.getInstance(el, 'button')`): `el`, `get isToggle`, `isPressed()`, `setPressed()`, `isLoading()`, `setLoading()`, `triggerPressFeedback()`, `destroy()` | Events: `m3:change` ({ pressed, target: el })
 - **Accessibility:** Roles: button | Keys: Enter / Space: Activates button or toggles aria-pressed; Tab: Standard focus navigation with 3px focus-visible outline | Maintains a minimum 48px vertical touch target via pseudo-element hit box on XS (32px) and SM (40px) buttons.
@@ -687,11 +1015,12 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 
 ### Button Group (`button-group`)
 
-- **Purpose:** Material 3 Expressive standard and connected button groups with single/multi-select, roving arrow-key navigation, spring press width expansion, and selected pill corner morphing.
+- **Purpose:** Material 3 Expressive standard and connected button groups with single/multi-select, roving arrow-key navigation, spatial corner-radius press morphing, and selected pill morphing.
 - **Use when:** 2–5 closely related actions or segmented single/multi-choice controls (`--connected`, `data-selection="single"|"multi"`), e.g., view switchers, alignment controls, or filter scopes.
 - **Avoid when:** Switching top-level page tabs with tabpanels (`tabs`), choosing from 6+ options (`select`), or displaying removable filter tags (`chip`). (Alternatives: `tabs`, `chip`, `radio`, `floating-toolbar`)
+- **Placement:** Allowed `page-header`, `content-toolbar`, `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu` | Sizing: 2–5 compact segments; matches button height (32–48px) within toolbars or cards. | Limits: `content-toolbar`: max 2, `page-header`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/button-group.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/button-group.min.js`
-- **CSS Classes:** Root `.m3-button-group` | Modifiers `.m3-button-group--connected`, `.m3-button-group--filled`, `.m3-button-group--full`, `.m3-button-group--glass`, `.m3-button-group--lg`, `.m3-button-group--md`, `.m3-button-group--outlined`, `.m3-button-group--wrap`, `.m3-button-group--xl`, `.m3-button-group--xs` | Elements `.m3-button-group__item`
+- **CSS Classes:** Root `.m3-button-group` | Modifiers `.m3-button-group--connected`, `.m3-button-group--filled`, `.m3-button-group--full`, `.m3-button-group--glass`, `.m3-button-group--lg`, `.m3-button-group--md`, `.m3-button-group--outlined`, `.m3-button-group--wrap`, `.m3-button-group--xl`, `.m3-button-group--xs` | Elements `.m3-button-group__item` | States `.is-selected`
 - **Attributes:** other: `data-allow-deselect`, `data-orientation`, `data-selection`, `data-value`
 - **JS API:** Exports `createButtonGroup(el, opts = {})`, `initButtonGroup(root = document)` | Instance (`M3X.getInstance(el, 'button-group')`): `el`, `selectionMode`, `getItems()`, `getSelectedItems()`, `getValues()`, `selectItem()`, `refresh()`, `destroy()` | Events: `m3:change` (detail)
 - **Accessibility:** Roles: radiogroup (single-select) or group (multi-select / actions) | Keys: ArrowLeft / ArrowRight (or ArrowUp / ArrowDown in vertical): Moves focus across items (and selects in radiogroup); Home / End: Jumps to first or last enabled item; Enter / Space: Activates or toggles focused button with press feedback | Automatically adapts arrow direction in RTL contexts via createRovingTabindex() and maintains 48px touch targets on XS/SM sizes.
@@ -735,6 +1064,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive Floating Action Button in Standard (56px), Medium (80px), Large (96px), and Extended variants with container and vibrant color schemes.
 - **Use when:** One primary constructive screen action (Compose, Create, Add) floating above content (`--standard`, `--medium`, `--large`, `--extended`). Use at most one FAB per view.
 - **Avoid when:** Destructive actions, multiple peer actions (`fab-menu` or `floating-toolbar`), or inline form submission (`button`). (Alternatives: `fab-menu`, `button`, `floating-toolbar`)
+- **Placement:** Allowed `nav-primary`, `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `page-header`, `content-toolbar`, `account-menu` | Sizing: 56px (--standard), 80px (--medium), 96px (--large), or auto-width 56px (--extended). | Limits: `nav-primary`: max 1, `main-content`: max 1, `overlay`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/fab.min.css` | CSS-only
 - **CSS Classes:** Root `.m3-fab` | Modifiers `.m3-fab--collapsed`, `.m3-fab--extended`, `.m3-fab--large`, `.m3-fab--lowered`, `.m3-fab--medium`, `.m3-fab--primary`, `.m3-fab--primary-vibrant`, `.m3-fab--secondary`, `.m3-fab--secondary-vibrant`, `.m3-fab--standard`, `.m3-fab--surface`, `.m3-fab--tertiary`, `.m3-fab--tertiary-vibrant` | Elements `.m3-fab__label`
 - **Attributes:** other: `data-collapsed`
@@ -775,10 +1105,11 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive FAB Menu pairing an anchored .m3-fab trigger that morphs into a high-contrast circular close button with 2–6 staggered spring action rows and backdrop scrim.
 - **Use when:** A single creation entry point expands into 2–6 contextual sub-actions (e.g., New Task, New Doc, Upload) with staggered spring reveal.
 - **Avoid when:** Only 1 action exists (`fab`), >6 actions exist (`sheet` or `menu`), or actions belong in an inline contextual bar (`floating-toolbar`). (Alternatives: `fab`, `floating-toolbar`, `menu`, `sheet`)
+- **Placement:** Allowed `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-footer`, `page-header`, `content-toolbar`, `account-menu` | Sizing: 56px FAB anchor expanding 2–6 pill sub-actions upward. | Limits: `main-content`: max 1, `overlay`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/fab-menu.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/fab-menu.min.js` | Deps: `fab`
-- **CSS Classes:** Root `.m3-fab-menu` | Modifiers `.m3-fab-menu--contained`, `.m3-fab-menu--fixed`, `.m3-fab-menu--primary`, `.m3-fab-menu--secondary`, `.m3-fab-menu--tertiary` | Elements `.m3-fab-menu__icon`, `.m3-fab-menu__icon-close`, `.m3-fab-menu__icon-open`, `.m3-fab-menu__item`, `.m3-fab-menu__item-label`, `.m3-fab-menu__items`, `.m3-fab-menu__label`, `.m3-fab-menu__scrim`, `.m3-fab-menu__trigger`
+- **CSS Classes:** Root `.m3-fab-menu` | Modifiers `.m3-fab--large`, `.m3-fab--medium`, `.m3-fab-menu--contained`, `.m3-fab-menu--fixed`, `.m3-fab-menu--primary`, `.m3-fab-menu--secondary`, `.m3-fab-menu--tertiary` | Elements `.m3-fab-menu__icon`, `.m3-fab-menu__icon-close`, `.m3-fab-menu__icon-open`, `.m3-fab-menu__item`, `.m3-fab-menu__item-label`, `.m3-fab-menu__items`, `.m3-fab-menu__label`, `.m3-fab-menu__scrim`, `.m3-fab-menu__trigger`, `.m3-fab__label`
 - **Attributes:** other: `data-close-label`, `data-open`, `data-open-label`, `data-value`
-- **JS API:** Exports `createFabMenu(el, opts = {})`, `initFabMenu(root = document)` | Instance (`M3X.getInstance(el, 'fab-menu')`): `el`, `open()`, `close()`, `toggle()`, `isOpen()`, `destroy()` | Events: `m3:close` ({ target: el }), `m3:open` ({ target: el }), `m3:select` ({ item, value, label })
+- **JS API:** Exports `createFabMenu(el, opts = {})`, `initFabMenu(root = document)` | Instance (`M3X.getInstance(el, 'fab-menu')`): `el`, `open()`, `close()`, `toggle()`, `isOpen()`, `destroy()` | Events: `m3:close` ({ target: el }), `m3:open` ({ target: el }), `m3:select` (detail)
 - **Accessibility:** Roles: button trigger (aria-haspopup="menu") + menu (role="menu") | Keys: Enter / Space / ArrowUp on trigger: Opens menu and focuses nearest bottom action item; ArrowDown on trigger: Opens menu and focuses first top action item; ArrowUp / ArrowDown / Home / End inside menu: Moves focus between items; Escape: Closes menu via escapeStack and restores focus to trigger | Designed for 2–6 high-frequency primary actions; respects prefers-reduced-motion: reduce by removing stagger delays and transform animations.
 
 ```html
@@ -837,9 +1168,10 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive Floating Toolbar in horizontal and vertical orientations with standard and vibrant schemes, companion FAB layout wrapper, active toggles, and scroll-reactive hide/show.
 - **Use when:** Floating contextual tools (rich text formatting, media/canvas controls, bulk selection bar) in `--standard` or `--vibrant` styling with optional scroll auto-hide (`data-m3-scroll-target`).
 - **Avoid when:** Top-level app destination switching (`navigation-bar` / `navigation-rail`) or single-choice segmented controls (`button-group`). (Alternatives: `button-group`, `app-bar`, `fab-menu`, `navigation-bar`)
+- **Placement:** Allowed `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `account-menu` | Sizing: 56px–64px floating pill bar housing 3–6 editor or bulk-selection tools. | Limits: `main-content`: max 1, `overlay`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/floating-toolbar.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/floating-toolbar.min.js` | Deps: `fab`
-- **CSS Classes:** Root `.m3-button`, `.m3-fab`, `.m3-floating-toolbar`, `.m3-floating-toolbar-layout`, `.m3-icon-button` | Modifiers `.m3-floating-toolbar--contained`, `.m3-floating-toolbar--docked`, `.m3-floating-toolbar--fixed`, `.m3-floating-toolbar--standard`, `.m3-floating-toolbar--vertical`, `.m3-floating-toolbar--vibrant`, `.m3-floating-toolbar-layout--contained`, `.m3-floating-toolbar-layout--docked`, `.m3-floating-toolbar-layout--vertical` | Elements `.m3-floating-toolbar__button`, `.m3-floating-toolbar__button--labeled`, `.m3-floating-toolbar__divider`
-- **Attributes:** `data-m3-*`: `data-m3-scroll-target`, `data-m3-toggle` | other: `data-hidden`, `data-selection`, `data-value`
+- **CSS Classes:** Root `.m3-button`, `.m3-fab`, `.m3-floating-toolbar`, `.m3-floating-toolbar-layout`, `.m3-icon-button` | Modifiers `.m3-floating-toolbar--contained`, `.m3-floating-toolbar--docked`, `.m3-floating-toolbar--fixed`, `.m3-floating-toolbar--standard`, `.m3-floating-toolbar--vertical`, `.m3-floating-toolbar--vibrant`, `.m3-floating-toolbar-layout--contained`, `.m3-floating-toolbar-layout--docked`, `.m3-floating-toolbar-layout--fixed`, `.m3-floating-toolbar-layout--vertical` | Elements `.m3-floating-toolbar__button`, `.m3-floating-toolbar__button--labeled`, `.m3-floating-toolbar__divider`
+- **Attributes:** `data-m3-*`: `data-m3-scroll-target`, `data-m3-theme`, `data-m3-toggle` | other: `data-hidden`, `data-selection`, `data-value`
 - **JS API:** Exports `createFloatingToolbar(el, opts = {})`, `initFloatingToolbar(root = document)` | Instance (`M3X.getInstance(el, 'floating-toolbar')`): `el`, `show()`, `hide()`, `getActiveButtons()`, `refresh()`, `destroy()` | Events: `m3:show` ({ target: el }), `m3:hide` ({ target: el }), `m3:change` (detail), `m3:action` ({ button: btn, value: btn.dataset.value ?? null })
 - **Accessibility:** Roles: toolbar | Keys: ArrowLeft / ArrowRight (or ArrowUp / ArrowDown when vertical): Moves focus across toolbar buttons via roving tabindex; Home / End: Jumps to first or last enabled toolbar action; Enter / Space: Activates action or toggles aria-pressed | Every toolbar button maintains at least a 48x48px touch target.
 
@@ -887,8 +1219,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive icon-only action button with 4 variants, 5 height tiers (XS–XL), narrow/default/wide widths, and toggle Round <-> Square corner morphing.
 - **Use when:** Compact icon-only actions in app bars, cards, list trailing slots, or binary icon toggles (favorite, bookmark, mute) with `data-m3-toggle`. Always supply `aria-label`.
 - **Avoid when:** The action meaning is ambiguous without text (`button`) or it is the screen-level primary creation CTA (`fab`). (Alternatives: `button`, `fab`, `floating-toolbar`)
+- **Placement:** Allowed `app-bar-leading`, `app-bar-trailing`, `page-header`, `content-toolbar`, `main-content`, `overlay`, `nav-footer` | Forbidden `app-bar-search`, `account-menu` | Sizing: 40px visual container inside immutable 48x48px touch target (standard/narrow/wide). | Limits: `app-bar-leading`: max 2, `app-bar-trailing`: max 3
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/icon-button.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/icon-button.min.js`
-- **CSS Classes:** Root `.m3-icon-button` | Modifiers `.m3-glass--clear`, `.m3-icon-button--default`, `.m3-icon-button--filled`, `.m3-icon-button--lg`, `.m3-icon-button--md`, `.m3-icon-button--narrow`, `.m3-icon-button--outlined`, `.m3-icon-button--round`, `.m3-icon-button--sm`, `.m3-icon-button--square`, `.m3-icon-button--standard`, `.m3-icon-button--tonal`, `.m3-icon-button--wide`, `.m3-icon-button--xl`, `.m3-icon-button--xs` | Elements `.m3-icon-button__icon--selected`, `.m3-icon-button__icon--unselected`
+- **CSS Classes:** Root `.m3-icon-button` | Modifiers `.m3-icon-button--default`, `.m3-icon-button--filled`, `.m3-icon-button--lg`, `.m3-icon-button--md`, `.m3-icon-button--narrow`, `.m3-icon-button--outlined`, `.m3-icon-button--round`, `.m3-icon-button--sm`, `.m3-icon-button--square`, `.m3-icon-button--standard`, `.m3-icon-button--tonal`, `.m3-icon-button--wide`, `.m3-icon-button--xl`, `.m3-icon-button--xs` | Elements `.m3-icon-button__icon--selected`, `.m3-icon-button__icon--unselected`
 - **Attributes:** `data-m3-*`: `data-m3-press-feedback`, `data-m3-toggle`
 - **JS API:** Exports `createIconButton(el, opts = {})`, `initIconButton(root = document)` | Instance (`M3X.getInstance(el, 'icon-button')`): `el`, `get isToggle`, `isPressed()`, `setPressed()`, `destroy()` | Events: `m3:change` ({ pressed, target: el })
 - **Accessibility:** Roles: button | Keys: Enter / Space: Activates or toggles selection state; Tab: Moves focus with visible 3px focus ring | Enforces at least a 48x48px accessible hit box on XS and SM sizes without inflating visual geometry.
@@ -927,8 +1260,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive split button pairing a primary action with a connected morphing dropdown trigger and accessible floating menu across XS–XL sizes.
 - **Use when:** One clear default action plus related alternatives (e.g., "Publish" + "Save Draft / Schedule / Export") so users click once for the 90% case.
 - **Avoid when:** All options have equal weight (`button` + `menu`) or the control picks a form field value (`select`). (Alternatives: `menu`, `button`, `button-group`, `select`)
+- **Placement:** Allowed `page-header`, `content-toolbar`, `main-content` | Forbidden `app-bar-leading`, `app-bar-search`, `nav-primary`, `nav-footer`, `account-menu` | Sizing: 40–48px pill action + attached chevron menu trigger. | Limits: `page-header`: max 1, `content-toolbar`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/split-button.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/split-button.min.js`
-- **CSS Classes:** Root `.m3-split-button` | Modifiers `.m3-split-button--elevated`, `.m3-split-button--filled`, `.m3-split-button--lg`, `.m3-split-button--md`, `.m3-split-button--outlined`, `.m3-split-button--tonal`, `.m3-split-button--xl`, `.m3-split-button--xs` | Elements `.m3-split-button__action`, `.m3-split-button__chevron`, `.m3-split-button__label`, `.m3-split-button__menu`, `.m3-split-button__menuitem`, `.m3-split-button__trigger`
+- **CSS Classes:** Root `.m3-badge`, `.m3-split-button` | Modifiers `.m3-split-button--elevated`, `.m3-split-button--filled`, `.m3-split-button--lg`, `.m3-split-button--md`, `.m3-split-button--outlined`, `.m3-split-button--tonal`, `.m3-split-button--xl`, `.m3-split-button--xs` | Elements `.m3-split-button__action`, `.m3-split-button__chevron`, `.m3-split-button__label`, `.m3-split-button__menu`, `.m3-split-button__menuitem`, `.m3-split-button__trigger`
 - **Attributes:** other: `data-open`, `data-placement`, `data-sync-label`, `data-value`
 - **JS API:** Exports `createSplitButton(el, opts = {})`, `initSplitButton(root = document)` | Instance (`M3X.getInstance(el, 'split-button')`): `el`, `open()`, `close()`, `toggle()`, `isOpen()`, `destroy()` | Events: `m3:close` ({ target: el }), `m3:open` ({ target: el }), `m3:select` (detail), `m3:action` ({ target: el, action: actionBtn })
 - **Accessibility:** Roles: button + menu trigger (aria-haspopup="menu") + menu (role="menu") | Keys: Enter / Space / ArrowDown on trigger: Opens menu and focuses first menuitem; ArrowUp on trigger: Opens menu and focuses last menuitem; ArrowUp / ArrowDown / Home / End inside menu: Moves focus via roving tabindex; Escape: Dismisses menu via escapeStack and restores focus to trigger | Uses positionFloating for top-layer-free viewport clamping and flip awareness.
@@ -979,6 +1313,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive native checkbox with 48px touch target, 18px rounded box, animated SVG stroke checkmark and indeterminate dash, parent/child group synchronization, and error/disabled states.
 - **Use when:** Selecting 0, 1, or multiple independent items inside a form, accepting terms, or hierarchical select-all with indeterminate state (`data-m3-checkbox-group`, `data-m3-select-all`).
 - **Avoid when:** Immediate on/off preference toggles without a Save step (`switch`) or mutually exclusive choices (`radio`). (Alternatives: `switch`, `radio`, `chip`)
+- **Placement:** Allowed `main-content`, `overlay`, `content-toolbar` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer` | Sizing: 18px box inside 40–48px touch wrapper.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/checkbox.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/checkbox.min.js`
 - **CSS Classes:** Root `.m3-checkbox`, `.m3-checkbox-group` | Modifiers `.m3-checkbox--disabled`, `.m3-checkbox--error` | Elements `.m3-checkbox-group__children`, `.m3-checkbox__box`, `.m3-checkbox__checkmark`, `.m3-checkbox__control`, `.m3-checkbox__icon`, `.m3-checkbox__indeterminate`, `.m3-checkbox__input`, `.m3-checkbox__label`
 - **Attributes:** `data-m3-*`: `data-m3-checkbox`, `data-m3-checkbox-group`, `data-m3-controls`, `data-m3-select-all` | other: `data-indeterminate`
@@ -1037,6 +1372,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive native radio button and fieldset group with 48px touch targets, 20px outer ring, expressive spring-scaled inner dot, and error/disabled states.
 - **Use when:** Choosing exactly 1 option from 2–5 short choices where comparing all options side-by-side matters (`m3-radio-group`, optional `--horizontal`).
 - **Avoid when:** More than 5 options (`select`), multiple selections (`checkbox`), or compact segmented toolbar switches (`button-group`). (Alternatives: `select`, `button-group`, `checkbox`, `chip`)
+- **Placement:** Allowed `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu` | Sizing: 20px circle inside 48px touch target; 2–5 options per radiogroup.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/radio.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/radio.min.js`
 - **CSS Classes:** Root `.m3-radio`, `.m3-radio-group` | Modifiers `.m3-radio--disabled`, `.m3-radio--error`, `.m3-radio-group--error`, `.m3-radio-group--horizontal` | Elements `.m3-radio__circle`, `.m3-radio__control`, `.m3-radio__dot`, `.m3-radio__input`, `.m3-radio__label`
 - **Attributes:** `data-m3-*`: `data-m3-radio`, `data-m3-radio-group`
@@ -1084,8 +1420,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive 56px full-pill search bar inside a semantic <search> landmark that morphs into an elevated expandable Search View with leading back transition, trailing clear/avatar actions, live item filtering, and Escape close.
 - **Use when:** Global or catalog search with leading search/back icons, clear action, and optional expandable suggestion dropdown (`data-m3-search-view`, `data-m3-search-item`).
 - **Avoid when:** Regular form text fields (`text-field`) or picking from a short static list (`select`). (Alternatives: `text-field`, `select`, `chip`)
+- **Placement:** Allowed `app-bar-search`, `content-toolbar`, `page-header`, `main-content` | Forbidden `app-bar-leading`, `nav-primary`, `nav-footer`, `account-menu` | Sizing: Global (.m3-app-bar__search): 48px x clamp(220px,34vw,520px); Scoped (.m3-search-bar--inline in .m3-toolbar/.m3-pane): 40px x <=360px; Hero: 56px x <=720px. | Limits: `app-bar-search`: max 1, `content-toolbar`: max 1, `page-header`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/search-bar.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/search-bar.min.js`
-- **CSS Classes:** Root `.m3-search-bar` | Modifiers `.m3-search-bar--disabled` | Elements `.m3-search-bar__avatar`, `.m3-search-bar__bar`, `.m3-search-bar__clear`, `.m3-search-bar__empty`, `.m3-search-bar__icon-back`, `.m3-search-bar__icon-search`, `.m3-search-bar__input`, `.m3-search-bar__item`, `.m3-search-bar__item-body`, `.m3-search-bar__item-icon`, `.m3-search-bar__item-subtitle`, `.m3-search-bar__item-title`, `.m3-search-bar__leading`, `.m3-search-bar__list`, `.m3-search-bar__trailing`, `.m3-search-bar__view`
+- **CSS Classes:** Root `.m3-app-bar`, `.m3-pane`, `.m3-search-bar`, `.m3-toolbar` | Modifiers `.m3-search-bar--disabled`, `.m3-search-bar--full`, `.m3-search-bar--inline` | Elements `.m3-app-bar__search`, `.m3-app-bar__trailing`, `.m3-page-header__actions`, `.m3-search-bar__avatar`, `.m3-search-bar__bar`, `.m3-search-bar__clear`, `.m3-search-bar__empty`, `.m3-search-bar__icon-back`, `.m3-search-bar__icon-search`, `.m3-search-bar__input`, `.m3-search-bar__item`, `.m3-search-bar__item-body`, `.m3-search-bar__item-icon`, `.m3-search-bar__item-subtitle`, `.m3-search-bar__item-title`, `.m3-search-bar__leading`, `.m3-search-bar__list`, `.m3-search-bar__trailing`, `.m3-search-bar__view`
 - **Attributes:** `data-m3-*`: `data-m3-clear`, `data-m3-search-bar`, `data-m3-search-empty`, `data-m3-search-item`, `data-m3-search-view` | other: `data-open`, `data-open-on-focus`, `data-placement`, `data-search-text`, `data-value`
 - **JS API:** Exports `createSearchBar(rootEl, opts = {})`, `initSearchBar(root = document)` | Instance (`M3X.getInstance(el, 'search-bar')`): `element`, `input`, `get query`, `set query`, `open()`, `close()`, `clear()`, `filter()`, `destroy()` | Events: `m3:search` ({ query: input.value, count: visibleCount }), `m3:select` ({ value, item })
 - **Accessibility:** Roles: search landmark | Keys: Tab; Shift+Tab; ArrowDown; ArrowUp
@@ -1123,59 +1460,50 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
         <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
       </svg>
     </button>
-
-    <button class="m3-search-bar__trailing" type="button" aria-label="Account profile">
-      <span class="m3-search-bar__avatar" aria-hidden="true">M3</span>
-    </button>
   </div>
 
   <div class="m3-search-bar__view" data-m3-search-view hidden>
-    <div class="m3-search-bar__list" role="list">
-      <div role="listitem">
-        <button type="button" class="m3-search-bar__item" data-m3-search-item data-value="Text Field">
-          <span class="m3-search-bar__item-icon" aria-hidden="true">
-            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
-            </svg>
-          </span>
-          <span class="m3-search-bar__item-body">
-            <span class="m3-search-bar__item-title">Text Field</span>
-            <span class="m3-search-bar__item-subtitle">Filled and outlined inputs</span>
-          </span>
-        </button>
-      </div>
+    <div class="m3-search-bar__list" role="listbox" aria-label="Search suggestions">
+      <button type="button" class="m3-search-bar__item" role="option" data-m3-search-item data-value="Text Field">
+        <span class="m3-search-bar__item-icon" aria-hidden="true">
+          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
+          </svg>
+        </span>
+        <span class="m3-search-bar__item-body">
+          <span class="m3-search-bar__item-title">Text Field</span>
+          <span class="m3-search-bar__item-subtitle">Filled and outlined inputs</span>
+        </span>
+      </button>
 
-      <div role="listitem">
-        <button type="button" class="m3-search-bar__item" data-m3-search-item data-value="Expressive Slider">
-          <span class="m3-search-bar__item-icon" aria-hidden="true">
-            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
-            </svg>
-          </span>
-          <span class="m3-search-bar__item-body">
-            <span class="m3-search-bar__item-title">Expressive Slider</span>
-            <span class="m3-search-bar__item-subtitle">16px &amp; 44px track with handle gap</span>
-          </span>
-        </button>
-      </div>
+      <button type="button" class="m3-search-bar__item" role="option" data-m3-search-item data-value="Expressive Slider">
+        <span class="m3-search-bar__item-icon" aria-hidden="true">
+          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+          </svg>
+        </span>
+        <span class="m3-search-bar__item-body">
+          <span class="m3-search-bar__item-title">Expressive Slider</span>
+          <span class="m3-search-bar__item-subtitle">16px &amp; 44px track with handle gap</span>
+        </span>
+      </button>
 
-      <div role="listitem">
-        <button type="button" class="m3-search-bar__item" data-m3-search-item data-value="Color Tokens">
-          <span class="m3-search-bar__item-icon" aria-hidden="true">
-            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/>
-            </svg>
-          </span>
-          <span class="m3-search-bar__item-body">
-            <span class="m3-search-bar__item-title">Color Tokens</span>
-            <span class="m3-search-bar__item-subtitle">Baseline light, dark &amp; OKLCH seeds</span>
-          </span>
-        </button>
-      </div>
+      <button type="button" class="m3-search-bar__item" role="option" data-m3-search-item data-value="Color Tokens">
+        <span class="m3-search-bar__item-icon" aria-hidden="true">
+          <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/>
+          </svg>
+        </span>
+        <span class="m3-search-bar__item-body">
+          <span class="m3-search-bar__item-title">Color Tokens</span>
+          <span class="m3-search-bar__item-subtitle">Baseline light, dark &amp; OKLCH seeds</span>
+        </span>
+      </button>
     </div>
     <div class="m3-search-bar__empty" data-m3-search-empty hidden>No matching results found.</div>
   </div>
 </search>
+<!-- Desktop-safe search bar without .m3-search-bar__avatar (only use __avatar in standalone mobile bars with no header account trigger). Add .m3-search-bar--inline (40px) inside .m3-toolbar or .m3-pane. -->
 ```
 
 ### Select (`select`)
@@ -1183,10 +1511,11 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive filled and outlined select menu with floating notched label, viewport-aware floating listbox popup, roving-tabindex keyboard navigation, typeahead, checkmark indicators, and hidden input form synchronization.
 - **Use when:** Choosing 1 option from 5+ choices in a form (`filled` default or `--outlined`), backed by a hidden `<input>` for native `<form>` submission and accessible combobox/listbox keyboard navigation.
 - **Avoid when:** Only 2–4 always-visible options (`radio` / `button-group`), multi-select filters (`chip`), or executing commands (`menu`). (Alternatives: `radio`, `menu`, `chip`, `button-group`)
+- **Placement:** Allowed `main-content`, `overlay`, `content-toolbar` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu` | Sizing: 56px combobox trigger (or compact inside toolbar); anchored listbox <=280px height. | Limits: `content-toolbar`: max 2
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/select.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/select.min.js`
 - **CSS Classes:** Root `.m3-select` | Modifiers `.m3-select--disabled`, `.m3-select--error`, `.m3-select--outlined` | Elements `.m3-select__arrow`, `.m3-select__check`, `.m3-select__control`, `.m3-select__error-text`, `.m3-select__field`, `.m3-select__label`, `.m3-select__leading`, `.m3-select__listbox`, `.m3-select__option`, `.m3-select__option-text`, `.m3-select__outline`, `.m3-select__outline-leading`, `.m3-select__outline-notch`, `.m3-select__outline-spacer`, `.m3-select__outline-trailing`, `.m3-select__supporting`, `.m3-select__supporting-text`, `.m3-select__trigger`, `.m3-select__value`
-- **Attributes:** `data-m3-*`: `data-m3-select` | other: `data-has-error-text`, `data-has-leading`, `data-name`, `data-open`, `data-placement`, `data-required`, `data-value`
-- **JS API:** Exports `createSelect(rootEl, opts = {})`, `initSelect(root = document)` | Instance (`M3X.getInstance(el, 'select')`): `element`, `trigger`, `listbox`, `get value`, `set value`, `open()`, `close()`, `setError()`, `setDisabled()`, `destroy()` | Events: `m3:change` ({ value: nextVal, label: nextLabel, option })
+- **Attributes:** `data-m3-*`: `data-m3-select` | other: `data-disabled`, `data-name`, `data-open`, `data-placement`, `data-required`, `data-value`
+- **JS API:** Exports `createSelect(rootEl, opts = {})`, `initSelect(root = document)` | Instance (`M3X.getInstance(el, 'select')`): `element`, `trigger`, `listbox`, `get value`, `set value`, `open()`, `close()`, `refresh()`, `setLabel()`, `setError()`, `setDisabled()`, `destroy()` | Events: `m3:change` ({ value: nextVal, label: nextLabel, option })
 - **Accessibility:** Roles: combobox / listbox / option | Keys: Tab; Shift+Tab; Enter; Space
 
 ```html
@@ -1249,9 +1578,10 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive single-thumb and dual-thumb range slider with 16px or 44px active track, 6px gap around a vertical pill handle, optional inset icon, discrete stop dots, and spring floating value tooltip.
 - **Use when:** Adjusting numeric scales (volume, brightness, price range `--range`, stepped story points `data-discrete`) with live value tooltips and keyboard arrow stepping.
 - **Avoid when:** Users need to type exact arbitrary numbers (`text-field`) or pick named non-numeric presets (`radio` / `select`). (Alternatives: `text-field`, `radio`, `button-group`)
+- **Placement:** Allowed `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu` | Sizing: 44px track height with 48px touch target; inline width >=160px.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/slider.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/slider.min.js`
 - **CSS Classes:** Root `.m3-slider` | Modifiers `.m3-slider--disabled`, `.m3-slider--labeled`, `.m3-slider--large`, `.m3-slider--range` | Elements `.m3-slider__active`, `.m3-slider__control`, `.m3-slider__handle`, `.m3-slider__header`, `.m3-slider__inactive--end`, `.m3-slider__inactive--start`, `.m3-slider__inset-icon`, `.m3-slider__label`, `.m3-slider__native`, `.m3-slider__output`, `.m3-slider__stop`, `.m3-slider__stops`, `.m3-slider__thumb`, `.m3-slider__track`, `.m3-slider__track-wrap`, `.m3-slider__value-label`
-- **Attributes:** `data-m3-*`: `data-m3-slider` | other: `data-discrete`, `data-inset-hidden`, `data-max`, `data-min`, `data-prefix`, `data-step`, `data-thumb`, `data-unit`, `data-value`, `data-value-end`, `data-value-start`
+- **Attributes:** `data-m3-*`: `data-m3-slider` | other: `data-discrete`, `data-max`, `data-min`, `data-prefix`, `data-step`, `data-thumb`, `data-unit`, `data-value`, `data-value-end`, `data-value-start`
 - **JS API:** Exports `createSlider(rootEl, opts = {})`, `initSlider(root = document)` | Instance (`M3X.getInstance(el, 'slider')`): `element`, `get value`, `set value`, `setValue()`, `setDisabled()`, `refresh()`, `destroy()` | Events: `m3:input` ({ value: values[0] }), `m3:change` ({ value: values[0] })
 - **Accessibility:** Roles: slider | Keys: Tab; Shift+Tab; ArrowLeft; ArrowRight
 
@@ -1341,6 +1671,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive toggle switch backed by native <input type="checkbox" role="switch"> with authentic 16px->24px->28px handle morphing, spring thumb glide, state-layer halo, and optional check/close icons.
 - **Use when:** Binary preference or feature toggles (Dark Mode, Wi-Fi, Auto-sync, Notifications) whose effect is immediate.
 - **Avoid when:** Multi-item selection lists or terms-of-service checkboxes inside a submitted form (`checkbox`). (Alternatives: `checkbox`, `button`, `icon-button`)
+- **Placement:** Allowed `main-content`, `overlay`, `account-menu` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary` | Sizing: 52x32px track inside 48px touch wrapper.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/switch.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/switch.min.js`
 - **CSS Classes:** Root `.m3-switch` | Modifiers `.m3-switch--disabled` | Elements `.m3-switch__control`, `.m3-switch__halo`, `.m3-switch__icon`, `.m3-switch__icon--off`, `.m3-switch__icon--on`, `.m3-switch__input`, `.m3-switch__label`, `.m3-switch__thumb`, `.m3-switch__thumb-anchor`, `.m3-switch__track`
 - **Attributes:** `data-m3-*`: `data-m3-switch`
@@ -1374,9 +1705,10 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive filled and outlined text inputs and textareas with floating labels, notched transparent borders, leading/trailing icons, prefix/suffix, live character counter, clear action, and non-intrusive :user-invalid validation sync.
 - **Use when:** Standard text entry (`filled` default or `--outlined`), multi-line prose (`--textarea`), prefixed/suffixed inputs, clearable fields (`data-m3-clear`), character counters, and inline validation.
 - **Avoid when:** Global search with live suggestion view (`search-bar`) or choosing from a fixed closed list (`select` / `radio`). (Alternatives: `search-bar`, `select`, `slider`)
+- **Placement:** Allowed `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu` | Sizing: 56px single-line height (48px compact); fluid width within form container.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/text-field.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/text-field.min.js`
 - **CSS Classes:** Root `.m3-text-field` | Modifiers `.m3-text-field--disabled`, `.m3-text-field--error`, `.m3-text-field--outlined`, `.m3-text-field--textarea` | Elements `.m3-text-field__clear`, `.m3-text-field__container`, `.m3-text-field__counter`, `.m3-text-field__error-text`, `.m3-text-field__field`, `.m3-text-field__icon--error`, `.m3-text-field__input`, `.m3-text-field__label`, `.m3-text-field__leading`, `.m3-text-field__outline`, `.m3-text-field__outline-leading`, `.m3-text-field__outline-notch`, `.m3-text-field__outline-spacer`, `.m3-text-field__outline-trailing`, `.m3-text-field__prefix`, `.m3-text-field__suffix`, `.m3-text-field__supporting`, `.m3-text-field__supporting-text`, `.m3-text-field__trailing`, `.m3-text-field__trailing--error`
-- **Attributes:** `data-m3-*`: `data-m3-clear`, `data-m3-count`, `data-m3-text-field` | other: `data-disabled`, `data-has-error-text`, `data-has-label`, `data-has-leading`, `data-has-trailing`, `data-maxlength`, `data-readonly`
+- **Attributes:** `data-m3-*`: `data-m3-clear`, `data-m3-count`, `data-m3-text-field` | other: `data-disabled`, `data-maxlength`, `data-readonly`
 - **JS API:** Exports `createTextField(rootEl, opts = {})`, `initTextField(root = document)` | Instance (`M3X.getInstance(el, 'text-field')`): `element`, `input`, `get value`, `set value`, `clear()`, `setError()`, `setDisabled()`, `setLabel()`, `refresh()`, `destroy()` | Events: native DOM events
 - **Accessibility:** Roles: textbox | Keys: Tab; Shift+Tab
 
@@ -1454,8 +1786,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive Top App Bar displaying navigation controls, page titles, and actions across Small, Center-aligned, Medium, and Large configurations with scroll-triggered surface elevation.
 - **Use when:** Screen header bar (`small` default, `--center`, `--medium`, `--large`) with `--sticky` scroll elevation transition (`m3:app-bar-scroll`).
 - **Avoid when:** Switching between top-level app sections (`navigation-bar` / `navigation-rail` / `navigation-drawer`) or peer content tabs (`tabs`). (Alternatives: `tabs`, `breadcrumbs`, `floating-toolbar`)
+- **Placement:** Allowed `app-bar-leading`, `app-bar-search`, `app-bar-trailing` | Forbidden `nav-primary`, `nav-footer`, `content-toolbar`, `main-content`, `account-menu`, `overlay` | Sizing: 64px small/center sticky height (112px medium / 152px large collapsible); max 3 trailing utility items. | Limits: `app-bar-leading`: max 1, `app-bar-search`: max 1, `app-bar-trailing`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/app-bar.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/app-bar.min.js`
-- **CSS Classes:** Root `.m3-app-bar`, `.m3-button`, `.m3-icon-button` | Modifiers `.m3-app-bar--center`, `.m3-app-bar--collapsible`, `.m3-app-bar--large`, `.m3-app-bar--medium`, `.m3-app-bar--scrolled`, `.m3-app-bar--sticky` | Elements `.m3-app-bar__action`, `.m3-app-bar__headline`, `.m3-app-bar__headline-wrap`, `.m3-app-bar__leading`, `.m3-app-bar__row`, `.m3-app-bar__subtitle`, `.m3-app-bar__title`, `.m3-app-bar__title-group`, `.m3-app-bar__trailing`
+- **CSS Classes:** Root `.m3-app-bar`, `.m3-badge-anchor`, `.m3-button`, `.m3-icon-button` | Modifiers `.m3-app-bar--center`, `.m3-app-bar--collapsible`, `.m3-app-bar--large`, `.m3-app-bar--medium`, `.m3-app-bar--scrolled`, `.m3-app-bar--sticky` | Elements `.m3-app-bar__account`, `.m3-app-bar__action`, `.m3-app-bar__headline`, `.m3-app-bar__headline-wrap`, `.m3-app-bar__leading`, `.m3-app-bar__row`, `.m3-app-bar__search`, `.m3-app-bar__subtitle`, `.m3-app-bar__title`, `.m3-app-bar__title-group`, `.m3-app-bar__trailing`
 - **Attributes:** `data-m3-*`: `data-m3-app-bar-scroll`, `data-m3-app-bar-sentinel`, `data-m3-app-bar-static`, `data-m3-scroll-threshold`
 - **JS API:** Exports `createAppBar(el, opts = {})`, `initAppBar(root = document)` | Instance (`M3X.getInstance(el, 'app-bar')`): `el`, `isScrolled()`, `setScrolled()`, `refresh()`, `destroy()` | Events: `m3:app-bar-scroll` ({ scrolled: value })
 - **Accessibility:** Roles: banner (via <header>) | Keys: Tab / Shift+Tab moves sequentially across leading and trailing icon buttons; Enter / Space activates focused icon buttons
@@ -1494,6 +1827,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Semantic Material 3 Expressive Breadcrumbs trail built with <nav aria-label="Breadcrumb"> and <ol>, featuring Label/Body typography, RTL-aware SVG chevron separators, aria-current="page", and a viewport-clamped top-layer popover overflow ellipsis menu.
 - **Use when:** Showing ancestry (`Home > Catalog > Audio > Studio Mic`) in docs, file browsers, or e-commerce with a viewport-clamped `popover` overflow ellipsis menu (`createBreadcrumbs`).
 - **Avoid when:** Flat apps with ≤2 levels or primary destination navigation (`navigation-rail`/`tabs`). (Alternatives: `app-bar`, `tabs`, `navigation-drawer`)
+- **Placement:** Allowed `page-header`, `main-content` | Forbidden `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu`, `overlay` | Sizing: Single compact line above H1 inside .m3-page-header__copy; collapses middle segments into popover. | Limits: `page-header`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/breadcrumbs.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/breadcrumbs.min.js`
 - **CSS Classes:** Root `.m3-breadcrumbs` | Modifiers `.m3-breadcrumbs--body` | Elements `.m3-breadcrumbs__current`, `.m3-breadcrumbs__ellipsis`, `.m3-breadcrumbs__item`, `.m3-breadcrumbs__link`, `.m3-breadcrumbs__list`, `.m3-breadcrumbs__overflow`, `.m3-breadcrumbs__overflow-link`, `.m3-breadcrumbs__separator` | States `.is-open`
 - **Attributes:** other: `data-placement`
@@ -1566,8 +1900,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive bottom Navigation Bar (64px–80px) with spring scale-X active pill indicator, adaptive vertical/horizontal icon+label layouts, and dot or numeric badge slots.
 - **Use when:** Mobile/compact bottom bar switching between 3–5 primary app destinations (`--adaptive`, `--horizontal`) with active indicator pill and badges.
 - **Avoid when:** Desktop/wide layouts alone (pair with `navigation-rail` or `navigation-drawer`), >5 destinations (`navigation-drawer`), or in-page views (`tabs`). (Alternatives: `navigation-rail`, `navigation-drawer`, `tabs`)
+- **Placement:** Allowed `nav-primary` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `page-header`, `content-toolbar`, `main-content`, `account-menu`, `overlay` | Sizing: 64–80px sticky bottom bar (.m3-shell__bottom-nav) for 3–5 routes on <600px viewports. | Limits: `nav-primary`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/navigation-bar.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/navigation-bar.min.js`
-- **CSS Classes:** Root `.m3-navigation-bar` | Modifiers `.m3-navigation-bar--adaptive`, `.m3-navigation-bar--floating`, `.m3-navigation-bar--horizontal` | Elements `.m3-navigation-bar__badge`, `.m3-navigation-bar__entry`, `.m3-navigation-bar__icon-wrap`, `.m3-navigation-bar__item`, `.m3-navigation-bar__label`, `.m3-navigation-bar__list` | States `.is-active`
+- **CSS Classes:** Root `.m3-navigation-bar` | Modifiers `.m3-navigation-bar--adaptive`, `.m3-navigation-bar--fixed`, `.m3-navigation-bar--floating`, `.m3-navigation-bar--horizontal` | Elements `.m3-navigation-bar__badge`, `.m3-navigation-bar__entry`, `.m3-navigation-bar__icon-wrap`, `.m3-navigation-bar__item`, `.m3-navigation-bar__label`, `.m3-navigation-bar__list` | States `.is-active`
 - **Attributes:** `data-m3-*`: `data-m3-nav-panel`, `data-m3-nav-shell` | other: `data-value`
 - **JS API:** Exports `createNavigationBar(el, opts = {})`, `initNavigationBar(root = document)` | Instance (`M3X.getInstance(el, 'navigation-bar')`): `el`, `getActiveIndex()`, `getActiveItem()`, `setActive()`, `destroy()` | Events: `m3:navigation-bar-change` ({ index, item: activeItem, value })
 - **Accessibility:** Roles: navigation (via <nav>) | Keys: Tab / Shift+Tab navigates linearly across destination links or buttons; ArrowLeft / ArrowRight / Home / End move focus across enabled destinations (RTL-aware); Enter (and Space on buttons) activates the focused destination
@@ -1618,8 +1953,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive 360px Navigation Drawer available in persistent standard and modal top-layer <dialog> variants with section headers, dividers, secondary-container active pills, and trailing count badges.
 - **Use when:** Complex apps with 5+ destinations, grouped section headers, dividers, badges, or mobile slide-out modal drawer (`--modal`, `data-m3-drawer-open`).
 - **Avoid when:** Simple 3–5 destination apps (`navigation-rail` + `navigation-bar`) or non-navigation side inspectors/forms (`sheet --side`). (Alternatives: `navigation-rail`, `navigation-bar`, `sheet`)
+- **Placement:** Allowed `nav-primary`, `nav-footer`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `page-header`, `content-toolbar`, `main-content`, `account-menu` | Sizing: 280px persistent side rail inside .m3-shell__nav or min(360px,85dvw) --modal <dialog> overlay. | Limits: `nav-primary`: max 1, `overlay`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/navigation-drawer.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/navigation-drawer.min.js`
-- **CSS Classes:** Root `.m3-navigation-drawer` | Modifiers `.m3-navigation-drawer--contained`, `.m3-navigation-drawer--modal` | Elements `.m3-navigation-drawer__badge`, `.m3-navigation-drawer__close`, `.m3-navigation-drawer__divider`, `.m3-navigation-drawer__header`, `.m3-navigation-drawer__item`, `.m3-navigation-drawer__item-label`, `.m3-navigation-drawer__list`, `.m3-navigation-drawer__section`, `.m3-navigation-drawer__section-header`, `.m3-navigation-drawer__title`, `.m3-navigation-drawer__trigger` | States `.is-active`
+- **CSS Classes:** Root `.m3-navigation-drawer`, `.m3-state-layer` | Modifiers `.m3-navigation-drawer--contained`, `.m3-navigation-drawer--modal` | Elements `.m3-navigation-drawer__account`, `.m3-navigation-drawer__badge`, `.m3-navigation-drawer__body`, `.m3-navigation-drawer__close`, `.m3-navigation-drawer__divider`, `.m3-navigation-drawer__footer`, `.m3-navigation-drawer__header`, `.m3-navigation-drawer__item`, `.m3-navigation-drawer__item-label`, `.m3-navigation-drawer__list`, `.m3-navigation-drawer__section`, `.m3-navigation-drawer__section-header`, `.m3-navigation-drawer__title`, `.m3-navigation-drawer__trigger` | States `.is-active`
 - **Attributes:** `data-m3-*`: `data-m3-drawer-close`, `data-m3-drawer-dismissible`, `data-m3-drawer-open`, `data-m3-material` | other: `data-open`, `data-value`
 - **JS API:** Exports `createNavigationDrawer(el, opts = {})`, `initNavigationDrawer(root = document)` | Instance (`M3X.getInstance(el, 'navigation-drawer')`): `el`, `isOpen()`, `open()`, `close()`, `toggle()`, `setActive()`, `destroy()` | Events: `m3:navigation-drawer-open`, `m3:navigation-drawer-close`, `m3:navigation-drawer-change` ({ index, item: activeItem, value })
 - **Accessibility:** Roles: navigation (standard <aside>/<nav>) or top-layer modal dialog (<dialog>.showModal()) | Keys: Tab / Shift+Tab cycles focus inside the open modal drawer; Escape dismisses the modal drawer and returns focus to the triggering element; Enter / Space activates destination items or close button
@@ -1712,8 +2048,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive collapsible Navigation Rail transitioning smoothly between 80px compact vertical icons and a 220px expanded drawer-style pill layout with optional FAB slot.
 - **Use when:** Medium/expanded screen vertical left navigation for 3–7 top-level destinations, optional embedded FAB, and toggleable expanded drawer-style labels (`data-expanded`, `data-m3-rail-toggle`).
 - **Avoid when:** Compact mobile viewports (`navigation-bar`) or deep multi-section hierarchies with 10+ routes (`navigation-drawer`). (Alternatives: `navigation-bar`, `navigation-drawer`, `tabs`)
+- **Placement:** Allowed `nav-primary`, `nav-footer` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `page-header`, `content-toolbar`, `main-content`, `account-menu`, `overlay` | Sizing: 80px collapsed / 220px expanded width inside .m3-shell__nav for 3–7 routes at >=600px. | Limits: `nav-primary`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/navigation-rail.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/navigation-rail.min.js`
-- **CSS Classes:** Root `.m3-navigation-rail` | Modifiers `.m3-navigation-rail--expanded` | Elements `.m3-navigation-rail__badge`, `.m3-navigation-rail__fab`, `.m3-navigation-rail__fab-label`, `.m3-navigation-rail__fab-wrap`, `.m3-navigation-rail__header`, `.m3-navigation-rail__item`, `.m3-navigation-rail__label`, `.m3-navigation-rail__list`, `.m3-navigation-rail__pill`, `.m3-navigation-rail__toggle` | States `.is-active`
+- **CSS Classes:** Root `.m3-navigation-rail`, `.m3-state-layer` | Modifiers `.m3-navigation-rail--expanded` | Elements `.m3-navigation-rail__badge`, `.m3-navigation-rail__fab`, `.m3-navigation-rail__fab-label`, `.m3-navigation-rail__fab-wrap`, `.m3-navigation-rail__footer`, `.m3-navigation-rail__header`, `.m3-navigation-rail__item`, `.m3-navigation-rail__label`, `.m3-navigation-rail__list`, `.m3-navigation-rail__pill`, `.m3-navigation-rail__toggle` | States `.is-active`
 - **Attributes:** `data-m3-*`: `data-m3-rail-toggle` | other: `data-expanded`, `data-value`
 - **JS API:** Exports `createNavigationRail(el, opts = {})`, `initNavigationRail(root = document)` | Instance (`M3X.getInstance(el, 'navigation-rail')`): `el`, `isExpanded()`, `expand()`, `collapse()`, `toggle()`, `setExpanded()`, `getActiveIndex()`, `getActiveItem()`, `setActive()`, `destroy()` | Events: `m3:navigation-rail-toggle` ({ expanded }), `m3:navigation-rail-change` ({ index, item: activeItem, value })
 - **Accessibility:** Roles: navigation (via <nav>) | Keys: Tab / Shift+Tab moves through toggle button, optional FAB, and destination items; Enter / Space activates toggle button or destination controls
@@ -1784,8 +2121,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive Primary and Secondary Tabs with spring-animated sliding active indicator bar, roving tabindex Arrow/Home/End navigation, and automatic tabpanel switching.
 - **Use when:** Peer views on one page (`primary` default, `--secondary`, `--scrollable`) with spring-sliding active indicator and full WAI-ARIA `tablist`/`tabpanel` keyboard navigation.
 - **Avoid when:** Global top-level app navigation (`navigation-bar`/`navigation-rail`) or collapsible vertical FAQ sections (`accordion`). (Alternatives: `button-group`, `navigation-bar`, `accordion`)
+- **Placement:** Allowed `page-header`, `content-toolbar`, `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu` | Sizing: 48px tab strip switching 2–5 peer views within the same route. | Limits: `page-header`: max 1, `content-toolbar`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/tabs.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/tabs.min.js`
-- **CSS Classes:** Root `.m3-card`, `.m3-tabs` | Modifiers `.m3-tabs--pill`, `.m3-tabs--scrollable`, `.m3-tabs--secondary` | Elements `.m3-tabs__content`, `.m3-tabs__indicator`, `.m3-tabs__panel`, `.m3-tabs__panels`, `.m3-tabs__tab`, `.m3-tabs__tablist` | States `.is-active`, `.is-positioned`, `.is-ready`
+- **CSS Classes:** Root `.m3-card`, `.m3-state-layer`, `.m3-tabs` | Modifiers `.m3-tabs--pill`, `.m3-tabs--scrollable`, `.m3-tabs--secondary` | Elements `.m3-tabs__content`, `.m3-tabs__indicator`, `.m3-tabs__panel`, `.m3-tabs__panels`, `.m3-tabs__tab`, `.m3-tabs__tablist` | States `.is-active`, `.is-positioned`, `.is-ready`
 - **Attributes:** `data-m3-*`: `data-m3-until-found` | other: `data-value`
 - **JS API:** Exports `createTabs(el, opts = {})`, `initTabs(root = document)` | Instance (`M3X.getInstance(el, 'tabs')`): `el`, `getActiveIndex()`, `select()`, `updateIndicator()`, `destroy()` | Events: `m3:tabs-change` ({ index, tab, panel: activePanel })
 - **Accessibility:** Roles: tablist / tab / tabpanel | Keys: ArrowLeft / ArrowRight moves focus and activates adjacent enabled tabs (RTL-aware); Home / End jumps to the first or last enabled tab; Tab moves focus out of the tablist into the active tabpanel (panel exposes tabindex="0" when it lacks focusable elements)
@@ -1868,9 +2206,10 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive segmented rounded list built from native <details> and <summary> disclosures with 20px/4px corner morphing, spring chevron rotation, and optional data-m3-accordion="single" exclusive mode.
 - **Use when:** Expandable stacked panels (FAQs, advanced settings, filter facets) built on zero-JS-required native `<details>` enhanced with optional single-open mode (`data-m3-accordion="single"`).
 - **Avoid when:** Switching mutually exclusive peer views horizontally (`tabs`) or small hover explanations (`tooltip`). (Alternatives: `tabs`, `card`, `sheet`)
+- **Placement:** Allowed `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `account-menu` | Sizing: Full container width inside .m3-layout-grid or .m3-pane; 56px+ trigger rows.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/accordion.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/accordion.min.js`
-- **CSS Classes:** Root `.m3-accordion` | Modifiers None | Elements `.m3-accordion__chevron`, `.m3-accordion__content`, `.m3-accordion__item`, `.m3-accordion__leading`, `.m3-accordion__subtitle`, `.m3-accordion__title`, `.m3-accordion__trigger`, `.m3-accordion__trigger-text`
-- **Attributes:** `data-m3-*`: `data-m3-accordion`
+- **CSS Classes:** Root `.m3-accordion`, `.m3-card` | Modifiers None | Elements `.m3-accordion__chevron`, `.m3-accordion__content`, `.m3-accordion__item`, `.m3-accordion__leading`, `.m3-accordion__subtitle`, `.m3-accordion__title`, `.m3-accordion__trigger`, `.m3-accordion__trigger-text`
+- **Attributes:** `data-m3-*`: `data-m3-accordion`, `data-m3-theme`
 - **JS API:** Exports `createAccordion(el, opts = {})`, `initAccordion(root = document)` | Instance (`M3X.getInstance(el, 'accordion')`): `el`, `isSingleMode()`, `setSingleMode()`, `open()`, `close()`, `toggle()`, `openAll()`, `closeAll()`, `destroy()` | Events: `m3:accordion-change` (detail)
 - **Accessibility:** Roles: Native <details> disclosure / <summary> button | Keys: Tab / Shift+Tab navigates between <summary> disclosure triggers; Enter / Space toggles the focused disclosure item
 
@@ -1928,8 +2267,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive Card container supporting elevated, filled, outlined, and interactive clickable variants with medium/large expressive corners and media, header, body, and actions slots.
 - **Use when:** Self-contained heterogeneous units (dashboard KPIs, articles, auth forms, product tiles) in `--elevated`, `--filled`, or `--outlined` styles (add `--interactive` for clickable cards).
 - **Avoid when:** Dense repetitive uniform rows (`list`) or sortable multi-column datasets (`table`). (Alternatives: `list`, `table`, `accordion`, `sheet`)
+- **Placement:** Allowed `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `content-toolbar`, `account-menu` | Sizing: Spans 4/6/8/12 grid columns inside .m3-layout-grid or stacks inside .m3-pane.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/card.min.css` | CSS-only
-- **CSS Classes:** Root `.m3-card`, `.m3-divider`, `.m3-list`, `.m3-state-layer`, `.m3-table-container`, `.m3-table-wrap`, `.m3-tabs` | Modifiers `.m3-card--dragged`, `.m3-card--elevated`, `.m3-card--filled`, `.m3-card--interactive`, `.m3-card--large`, `.m3-card--outlined` | Elements `.m3-card__action`, `.m3-card__action--filled`, `.m3-card__actions`, `.m3-card__body`, `.m3-card__header`, `.m3-card__media`, `.m3-card__subtitle`, `.m3-card__title`
+- **CSS Classes:** Root `.m3-accordion`, `.m3-banner`, `.m3-card`, `.m3-divider`, `.m3-list`, `.m3-state-layer`, `.m3-table-card`, `.m3-table-container`, `.m3-table-wrap`, `.m3-tabs` | Modifiers `.m3-card--dragged`, `.m3-card--elevated`, `.m3-card--filled`, `.m3-card--interactive`, `.m3-card--large`, `.m3-card--outlined` | Elements `.m3-card__action`, `.m3-card__action--filled`, `.m3-card__actions`, `.m3-card__body`, `.m3-card__header`, `.m3-card__media`, `.m3-card__subtitle`, `.m3-card__title`
 - **Attributes:** `data-m3-*`: `data-m3-theme`
 - **Accessibility:** Roles: article (static card), link (<a>), or button (<button>) | Keys: Tab / Shift+Tab focuses interactive card links or nested action buttons; Enter / Space activates clickable cards or action buttons
 
@@ -1965,6 +2305,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive Carousel supporting Multi-browse, Hero, Full-bleed, and Uncontained layouts built on native CSS Scroll Snap, 28px expressive corner radii, accessible Prev/Next controls, Arrow key navigation, and polite slide announcements.
 - **Use when:** Browsing image/media cards (`--multi-browse`, `--hero`, `--uncontained`, `--full`) with prev/next buttons, keyboard arrows, and dot markers.
 - **Avoid when:** Critical textual information users must read without scrolling (`layout-grid` + `card`) or navigation. (Alternatives: `card`, `layout-grid`, `tabs`)
+- **Placement:** Allowed `main-content` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `account-menu`, `overlay` | Sizing: Full container width horizontal media strip inside .m3-shell__content / .m3-layout-grid.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/carousel.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/carousel.min.js`
 - **CSS Classes:** Root `.m3-carousel` | Modifiers `.m3-carousel--full`, `.m3-carousel--hero`, `.m3-carousel--multi-browse`, `.m3-carousel--uncontained` | Elements `.m3-carousel__btn`, `.m3-carousel__caption`, `.m3-carousel__controls`, `.m3-carousel__marker`, `.m3-carousel__markers`, `.m3-carousel__media`, `.m3-carousel__slide`, `.m3-carousel__slide-subtitle`, `.m3-carousel__slide-title`, `.m3-carousel__status`, `.m3-carousel__track`, `.m3-carousel__viewport`
 - **Attributes:** `data-m3-*`: `data-m3-carousel-loop`, `data-m3-carousel-next`, `data-m3-carousel-prev` | other: `data-marker-name`
@@ -2070,8 +2411,10 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive 1px thin-line Divider separating content groups across full-bleed, 16px inset, 16px middle-inset, and vertical orientations.
 - **Use when:** Separating sections in menus, drawers, cards, or toolbars (`--inset`, `--middle-inset`, `--vertical`).
 - **Avoid when:** Tonal surface containers (`surface-container-*`) or spacing already provide clear visual separation. (Alternatives: `card`, `list`)
+- **Placement:** Allowed `nav-primary`, `nav-footer`, `main-content`, `account-menu`, `overlay` | Forbidden `app-bar-search` | Sizing: 1px horizontal or --vertical separator.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/divider.min.css` | CSS-only
-- **CSS Classes:** Root `.m3-app-bar`, `.m3-dialog`, `.m3-divider`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover` | Modifiers `.m3-divider--inset`, `.m3-divider--middle-inset`, `.m3-divider--spaced`, `.m3-divider--vertical` | Elements `.m3-sheet__panel`
+- **CSS Classes:** Root `.m3-app-bar`, `.m3-dialog`, `.m3-divider`, `.m3-floating-toolbar`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover` | Modifiers `.m3-divider--inset`, `.m3-divider--middle-inset`, `.m3-divider--spaced`, `.m3-divider--vertical` | Elements `.m3-sheet__panel`
+- **Attributes:** `data-m3-*`: `data-m3-glass`
 - **Accessibility:** Roles: separator (implicit on <hr>, explicit role="separator" aria-orientation="vertical" for vertical) | Keys: Non-focusable structural separator
 
 ```html
@@ -2095,8 +2438,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Full-width non-modal inline alert banner displaying an optional leading icon, concise message, and one or two text action buttons with optional dismissible trigger.
 - **Use when:** Important non-blocking app or section status (offline mode, trial expiring, sync error `--error`, info `--tonal`) with 1–2 inline actions that remain visible until resolved or dismissed.
 - **Avoid when:** Brief auto-dismissing confirmations (`snackbar`) or urgent blocking confirmations (`dialog`). (Alternatives: `snackbar`, `dialog`, `card`)
+- **Placement:** Allowed `page-header`, `main-content` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu`, `overlay` | Sizing: Full-width inline alert strip pinned at top of .m3-shell__content or section. | Limits: `page-header`: max 1, `main-content`: max 2
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/banner.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/banner.min.js` | Deps: `button`
-- **CSS Classes:** Root `.m3-banner`, `.m3-button` | Modifiers `.m3-banner--closing`, `.m3-banner--error`, `.m3-banner--opening`, `.m3-banner--tonal`, `.m3-button--text` | Elements `.m3-banner__action`, `.m3-banner__actions`, `.m3-banner__content`, `.m3-banner__inner`, `.m3-banner__leading`, `.m3-banner__message`, `.m3-banner__title`
+- **CSS Classes:** Root `.m3-banner`, `.m3-button`, `.m3-state-layer` | Modifiers `.m3-banner--closing`, `.m3-banner--error`, `.m3-banner--opening`, `.m3-banner--tonal`, `.m3-button--text` | Elements `.m3-banner__action`, `.m3-banner__actions`, `.m3-banner__content`, `.m3-banner__inner`, `.m3-banner__leading`, `.m3-banner__message`, `.m3-banner__title`
 - **Attributes:** `data-m3-*`: `data-m3-banner-dismiss`, `data-m3-banner-feedback`, `data-m3-banner-open`, `data-m3-banner-show`
 - **JS API:** Exports `createBanner(el)`, `initBanner(root = document)` | Instance (`M3X.getInstance(el, 'banner')`): `el`, `dismiss()`, `show()`, `isVisible()`, `destroy()` | Events: `m3x:banner-dismiss`, `m3x:banner-show`, `m3x:banner-action` ({ label: actionBtn.textContent?.trim() || '', button: actionBtn })
 - **Accessibility:** Roles: region | Keys: Tab moves through banner text action buttons | Reduced motion: Removes fade/spatial transition durations cleanly.
@@ -2126,6 +2470,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive shape-morphing loading indicator cycling smoothly across 7 organic SVG geometries (soft-burst, cookie-9, pentagon, pill, sunny, clover-4, oval) with 60-point polar splines and analytical spring rhythm.
 - **Use when:** Indeterminate short loading, live sync states, or pull-to-refresh feedback using morphing organic shapes (`--contained`, `--sm`, `--lg`).
 - **Avoid when:** Percentage progress is known (`progress-indicator`) or inside inline button loading (`button` with `data-loading="true"`). (Alternatives: `progress-indicator`, `button`)
+- **Placement:** Allowed `page-header`, `content-toolbar`, `main-content`, `overlay` | Forbidden `app-bar-search`, `nav-primary`, `nav-footer`, `account-menu` | Sizing: 38px (--sm), 48px default, 56px (--lg) morphing polygon.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/loading-indicator.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/loading-indicator.min.js`
 - **CSS Classes:** Root `.m3-loading` | Modifiers `.m3-loading--contained`, `.m3-loading--lg`, `.m3-loading--paused`, `.m3-loading--sm` | Elements `.m3-loading__shape`, `.m3-loading__svg`
 - **Attributes:** `data-m3-*`: `data-m3-loading-action`, `data-m3-loading-shape`, `data-m3-loading-target`, `data-m3-motion`
@@ -2159,6 +2504,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive linear and circular progress indicators supporting determinate, indeterminate, and animated sinusoidal wavy tracks with a 4px track-indicator gap and end stop dot.
 - **Use when:** Showing measurable completion percentage (`aria-valuenow="0..100"`) or sustained linear/circular progress (`--circular`, `--wavy`, `--indeterminate`) for uploads, downloads, or multi-step completion.
 - **Avoid when:** Playful short indeterminate loading states under 5 seconds where expressive polygon morphing fits better (`loading-indicator`). (Alternatives: `loading-indicator`, `banner`)
+- **Placement:** Allowed `page-header`, `main-content`, `overlay` | Forbidden `app-bar-search`, `nav-footer`, `account-menu` | Sizing: Linear 4–10px bar spanning container width; circular 40–48px indicator.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/progress-indicator.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/progress-indicator.min.js`
 - **CSS Classes:** Root `.m3-progress` | Modifiers `.m3-progress--circular`, `.m3-progress--complete`, `.m3-progress--indeterminate`, `.m3-progress--wavy`, `.m3-progress--zero` | Elements `.m3-progress__active`, `.m3-progress__active-secondary`, `.m3-progress__circle-active`, `.m3-progress__circle-track`, `.m3-progress__circle-wavy`, `.m3-progress__circular`, `.m3-progress__linear`, `.m3-progress__stop`, `.m3-progress__track`, `.m3-progress__wave-path`, `.m3-progress__wave-svg`
 - **Attributes:** `data-m3-*`: `data-m3-progress-delta`, `data-m3-progress-output`, `data-m3-progress-target`, `data-m3-progress-toggle`, `data-m3-progress-value`
@@ -2210,6 +2556,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Brief, non-intrusive Material 3 Expressive notification toast with queue management, inverse-surface styling, action button, pause-on-hover/focus timer, and polite screen reader announcements.
 - **Use when:** Ephemeral feedback at viewport bottom (`M3X.toast()` / `showSnackbar()` or `data-m3-snackbar-trigger`) confirming completed actions with at most 1 short action like "Undo".
 - **Avoid when:** Persistent errors or critical warnings users must address (`banner` or `dialog`). (Alternatives: `banner`, `dialog`, `popover`)
+- **Placement:** Allowed `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`, `account-menu` | Sizing: Fixed bottom viewport toast (344–600px max width) via M3X.toast() singleton queue. | Limits: `overlay`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/snackbar.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/snackbar.min.js`
 - **CSS Classes:** Root `.m3-snackbar`, `.m3-snackbar-region` | Modifiers `.m3-snackbar--multiline`, `.m3-snackbar--open` | Elements `.m3-snackbar__action`, `.m3-snackbar__actions`, `.m3-snackbar__dismiss`, `.m3-snackbar__message`
 - **Attributes:** `data-m3-*`: `data-m3-keep-open`, `data-m3-snackbar-action`, `data-m3-snackbar-action-announce`, `data-m3-snackbar-dismiss`, `data-m3-snackbar-dismissible`, `data-m3-snackbar-duration`, `data-m3-snackbar-message`, `data-m3-snackbar-multiline`, `data-m3-snackbar-replace`, `data-m3-snackbar-show`, `data-m3-snackbar-trigger`
@@ -2255,8 +2602,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Native top-layer modal dialog supporting basic 28px rounded dialogs and fullscreen dialogs with spring entrance/exit transitions, backdrop light-dismiss, focus return, and scroll containment.
 - **Use when:** Interrupting the user for an explicit decision (Delete confirmation, Discard draft) or short focused modal form using native `<dialog class="m3-dialog">` (`--centered`, `--fullscreen`, `data-m3-dialog-open`).
 - **Avoid when:** Non-blocking supporting panels (`sheet`), anchored info popups (`popover`), or command lists (`menu`). (Alternatives: `sheet`, `popover`, `banner`, `snackbar`)
+- **Placement:** Allowed `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`, `account-menu` | Sizing: Native <dialog> top-layer modal: 280–560px width (--centered/default) or 100dvw (--fullscreen). | Limits: `overlay`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/dialog.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/dialog.min.js`
-- **CSS Classes:** Root `.m3-dialog` | Modifiers `.m3-dialog--centered`, `.m3-dialog--fullscreen`, `.m3-dialog--scrollable` | Elements `.m3-dialog__action`, `.m3-dialog__action--filled`, `.m3-dialog__action--tonal`, `.m3-dialog__actions`, `.m3-dialog__close`, `.m3-dialog__content`, `.m3-dialog__header`, `.m3-dialog__icon`, `.m3-dialog__title`, `.m3-dialog__topbar`
+- **CSS Classes:** Root `.m3-dialog`, `.m3-state-layer` | Modifiers `.m3-dialog--centered`, `.m3-dialog--fullscreen`, `.m3-dialog--scrollable` | Elements `.m3-dialog__action`, `.m3-dialog__action--filled`, `.m3-dialog__action--tonal`, `.m3-dialog__actions`, `.m3-dialog__close`, `.m3-dialog__content`, `.m3-dialog__header`, `.m3-dialog__icon`, `.m3-dialog__title`, `.m3-dialog__topbar`
 - **Attributes:** `data-m3-*`: `data-m3-dialog-close`, `data-m3-dialog-open`, `data-m3-dialog-persistent`, `data-m3-dialog-value`
 - **JS API:** Exports `createDialog(el)`, `initDialog(root = document)` | Instance (`M3X.getInstance(el, 'dialog')`): `el`, `open()`, `close()`, `isOpen()`, `destroy()` | Events: `m3x:dialog-open`, `m3x:dialog-close` ({ returnValue })
 - **Accessibility:** Roles: dialog (native <dialog> modal) | Keys: Escape triggers cancel and animated dismissal (unless persistent); Tab cycles exclusively inside the modal dialog while background page is inert; Focus automatically returns to the invoking trigger upon close | Reduced motion: Disables scale/translate motion and resolves dialog and backdrop transitions to 0ms.
@@ -2296,10 +2644,11 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Floating Material 3 Expressive menu supporting Standard and Vibrant color containers, grouped 4px-gap sections (16px outer / 4px inner corners), checkable items, shortcuts, typeahead, and nested submenus.
 - **Use when:** Contextual command lists triggered by a button/icon (`data-m3-menu-trigger`), supporting `--grouped` sections, `--vibrant` styling, `menuitemcheckbox`/`menuitemradio`, keyboard shortcuts, and submenus (`data-m3-menu-submenu`).
 - **Avoid when:** Selecting a form field value (`select`), showing arbitrary cards/forms (`popover`), or hovering hints (`tooltip`). (Alternatives: `select`, `popover`, `split-button`, `sheet`)
+- **Placement:** Allowed `account-menu`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content` | Sizing: 180–320px anchored command dropdown with 48px touch-target items and optional --grouped sections. | Limits: `account-menu`: max 1, `overlay`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/menu.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/menu.min.js`
-- **CSS Classes:** Root `.m3-menu` | Modifiers `.m3-menu--grouped`, `.m3-menu--open`, `.m3-menu--vibrant`, `.m3-menu--vibrant-primary` | Elements `.m3-menu__check`, `.m3-menu__divider`, `.m3-menu__group`, `.m3-menu__icon`, `.m3-menu__item`, `.m3-menu__label`, `.m3-menu__shortcut`, `.m3-menu__submenu-icon`
-- **Attributes:** `data-m3-*`: `data-m3-context-menu`, `data-m3-keep-open`, `data-m3-menu-placement`, `data-m3-menu-status`, `data-m3-menu-submenu`, `data-m3-menu-trigger` | other: `data-placement`
-- **JS API:** Exports `createMenu(el, options = {})`, `initMenu(root = document)` | Instance (`M3X.getInstance(el, 'menu')`): `el`, `open()`, `openAt()`, `close()`, `closeTree()`, `toggle()`, `isOpen()`, `refresh()`, `destroy()` | Events: `m3x:menu-close`, `m3x:menu-select` ({ item, label: getItemLabel(item), checked: nextChecked }), `m3x:menu-open`
+- **CSS Classes:** Root `.m3-menu` | Modifiers `.m3-menu--grouped`, `.m3-menu--open`, `.m3-menu--vibrant`, `.m3-menu--vibrant-primary` | Elements `.m3-menu__check`, `.m3-menu__divider`, `.m3-menu__group`, `.m3-menu__icon`, `.m3-menu__item`, `.m3-menu__label`, `.m3-menu__shortcut`, `.m3-menu__submenu-icon` | States `.is-selected`
+- **Attributes:** `data-m3-*`: `data-m3-context-menu`, `data-m3-keep-open`, `data-m3-menu-placement`, `data-m3-menu-submenu`, `data-m3-menu-trigger` | other: `data-placement`
+- **JS API:** Exports `createMenu(el, options = {})`, `initMenu(root = document)` | Instance (`M3X.getInstance(el, 'menu')`): `el`, `open()`, `openAt()`, `close()`, `closeTree()`, `toggle()`, `isOpen()`, `refresh()`, `destroy()` | Events: `m3x:menu-open`, `m3x:menu-close`, `m3x:menu-select` ({ item, label: getItemLabel(item), checked: nextChecked })
 - **Accessibility:** Roles: menu | Keys: ArrowDown / ArrowUp on trigger opens and navigates items via createRovingTabindex(); Home / End jump to first and last enabled menu item; Printable character keys perform 500ms typeahead search across enabled labels; ArrowRight opens nested submenu; ArrowLeft or Escape closes only the current submenu level | Reduced motion: Disables scale/translate motion and resolves menu transitions to 0ms.
 
 ```html
@@ -2355,6 +2704,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Expressive floating popover supporting the native HTML popover Top-Layer API paired with viewport-aware positionFloating() placement, LIFO escapeStack, and JS fallback support.
 - **Use when:** Non-blocking contextual floating panels (`popover="auto"`, `data-m3-popover-target`, `--vibrant`) for share access panels, quick user cards, date/color pickers, or inline mini-forms.
 - **Avoid when:** Pure lists of executable commands (`menu`), blocking confirmations (`dialog`), full-height side inspectors (`sheet`), or passive hover hints (`tooltip`). (Alternatives: `menu`, `tooltip`, `dialog`, `sheet`)
+- **Placement:** Allowed `account-menu`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content` | Sizing: 240–360px non-blocking top-layer popover="auto" card anchored to a trigger. | Limits: `account-menu`: max 1, `overlay`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/popover.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/popover.min.js`
 - **CSS Classes:** Root `.m3-popover` | Modifiers `.m3-popover--open`, `.m3-popover--vibrant` | Elements `.m3-popover__action`, `.m3-popover__body`, `.m3-popover__close`, `.m3-popover__footer`, `.m3-popover__header`, `.m3-popover__title`
 - **Attributes:** `data-m3-*`: `data-m3-popover-close`, `data-m3-popover-offset`, `data-m3-popover-placement`, `data-m3-popover-target` | other: `data-placement`
@@ -2403,9 +2753,10 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Modal bottom sheet and leading/trailing side sheets featuring 28px corners, 32x4px drag handle, scrim, focus trapping, LIFO escape stack, and velocity-preserving spring drag-to-dismiss.
 - **Use when:** Rich supplementary workflows (filters, share targets, detail inspectors, theme studios) via bottom sheet (default) or side sheet (`--side --trailing` / `--leading`) without leaving the current route.
 - **Avoid when:** Simple urgent yes/no confirmation (`dialog`), short anchored action list (`menu`), or primary app navigation (`navigation-drawer`). (Alternatives: `dialog`, `popover`, `navigation-drawer`, `menu`)
+- **Placement:** Allowed `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`, `account-menu` | Sizing: Bottom sheet (mobile/secondary flow) or 320–400px --side (--trailing/--leading) panel. | Limits: `overlay`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/sheet.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/sheet.min.js`
-- **CSS Classes:** Root `.m3-sheet` | Modifiers `.m3-sheet--leading`, `.m3-sheet--open`, `.m3-sheet--side`, `.m3-sheet--standard`, `.m3-sheet--trailing` | Elements `.m3-sheet__body`, `.m3-sheet__close`, `.m3-sheet__drag-area`, `.m3-sheet__footer`, `.m3-sheet__handle`, `.m3-sheet__header`, `.m3-sheet__panel`, `.m3-sheet__scrim`, `.m3-sheet__title`
-- **Attributes:** `data-m3-*`: `data-m3-material`, `data-m3-motion`, `data-m3-sheet-close`, `data-m3-sheet-open` | other: `data-at-top`, `data-modal`
+- **CSS Classes:** Root `.m3-sheet`, `.m3-state-layer` | Modifiers `.m3-sheet--leading`, `.m3-sheet--open`, `.m3-sheet--side`, `.m3-sheet--standard`, `.m3-sheet--trailing` | Elements `.m3-sheet__body`, `.m3-sheet__close`, `.m3-sheet__drag-area`, `.m3-sheet__footer`, `.m3-sheet__handle`, `.m3-sheet__header`, `.m3-sheet__panel`, `.m3-sheet__scrim`, `.m3-sheet__title`
+- **Attributes:** `data-m3-*`: `data-m3-material`, `data-m3-motion`, `data-m3-sheet-close`, `data-m3-sheet-open` | other: `data-modal`
 - **JS API:** Exports `createSheet(el)`, `initSheet(root = document)` | Instance (`M3X.getInstance(el, 'sheet')`): `el`, `open()`, `close()`, `isOpen()`, `destroy()` | Events: `m3x:sheet-close`, `m3x:sheet-open`
 - **Accessibility:** Roles: dialog | Keys: Tab cycles exclusively inside the open sheet panel via trapFocus(); Escape dismisses the topmost sheet via escapeStack and returns focus to the invoking trigger | Reduced motion: animateSpring() settles immediately at target offset without spatial oscillation.
 
@@ -2442,8 +2793,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Plain and Rich Material 3 Expressive tooltips supporting hover and keyboard focus triggers, delay timing, WCAG 1.4.13 hoverable/dismissible behavior, and viewport-aware flipping.
 - **Use when:** Short hover/focus labels on icon buttons (`data-m3-tooltip="Duplicate"`) or rich multi-line feature explanations with optional learn-more link (`--rich`, `data-m3-tooltip-target`).
 - **Avoid when:** Interactive controls/forms (`popover`), critical validation messages (`text-field` supporting/error text), or action menus (`menu`). (Alternatives: `popover`, `menu`, `banner`)
+- **Placement:** Allowed `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`, `account-menu` | Sizing: Plain 1-line label or <=320px --rich hint anchored to hover/focus triggers. | Limits: `overlay`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/tooltip.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/tooltip.min.js`
-- **CSS Classes:** Root `.m3-tooltip` | Modifiers `.m3-tooltip--open`, `.m3-tooltip--rich` | Elements `.m3-tooltip__action`, `.m3-tooltip__actions`, `.m3-tooltip__body`, `.m3-tooltip__title`
+- **CSS Classes:** Root `.m3-state-layer`, `.m3-tooltip` | Modifiers `.m3-tooltip--open`, `.m3-tooltip--rich` | Elements `.m3-tooltip__action`, `.m3-tooltip__actions`, `.m3-tooltip__body`, `.m3-tooltip__title`
 - **Attributes:** `data-m3-*`: `data-m3-keep-open`, `data-m3-tooltip`, `data-m3-tooltip-close`, `data-m3-tooltip-delay`, `data-m3-tooltip-placement`, `data-m3-tooltip-target` | other: `data-placement`
 - **JS API:** Exports `createTooltip(tooltipEl, options = {})`, `initTooltip(root = document)` | Instance (`M3X.getInstance(el, 'tooltip')`): `el`, `show()`, `hide()`, `isOpen()`, `attachTrigger()`, `destroy()` | Events: `m3x:tooltip-open`, `m3x:tooltip-close`, `m3x:tooltip-action` ({ label: actionEl.textContent?.trim() || '', action: actionEl })
 - **Accessibility:** Roles: tooltip | Keys: Tab / focusin displays the tooltip after a brief delay without shifting focus inside it; Escape dismisses the visible tooltip via escapeStack without moving pointer hover or keyboard focus | Reduced motion: Removes scale animation and resolves tooltip transitions to 0ms.
@@ -2507,6 +2859,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive avatar component spanning five sizes (24px–80px), image and initials/icon fallbacks, six organic shape silhouettes (circle, squircle, cookie, clover, arch, soft-burst), and unclipped presence indicators.
 - **Use when:** Representing people, teams, or workspaces (`--xs`–`--xl`) with photos, initials, presence dots (`--online`/`--away`/`--busy`/`--offline`), expressive polygon shapes (`--cookie`/`--clover`/`--squircle`), or stacked `.m3-avatar-group`.
 - **Avoid when:** Decorative brand shapes without entity identity (`expressive-shapes`) or unread numeric counts (`badge`). (Alternatives: `expressive-shapes`, `badge`)
+- **Placement:** Allowed `app-bar-trailing`, `nav-footer`, `main-content`, `account-menu`, `overlay` | Forbidden `app-bar-search`, `content-toolbar` | Sizing: 24px (--xs), 32px (--sm), 40px (--md, ideal for .m3-app-bar__account), 56px (--lg), 80px (--xl). | Limits: `app-bar-trailing`: max 1, `nav-footer`: max 1, `account-menu`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/avatar.min.css` | CSS-only
 - **CSS Classes:** Root `.m3-avatar`, `.m3-avatar-group`, `.m3-avatar-row` | Modifiers `.m3-avatar--arch`, `.m3-avatar--circle`, `.m3-avatar--clover`, `.m3-avatar--cookie`, `.m3-avatar--lg`, `.m3-avatar--md`, `.m3-avatar--secondary`, `.m3-avatar--sm`, `.m3-avatar--soft-burst`, `.m3-avatar--squircle`, `.m3-avatar--surface`, `.m3-avatar--tertiary`, `.m3-avatar--xl`, `.m3-avatar--xs` | Elements `.m3-avatar__img`, `.m3-avatar__initials`, `.m3-avatar__media`, `.m3-avatar__status`, `.m3-avatar__status--away`, `.m3-avatar__status--busy`, `.m3-avatar__status--offline`, `.m3-avatar__status--online`
 - **Accessibility:** Roles: img (on informative status dots with aria-label) | Keys: Non-interactive display element; wrap in a native <button> or <a> with .m3-focus-ring--within when clickable | Always supply descriptive alt text on photo <img> elements or aria-hidden="true" when paired beside visible user names.
@@ -2579,8 +2932,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive 6px dot, 16px numeric pill, and inline text tag badges with 999+ overflow truncation, logical corner anchoring via .m3-badge-anchor, and parameterized --m3-badge-outline-color cutout ring.
 - **Use when:** Status dot (`--small`) or compact count/tag (`--large`, `--primary`, `--tonal`) anchored via `.m3-badge-anchor` on icon buttons or navigation items.
 - **Avoid when:** Clickable filters, removable tags, or interactive actions (`chip`). (Alternatives: `chip`, `avatar`, `banner`)
+- **Placement:** Allowed `app-bar-trailing`, `nav-primary`, `page-header`, `content-toolbar`, `main-content`, `account-menu` | Forbidden `app-bar-search` | Sizing: 6px dot (--small), 16px numeric counter (--large) in .m3-badge-anchor, or inline --text status pill. | Limits: `app-bar-trailing`: max 2
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/badge.min.css` | CSS-only | Deps: `icon-button`
-- **CSS Classes:** Root `.m3-app-bar`, `.m3-badge`, `.m3-badge-anchor`, `.m3-dialog`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover` | Modifiers `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--text`, `.m3-badge--tonal`, `.m3-badge--truncate`, `.m3-icon-button--lg`, `.m3-icon-button--xl` | Elements `.m3-sheet__panel`
+- **CSS Classes:** Root `.m3-app-bar`, `.m3-badge`, `.m3-badge-anchor`, `.m3-button`, `.m3-chip`, `.m3-dialog`, `.m3-glass`, `.m3-menu`, `.m3-navigation-bar`, `.m3-navigation-drawer`, `.m3-navigation-rail`, `.m3-popover` | Modifiers `.m3-badge--large`, `.m3-badge--primary`, `.m3-badge--secondary`, `.m3-badge--small`, `.m3-badge--tertiary`, `.m3-badge--text`, `.m3-badge--tonal`, `.m3-badge--truncate`, `.m3-icon-button--lg`, `.m3-icon-button--xl`, `.m3-icon-button--xs` | Elements `.m3-sheet__panel`
 - **Accessibility:** Roles: status (for standalone live/count badges), group (for badge showcase/bar containers) | Keys: Non-focusable status indicator; parent interactive controls remain focusable | Include unread counts inside the host button's aria-label and mark decorative anchored badges aria-hidden="true" to prevent duplicate announcements.
 
 ```html
@@ -2626,6 +2980,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive assist, filter, dismissible input, and suggestion chips in flat and elevated styles, featuring tonal selection fills, stroke-animated checkmarks, and spring-driven corner radius morphing.
 - **Use when:** Compact interactive pills: `--filter` (toggleable search/table filters), `--input` (removable tags/recipients with `data-m3-chip-remove`), `--assist` (smart contextual actions), `--suggestion` (quick replies).
 - **Avoid when:** Primary page CTAs (`button`), static status counts (`badge`), or connected toolbar segments (`button-group`). (Alternatives: `badge`, `button-group`, `button`, `select`)
+- **Placement:** Allowed `content-toolbar`, `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu` | Sizing: 32px visual pill inside 48px touch wrapper; horizontal wrapping .m3-chip-group.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/chip.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/chip.min.js` | Deps: `ripple`
 - **CSS Classes:** Root `.m3-chip`, `.m3-chip-group`, `.m3-state-layer` | Modifiers `.m3-chip--assist`, `.m3-chip--elevated`, `.m3-chip--filter`, `.m3-chip--has-leading`, `.m3-chip--input`, `.m3-chip--selected`, `.m3-chip--suggestion` | Elements `.m3-chip__avatar`, `.m3-chip__check`, `.m3-chip__checkmark`, `.m3-chip__icon`, `.m3-chip__label`, `.m3-chip__remove` | States `.is-removing`, `.is-selected`
 - **Attributes:** `data-m3-*`: `data-m3-chip`, `data-m3-chip-remove`, `data-m3-ripple`, `data-m3-stroke` | other: `data-value`
@@ -2679,11 +3034,12 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 
 ### List (`list`)
 
-- **Purpose:** Material 3 Expressive 1-line (56px), 2-line (72px), and 3-line (88px) lists plus the signature M3 Expressive Segmented List with 3px gaps, 20px outer / 4px inner corners, and 28px pill morphing on selection.
+- **Purpose:** Material 3 Expressive 1-line (56px), 2-line (72px), and 3-line (88px) lists plus the signature M3 Expressive Segmented List with 2px gaps, 20px outer / 4px inner corners, and 28px pill morphing on selection.
 - **Use when:** Vertical feeds, settings rows, contact/inbox lists, or M3 Expressive `--segmented` rounded card lists with optional single/multi selection (`data-m3-selection`) and leading/trailing slots.
 - **Avoid when:** Multi-column sortable tabular data (`table`) or visually rich media grids (`card`). (Alternatives: `table`, `card`, `menu`, `accordion`)
+- **Placement:** Allowed `main-content`, `overlay` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `account-menu` | Sizing: Full container width; 56–88px rows (1/2/3-line or --segmented cards).
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/list.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/list.min.js` | Deps: `ripple`
-- **CSS Classes:** Root `.m3-avatar`, `.m3-list`, `.m3-list-divider`, `.m3-list-item` | Modifiers `.m3-list--segmented`, `.m3-list-divider--full`, `.m3-list-divider--inset`, `.m3-list-item--one-line`, `.m3-list-item--three-line`, `.m3-list-item--two-line` | Elements `.m3-list-item__action`, `.m3-list-item__avatar`, `.m3-list-item__badge`, `.m3-list-item__checkbox`, `.m3-list-item__content`, `.m3-list-item__headline`, `.m3-list-item__leading`, `.m3-list-item__overline`, `.m3-list-item__supporting`, `.m3-list-item__switch`, `.m3-list-item__trailing` | States `.is-selected`
+- **CSS Classes:** Root `.m3-avatar`, `.m3-card`, `.m3-list`, `.m3-list-divider`, `.m3-list-item` | Modifiers `.m3-list--segmented`, `.m3-list-divider--full`, `.m3-list-divider--inset`, `.m3-list-item--one-line`, `.m3-list-item--three-line`, `.m3-list-item--two-line` | Elements `.m3-list-item__action`, `.m3-list-item__avatar`, `.m3-list-item__badge`, `.m3-list-item__checkbox`, `.m3-list-item__content`, `.m3-list-item__headline`, `.m3-list-item__leading`, `.m3-list-item__overline`, `.m3-list-item__supporting`, `.m3-list-item__switch`, `.m3-list-item__trailing` | States `.is-selected`
 - **Attributes:** `data-m3-*`: `data-m3-list`, `data-m3-ripple`, `data-m3-roving`, `data-m3-selection` | other: `data-value`
 - **JS API:** Exports `createList(element, options = {})`, `initList(root = document)` | Instance (`M3X.getInstance(el, 'list')`): `element`, `getSelectedItems()`, `selectItem()`, `refresh()`, `destroy()` | Events: `m3-list:change` (detail)
 - **Accessibility:** Roles: list (explicitly preserved on <ul>), listitem, button / checkbox / link inside <li> | Keys: Tab navigates interactive items; Enter or Space selects items; optional roving ArrowUp/ArrowDown with data-m3-roving="true" | Interactive controls (<button>, <a>, <label>) live inside <li> rather than placing role="button" on <li> so screen readers keep accurate item counts.
@@ -2750,6 +3106,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive data table on surface-container-lowest/low with sticky headers, real DOM row sorting via [data-m3-sort], select-all indeterminate checkbox sync, three row densities, and horizontal keyboard-scrollable wrappers.
 - **Use when:** Comparing structured records across 3+ columns with sortable headers (`data-m3-sort`), row checkboxes (`data-m3-table-select-row`), numeric alignment, sticky headers (`--sticky-header`), and density modes (`--compact`, `--comfortable`, `--spacious`).
 - **Avoid when:** Simple 1–2 field vertical lists (`list`) or mobile-first visual browsing (`card`). (Alternatives: `list`, `card`)
+- **Placement:** Allowed `main-content` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `account-menu`, `overlay` | Sizing: Full pane/grid width inside .m3-table-container with sticky header and horizontal scroll safety.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/table.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/table.min.js`
 - **CSS Classes:** Root `.m3-table`, `.m3-table-card`, `.m3-table-container`, `.m3-table-search`, `.m3-table-toolbar` | Modifiers `.m3-table--comfortable`, `.m3-table--compact`, `.m3-table--spacious`, `.m3-table--sticky-header`, `.m3-table-container--comfortable`, `.m3-table-container--compact`, `.m3-table-container--spacious`, `.m3-table-container--sticky` | Elements `.m3-table-toolbar__meta`, `.m3-table-toolbar__selection`, `.m3-table-toolbar__title`, `.m3-table__caption`, `.m3-table__caption--sr-only`, `.m3-table__cell--actions`, `.m3-table__cell--checkbox`, `.m3-table__cell--numeric`, `.m3-table__checkbox`, `.m3-table__empty-cell`, `.m3-table__pill`, `.m3-table__sort-btn`, `.m3-table__sort-icon`, `.m3-table__status` | States `.is-selected`
 - **Attributes:** `data-m3-*`: `data-m3-sort`, `data-m3-table`, `data-m3-table-empty`, `data-m3-table-search`, `data-m3-table-select-all`, `data-m3-table-select-row`, `data-m3-table-selection-count` | other: `data-search`, `data-type`, `data-value`
@@ -2844,6 +3201,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Reusable Material 3 Expressive geometry library of all 35 official organic SVG shapes (plus hexagon alias) with compact procedural Bezier generation, smooth path morphing on hover/click, safe createElementNS DOM construction, and aspect-safe image clipping.
 - **Use when:** Decorative brand accents, hero illustrations, organic icon containers, smooth path hover morphing (`data-m3-shape-hover`), or polygon-clipped media (`data-m3-src`).
 - **Avoid when:** Interactive text buttons (`button`) or user presence avatars (`avatar`). (Alternatives: `avatar`, `loading-indicator`, `card`)
+- **Placement:** Allowed `main-content`, `page-header`, `overlay` | Forbidden `app-bar-search`, `content-toolbar`, `account-menu` | Sizing: 48px–160px decorative brand/media SVG containers (35 built-in shapes).
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/expressive-shapes.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/expressive-shapes.min.js`
 - **CSS Classes:** Root `.m3-shape` | Modifiers `.m3-shape--interactive`, `.m3-shape--lg`, `.m3-shape--md`, `.m3-shape--outlined`, `.m3-shape--paused`, `.m3-shape--primary`, `.m3-shape--secondary`, `.m3-shape--sm`, `.m3-shape--spin`, `.m3-shape--surface`, `.m3-shape--tertiary`, `.m3-shape--xl`, `.m3-shape--xs` | Elements `.m3-shape__clip-defs`, `.m3-shape__content`, `.m3-shape__path`, `.m3-shape__svg`
 - **Attributes:** `data-m3-*`: `data-m3-label`, `data-m3-motion`, `data-m3-shape`, `data-m3-shape-hover`, `data-m3-src`
@@ -2861,8 +3219,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Responsive Material 3 Expressive 4/8/12-column CSS Grid across all five Window Size Classes (compact, medium, expanded, large, extra-large) plus canonical List-Detail and Supporting-Pane 2-pane layouts.
 - **Use when:** Structuring responsive pages using official M3 breakpoints (4 cols <600px, 8 cols 600–839px, 12 cols ≥840px), container-query grids (`--container`), or canonical `.m3-pane-layout--list-detail` / `--supporting` layouts.
 - **Avoid when:** Simple single-row button clusters (use standard CSS flexbox with `--md-sys-spacing-*` tokens). (Alternatives: `card`, `divider`)
+- **Placement:** Allowed `nav-primary`, `page-header`, `content-toolbar`, `main-content` | Forbidden `app-bar-search`, `account-menu`, `overlay` | Sizing: 4 cols (<600px), 8 cols (600–839px), 12 cols (>=840px); .m3-shell + .m3-pane-layout--list-detail / --supporting. | Limits: `main-content`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/layout-grid.min.css` | CSS-only
-- **CSS Classes:** Root `.m3-col-span-1`, `.m3-col-span-10`, `.m3-col-span-11`, `.m3-col-span-12`, `.m3-col-span-2`, `.m3-col-span-3`, `.m3-col-span-4`, `.m3-col-span-5`, `.m3-col-span-6`, `.m3-col-span-7`, `.m3-col-span-8`, `.m3-col-span-9`, `.m3-col-span-full`, `.m3-col-span-lg-1`, `.m3-col-span-lg-10`, `.m3-col-span-lg-11`, `.m3-col-span-lg-12`, `.m3-col-span-lg-2`, `.m3-col-span-lg-3`, `.m3-col-span-lg-4`, `.m3-col-span-lg-5`, `.m3-col-span-lg-6`, `.m3-col-span-lg-7`, `.m3-col-span-lg-8`, `.m3-col-span-lg-9`, `.m3-col-span-md-1`, `.m3-col-span-md-2`, `.m3-col-span-md-3`, `.m3-col-span-md-4`, `.m3-col-span-md-5`, `.m3-col-span-md-6`, `.m3-col-span-md-7`, `.m3-col-span-md-8`, `.m3-col-span-xl-1`, `.m3-col-span-xl-10`, `.m3-col-span-xl-11`, `.m3-col-span-xl-12`, `.m3-col-span-xl-2`, `.m3-col-span-xl-3`, `.m3-col-span-xl-4`, `.m3-col-span-xl-5`, `.m3-col-span-xl-6`, `.m3-col-span-xl-7`, `.m3-col-span-xl-8`, `.m3-col-span-xl-9`, `.m3-layout-container`, `.m3-layout-grid`, `.m3-pane`, `.m3-pane-layout` | Modifiers `.m3-layout-grid--container`, `.m3-layout-grid--fluid`, `.m3-pane--elevated`, `.m3-pane--tonal`, `.m3-pane-layout--container`, `.m3-pane-layout--list-detail`, `.m3-pane-layout--supporting` | Elements None
+- **CSS Classes:** Root `.m3-col-span-1`, `.m3-col-span-10`, `.m3-col-span-11`, `.m3-col-span-12`, `.m3-col-span-2`, `.m3-col-span-3`, `.m3-col-span-4`, `.m3-col-span-5`, `.m3-col-span-6`, `.m3-col-span-7`, `.m3-col-span-8`, `.m3-col-span-9`, `.m3-col-span-full`, `.m3-col-span-lg-1`, `.m3-col-span-lg-10`, `.m3-col-span-lg-11`, `.m3-col-span-lg-12`, `.m3-col-span-lg-2`, `.m3-col-span-lg-3`, `.m3-col-span-lg-4`, `.m3-col-span-lg-5`, `.m3-col-span-lg-6`, `.m3-col-span-lg-7`, `.m3-col-span-lg-8`, `.m3-col-span-lg-9`, `.m3-col-span-md-1`, `.m3-col-span-md-2`, `.m3-col-span-md-3`, `.m3-col-span-md-4`, `.m3-col-span-md-5`, `.m3-col-span-md-6`, `.m3-col-span-md-7`, `.m3-col-span-md-8`, `.m3-col-span-xl-1`, `.m3-col-span-xl-10`, `.m3-col-span-xl-11`, `.m3-col-span-xl-12`, `.m3-col-span-xl-2`, `.m3-col-span-xl-3`, `.m3-col-span-xl-4`, `.m3-col-span-xl-5`, `.m3-col-span-xl-6`, `.m3-col-span-xl-7`, `.m3-col-span-xl-8`, `.m3-col-span-xl-9`, `.m3-layout-container`, `.m3-layout-grid`, `.m3-page-header`, `.m3-pane`, `.m3-pane-layout`, `.m3-shell`, `.m3-toolbar` | Modifiers `.m3-layout-grid--container`, `.m3-layout-grid--fluid`, `.m3-pane--elevated`, `.m3-pane--tonal`, `.m3-pane-layout--container`, `.m3-pane-layout--list-detail`, `.m3-pane-layout--supporting` | Elements `.m3-page-header__actions`, `.m3-page-header__copy`, `.m3-shell__bottom-nav`, `.m3-shell__content`, `.m3-shell__main`, `.m3-shell__nav`, `.m3-toolbar__end`, `.m3-toolbar__start`
 - **Accessibility:** Roles: Supports standard HTML5 landmarks (<main>, <aside>, <section>) | Keys: Preserves DOM reading and Tab order cleanly without visual-only CSS order reordering | All grid children apply min-inline-size: 0 to prevent unbreakable content from overflowing viewports (WCAG 1.4.10 Reflow).
 
 ```html
@@ -2907,6 +3266,7 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Material 3 Expressive high-contrast 3px :focus-visible indicator utility with spring-settled outward offset animation, wrapper support for clipped targets, and Windows Forced Colors compliance.
 - **Use when:** Custom interactive surfaces, composite containers (`--within`), dark/inverted surfaces (`--inverse`), or clipped containers needing `--inward` 3px focus indicators.
 - **Avoid when:** Native buttons/links/inputs whose default M3 `:focus-visible` ring from `tokens/index.css` already suffices. (Alternatives: `ripple`)
+- **Placement:** Allowed `app-bar-leading`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`, `account-menu`, `overlay` | Forbidden None | Sizing: 3px solid outline (--inward, --within, --inverse) matching host border-radius.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/focus-ring.min.css` | CSS-only
 - **CSS Classes:** Root `.m3-focus-ring` | Modifiers `.m3-focus-ring--inverse`, `.m3-focus-ring--inward`, `.m3-focus-ring--primary`, `.m3-focus-ring--tertiary`, `.m3-focus-ring--within` | Elements None
 - **Attributes:** `data-m3-*`: `data-m3-focus-ring`
@@ -2949,8 +3309,9 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 - **Purpose:** Opt-in Material 3 Expressive radial ink wave utility triggered from pointer coordinates or keyboard activation with automatic Web Animations cleanup and reduced-motion bypass.
 - **Use when:** Enhancing chips, list actions, interactive cards, or custom tiles with `data-m3-ripple` (or `data-m3-ripple-centered` for circular controls).
 - **Avoid when:** Non-interactive decorative containers or components that already rely strictly on subtle state layers (`.m3-state-layer`). (Alternatives: `focus-ring`)
+- **Placement:** Allowed `page-header`, `content-toolbar`, `main-content`, `overlay`, `nav-primary`, `nav-footer` | Forbidden `app-bar-search` | Sizing: Behavioral data-m3-ripple attribute bound to interactive host bounds.
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/ripple.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/ripple.min.js`
-- **CSS Classes:** Root `.m3-ripple-surface`, `.m3-state-layer` | Modifiers None | Elements `.m3-ripple__surface`, `.m3-ripple__wave`
+- **CSS Classes:** Root `.m3-button`, `.m3-fab`, `.m3-icon-button`, `.m3-ripple-surface`, `.m3-state-layer` | Modifiers None | Elements `.m3-ripple__surface`, `.m3-ripple__wave`
 - **Attributes:** `data-m3-*`: `data-m3-ripple`, `data-m3-ripple-centered`
 - **JS API:** Exports `createRipple(element, options = {})`, `initRipple(root = document)` | Instance (`M3X.getInstance(el, 'ripple')`): `element`, `trigger`, `destroy()` | Events: native DOM events
 - **Accessibility:** Roles: Preserves host semantic role; injected wave uses aria-hidden="true" | Keys: Enter / Space spawns a centered press wave when focused unless disabled | Strictly skips wave creation when prefersReducedMotion() returns true.
@@ -2978,15 +3339,16 @@ Complete create/delete modal workflow combining declarative `data-m3-dialog-open
 ### Theme Controller (`theme-controller`)
 
 - **Purpose:** Drop-in Material 3 Expressive segmented settings widget that controls Light/Dark/System mode, curated color schemes (baseline, berry, ocean, forest, monochrome), Expressive vs Standard spring motion, and Glass vs Solid material surfaces via core/theme.js.
-- **Use when:** Settings pages, preference side sheets, or app headers (`--compact`) where users toggle Light/Dark/System, curated schemes (`baseline`/`berry`/`ocean`/`forest`/`monochrome`), Expressive/Standard springs, or seed hex.
-- **Avoid when:** You only need programmatic theming without a UI panel (call `M3X.setTheme()` / `M3X.applySeedColor()` directly). (Alternatives: `button-group`, `switch`)
+- **Use when:** Settings > Appearance views (full panel or `--flush`), trailing `.m3-sheet--side` preferences panels, or standalone utility bars (`--compact` defaults to 3-way Light/Dark/System unless `data-m3-sections` adds scheme/motion/material).
+- **Avoid when:** Dumping inside a crowded `.m3-app-bar` header (open a `.m3-sheet--side` or navigate to Settings > Appearance instead), or when only programmatic theming is needed (`M3X.setTheme()` / `M3X.applySeedColor()`). (Alternatives: `button-group`, `switch`)
+- **Placement:** Allowed `main-content`, `overlay`, `account-menu` | Forbidden `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `page-header`, `content-toolbar` | Sizing: Full panel (<=460px or --flush inside Settings > Appearance / --side sheet); --compact defaults to 3-way Light/Dark/System unless data-m3-sections specifies more. | Limits: `account-menu`: max 1, `overlay`: max 1
 - **CDN:** CSS `https://m3x.umer.ai/cdn/v1/components/theme-controller.min.css` | JS `https://m3x.umer.ai/cdn/v1/components/theme-controller.min.js`
-- **CSS Classes:** Root `.m3-glass`, `.m3-theme-controller` | Modifiers `.m3-theme-controller--compact`, `.m3-theme-controller--flush` | Elements `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__seed-row`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--monochrome`, `.m3-theme-controller__swatch--ocean`
-- **Attributes:** `data-m3-*`: `data-m3-clear-seed`, `data-m3-material`, `data-m3-motion`, `data-m3-scheme`, `data-m3-seed-color`, `data-m3-set-material`, `data-m3-set-motion`, `data-m3-set-scheme`, `data-m3-set-seed`, `data-m3-set-theme`, `data-m3-theme`, `data-m3-theme-controller`, `data-m3-theme-mode` | other: `data-default`
+- **CSS Classes:** Root `.m3-theme-controller` | Modifiers `.m3-theme-controller--compact`, `.m3-theme-controller--flush` | Elements `.m3-theme-controller__btn`, `.m3-theme-controller__group`, `.m3-theme-controller__label`, `.m3-theme-controller__section`, `.m3-theme-controller__swatch`, `.m3-theme-controller__swatch--baseline`, `.m3-theme-controller__swatch--berry`, `.m3-theme-controller__swatch--forest`, `.m3-theme-controller__swatch--monochrome`, `.m3-theme-controller__swatch--ocean`
+- **Attributes:** `data-m3-*`: `data-m3-clear-seed`, `data-m3-material`, `data-m3-motion`, `data-m3-scheme`, `data-m3-sections`, `data-m3-seed-color`, `data-m3-set-material`, `data-m3-set-motion`, `data-m3-set-scheme`, `data-m3-set-seed`, `data-m3-set-theme`, `data-m3-theme`, `data-m3-theme-controller`, `data-m3-theme-mode` | other: `data-default`
 - **JS API:** Exports `createThemeController(element, options = {})`, `initThemeController(root = document)` | Instance (`M3X.getInstance(el, 'theme-controller')`): `element`, `target`, `getState()`, `setTheme()`, `setScheme()`, `setMotion()`, `setMaterial()`, `applySeedColor()`, `clearSeedColor()`, `sync()`, `destroy()` | Events: `m3-theme-controller:change` ({ kind, value, state })
 - **Accessibility:** Roles: group, button | Keys: Tab moves across mode, scheme, motion, and material buttons; Enter or Space applies selection | Always provides an explicit System option so users can revert overrides back to OS preferences.
 
 ```html
 <section class="m3-theme-controller" data-m3-theme-controller aria-label="Theme and motion settings"></section>
-<!-- Empty container auto-renders Light/Dark/System, Baseline/Berry/Ocean/Forest/Monochrome, Expressive/Standard, and Glass/Solid controls. -->
+<!-- Place full controller (or --flush) in Settings > Appearance or a trailing .m3-sheet--side; --compact defaults to 3-way Light/Dark/System unless data-m3-sections adds more. -->
 ```

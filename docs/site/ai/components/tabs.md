@@ -16,9 +16,17 @@
 - **Alternatives:** `button-group`, `navigation-bar`, `accordion`
 - **Pairs well with:** `app-bar`, `card`, `list`, `table`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `page-header`, `content-toolbar`, `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `account-menu`
+- **Sizing:** 48px tab strip switching 2–5 peer views within the same route.
+- **Max Per Region:** `page-header`: max 1, `content-toolbar`: max 1
+- **Anti-Patterns:** Never use tabs for top-level app navigation (use rail/drawer/bar). Never cram tabs inside .m3-app-bar__row.
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-card`, `.m3-tabs`
+- **Root / Containers:** `.m3-card`, `.m3-state-layer`, `.m3-tabs`
 - **Modifiers:** `.m3-tabs--pill`, `.m3-tabs--scrollable`, `.m3-tabs--secondary`
 - **Elements:** `.m3-tabs__content`, `.m3-tabs__indicator`, `.m3-tabs__panel`, `.m3-tabs__panels`, `.m3-tabs__tab`, `.m3-tabs__tablist`
 - **State Classes:** `.is-active`, `.is-positioned`, `.is-ready`

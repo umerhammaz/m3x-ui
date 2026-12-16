@@ -16,15 +16,22 @@
 - **Alternatives:** `tabs`, `card`, `sheet`
 - **Pairs well with:** `card`, `list`, `switch`, `checkbox`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `account-menu`
+- **Sizing:** Full container width inside .m3-layout-grid or .m3-pane; 56px+ trigger rows.
+- **Anti-Patterns:** Never use accordion as top-level navigation or peer horizontal tabs.
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-accordion`
+- **Root / Containers:** `.m3-accordion`, `.m3-card`
 - **Modifiers:** None
 - **Elements:** `.m3-accordion__chevron`, `.m3-accordion__content`, `.m3-accordion__item`, `.m3-accordion__leading`, `.m3-accordion__subtitle`, `.m3-accordion__title`, `.m3-accordion__trigger`, `.m3-accordion__trigger-text`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-accordion`
+- **`data-m3-*`:** `data-m3-accordion`, `data-m3-theme`
 
 ## JavaScript API & Events
 

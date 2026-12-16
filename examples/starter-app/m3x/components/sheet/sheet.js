@@ -13,9 +13,11 @@ import {
   getInstance,
   isRtl,
   linkCleanup,
+  observeResize,
   queryElements,
   registerComponent,
   runLinkedCleanups,
+  safeFocus,
   setInstance,
   supportsPopover,
   trapFocus,
@@ -79,7 +81,15 @@ export function createSheet(el) {
   let focusTrap = null;
   let removeEscape = null;
   let invokerEl = null;
+  let closeTimer = 0;
   const markedInert = [];
+
+  const clearCloseTimer = () => {
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = 0;
+    }
+  };
 
   // Cached layout metrics (refreshed ONLY on open, ResizeObserver, pointerdown — zero per-frame reads)
   let cachedPlacement = 'bottom';
@@ -111,15 +121,11 @@ export function createSheet(el) {
     body.dataset.atTop = body.scrollTop <= 0 ? 'true' : 'false';
   }
 
-  if (typeof ResizeObserver === 'function') {
-    const ro = new ResizeObserver(() => {
-      if (state !== 'closed') {
-        refreshCachedMetrics();
-      }
-    });
-    ro.observe(panel);
-    scope.add(() => ro.disconnect());
-  }
+  scope.add(observeResize(panel, () => {
+    if (state !== 'closed') {
+      refreshCachedMetrics();
+    }
+  }));
 
   function lockScroll() {
     if (!isModal || releaseLock || !doc) return;
@@ -192,6 +198,7 @@ export function createSheet(el) {
     currentProgress = 0;
     setAnimating(false);
     panel.style.transform = '';
+    panel.style.opacity = '';
     if (scrim) scrim.style.opacity = '';
   }
 
@@ -203,6 +210,13 @@ export function createSheet(el) {
       cachedPlacement === 'bottom'
         ? `translate3d(0, ${px.toFixed(2)}px, 0)`
         : `translate3d(${px.toFixed(2)}px, 0, 0)`;
+
+    if (state === 'closing') {
+      const opacity = progress <= 0.7 ? 1 : progress >= 1 ? 0 : 1 - (progress - 0.7) / 0.3;
+      panel.style.opacity = opacity.toFixed(3);
+    } else if (panel.style.opacity !== '') {
+      panel.style.opacity = '';
+    }
 
     if (scrim && isModal) {
       const opacity = Math.max(0, Math.min(1, 1 - progress));
@@ -231,12 +245,15 @@ export function createSheet(el) {
   }
 
   function resetClosedVisuals() {
+    clearCloseTimer();
     state = 'closed';
     currentProgress = 1;
     setAnimating(false);
     setDragging(false);
+    el.removeAttribute('data-closing');
     el.classList.remove('m3-sheet--open');
     panel.style.transform = '';
+    panel.style.opacity = '';
     if (scrim) scrim.style.opacity = '';
     if (removeEscape) {
       removeEscape();
@@ -251,16 +268,13 @@ export function createSheet(el) {
   }
 
   function finishClose() {
+    clearCloseTimer();
     const returnTarget = invokerEl;
     invokerEl = null;
     resetClosedVisuals();
 
-    if (returnTarget && returnTarget.isConnected && typeof returnTarget.focus === 'function') {
-      try {
-        returnTarget.focus({ preventScroll: true });
-      } catch {
-        returnTarget.focus();
-      }
+    if (returnTarget && returnTarget.isConnected) {
+      safeFocus(returnTarget, { preventScroll: true });
     }
 
     emit(el, 'm3x:sheet-close');
@@ -269,7 +283,10 @@ export function createSheet(el) {
   function open(invoker = null) {
     if (state === 'open' || state === 'opening') return;
     const resumingFromClose = state === 'closing';
+    clearCloseTimer();
     cancelSpring();
+    el.removeAttribute('data-closing');
+    panel.style.opacity = '';
     state = 'opening';
 
     if (!resumingFromClose) {
@@ -306,7 +323,7 @@ export function createSheet(el) {
 
     if (!removeEscape) {
       removeEscape = escapeStack.push((event) => {
-        if (isStandard && doc && !el.contains(doc.activeElement)) return;
+        if (isStandard && doc && !el.contains(doc.activeElement)) return false;
         event?.preventDefault?.();
         close(0);
       });
@@ -330,8 +347,10 @@ export function createSheet(el) {
 
   function close(velocityNorm = 0) {
     if (state === 'closed' || state === 'closing') return;
+    clearCloseTimer();
     cancelSpring();
     state = 'closing';
+    el.setAttribute('data-closing', 'true');
     setDragging(false);
 
     if (removeEscape) {
@@ -340,6 +359,7 @@ export function createSheet(el) {
     }
 
     setAnimating(true);
+    const exitTo = 1 + 44 / cachedExtentPx;
     const closeSpringCfg =
       velocityNorm !== 0
         ? isStandardMotion()
@@ -349,12 +369,19 @@ export function createSheet(el) {
               damping: SHEET_SPRING_CLOSE_DRAG.damping,
             }
         : { preset: 'defaultEffects' };
+    closeTimer = setTimeout(() => {
+      closeTimer = 0;
+      if (state === 'closing') {
+        cancelSpring();
+        finishClose();
+      }
+    }, 360);
     activeSpring = animateSpring({
       from: currentProgress,
-      to: 1,
+      to: exitTo,
       velocity: velocityNorm,
       ...closeSpringCfg,
-      precision: getSpringPrecision(),
+      precision: 0.015,
       onUpdate: applyProgress,
       onComplete: () => {
         activeSpring = null;
@@ -578,6 +605,7 @@ export function createSheet(el) {
   });
 
   scope.add(() => {
+    clearCloseTimer();
     cancelMoveRaf();
     dragScope?.cleanup();
     dragScope = null;

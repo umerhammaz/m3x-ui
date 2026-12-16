@@ -68,11 +68,19 @@ function createHostState(element, options = {}) {
     if (!waves.size && surface) { surface.remove(); surface = null; }
   }
 
+  const getRippleOpacity = () => {
+    const win = element.ownerDocument?.defaultView || (typeof window !== 'undefined' ? window : null);
+    const val = typeof win?.getComputedStyle === 'function'
+      ? parseFloat(win.getComputedStyle(element).getPropertyValue('--m3-ripple-opacity'))
+      : Number.NaN;
+    return Number.isFinite(val) && val > 0 ? val : 0.12;
+  };
+
   function fadeOut(w) {
     if (!w || w.fading || w.removed) return;
     w.fading = true;
     if (typeof w.node.animate === 'function') {
-      const anim = w.node.animate([{ opacity: 'var(--md-sys-state-pressed-opacity, 0.12)' }, { opacity: 0 }], {
+      const anim = w.node.animate([{ opacity: w.op ?? getRippleOpacity() }, { opacity: 0 }], {
         duration: FADE_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)', fill: 'forwards',
       });
       w.fade = anim;
@@ -109,13 +117,13 @@ function createHostState(element, options = {}) {
     node.style.cssText = `left:${x}px;top:${y}px;width:${diameter}px;height:${diameter}px;`;
     ensureSurface(doc).appendChild(node);
 
-    const w = { node, ready: false, released: false, fading: false, removed: false, expand: null, fade: null, hold: null, safety: null };
+    const targetOp = getRippleOpacity();
+    const w = { node, op: targetOp, ready: false, released: false, fading: false, removed: false, expand: null, fade: null, hold: null, safety: null };
     waves.add(w);
     const ready = () => { if (!w.removed && !w.ready) { w.ready = true; if (w.released) fadeOut(w); } };
     w.hold = after(ready, MIN_HOLD_MS);
 
     if (typeof node.animate === 'function') {
-      const targetOp = 'var(--md-sys-state-pressed-opacity, 0.12)';
       const anim = node.animate(
         [
           { transform: 'translate(-50%, -50%) scale(0.18)', opacity: 0.04 },

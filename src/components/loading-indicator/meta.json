@@ -5,7 +5,7 @@
   "description": "Material 3 Expressive shape-morphing loading indicator cycling smoothly across 7 organic SVG geometries (soft-burst, cookie-9, pentagon, pill, sunny, clover-4, oval) with 60-point polar splines and analytical spring rhythm.",
   "expressiveFeatures": [
     "Continuous spring-eased SVG polygon morphing through all 7 M3 Expressive shapes (soft-burst, cookie-9, pentagon, pill, sunny, clover-4, oval)",
-    "Synchronized rhythmic rotation driven by analytical spring displacement (spring.js)",
+    "Analytical spring displacement (spring.js) with zero-allocation rAF loop and shared IntersectionObserver offscreen pause",
     "Standalone (--md-sys-color-primary) and Contained (--md-sys-color-primary-container) variants",
     "Small (36px), Default (48px), and Large (64px) scale tiers",
     "Reduced-motion fallback rendering a calm static soft-burst emblem"
@@ -54,8 +54,7 @@
     "--md-sys-color-primary-container",
     "--md-sys-color-on-primary-container",
     "--md-sys-shape-corner-full",
-    "--md-sys-motion-easing-fast-effects",
-    "--md-sys-motion-duration-fast-effects"
+    "--md-sys-motion-fast-effects"
   ],
   "demos": [
     {

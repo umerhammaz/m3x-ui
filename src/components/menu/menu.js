@@ -6,6 +6,7 @@
  */
 
 import {
+  closeTopLayer,
   createRovingTabindex,
   createScope,
   createTypeahead,
@@ -16,11 +17,13 @@ import {
   isDisabledElement,
   isRtl,
   linkCleanup,
+  openTopLayer,
   positionFloating,
   preassignPlacement,
   queryElements,
   registerComponent,
   runLinkedCleanups,
+  safeFocus,
   setInstance,
   supportsPopover,
   supportsTopLayerExit,
@@ -31,8 +34,7 @@ const COMPONENT_NAME = 'menu';
 const MENU_SELECTOR = '.m3-menu';
 const TRIGGER_SELECTOR = '[data-m3-menu-trigger]';
 const CONTEXT_SELECTOR = '[data-m3-context-menu]';
-const STATUS_SELECTOR = '[data-m3-menu-status]';
-const SELECTOR = `${MENU_SELECTOR}, ${TRIGGER_SELECTOR}, ${CONTEXT_SELECTOR}, ${STATUS_SELECTOR}`;
+const SELECTOR = `${MENU_SELECTOR}, ${TRIGGER_SELECTOR}, ${CONTEXT_SELECTOR}`;
 
 function getItemLabel(item) {
   const labelNode = item.querySelector('.m3-menu__label');
@@ -57,13 +59,9 @@ export function createMenu(el, options = {}) {
   const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
   const canPopover = supportsPopover(el);
 
-  if (!el.hasAttribute('role')) {
-    el.setAttribute('role', 'menu');
-  }
+  if (!el.hasAttribute('role')) el.setAttribute('role', 'menu');
   const addedPopover = canPopover && !el.hasAttribute('popover');
-  if (addedPopover) {
-    el.setAttribute('popover', 'manual');
-  }
+  if (addedPopover) el.setAttribute('popover', 'manual');
 
   let triggerEl = options.trigger || null;
   let parentMenuApi = options.parentMenu || null;
@@ -76,39 +74,29 @@ export function createMenu(el, options = {}) {
   let closeSeq = 0;
   let hoverSubmenuTimer = 0;
   let lastHoveredItem = null;
+  let lastAnchor = null;
 
   const roving = createRovingTabindex(el, '.m3-menu__item', {
     orientation: 'vertical',
     wrap: true,
   });
 
-  function getOwnItems() {
-    return Array.from(el.querySelectorAll('.m3-menu__item')).filter(
-      (item) => item.closest('.m3-menu') === el,
-    );
-  }
+  const getOwnItems = () =>
+    Array.from(el.querySelectorAll('.m3-menu__item')).filter((item) => item.closest('.m3-menu') === el);
 
-  function getEnabledItems() {
-    return getOwnItems().filter((item) => !isDisabledElement(item) && !item.hidden);
-  }
+  const getEnabledItems = () =>
+    getOwnItems().filter((item) => !isDisabledElement(item) && !item.hidden);
 
   const typeahead = createTypeahead({
     getItems: getEnabledItems,
     getLabel: getItemLabel,
-    getActiveIndex: () => {
-      const enabled = getEnabledItems();
-      return enabled.findIndex((item) => item === doc?.activeElement);
-    },
-    onMatch: (candidate) => {
-      roving.setActive(candidate, { focus: true });
-    },
+    getActiveIndex: () => getEnabledItems().findIndex((item) => item === doc?.activeElement),
+    onMatch: (candidate) => roving.setActive(candidate, { focus: true }),
   });
 
   function getRootApi() {
     let cur = api;
-    while (cur._getParent()) {
-      cur = cur._getParent();
-    }
+    while (cur._getParent()) cur = cur._getParent();
     return cur;
   }
 
@@ -122,10 +110,7 @@ export function createMenu(el, options = {}) {
         return null;
       }
     }
-    if (ctrlId && doc) {
-      return doc.getElementById(ctrlId);
-    }
-    return null;
+    return ctrlId && doc ? doc.getElementById(ctrlId) : null;
   }
 
   function clearHoverTimer() {
@@ -147,10 +132,7 @@ export function createMenu(el, options = {}) {
   function openSubmenuForItem(item, { focusFirst = false } = {}) {
     const submenuEl = resolveSubmenuElement(item);
     if (!submenuEl) return null;
-
-    if (activeSubmenu && activeSubmenu.el !== submenuEl) {
-      closeSubmenu();
-    }
+    if (activeSubmenu && activeSubmenu.el !== submenuEl) closeSubmenu();
 
     const subApi = getInstance(submenuEl, COMPONENT_NAME) || createMenu(submenuEl);
     activeSubmenu = subApi;
@@ -166,41 +148,61 @@ export function createMenu(el, options = {}) {
   function containsTarget(node) {
     if (!node) return false;
     if (el.contains(node) || (triggerEl && triggerEl.contains(node))) return true;
-    if (activeSubmenu && activeSubmenu._containsTarget(node)) return true;
-    return false;
+    return Boolean(activeSubmenu && activeSubmenu._containsTarget(node));
   }
 
   function focusEdgeItem(focusMode) {
-    if (focusMode === 'first') {
-      const enabled = getEnabledItems();
-      if (enabled[0]) roving.setActive(enabled[0], { focus: true });
-    } else if (focusMode === 'last') {
-      const enabled = getEnabledItems();
-      if (enabled[enabled.length - 1]) {
-        roving.setActive(enabled[enabled.length - 1], { focus: true });
-      }
-    }
-  }
-
-  function hideTopLayer() {
-    if (canPopover && typeof el.hidePopover === 'function' && el.hasAttribute('popover')) {
-      try {
-        if (el.matches(':popover-open')) {
-          el.hidePopover();
-        }
-      } catch {
-        // Ignore
-      }
-    }
+    if (focusMode !== 'first' && focusMode !== 'last') return;
+    const enabled = getEnabledItems();
+    const target = focusMode === 'last' ? enabled[enabled.length - 1] : enabled[0];
+    if (target) roving.setActive(target, { focus: true });
   }
 
   function finishHide() {
     el.removeAttribute('data-closing');
-    el.classList.remove('m3-menu--open');
-    hideTopLayer();
+    delete el.dataset.unanchored;
+    closeTopLayer(el, { openClass: 'm3-menu--open' });
     el.hidden = true;
     floatingHandle?.destroy();
     floatingHandle = null;
+    lastAnchor = null;
+  }
+
+  function syncAnchor(positionTarget, placement, offset, isVirtual) {
+    if (positionTarget) {
+      delete el.dataset.unanchored;
+      preassignPlacement(positionTarget, el, { placement, offset, padding: 12 });
+      if (floatingHandle && lastAnchor === positionTarget) {
+        floatingHandle.update();
+      } else {
+        floatingHandle?.destroy();
+        lastAnchor = positionTarget;
+        floatingHandle = positionFloating(positionTarget, el, {
+          placement,
+          offset,
+          padding: 12,
+          autoUpdate: !isVirtual,
+        });
+      }
+    } else {
+      floatingHandle?.destroy();
+      floatingHandle = null;
+      lastAnchor = null;
+      delete el.dataset.placement;
+      el.style.left = '';
+      el.style.top = '';
+      el.dataset.unanchored = 'true';
+    }
+  }
+
+  function canManageExpanded(invoker, isVirtual) {
+    return Boolean(
+      invoker &&
+        !isVirtual &&
+        (invoker.hasAttribute('aria-haspopup') ||
+          invoker.hasAttribute('data-m3-menu-trigger') ||
+          invoker.classList.contains('m3-menu__item')),
+    );
   }
 
   function open(invoker = triggerEl, openOpts = {}) {
@@ -211,12 +213,22 @@ export function createMenu(el, options = {}) {
       anchorEl = null,
     } = openOpts;
 
-    if (invoker) {
-      triggerEl = invoker;
+    const prevTrigger = triggerEl;
+    if (invoker) triggerEl = invoker;
+
+    if (prevTrigger && prevTrigger !== triggerEl && manageExpanded) {
+      prevTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    const positionTarget = anchorEl || triggerEl;
+    manageExpanded = canManageExpanded(triggerEl, Boolean(anchorEl));
+    if (manageExpanded && triggerEl) {
+      triggerEl.setAttribute('aria-expanded', 'true');
     }
 
     if (isOpen) {
-      floatingHandle?.update();
+      if (positionTarget) preassignPlacement(positionTarget, el, { placement, offset, padding: 12 });
+      syncAnchor(positionTarget, placement, offset, Boolean(anchorEl));
       focusEdgeItem(focusMode);
       return;
     }
@@ -226,41 +238,15 @@ export function createMenu(el, options = {}) {
     isOpen = true;
     el.hidden = false;
 
-    const positionTarget = anchorEl || triggerEl;
-    manageExpanded = Boolean(
-      triggerEl &&
-        !anchorEl &&
-        (triggerEl.hasAttribute('aria-haspopup') ||
-          triggerEl.hasAttribute('data-m3-menu-trigger') ||
-          triggerEl.classList.contains('m3-menu__item')),
-    );
-    if (manageExpanded && triggerEl) {
-      triggerEl.setAttribute('aria-expanded', 'true');
-    }
-
     if (positionTarget) {
+      delete el.dataset.unanchored;
       preassignPlacement(positionTarget, el, { placement, offset, padding: 12 });
+    } else {
+      el.dataset.unanchored = 'true';
     }
 
-    if (canPopover && typeof el.showPopover === 'function' && el.hasAttribute('popover')) {
-      try {
-        if (!el.matches(':popover-open')) {
-          el.showPopover();
-        }
-      } catch {
-        // Fallback to fixed overlay CSS
-      }
-    }
-
-    if (positionTarget) {
-      floatingHandle?.destroy();
-      floatingHandle = positionFloating(positionTarget, el, {
-        placement,
-        offset,
-        padding: 12,
-        autoUpdate: !anchorEl,
-      });
-    }
+    openTopLayer(el, { source: !anchorEl && triggerEl ? triggerEl : undefined });
+    syncAnchor(positionTarget, placement, offset, Boolean(anchorEl));
 
     el.classList.add('m3-menu--open');
     roving.refresh();
@@ -280,16 +266,12 @@ export function createMenu(el, options = {}) {
         if (!isOpen) return;
         const target = event.target;
         if (containsTarget(target)) return;
-        const rootApi = getRootApi();
-        if (parentMenuApi && rootApi._containsTarget(target)) {
-          // Interaction moved to ancestor menu (e.g., sibling item in parent menu):
-          // close only this submenu branch, keeping ancestor menus open.
+        if (parentMenuApi && getRootApi()._containsTarget(target)) {
           close({ restoreFocus: false });
           return;
         }
         closeTree({ restoreFocus: false });
       };
-
       outsideScope.on(doc, 'pointerdown', handleOutside, true);
       outsideScope.on(doc, 'focusin', handleOutside);
     }
@@ -299,9 +281,7 @@ export function createMenu(el, options = {}) {
 
   function openAt(x, y, openOpts = {}) {
     if (!doc) return;
-    if (isOpen) {
-      close({ restoreFocus: false, immediate: true });
-    }
+    if (isOpen) close({ restoreFocus: false, immediate: true });
     const rx = Math.round(x);
     const ry = Math.round(y);
     const anchor = {
@@ -326,23 +306,12 @@ export function createMenu(el, options = {}) {
 
     outsideScope?.cleanup();
     outsideScope = null;
-
-    if (removeEscape) {
-      removeEscape();
-      removeEscape = null;
-    }
+    removeEscape?.();
+    removeEscape = null;
 
     if (triggerEl) {
-      if (manageExpanded) {
-        triggerEl.setAttribute('aria-expanded', 'false');
-      }
-      if (restoreFocus && triggerEl.isConnected && typeof triggerEl.focus === 'function') {
-        try {
-          triggerEl.focus({ preventScroll: true });
-        } catch {
-          triggerEl.focus();
-        }
-      }
+      if (manageExpanded) triggerEl.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && triggerEl.isConnected) safeFocus(triggerEl);
     }
     manageExpanded = false;
 
@@ -351,25 +320,20 @@ export function createMenu(el, options = {}) {
     } else {
       el.setAttribute('data-closing', '');
       el.classList.remove('m3-menu--open');
-      const topLayerTransitions =
-        canPopover && el.hasAttribute('popover') && supportsTopLayerExit();
-      if (topLayerTransitions) {
-        hideTopLayer();
+      if (canPopover && el.hasAttribute('popover') && supportsTopLayerExit()) {
+        closeTopLayer(el);
       }
       await waitForAnimations(el, 220);
       if (seq !== closeSeq || isOpen) return;
       finishHide();
     }
 
-    el.dispatchEvent(new CustomEvent('m3x:menu-close', { bubbles: true }));
+    emit(el, 'm3x:menu-close');
   }
 
   function closeTree(closeOpts = { restoreFocus: false }) {
-    if (parentMenuApi) {
-      parentMenuApi.closeTree(closeOpts);
-    } else {
-      close(closeOpts);
-    }
+    if (parentMenuApi) parentMenuApi.closeTree(closeOpts);
+    else close(closeOpts);
   }
 
   function activateItem(item, { fromSpace = false } = {}) {
@@ -384,15 +348,8 @@ export function createMenu(el, options = {}) {
     if (role === 'menuitemcheckbox') {
       const nextChecked = item.getAttribute('aria-checked') !== 'true';
       item.setAttribute('aria-checked', String(nextChecked));
-      el.dispatchEvent(
-        new CustomEvent('m3x:menu-select', {
-          bubbles: true,
-          detail: { item, label: getItemLabel(item), checked: nextChecked },
-        }),
-      );
-      if (fromSpace || item.hasAttribute('data-m3-keep-open')) {
-        return;
-      }
+      emit(el, 'm3x:menu-select', { item, label: getItemLabel(item), checked: nextChecked });
+      if (fromSpace || item.hasAttribute('data-m3-keep-open')) return;
     } else if (role === 'menuitemradio') {
       const group = item.closest('[role="group"]') || el;
       for (const radio of group.querySelectorAll('[role="menuitemradio"]')) {
@@ -400,22 +357,10 @@ export function createMenu(el, options = {}) {
           radio.setAttribute('aria-checked', String(radio === item));
         }
       }
-      el.dispatchEvent(
-        new CustomEvent('m3x:menu-select', {
-          bubbles: true,
-          detail: { item, label: getItemLabel(item), checked: true },
-        }),
-      );
-      if (item.hasAttribute('data-m3-keep-open')) {
-        return;
-      }
+      emit(el, 'm3x:menu-select', { item, label: getItemLabel(item), checked: true });
+      if (item.hasAttribute('data-m3-keep-open')) return;
     } else {
-      el.dispatchEvent(
-        new CustomEvent('m3x:menu-select', {
-          bubbles: true,
-          detail: { item, label: getItemLabel(item) },
-        }),
-      );
+      emit(el, 'm3x:menu-select', { item, label: getItemLabel(item) });
     }
 
     closeTree({ restoreFocus: true });
@@ -432,7 +377,6 @@ export function createMenu(el, options = {}) {
     activateItem(item, { fromSpace: false });
   });
 
-  // Hover submenu preview using pointerover + item-change guard (prevents timer reset per pixel)
   scope.on(el, 'pointerover', (event) => {
     const item = event.target?.closest?.('.m3-menu__item');
     if (!item || item.closest('.m3-menu') !== el || item === lastHoveredItem) return;
@@ -442,15 +386,11 @@ export function createMenu(el, options = {}) {
     if (isDisabledElement(item)) return;
     if (resolveSubmenuElement(item)) {
       hoverSubmenuTimer = setTimeout(() => {
-        if (isOpen && lastHoveredItem === item) {
-          openSubmenuForItem(item, { focusFirst: false });
-        }
+        if (isOpen && lastHoveredItem === item) openSubmenuForItem(item, { focusFirst: false });
       }, 120);
     } else if (activeSubmenu) {
       hoverSubmenuTimer = setTimeout(() => {
-        if (!lastHoveredItem || !resolveSubmenuElement(lastHoveredItem)) {
-          closeSubmenu();
-        }
+        if (!lastHoveredItem || !resolveSubmenuElement(lastHoveredItem)) closeSubmenu();
       }, 120);
     }
   });
@@ -484,22 +424,14 @@ export function createMenu(el, options = {}) {
 
     if (event.key === 'Tab') {
       const rootTrigger = getRootApi()._getTriggerEl();
-      if (rootTrigger && rootTrigger.isConnected && typeof rootTrigger.focus === 'function') {
-        try {
-          rootTrigger.focus({ preventScroll: true });
-        } catch {
-          rootTrigger.focus();
-        }
-      }
+      if (rootTrigger?.isConnected) safeFocus(rootTrigger);
       closeTree({ restoreFocus: false, immediate: true });
       return;
     }
 
     if (event.key === ' ') {
       event.preventDefault();
-      if (!isDisabledElement(item)) {
-        activateItem(item, { fromSpace: true });
-      }
+      if (!isDisabledElement(item)) activateItem(item, { fromSpace: true });
       return;
     }
 
@@ -527,9 +459,7 @@ export function createMenu(el, options = {}) {
     outsideScope?.cleanup();
     removeEscape?.();
     finishHide();
-    if (addedPopover) {
-      el.removeAttribute('popover');
-    }
+    if (addedPopover) el.removeAttribute('popover');
   });
 
   const api = {
@@ -539,7 +469,7 @@ export function createMenu(el, options = {}) {
     close,
     closeTree,
     toggle: (invoker = triggerEl, openOpts = {}) => {
-      if (isOpen) {
+      if (isOpen && (!invoker || invoker === triggerEl)) {
         close({ restoreFocus: true });
       } else {
         open(invoker, openOpts);
@@ -578,10 +508,7 @@ function resolveMenuForTrigger(trigger, root) {
     }
   }
   const controlsId = trigger.getAttribute('aria-controls');
-  if (controlsId && doc) {
-    return doc.getElementById(controlsId);
-  }
-  return null;
+  return controlsId && doc ? doc.getElementById(controlsId) : null;
 }
 
 function bindMenuTrigger(trigger, root) {
@@ -661,36 +588,6 @@ function bindContextSurface(surface, root) {
   setInstance(surface, COMPONENT_NAME, { destroy: teardown });
 }
 
-function bindStatusReadout(statusEl, root) {
-  if (getInstance(statusEl, COMPONENT_NAME)) return;
-  const scope = createScope();
-  const targetSelectors = statusEl.getAttribute('data-m3-menu-status');
-  const queryRoot = root?.querySelectorAll ? root : statusEl.ownerDocument || document;
-  let menus = [];
-  try {
-    menus = targetSelectors
-      ? Array.from(queryRoot.querySelectorAll(targetSelectors))
-      : Array.from(queryRoot.querySelectorAll(MENU_SELECTOR));
-  } catch {
-    menus = [];
-  }
-  for (const menuEl of menus) {
-    scope.on(menuEl, 'm3x:menu-select', (event) => {
-      const { label, checked } = event.detail || {};
-      if (!label) return;
-      statusEl.textContent =
-        typeof checked === 'boolean'
-          ? `Last action: ${label} (${checked ? 'On' : 'Off'})`
-          : `Last action: ${label}`;
-    });
-  }
-  const teardown = () => {
-    scope.cleanup();
-    deleteInstance(statusEl, COMPONENT_NAME);
-  };
-  setInstance(statusEl, COMPONENT_NAME, { destroy: teardown });
-}
-
 /**
  * Initializes all `.m3-menu` instances and `[data-m3-menu-trigger]` triggers.
  * @param {ParentNode} [root=document]
@@ -701,7 +598,6 @@ export function initMenu(root = typeof document !== 'undefined' ? document : nul
   const instances = queryElements(root, MENU_SELECTOR).map((menuEl) => createMenu(menuEl));
   for (const trigger of queryElements(root, TRIGGER_SELECTOR)) bindMenuTrigger(trigger, root === trigger ? docRoot : root);
   for (const surface of queryElements(root, CONTEXT_SELECTOR)) bindContextSurface(surface, root === surface ? docRoot : root);
-  for (const statusEl of queryElements(root, STATUS_SELECTOR)) bindStatusReadout(statusEl, root === statusEl ? docRoot : root);
   return instances;
 }
 

@@ -15,9 +15,16 @@
 - **Alternatives:** `list`, `table`, `accordion`, `sheet`
 - **Pairs well with:** `layout-grid`, `button`, `badge`, `avatar`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `content-toolbar`, `account-menu`
+- **Sizing:** Spans 4/6/8/12 grid columns inside .m3-layout-grid or stacks inside .m3-pane.
+- **Anti-Patterns:** Never apply .m3-glass to content cards (solid tonal surface only). Never place cards inside app bars or nav rails.
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-card`, `.m3-divider`, `.m3-list`, `.m3-state-layer`, `.m3-table-container`, `.m3-table-wrap`, `.m3-tabs`
+- **Root / Containers:** `.m3-accordion`, `.m3-banner`, `.m3-card`, `.m3-divider`, `.m3-list`, `.m3-state-layer`, `.m3-table-card`, `.m3-table-container`, `.m3-table-wrap`, `.m3-tabs`
 - **Modifiers:** `.m3-card--dragged`, `.m3-card--elevated`, `.m3-card--filled`, `.m3-card--interactive`, `.m3-card--large`, `.m3-card--outlined`
 - **Elements:** `.m3-card__action`, `.m3-card__action--filled`, `.m3-card__actions`, `.m3-card__body`, `.m3-card__header`, `.m3-card__media`, `.m3-card__subtitle`, `.m3-card__title`
 

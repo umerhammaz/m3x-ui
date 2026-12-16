@@ -16,15 +16,24 @@
 - **Alternatives:** `select`, `popover`, `split-button`, `sheet`
 - **Pairs well with:** `icon-button`, `button`, `app-bar`, `table`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `account-menu`, `overlay`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `main-content`
+- **Sizing:** 180–320px anchored command dropdown with 48px touch-target items and optional --grouped sections.
+- **Max Per Region:** `account-menu`: max 1, `overlay`: max 1
+- **Anti-Patterns:** Never use menu for form field selection (use select) or arbitrary forms (use popover).
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-menu`
 - **Modifiers:** `.m3-menu--grouped`, `.m3-menu--open`, `.m3-menu--vibrant`, `.m3-menu--vibrant-primary`
 - **Elements:** `.m3-menu__check`, `.m3-menu__divider`, `.m3-menu__group`, `.m3-menu__icon`, `.m3-menu__item`, `.m3-menu__label`, `.m3-menu__shortcut`, `.m3-menu__submenu-icon`
+- **State Classes:** `.is-selected`
 
 ## Attributes (`data-m3-*` & `data-*`)
 
-- **`data-m3-*`:** `data-m3-context-menu`, `data-m3-keep-open`, `data-m3-menu-placement`, `data-m3-menu-status`, `data-m3-menu-submenu`, `data-m3-menu-trigger`
+- **`data-m3-*`:** `data-m3-context-menu`, `data-m3-keep-open`, `data-m3-menu-placement`, `data-m3-menu-submenu`, `data-m3-menu-trigger`
 - **Other `data-*`:** `data-placement`
 
 ## JavaScript API & Events
@@ -32,7 +41,7 @@
 - **Exports:** `createMenu(el, options = {})`, `initMenu(root = document)`
 - **Instance Lookup:** `M3X.getInstance(el, 'menu')`
 - **Controller Methods / Props:** `el`, `open()`, `openAt()`, `close()`, `closeTree()`, `toggle()`, `isOpen()`, `refresh()`, `destroy()`
-- **Custom Events:** `m3x:menu-close`; `m3x:menu-select` (`detail: { item, label: getItemLabel(item), checked: nextChecked }`); `m3x:menu-open`
+- **Custom Events:** `m3x:menu-open`; `m3x:menu-close`; `m3x:menu-select` (`detail: { item, label: getItemLabel(item), checked: nextChecked }`)
 
 ## Minimal Working HTML
 

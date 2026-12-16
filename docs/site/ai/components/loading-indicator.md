@@ -16,6 +16,13 @@
 - **Alternatives:** `progress-indicator`, `button`
 - **Pairs well with:** `card`, `app-bar`, `dialog`, `sheet`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `page-header`, `content-toolbar`, `main-content`, `overlay`
+- **Forbidden Regions:** `app-bar-search`, `nav-primary`, `nav-footer`, `account-menu`
+- **Sizing:** 38px (--sm), 48px default, 56px (--lg) morphing polygon.
+- **Anti-Patterns:** Never use when percentage progress is known (use progress-indicator) or inside buttons (use data-loading="true").
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-loading`
@@ -65,4 +72,4 @@
 
 ## Design Tokens Used
 
-`--md-sys-color-primary`, `--md-sys-color-primary-container`, `--md-sys-color-on-primary-container`, `--md-sys-shape-corner-full`, `--md-sys-motion-easing-fast-effects`, `--md-sys-motion-duration-fast-effects`
+`--md-sys-color-primary`, `--md-sys-color-primary-container`, `--md-sys-color-on-primary-container`, `--md-sys-shape-corner-full`, `--md-sys-motion-fast-effects`

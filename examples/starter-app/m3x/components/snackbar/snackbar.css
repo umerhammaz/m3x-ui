@@ -4,9 +4,10 @@
 
 .m3-snackbar-region {
   --m3-snackbar-offset-bottom: var(--md-sys-spacing-4);
+  --_sn-bottom: calc(var(--m3-snackbar-offset-bottom) + var(--m3-bottom-chrome-offset, 0px) + env(safe-area-inset-bottom, 0px));
 
   position: fixed;
-  inset-block-end: calc(var(--m3-snackbar-offset-bottom) + env(safe-area-inset-bottom, 0px));
+  inset-block-end: var(--_sn-bottom);
   inset-inline: var(--md-sys-spacing-4);
   z-index: 1500;
   display: flex;
@@ -21,7 +22,7 @@
 }
 
 .m3-snackbar-region[popover] {
-  inset: auto var(--md-sys-spacing-4) calc(var(--m3-snackbar-offset-bottom) + env(safe-area-inset-bottom, 0px)) var(--md-sys-spacing-4);
+  inset: auto var(--md-sys-spacing-4) var(--_sn-bottom) var(--md-sys-spacing-4);
   margin: 0 auto;
   inline-size: fit-content;
   max-inline-size: calc(100dvw - var(--md-sys-spacing-8));
@@ -44,13 +45,14 @@
   min-block-size: 48px;
   padding-block: var(--md-sys-spacing-1);
   padding-inline: var(--md-sys-spacing-4);
-  border-radius: var(--md-sys-shape-corner-extra-small);
+  border: 1px solid color-mix(in srgb, var(--md-sys-color-inverse-on-surface) 14%, transparent);
+  border-radius: var(--md-sys-shape-corner-medium);
   background-color: var(--m3-snackbar-bg);
   -webkit-backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
   backdrop-filter: var(--md-sys-material-chrome-filter-smoked);
   color: var(--m3-snackbar-fg);
   box-shadow: var(--md-sys-elevation-level3);
-  font: var(--md-sys-typescale-body-medium-weight) var(--md-sys-typescale-body-medium-size)/var(--md-sys-typescale-body-medium-line-height) var(--md-sys-typescale-body-medium-font);
+  font: var(--md-sys-type-body-medium);
   letter-spacing: var(--md-sys-typescale-body-medium-tracking);
   opacity: 0;
   transform: translateY(16px) scale(0.96);
@@ -147,7 +149,7 @@
   border-radius: var(--md-sys-shape-corner-full);
   background: transparent;
   color: var(--m3-snackbar-action);
-  font: var(--md-sys-typescale-label-large-weight) var(--md-sys-typescale-label-large-size)/var(--md-sys-typescale-label-large-line-height) var(--md-sys-typescale-label-large-font);
+  font: var(--md-sys-type-label-large);
   letter-spacing: var(--md-sys-typescale-label-large-tracking);
   cursor: pointer;
 }

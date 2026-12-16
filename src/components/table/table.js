@@ -4,6 +4,7 @@ import {
   deleteInstance,
   emit,
   getInstance,
+  observeResize,
   queryElements,
   registerComponent,
   setInstance,
@@ -187,16 +188,14 @@ export function createTable(element, options = {}) {
     const h = visibleCaption.offsetHeight;
     if (h > 0) {
       table.style.setProperty('--m3-table-caption-height', `${h}px`);
+    } else {
+      table.style.removeProperty('--m3-table-caption-height');
     }
   }
 
   if (visibleCaption) {
     syncCaptionHeight();
-    if (typeof ResizeObserver === 'function') {
-      const ro = new ResizeObserver(syncCaptionHeight);
-      ro.observe(visibleCaption);
-      scope.add(() => ro.disconnect());
-    }
+    scope.add(observeResize(visibleCaption, syncCaptionHeight));
   }
 
   function announceStatus(message) {
@@ -246,23 +245,24 @@ export function createTable(element, options = {}) {
 
   function syncSelectionUI({ emit: shouldEmit = false } = {}) {
     const allBoxes = getRowCheckboxes({ visibleOnly: false });
-    const visibleBoxes = getRowCheckboxes({ visibleOnly: true });
-    const enabledVisible = visibleBoxes.filter((cb) => !cb.disabled);
     const selectedRows = [];
+    let enabledVisibleCount = 0;
+    let checkedVisibleCount = 0;
 
     for (const cb of allBoxes) {
       const row = cb.closest('tr');
       if (row) {
         row.classList.toggle('is-selected', cb.checked);
+        if (cb.checked) selectedRows.push(row);
       }
-      if (cb.checked && row) {
-        selectedRows.push(row);
+      if (!row?.hidden && !cb.disabled) {
+        enabledVisibleCount += 1;
+        if (cb.checked) checkedVisibleCount += 1;
       }
     }
 
-    const checkedVisibleCount = enabledVisible.filter((cb) => cb.checked).length;
-    const allChecked = enabledVisible.length > 0 && checkedVisibleCount === enabledVisible.length;
-    const someChecked = checkedVisibleCount > 0 && checkedVisibleCount < enabledVisible.length;
+    const allChecked = enabledVisibleCount > 0 && checkedVisibleCount === enabledVisibleCount;
+    const someChecked = checkedVisibleCount > 0 && checkedVisibleCount < enabledVisibleCount;
 
     for (const headerCb of getHeaderCheckboxes()) {
       headerCb.checked = allChecked;

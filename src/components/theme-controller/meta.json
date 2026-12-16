@@ -30,7 +30,7 @@
     {
       "name": "Compact",
       "class": "m3-theme-controller m3-theme-controller--compact",
-      "description": "Inline horizontal toolbar widget for headers, nav bars, and developer playgrounds."
+      "description": "Compact inline theme-mode toggle bar (or custom data-m3-sections subset) for toolbars and developer playgrounds."
     }
   ],
   "states": [

@@ -7,15 +7,18 @@
 
 import {
   announce,
+  closeTopLayer,
   createScope,
   deleteInstance,
   el as createEl,
   emit,
   getInstance,
   linkCleanup,
+  openTopLayer,
   queryElements,
   registerComponent,
   runLinkedCleanups,
+  safeFocus,
   setInstance,
   supportsPopover,
   waitForAnimations,
@@ -23,9 +26,9 @@ import {
 
 const COMPONENT_NAME = 'snackbar';
 const SNACKBAR_SELECTOR = '.m3-snackbar';
-const TRIGGER_SELECTOR = '[data-m3-snackbar-trigger], [data-m3-snackbar-message]:not(.m3-snackbar):not(p):not(span)';
+const TRIGGER_SELECTOR = '[data-m3-snackbar-trigger], button[data-m3-snackbar-message], a[data-m3-snackbar-message], [role="button"][data-m3-snackbar-message]';
 const SHOW_SELECTOR = '[data-m3-snackbar-show]';
-const SELECTOR = `${SNACKBAR_SELECTOR}, [data-m3-snackbar-trigger], [data-m3-snackbar-message]`;
+const SELECTOR = `${SNACKBAR_SELECTOR}, ${TRIGGER_SELECTOR}`;
 
 const DEFAULT_DURATION = 4500;
 const MAX_QUEUE_SIZE = 4;
@@ -38,12 +41,30 @@ let activeEntry = null;
 let isExiting = false;
 let exitSeq = 0;
 
+function parseDuration(raw, fallback) {
+  if (raw == null) return fallback;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return fallback;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return n === 0 ? Infinity : n;
+}
+
 function bindPauseResume(scope, node, timer, doc) {
-  scope.on(node, 'pointerenter', () => timer.pause());
-  scope.on(node, 'pointerleave', () => { if (!doc || !node.contains(doc.activeElement)) timer.resume(); });
+  let pointerHovering = false;
+  scope.on(node, 'pointerenter', (e) => {
+    if (e.pointerType === 'touch') return;
+    pointerHovering = true;
+    timer.pause();
+  });
+  scope.on(node, 'pointerleave', (e) => {
+    if (e.pointerType === 'touch') return;
+    pointerHovering = false;
+    if (!doc || !node.contains(doc.activeElement)) timer.resume();
+  });
   scope.on(node, 'focusin', () => timer.pause());
   scope.on(node, 'focusout', (e) => {
-    if ((!e.relatedTarget || !node.contains(e.relatedTarget)) && !node.matches(':hover')) timer.resume();
+    if ((!e.relatedTarget || !node.contains(e.relatedTarget)) && !pointerHovering) timer.resume();
   });
 }
 
@@ -114,7 +135,11 @@ const singletonTimer = createCountdownTimer(() => dismissSnackbar('timeout'));
 
 function ensureSingletonHost() {
   if (typeof document === 'undefined' || !document.body) return null;
-  if (singletonHost && singletonHost.region.isConnected) return singletonHost;
+  if (singletonHost) {
+    if (singletonHost.region.isConnected) return singletonHost;
+    singletonHost.scope.cleanup();
+    singletonHost = null;
+  }
 
   const region = createEl('div', {
     class: 'm3-snackbar-region',
@@ -174,18 +199,14 @@ function ensureSingletonHost() {
     if (typeof handler === 'function') {
       handler();
     }
-    if (hadFocus && triggerEl && triggerEl.isConnected && typeof triggerEl.focus === 'function') {
-      triggerEl.focus({ preventScroll: true });
-    }
+    if (hadFocus) safeFocus(triggerEl);
   });
 
   scope.on(dismissBtn, 'click', () => {
     const triggerEl = activeEntry?.returnFocusTo;
     const hadFocus = card.contains(document.activeElement);
     dismissSnackbar('dismiss');
-    if (hadFocus && triggerEl && triggerEl.isConnected && typeof triggerEl.focus === 'function') {
-      triggerEl.focus({ preventScroll: true });
-    }
+    if (hadFocus) safeFocus(triggerEl);
   });
 
   singletonHost = {
@@ -221,15 +242,7 @@ function presentNextFromQueue() {
 
   host.dismissBtn.hidden = !entry.dismissible;
 
-  if (typeof host.region.showPopover === 'function' && host.region.hasAttribute('popover')) {
-    try {
-      if (!host.region.matches(':popover-open')) {
-        host.region.showPopover();
-      }
-    } catch {
-      // Fallback to fixed positioning already applied in CSS
-    }
-  }
+  openTopLayer(host.region, { repromote: true });
 
   host.card.hidden = false;
   host.card.classList.add('m3-snackbar--open');
@@ -332,15 +345,7 @@ export async function dismissSnackbar(reason = 'programmatic') {
     presentNextFromQueue();
     return;
   }
-  if (typeof region.hidePopover === 'function' && region.hasAttribute('popover')) {
-    try {
-      if (region.matches(':popover-open')) {
-        region.hidePopover();
-      }
-    } catch {
-      // Ignore if already closed
-    }
-  }
+  closeTopLayer(region);
 }
 
 /**
@@ -367,10 +372,7 @@ export function createSnackbar(el, options = {}) {
 
   const scope = createScope();
   const doc = el.ownerDocument || (typeof document !== 'undefined' ? document : null);
-  const durationAttr = el.getAttribute('data-m3-snackbar-duration');
-  const duration =
-    options.duration ??
-    (durationAttr !== null ? Number(durationAttr) || Infinity : Infinity);
+  const duration = options.duration ?? parseDuration(el.getAttribute('data-m3-snackbar-duration'), Infinity);
   let hideSeq = 0;
 
   const timer = createCountdownTimer(() => hide());
@@ -461,8 +463,7 @@ function bindSnackbarTrigger(trigger) {
     const dismissible = trigger.getAttribute('data-m3-snackbar-dismissible') === 'true';
     const multiline = trigger.getAttribute('data-m3-snackbar-multiline') === 'true';
     const replace = trigger.getAttribute('data-m3-snackbar-replace') === 'true';
-    const rawDuration = trigger.getAttribute('data-m3-snackbar-duration');
-    const duration = rawDuration !== null ? Number(rawDuration) : DEFAULT_DURATION;
+    const duration = parseDuration(trigger.getAttribute('data-m3-snackbar-duration'), DEFAULT_DURATION);
     const actionAnnounce = trigger.getAttribute('data-m3-snackbar-action-announce') || '';
 
     showSnackbar({

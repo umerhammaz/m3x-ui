@@ -1,11 +1,12 @@
 import {
+  createNotchOutline,
   createScope,
   deleteInstance,
-  el,
   getInstance,
   isDisabledElement,
   queryElements,
   registerComponent,
+  safeFocus,
   setInstance,
   supportsUserInvalid,
   uid,
@@ -14,21 +15,6 @@ import {
 const COMPONENT_NAME = 'text-field';
 const SELECTOR = '.m3-text-field, [data-m3-text-field]';
 const ALWAYS_POPULATED_TYPES = new Set(['date', 'time', 'datetime-local', 'month', 'week']);
-
-function buildOutlineDom(labelText) {
-  const spacer = el('span', { class: 'm3-text-field__outline-spacer', 'aria-hidden': 'true' }, [
-    labelText || '',
-  ]);
-  const notch = el('span', { class: 'm3-text-field__outline-notch' }, [spacer]);
-  const leading = el('span', { class: 'm3-text-field__outline-leading' });
-  const trailing = el('span', { class: 'm3-text-field__outline-trailing' });
-  const outline = el('span', { class: 'm3-text-field__outline', 'aria-hidden': 'true' }, [
-    leading,
-    notch,
-    trailing,
-  ]);
-  return { outline, spacer };
-}
 
 function setDescribedByState(input, errorId, supportId, isInvalid) {
   if (!input) return;
@@ -82,6 +68,7 @@ export function createTextField(rootEl, opts = {}) {
   let outlineDom = null;
   let hasInteracted = false;
   let hasBlurred = false;
+  let isClearing = false;
   let explicitError = typeof opts.error === 'boolean' ? opts.error : false;
   let initialMarkupError =
     typeof opts.error !== 'boolean' && rootEl.classList.contains('m3-text-field--error');
@@ -114,7 +101,7 @@ export function createTextField(rootEl, opts = {}) {
       container.setAttribute('data-m3-notched', 'true');
       return;
     }
-    outlineDom = buildOutlineDom(label ? label.textContent.trim() : '');
+    outlineDom = createNotchOutline('m3-text-field', label ? label.textContent.trim() : '');
     container.prepend(outlineDom.outline);
     container.setAttribute('data-m3-notched', 'true');
   }
@@ -180,6 +167,22 @@ export function createTextField(rootEl, opts = {}) {
     syncValidation();
   }
 
+  function performClear(focusInput) {
+    if (input.disabled || input.readOnly) return;
+    isClearing = true;
+    try {
+      input.value = '';
+      if (focusInput) safeFocus(input);
+      hasInteracted = true;
+      hasBlurred = false;
+      syncAll();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    } finally {
+      isClearing = false;
+    }
+  }
+
   ensureNotchOutline();
   syncAll();
 
@@ -190,7 +193,7 @@ export function createTextField(rootEl, opts = {}) {
 
   scope.on(input, 'change', () => {
     hasInteracted = true;
-    if (doc.activeElement !== input) {
+    if (!isClearing && doc.activeElement !== input) {
       hasBlurred = true;
     }
     syncAll();
@@ -214,17 +217,7 @@ export function createTextField(rootEl, opts = {}) {
     scope.on(clearBtn, 'pointerdown', (event) => {
       event.preventDefault();
     });
-
-    scope.on(clearBtn, 'click', () => {
-      if (input.disabled || input.readOnly) return;
-      input.value = '';
-      hasInteracted = true;
-      hasBlurred = false;
-      syncAll();
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-      input.focus({ preventScroll: true });
-    });
+    scope.on(clearBtn, 'click', () => performClear(true));
   }
 
   if (input.form) {
@@ -256,14 +249,7 @@ export function createTextField(rootEl, opts = {}) {
       input.value = next == null ? '' : String(next);
       syncAll();
     },
-    clear() {
-      if (input.disabled || input.readOnly) return;
-      input.value = '';
-      hasBlurred = false;
-      syncAll();
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    },
+    clear: () => performClear(false),
     setError(flag, message) {
       explicitError = Boolean(flag);
       initialMarkupError = false;

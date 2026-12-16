@@ -6,16 +6,19 @@
  */
 
 import {
+  closeTopLayer,
   createScope,
   deleteInstance,
   el as createEl,
   emit,
   escapeStack,
   getInstance,
+  openTopLayer,
   positionFloating,
   preassignPlacement,
   queryElements,
   registerComponent,
+  safeFocus,
   setInstance,
   supportsPopover,
   supportsTopLayerExit,
@@ -114,16 +117,9 @@ export function createTooltip(tooltipEl, options = {}) {
     return r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw;
   };
 
-  const hideTopLayer = () => {
-    if (canPopover && typeof tooltipEl.hidePopover === 'function' && tooltipEl.hasAttribute('popover')) {
-      try { if (tooltipEl.matches(':popover-open')) tooltipEl.hidePopover(); } catch { /* ignore */ }
-    }
-  };
-
   const finishHide = () => {
     tooltipEl.removeAttribute('data-closing');
-    tooltipEl.classList.remove('m3-tooltip--open');
-    hideTopLayer();
+    closeTopLayer(tooltipEl, { openClass: 'm3-tooltip--open' });
     tooltipEl.hidden = true;
     floatingHandle?.destroy();
     floatingHandle = null;
@@ -158,9 +154,7 @@ export function createTooltip(tooltipEl, options = {}) {
     tooltipEl.hidden = false;
 
     preassignPlacement(trigger, tooltipEl, { placement, offset, padding: 8 });
-    if (canPopover && typeof tooltipEl.showPopover === 'function' && tooltipEl.hasAttribute('popover')) {
-      try { if (!tooltipEl.matches(':popover-open')) tooltipEl.showPopover(); } catch { /* fallback */ }
-    }
+    openTopLayer(tooltipEl);
 
     floatingHandle?.destroy();
     floatingHandle = positionFloating(trigger, tooltipEl, { placement, offset, padding: 8, autoUpdate: true });
@@ -212,8 +206,11 @@ export function createTooltip(tooltipEl, options = {}) {
       finishHide();
     } else {
       tooltipEl.setAttribute('data-closing', '');
-      tooltipEl.classList.remove('m3-tooltip--open');
-      if (canPopover && tooltipEl.hasAttribute('popover') && supportsTopLayerExit()) hideTopLayer();
+      if (canPopover && tooltipEl.hasAttribute('popover') && supportsTopLayerExit()) {
+        closeTopLayer(tooltipEl, { openClass: 'm3-tooltip--open' });
+      } else {
+        tooltipEl.classList.remove('m3-tooltip--open');
+      }
       await waitForAnimations(tooltipEl, 180);
       if (seq !== hideSeq || isOpen) return;
       finishHide();
@@ -261,7 +258,7 @@ export function createTooltip(tooltipEl, options = {}) {
         const focusables = tooltipEl.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])');
         if (focusables.length && event.target === focusables[0] && currentTrigger?.isConnected) {
           event.preventDefault();
-          currentTrigger.focus({ preventScroll: true });
+          safeFocus(currentTrigger);
         }
       }
     });
@@ -343,7 +340,7 @@ export function createTooltip(tooltipEl, options = {}) {
             e.preventDefault();
             activeFocusTrigger = tooltipEl;
             clearTimers();
-            firstAction.focus({ preventScroll: true });
+            safeFocus(firstAction);
           }
         }
       });
@@ -403,6 +400,7 @@ function ensureShorthandSingleton(doc) {
   let activeTextTrigger = null;
   let pointerTrigger = null;
   let focusTrigger = null;
+  let pointerOnTip = false;
   let touchTimer = 0;
   let sx = 0;
   let sy = 0;
@@ -417,6 +415,19 @@ function ensureShorthandSingleton(doc) {
     if (!tipNode || !tipNode.isConnected) {
       tipNode = createEl('div', { id: uid('m3-tooltip'), class: 'm3-tooltip m3-tooltip--plain', role: 'tooltip', hidden: true });
       (doc.body || doc.documentElement)?.appendChild(tipNode);
+      pointerOnTip = false;
+      scope.on(tipNode, 'pointerenter', () => {
+        pointerOnTip = true;
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = 0; }
+      });
+      scope.on(tipNode, 'pointerleave', () => {
+        pointerOnTip = false;
+        scheduleDismiss();
+      });
+      scope.on(tipNode, 'pointercancel', () => {
+        pointerOnTip = false;
+        scheduleDismiss();
+      });
       tipApi = createTooltip(tipNode);
     }
     return tipApi;
@@ -454,7 +465,7 @@ function ensureShorthandSingleton(doc) {
     if (hideTimer) clearTimeout(hideTimer);
     hideTimer = setTimeout(() => {
       hideTimer = 0;
-      if (!pointerTrigger && !focusTrigger && tipApi?.isOpen()) {
+      if (!pointerTrigger && !focusTrigger && !pointerOnTip && tipApi?.isOpen()) {
         tipApi.hide();
         activeTextTrigger?.removeAttribute('aria-describedby');
         activeTextTrigger = null;
@@ -512,6 +523,7 @@ function ensureShorthandSingleton(doc) {
 
   scope.add(() => {
     clearT();
+    pointerOnTip = false;
     activeTextTrigger?.removeAttribute('aria-describedby');
     tipApi?.destroy();
     tipNode?.remove();
@@ -527,7 +539,7 @@ function ensureShorthandSingleton(doc) {
     },
     release(trigger) {
       refs.delete(trigger);
-      if (activeTrigger === trigger) { clearT(); tipApi?.hide({ immediate: true }); activeTrigger = null; }
+      if (activeTrigger === trigger) { clearT(); pointerOnTip = false; tipApi?.hide({ immediate: true }); activeTrigger = null; }
       if (pointerTrigger === trigger) pointerTrigger = null;
       if (focusTrigger === trigger) focusTrigger = null;
       if (!refs.size) rec.destroy();

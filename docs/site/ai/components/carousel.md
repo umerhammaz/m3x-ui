@@ -16,6 +16,13 @@
 - **Alternatives:** `card`, `layout-grid`, `tabs`
 - **Pairs well with:** `card`, `icon-button`, `badge`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `main-content`
+- **Forbidden Regions:** `app-bar-leading`, `app-bar-search`, `app-bar-trailing`, `nav-primary`, `nav-footer`, `page-header`, `content-toolbar`, `account-menu`, `overlay`
+- **Sizing:** Full container width horizontal media strip inside .m3-shell__content / .m3-layout-grid.
+- **Anti-Patterns:** Never hide primary navigation or critical text inside a horizontally scrolling carousel.
+
 ## CSS Classes
 
 - **Root / Containers:** `.m3-carousel`

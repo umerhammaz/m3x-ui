@@ -15,11 +15,19 @@
 - **Alternatives:** `card`, `divider`
 - **Pairs well with:** `card`, `navigation-rail`, `app-bar`, `table`
 
+## Placement & Sizing
+
+- **Allowed Regions:** `nav-primary`, `page-header`, `content-toolbar`, `main-content`
+- **Forbidden Regions:** `app-bar-search`, `account-menu`, `overlay`
+- **Sizing:** 4 cols (<600px), 8 cols (600–839px), 12 cols (>=840px); .m3-shell + .m3-pane-layout--list-detail / --supporting.
+- **Max Per Region:** `main-content`: max 1
+- **Anti-Patterns:** Never omit .m3-shell__nav / .m3-shell__bottom-nav pairing on responsive apps. Never use .m3-layout-grid for a 2-button cluster (use .m3-row).
+
 ## CSS Classes
 
-- **Root / Containers:** `.m3-col-span-1`, `.m3-col-span-10`, `.m3-col-span-11`, `.m3-col-span-12`, `.m3-col-span-2`, `.m3-col-span-3`, `.m3-col-span-4`, `.m3-col-span-5`, `.m3-col-span-6`, `.m3-col-span-7`, `.m3-col-span-8`, `.m3-col-span-9`, `.m3-col-span-full`, `.m3-col-span-lg-1`, `.m3-col-span-lg-10`, `.m3-col-span-lg-11`, `.m3-col-span-lg-12`, `.m3-col-span-lg-2`, `.m3-col-span-lg-3`, `.m3-col-span-lg-4`, `.m3-col-span-lg-5`, `.m3-col-span-lg-6`, `.m3-col-span-lg-7`, `.m3-col-span-lg-8`, `.m3-col-span-lg-9`, `.m3-col-span-md-1`, `.m3-col-span-md-2`, `.m3-col-span-md-3`, `.m3-col-span-md-4`, `.m3-col-span-md-5`, `.m3-col-span-md-6`, `.m3-col-span-md-7`, `.m3-col-span-md-8`, `.m3-col-span-xl-1`, `.m3-col-span-xl-10`, `.m3-col-span-xl-11`, `.m3-col-span-xl-12`, `.m3-col-span-xl-2`, `.m3-col-span-xl-3`, `.m3-col-span-xl-4`, `.m3-col-span-xl-5`, `.m3-col-span-xl-6`, `.m3-col-span-xl-7`, `.m3-col-span-xl-8`, `.m3-col-span-xl-9`, `.m3-layout-container`, `.m3-layout-grid`, `.m3-pane`, `.m3-pane-layout`
+- **Root / Containers:** `.m3-col-span-1`, `.m3-col-span-10`, `.m3-col-span-11`, `.m3-col-span-12`, `.m3-col-span-2`, `.m3-col-span-3`, `.m3-col-span-4`, `.m3-col-span-5`, `.m3-col-span-6`, `.m3-col-span-7`, `.m3-col-span-8`, `.m3-col-span-9`, `.m3-col-span-full`, `.m3-col-span-lg-1`, `.m3-col-span-lg-10`, `.m3-col-span-lg-11`, `.m3-col-span-lg-12`, `.m3-col-span-lg-2`, `.m3-col-span-lg-3`, `.m3-col-span-lg-4`, `.m3-col-span-lg-5`, `.m3-col-span-lg-6`, `.m3-col-span-lg-7`, `.m3-col-span-lg-8`, `.m3-col-span-lg-9`, `.m3-col-span-md-1`, `.m3-col-span-md-2`, `.m3-col-span-md-3`, `.m3-col-span-md-4`, `.m3-col-span-md-5`, `.m3-col-span-md-6`, `.m3-col-span-md-7`, `.m3-col-span-md-8`, `.m3-col-span-xl-1`, `.m3-col-span-xl-10`, `.m3-col-span-xl-11`, `.m3-col-span-xl-12`, `.m3-col-span-xl-2`, `.m3-col-span-xl-3`, `.m3-col-span-xl-4`, `.m3-col-span-xl-5`, `.m3-col-span-xl-6`, `.m3-col-span-xl-7`, `.m3-col-span-xl-8`, `.m3-col-span-xl-9`, `.m3-layout-container`, `.m3-layout-grid`, `.m3-page-header`, `.m3-pane`, `.m3-pane-layout`, `.m3-shell`, `.m3-toolbar`
 - **Modifiers:** `.m3-layout-grid--container`, `.m3-layout-grid--fluid`, `.m3-pane--elevated`, `.m3-pane--tonal`, `.m3-pane-layout--container`, `.m3-pane-layout--list-detail`, `.m3-pane-layout--supporting`
-- **Elements:** None
+- **Elements:** `.m3-page-header__actions`, `.m3-page-header__copy`, `.m3-shell__bottom-nav`, `.m3-shell__content`, `.m3-shell__main`, `.m3-shell__nav`, `.m3-toolbar__end`, `.m3-toolbar__start`
 
 ## Attributes (`data-m3-*` & `data-*`)
 

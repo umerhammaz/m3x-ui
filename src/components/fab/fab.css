@@ -10,13 +10,12 @@
     --_fab-radius: var(--md-sys-shape-corner-large);
     --_fab-radius-pressed: var(--md-sys-shape-corner-medium);
 
-    --_fab-t: 56%;
+    --_fab-t: var(--md-sys-material-tint-mix);
     --_fab-c: var(--md-sys-color-primary-container);
     --_fab-bg: color-mix(in oklch, var(--_fab-c) var(--_fab-t), var(--md-sys-material-chrome-bg));
     --_fab-color: var(--md-sys-color-on-primary-container);
-    --_fab-rim: inset 0 1px 0 rgb(255 255 255 / calc(var(--_m3-mat-spec) * 0.65));
-    --_fab-shadow: var(--_fab-rim), var(--md-sys-elevation-level3);
-    --_fab-shadow-hover: var(--_fab-rim), var(--md-sys-elevation-level4);
+    --_fab-shadow: var(--md-sys-elevation-level3);
+    --_fab-shadow-hover: var(--md-sys-elevation-level4);
     --_fab-shadow-active: var(--_fab-shadow);
 
     box-sizing: border-box;
@@ -31,14 +30,14 @@
     height: var(--_fab-size);
     padding: 0;
     margin: 0;
-    border: 1px solid var(--md-sys-material-chrome-border);
+    border: 1px solid var(--md-sys-material-fab-border);
     border-radius: var(--_fab-radius);
     background: var(--_fab-bg) var(--md-sys-material-chrome-sheen);
     -webkit-backdrop-filter: var(--md-sys-material-chrome-filter);
     backdrop-filter: var(--md-sys-material-chrome-filter);
     color: var(--_fab-color);
     box-shadow: var(--_fab-shadow);
-    font: var(--md-sys-typescale-title-medium-weight) var(--md-sys-typescale-title-medium-size)/var(--md-sys-typescale-title-medium-line-height) var(--md-sys-typescale-title-medium-font);
+    font: var(--md-sys-type-title-medium);
     letter-spacing: var(--md-sys-typescale-title-medium-tracking);
     text-decoration: none;
     white-space: nowrap;
@@ -50,7 +49,18 @@
     transition:
       border-radius var(--md-sys-motion-fast-spatial),
       background-color var(--md-sys-motion-fast-effects),
-      color var(--md-sys-motion-fast-effects);
+      color var(--md-sys-motion-fast-effects),
+      box-shadow var(--md-sys-motion-fast-effects);
+  }
+
+  .m3-fab::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: var(--md-sys-material-chrome-bevel);
+    z-index: -1;
   }
 
   /* M3 State Layer (GPU-composited opacity) */
@@ -88,7 +98,7 @@
     --_fab-icon-size: 28px;
     --_fab-radius: var(--md-sys-shape-corner-large-increased);
     --_fab-radius-pressed: var(--md-sys-shape-corner-large);
-    font: var(--md-sys-typescale-title-large-weight) var(--md-sys-typescale-title-large-size)/var(--md-sys-typescale-title-large-line-height) var(--md-sys-typescale-title-large-font);
+    font: var(--md-sys-type-title-large);
     letter-spacing: var(--md-sys-typescale-title-large-tracking);
   }
 
@@ -97,7 +107,7 @@
     --_fab-icon-size: 36px;
     --_fab-radius: var(--md-sys-shape-corner-extra-large);
     --_fab-radius-pressed: var(--md-sys-shape-corner-large);
-    font: var(--md-sys-typescale-headline-small-weight) var(--md-sys-typescale-headline-small-size)/var(--md-sys-typescale-headline-small-line-height) var(--md-sys-typescale-headline-small-font);
+    font: var(--md-sys-type-headline-small);
     letter-spacing: var(--md-sys-typescale-headline-small-tracking);
   }
 
@@ -113,7 +123,8 @@
       border-radius var(--md-sys-motion-fast-spatial),
       grid-template-columns var(--md-sys-motion-default-effects),
       background-color var(--md-sys-motion-fast-effects),
-      color var(--md-sys-motion-fast-effects);
+      color var(--md-sys-motion-fast-effects),
+      box-shadow var(--md-sys-motion-fast-effects);
   }
 
   .m3-fab--extended:has(> .m3-icon) {
@@ -121,7 +132,9 @@
     grid-auto-flow: column;
     grid-template-columns: var(--_fab-icon-size) 1fr;
     align-items: center;
-    padding-inline: var(--md-sys-spacing-4) var(--md-sys-spacing-5);
+    justify-items: start;
+    text-align: start;
+    padding-inline: calc(var(--md-sys-spacing-4) - 1px) calc(var(--md-sys-spacing-5) - 1px);
   }
 
   .m3-fab--extended > .m3-fab__label,
@@ -142,7 +155,7 @@
   }
 
   .m3-fab--extended.m3-fab--medium:has(> .m3-icon) {
-    padding-inline: var(--md-sys-spacing-5) var(--md-sys-spacing-6);
+    padding-inline: calc(var(--md-sys-spacing-5) - 1px) calc(var(--md-sys-spacing-6) - 1px);
   }
 
   .m3-fab--extended.m3-fab--large {
@@ -151,19 +164,22 @@
   }
 
   .m3-fab--extended.m3-fab--large:has(> .m3-icon) {
-    padding-inline: var(--md-sys-spacing-6) var(--md-sys-spacing-7);
+    padding-inline: calc(var(--md-sys-spacing-6) - 1px) calc(var(--md-sys-spacing-7) - 1px);
   }
 
   /* Smooth Extended FAB collapse -> square FAB (must follow --medium / --large) */
   .m3-fab--extended:is(.m3-fab--collapsed, [data-collapsed="true"]) {
     min-width: var(--_fab-size);
     gap: 0;
+  }
+
+  .m3-fab--extended:is(.m3-fab--collapsed, [data-collapsed="true"]),
+  .m3-fab--extended:has(> .m3-icon):is(.m3-fab--collapsed, [data-collapsed="true"]) {
     padding-inline: calc((var(--_fab-size) - var(--_fab-icon-size) - 2px) / 2);
   }
 
   .m3-fab--extended:has(> .m3-icon):is(.m3-fab--collapsed, [data-collapsed="true"]) {
     grid-template-columns: var(--_fab-icon-size) 0fr;
-    padding-inline: calc((var(--_fab-size) - var(--_fab-icon-size) - 2px) / 2);
   }
 
   .m3-fab--extended:is(.m3-fab--collapsed, [data-collapsed="true"]) > .m3-fab__label,
@@ -198,19 +214,19 @@
    * Color Container Variants
    * ------------------------------------------------------------------------ */
   .m3-fab--primary {
-    --_fab-t: 56%;
+    --_fab-t: var(--md-sys-material-tint-mix);
     --_fab-c: var(--md-sys-color-primary-container);
     --_fab-color: var(--md-sys-color-on-primary-container);
   }
 
   .m3-fab--secondary {
-    --_fab-t: 56%;
+    --_fab-t: var(--md-sys-material-tint-mix);
     --_fab-c: var(--md-sys-color-secondary-container);
     --_fab-color: var(--md-sys-color-on-secondary-container);
   }
 
   .m3-fab--tertiary {
-    --_fab-t: 56%;
+    --_fab-t: var(--md-sys-material-tint-mix);
     --_fab-c: var(--md-sys-color-tertiary-container);
     --_fab-color: var(--md-sys-color-on-tertiary-container);
   }
@@ -223,19 +239,19 @@
 
   /* High-Contrast Vibrant Variants (M3 Expressive Saturated FABs) */
   .m3-fab--primary-vibrant {
-    --_fab-t: 78%;
+    --_fab-t: max(88%, var(--md-sys-material-tint-mix));
     --_fab-c: var(--md-sys-color-primary);
     --_fab-color: var(--md-sys-color-on-primary);
   }
 
   .m3-fab--secondary-vibrant {
-    --_fab-t: 78%;
+    --_fab-t: max(88%, var(--md-sys-material-tint-mix));
     --_fab-c: var(--md-sys-color-secondary);
     --_fab-color: var(--md-sys-color-on-secondary);
   }
 
   .m3-fab--tertiary-vibrant {
-    --_fab-t: 78%;
+    --_fab-t: max(88%, var(--md-sys-material-tint-mix));
     --_fab-c: var(--md-sys-color-tertiary);
     --_fab-color: var(--md-sys-color-on-tertiary);
   }
@@ -261,10 +277,12 @@
     backdrop-filter: none;
     --_fab-bg: var(--md-sys-color-disabled-container);
     --_fab-color: var(--md-sys-color-disabled-content);
+    &::before { box-shadow: none; }
   }
 
   @supports (corner-shape: squircle) {
-    .m3-fab {
+    .m3-fab,
+    .m3-fab::before {
       corner-shape: var(--m3-corner-shape-surface);
     }
   }
